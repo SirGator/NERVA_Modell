@@ -25,4 +25,8 @@ if [[ "${1:-}" == confirm-homeostasis ]]; then
     shift
     exec python3 "$research_dir/confirm_homeostasis.py" "$@"
 fi
+if [[ "${1:-}" == coincident-replacement-scale ]]; then
+    shift
+    exec python3 "$research_dir/coincident_replacement_scale.py" "$@"
+fi
 exec python3 "$research_dir/run.py" "$@"

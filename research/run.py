@@ -29,7 +29,7 @@ def atomic_text(path, content):
     finally:temporary.unlink(missing_ok=True)
 
 
-def measured_command(command, payload=None):
+def measured_command(command, payload=None, *, stdout=None):
     """Run one child and measure wall time and that child's OS accounting."""
     start = time.perf_counter_ns()
     usage = None
@@ -39,13 +39,13 @@ def measured_command(command, payload=None):
                 input_file.write(payload.encode("utf-8"))
                 input_file.seek(0)
             stdin = input_file if payload is not None else None
-            with subprocess.Popen(command, stdin=stdin) as process:
+            with subprocess.Popen(command, stdin=stdin, stdout=stdout) as process:
                 _, status, usage = os.wait4(process.pid, 0)
                 process.returncode = os.waitstatus_to_exitcode(status)
                 if process.returncode:
                     raise subprocess.CalledProcessError(process.returncode, command)
     else:
-        subprocess.run(command, input=payload, text=True, check=True)
+        subprocess.run(command, input=payload, stdout=stdout, text=True, check=True)
     rss_scale = {"linux": 1024, "darwin": 1}.get(sys.platform)
     return {
         "wall_seconds": (time.perf_counter_ns() - start) / 1e9,
