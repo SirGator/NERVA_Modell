@@ -69,7 +69,8 @@ pub(super) const INTERLEAVING_ARMS: [&str; 6] = [
 ];
 
 pub(super) const SIX_AFFERENT_ARM: &str = "spike_driven_revisited_six_afferents";
-pub(super) const AUTONOMOUS_ARMS: [&str; 7] = [
+pub(super) const ESTABLISHED_ARM: &str = "spike_driven_revisited_established";
+pub(super) const AUTONOMOUS_ARMS: [&str; 8] = [
     "relative_checkpoints",
     "spike_driven",
     "spike_driven_separated",
@@ -77,10 +78,11 @@ pub(super) const AUTONOMOUS_ARMS: [&str; 7] = [
     "spike_driven_revisited",
     "spike_driven_revisited_long_hold",
     SIX_AFFERENT_ARM,
+    ESTABLISHED_ARM,
 ];
 
 pub(super) fn degree_limits(arm: &str) -> [usize; 2] {
-    if arm == SIX_AFFERENT_ARM {
+    if matches!(arm, SIX_AFFERENT_ARM | ESTABLISHED_ARM) {
         [6, DEGREE_LIMITS[1]]
     } else {
         DEGREE_LIMITS
@@ -185,7 +187,9 @@ fn pruning_hold(arm: &str) -> u64 {
         | "coincident_long_hold"
         | "coincident_separated"
         | "coincident_frozen" => LONG_PRUNING_HOLD_US,
-        "spike_driven_revisited_long_hold" | SIX_AFFERENT_ARM => REVISIT_PRUNING_HOLD_US,
+        "spike_driven_revisited_long_hold" | SIX_AFFERENT_ARM | ESTABLISHED_ARM => {
+            REVISIT_PRUNING_HOLD_US
+        }
         arm if AUTONOMOUS_ARMS.contains(&arm) => LONG_PRUNING_HOLD_US,
         _ => PRUNING_HOLD_US,
     }
@@ -546,6 +550,10 @@ impl Scenario for StructuralRecruitment {
                     .unwrap()
                     .remove("frame_checkpoints_us");
             }
+        }
+        if arm.name == ESTABLISHED_ARM {
+            snapshot["recruitment_priority"] =
+                json!(["covered_sources", "earliest_complete_support", "fixed_rank"]);
         }
         snapshot
     }

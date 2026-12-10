@@ -138,6 +138,15 @@ Beide Varianten verwenden 32 Sekunden Pruning-Probezeit.
 ./run.sh run config/recruited_afferent_budget_validation.toml
 ```
 
+Die Konkurrenz bei geteilten Teilreizen wird bei gleicher Gradgrenze
+mit festem Rang sowie mit gelerntem Vorrang aus beobachteter
+Quellenzahl und Beginn positiver Stütze verglichen.
+
+```bash
+./run.sh run config/recruited_established_dev.toml
+./run.sh run config/recruited_established_validation.toml
+```
+
 ## Gemeinsame Schnittstelle
 
 ```python

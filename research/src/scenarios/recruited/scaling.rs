@@ -3,7 +3,7 @@
 use super::{
     FRAME_US, Layers, ProbeTiming, REPETITIONS, SETTLE_US, Timing, WINDOW_US, connection,
     development::{
-        AUTONOMOUS_ARMS, INTERLEAVING_ARMS, RETENTION_GAP_US, SIX_AFFERENT_ARM,
+        AUTONOMOUS_ARMS, ESTABLISHED_ARM, INTERLEAVING_ARMS, RETENTION_GAP_US, SIX_AFFERENT_ARM,
         StructuralRecruitment, degree_limits, start,
     },
     run_probe,
@@ -222,6 +222,7 @@ fn revisits_old_pairs(arm: &str) -> bool {
             | "spike_driven_revisited"
             | "spike_driven_revisited_long_hold"
             | SIX_AFFERENT_ARM
+            | ESTABLISHED_ARM
     )
 }
 

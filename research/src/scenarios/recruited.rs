@@ -201,10 +201,10 @@ fn pool_config(seed: u64, control: &str) -> Vec<RecruitmentPool> {
 
 fn pools_for_layers(layers: Layers, seed: u64, control: &str) -> Vec<RecruitmentPool> {
     let mut rng = seed ^ 0xD54E_D432_1F37_2B8D;
-    let hidden = if control == "overlap" {
-        RecruitmentMatch::Overlap
-    } else {
-        RecruitmentMatch::Covered
+    let hidden = match control {
+        "overlap" => RecruitmentMatch::Overlap,
+        development::ESTABLISHED_ARM => RecruitmentMatch::EstablishedCovered,
+        _ => RecruitmentMatch::Covered,
     };
     let mut pools = Vec::new();
     for (ids, minimum_sources, match_rule) in [
