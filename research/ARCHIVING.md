@@ -40,6 +40,35 @@ Prüfung ihrer Archive und Rohdaten, unabhängig vom gegenwärtigen Build.
 historischen Verifikationslisten in den Laufordnern getrennt. Nur die aktuelle
 Paketliste wird bei einer bewussten Änderung dieser Ablage aktualisiert.
 
+## Videoaufnahmen von Spiel-Benchmarks
+
+Schläger-Ball-Aufnahmen liegen lokal unter
+`research/results/recordings/<laufname>/`. Die WebM-Datei zeigt die
+gespeicherten Bilder, ausgeführten Motoraktionen und Ballkontakte.
+Ein gepaarter Lauf mit demselben Seed und denselben Ballstarts kann
+daneben dargestellt werden. Der Export baut jedes Bild aus dem
+protokollierten Zustand auf und prüft den Fingerabdruck des
+16 × 16 Pixel großen Sensorbildes. Beschriftungen erscheinen im
+Video außerhalb dieses Felds. Die Begleitdatei hält Bildrate,
+Angaben und SHA-256 der verwendeten Trial-Dateien fest.
+
+Beispiel aus `NERVA_Modell/` mit dem gespeicherten Prüflauf zu LR-0053.
+
+```bash
+lauf=research/results/recordings/lr0053_seed16267
+daten="$lauf/spielprotokoll/records"
+python3 research/record_paddle_ball.py "$daten/v00000-s16267-i000.json" \
+  --compare "$daten/v00000-s16267-i002.json" \
+  --output "$lauf/kompletter-prueflauf.webm"
+```
+
+`--serve 16 --fps 8` zeigt die 16. Angabe als Zeitlupe.
+Ohne Angabenauswahl exportiert das Werkzeug die ganze Prüfphase.
+Es verwendet Python 3 mit GdkPixbuf und SVG-Lader sowie FFmpeg mit
+VP9-Encoder. `--ffmpeg` kann auf ein vorhandenes lokales
+FFmpeg-Binary zeigen. Das Video lässt sich im Browser als
+lokale WebM-Datei abspielen.
+
 ## Build-Dateien
 
 Rust-Builds liegen in den vier jeweiligen `target/`-Ordnern und sind von Git
