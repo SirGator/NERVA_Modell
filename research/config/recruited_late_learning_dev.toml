@@ -1,0 +1,14 @@
+[experiment]
+name = "recruited_late_learning_dev"
+scenario = "recruited_native_late_learning"
+seeds = [401, 883]
+interventions = ["baseline", "uniform_slow", "consolidated", "frozen", "late_frozen"]
+verify_replay = true
+max_runs = 20
+
+[[parameters]]
+name = "input_neurons"
+values = [32, 64]
+
+[measurements]
+metrics = ["target_patterns", "learned_patterns", "retained_900_s", "late_target_patterns", "late_responses_before", "late_distinct_before", "late_supported_post_gap", "late_acquired", "old_retained_after_late", "old_retained_after_late_gap", "consolidated_edges", "edges_after_900_s", "formed_edges", "pruned_silent", "pruned_positive", "peak_edges"]

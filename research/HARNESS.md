@@ -194,6 +194,25 @@ Evidenz. Eine eingefrorene Variante kontrolliert die Konsolidierung.
 ./run.sh run config/recruited_retention_validation.toml
 ```
 
+`recruited_native_late_learning` hält aus der anfänglichen
+Reizreihenfolge drei Reize zurück. Nach 900 Sekunden ohne Reize
+zeigt der Harness ausschließlich die drei zurückgehaltenen Reize,
+jeweils zwölfmal. Das Netz muss seine alten Reiz-Ausgangs-Zuordnungen
+behalten und für die neuen Reize vollständige positive Pfade zu
+bisher unbelegten, jeweils eindeutigen Ausgängen ausbilden. Die
+Auswertung verwendet eingefrorene Kopien und bestätigt den Abruf
+nach einer weiteren Ruhezeit von 2,4 Sekunden.
+
+Zusätzlich zu den vier Erhaltungskontrollen friert `late_frozen`
+die Plastizität und die Nutzenevidenz eines konsolidierten Netzes
+erst bei Beginn der zweiten Lernphase ein. Strukturpflege bleibt
+Teil des simulierten Netzes.
+
+```bash
+./run.sh run config/recruited_late_learning_dev.toml
+./run.sh run config/recruited_late_learning_validation.toml
+```
+
 ## Gemeinsame Schnittstelle
 
 ```python

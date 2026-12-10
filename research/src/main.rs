@@ -186,6 +186,8 @@ fn execute() -> Result<()> {
                 "interventions":ColdRecruitment::Acquisition.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_retention","parameters":SCALING_PARAMETERS,"metrics":ColdRecruitment::Retention.metric_names(),
                 "interventions":ColdRecruitment::Retention.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
+                {"name":"recruited_native_late_learning","parameters":SCALING_PARAMETERS,"metrics":ColdRecruitment::LateLearning.metric_names(),
+                "interventions":ColdRecruitment::LateLearning.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"sensorimotor_size","parameters":SENSORIMOTOR_PARAMETERS,"metrics":SensorimotorScenario.metric_names(),
                 "interventions":SensorimotorScenario.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"hippocampal_causality","parameters":HIPPOCAMPAL_PARAMETERS,"metrics":CausalScenario.metric_names(),"interventions":CausalScenario.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
@@ -257,6 +259,9 @@ fn execute() -> Result<()> {
         "recruited_native_scaling" => dispatch(ScaledRecruitment, &mode, &spec, output),
         "recruited_native_cold" => dispatch(ColdRecruitment::Acquisition, &mode, &spec, output),
         "recruited_native_retention" => dispatch(ColdRecruitment::Retention, &mode, &spec, output),
+        "recruited_native_late_learning" => {
+            dispatch(ColdRecruitment::LateLearning, &mode, &spec, output)
+        }
         "sensorimotor_size" => dispatch(SensorimotorScenario, &mode, &spec, output),
         "hippocampal_probe" => dispatch(HippocampalScenario, &mode, &spec, output),
         "hippocampal_causality" => dispatch(CausalScenario, &mode, &spec, output),
