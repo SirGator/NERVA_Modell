@@ -3,7 +3,7 @@ use serde::Serialize;
 
 pub const SIZE: usize = 16;
 pub const FRAMES_PER_SERVE: usize = 48;
-const PIXEL: i32 = 64;
+pub(super) const PIXEL: i32 = 64;
 const SUBSTEPS: usize = 8;
 const WALL_LEFT: i32 = PIXEL;
 const WALL_RIGHT: i32 = (SIZE as i32 - 2) * PIXEL;

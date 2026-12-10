@@ -37,8 +37,9 @@ use nerva_research::{
         m0::{M0Scenario, parameter_names},
         m0_selection::{M0SelectionScenario, selection_parameter_names},
         paddle_ball::{
+            FORECAST_PARAMETERS as PADDLE_FORECAST_PARAMETERS,
             PARAMETERS as PADDLE_BALL_PARAMETERS, PaddleBall, PaddleBallPlasticity,
-            PaddleBallRegulation,
+            PaddleBallRegulation, PaddleForecast,
         },
         recruited::{
             RecruitedScenario,
@@ -77,6 +78,31 @@ fn execute() -> Result<()> {
     let mode = args
         .next()
         .ok_or_else(|| error("mode required: plan/run/report/list"))?;
+    if mode == "paddle-forecast-scale" {
+        let tiles = args
+            .next()
+            .ok_or_else(|| error("tile count required"))?
+            .parse::<usize>()
+            .map_err(|e| error(e.to_string()))?;
+        let seed = args
+            .next()
+            .ok_or_else(|| error("seed required"))?
+            .parse::<u64>()
+            .map_err(|e| error(e.to_string()))?;
+        let repetitions = args
+            .next()
+            .map(|value| value.parse::<usize>())
+            .transpose()
+            .map_err(|e| error(e.to_string()))?
+            .unwrap_or(24);
+        if args.next().is_some() {
+            return Err(error("unexpected paddle forecast scale argument"));
+        }
+        let result =
+            nerva_research::scenarios::paddle_ball::run_forecast_tiles(tiles, seed, repetitions)?;
+        println!("{result}");
+        return Ok(());
+    }
     if matches!(
         mode.as_str(),
         "contingency-electrical"
@@ -272,6 +298,11 @@ fn execute() -> Result<()> {
             "metrics": PaddleBallRegulation.metric_names(),
             "interventions": PaddleBallRegulation.interventions().into_iter().map(|i| i.name).collect::<Vec<_>>(),
         }));
+        catalog["scenarios"].as_array_mut().expect("scenario catalog").push(json!({
+            "name": PaddleForecast.name(), "parameters": PADDLE_FORECAST_PARAMETERS,
+            "metrics": PaddleForecast.metric_names(),
+            "interventions": PaddleForecast.interventions().into_iter().map(|i| i.name).collect::<Vec<_>>(),
+        }));
         println!("{catalog}");
         return Ok(());
     }
@@ -375,6 +406,7 @@ fn execute() -> Result<()> {
             dispatch(RecruitedOverlappingRecombination, &mode, &spec, output)
         }
         "recruited_native_recombination" => dispatch(RecruitedRecombination, &mode, &spec, output),
+        "paddle_ball_forecast" => dispatch(PaddleForecast, &mode, &spec, output),
         "paddle_ball_regulation" => dispatch(PaddleBallRegulation, &mode, &spec, output),
         "paddle_ball_plasticity" => dispatch(PaddleBallPlasticity, &mode, &spec, output),
         "closed_loop_paddle_ball" => dispatch(PaddleBall, &mode, &spec, output),

@@ -1,8 +1,10 @@
 //! Closed-loop pixel perception and native A/D outputs. Scores belong to the evaluator.
+mod forecast;
 mod plasticity;
 mod regulation;
 mod world;
 
+pub use forecast::{PARAMETERS as FORECAST_PARAMETERS, PaddleForecast, run_forecast_tiles};
 pub use plasticity::PaddleBallPlasticity;
 pub use regulation::PaddleBallRegulation;
 

@@ -1,0 +1,10 @@
+[experiment]
+name = "paddle_ball_forecast_validation"
+scenario = "paddle_ball_forecast"
+seeds = [16547, 16553, 16561, 16567]
+interventions = ["learned", "decorrelated_history", "frozen"]
+verify_replay = true
+max_runs = 12
+
+[measurements]
+metrics = ["matched_current_pairs", "physical_neurons", "formed_contacts", "exact_forecasts", "early_contact_sides", "first_contact_catches", "still_contact_catches", "input_controls_silent", "disabled_delay_controls_silent", "novel_lane_silent", "min_visual_lead_us", "min_contact_lead_us"]

@@ -91,19 +91,23 @@ def rect(x, y, w, h, color, radius=0):
     return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{radius}" fill="{color}"/>'
 
 
+def field(state, left, top):
+    drawn = [rect(left - 2, top - 2, FIELD + 4, FIELD + 4, "#3c4d61"),
+             rect(left, top, FIELD, FIELD, "#000000")]
+    for px, py in sorted(lit_pixels(state)):
+        drawn.append(rect(left + px * PIXEL, top + py * PIXEL, PIXEL, PIXEL, "#ffffff"))
+    return "".join(drawn)
+
+
 def panel(x, job, rally, index, totals, accent):
     drawn = [rect(x, 101, 430, 463, "#171f2b", 13)]
     label = LABELS.get(job["intervention"], job["intervention"])
     drawn.append(text(x + 24, 132, label, 19, accent, heavy=True))
     left = x + (430 - FIELD) // 2
     top = 149
-    drawn += [rect(left - 2, top - 2, FIELD + 4, FIELD + 4, "#3c4d61"),
-              rect(left, top, FIELD, FIELD, "#000000")]
     tick = rally["ticks"][index - 1] if index else None
     state = rally["serve"] if tick is None else tick["after"]
-    # Preserve the white foreground pixels and integer raster of Court::observe.
-    for px, py in sorted(lit_pixels(state)):
-        drawn.append(rect(left + px * PIXEL, top + py * PIXEL, PIXEL, PIXEL, "#ffffff"))
+    drawn.append(field(state, left, top))
     as_of = rally["ticks"][:index]
     contact = next((t["contact"] for t in reversed(as_of) if t["contact"] is not None), None)
     first = next((t["contact"] for t in as_of if t["contact"] is not None), None)
@@ -166,6 +170,31 @@ def find_ffmpeg(explicit):
     raise ValueError("FFmpeg fehlt. Mit --ffmpeg lässt sich der lokale Pfad angeben.")
 
 
+def encode_frames(frames, output, fps, ffmpeg, GdkPixbuf):
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix="paddle-capture-", dir=output.parent) as tmp:
+        movie = Path(tmp) / "recording.webm"
+        command = [
+            find_ffmpeg(ffmpeg), "-hide_banner", "-loglevel", "error", "-f", "image2pipe",
+            "-framerate", str(fps), "-c:v", "mjpeg", "-i", "pipe:0", "-an",
+            "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "17", "-pix_fmt", "yuv420p",
+            "-deadline", "realtime", "-cpu-used", "5", "-threads", "4", str(movie),
+        ]
+        with subprocess.Popen(command, stdin=subprocess.PIPE) as encoder:
+            try:
+                for svg in frames:
+                    pixbuf = rasterize(svg, GdkPixbuf)
+                    ok, jpeg = pixbuf.save_to_bufferv("jpeg", ["quality"], ["94"])
+                    if not ok:
+                        raise ValueError("Ein Bild konnte nicht kodiert werden")
+                    encoder.stdin.write(jpeg)
+            finally:
+                encoder.stdin.close()
+            if encoder.wait() != 0:
+                raise ValueError("FFmpeg konnte die Aufnahme nicht speichern")
+        movie.replace(output)
+
+
 def add_result(totals, rally):
     contact = next((tick["contact"] for tick in rally["ticks"] if tick["contact"] is not None), None)
     if contact is None:
@@ -201,33 +230,15 @@ def export(args):
             raise ValueError("Vergleich benötigt dieselben Ballstarts")
         for rally in rallies:
             validate_rally(rally, frame_count)
-    output = args.output.resolve()
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix="paddle-capture-", dir=output.parent) as tmp:
-        movie = Path(tmp) / "recording.webm"
-        command = [
-            find_ffmpeg(args.ffmpeg), "-hide_banner", "-loglevel", "error", "-f", "image2pipe",
-            "-framerate", str(args.fps), "-c:v", "mjpeg", "-i", "pipe:0", "-an",
-            "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "17", "-pix_fmt", "yuv420p",
-            "-deadline", "realtime", "-cpu-used", "5", "-threads", "4", str(movie),
-        ]
+    def frames():
         totals = [(0, 0)] * len(jobs)
-        with subprocess.Popen(command, stdin=subprocess.PIPE) as encoder:
-            try:
-                for serve, rallies in zip(serves, chosen):
-                    for index in range(frame_count + 1):
-                        svg = slide(jobs, rallies, index, serve, count, totals, frame_us, args.fps)
-                        pixbuf = rasterize(svg, GdkPixbuf)
-                        ok, jpeg = pixbuf.save_to_bufferv("jpeg", ["quality"], ["94"])
-                        if not ok:
-                            raise ValueError("Ein Bild konnte nicht kodiert werden")
-                        encoder.stdin.write(jpeg)
-                    totals = [add_result(total, rally) for total, rally in zip(totals, rallies)]
-            finally:
-                encoder.stdin.close()
-            if encoder.wait() != 0:
-                raise ValueError("FFmpeg konnte die Aufnahme nicht speichern")
-        movie.replace(output)
+        for serve, rallies in zip(serves, chosen):
+            for index in range(frame_count + 1):
+                yield slide(jobs, rallies, index, serve, count, totals, frame_us, args.fps)
+            totals = [add_result(total, rally) for total, rally in zip(totals, rallies)]
+
+    output = args.output.resolve()
+    encode_frames(frames(), output, args.fps, args.ffmpeg, GdkPixbuf)
     metadata = {
         "sources": [{"record": str(path.resolve()), "sha256": sha, "id": job["id"]}
                     for path, sha, job in zip(sources, shas, jobs)],

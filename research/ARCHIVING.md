@@ -69,6 +69,18 @@ VP9-Encoder. `--ffmpeg` kann auf ein vorhandenes lokales
 FFmpeg-Binary zeigen. Das Video lässt sich im Browser als
 lokale WebM-Datei abspielen.
 
+Das Vorhersagevideo aus LR-0055 zeigt die beiden
+Vorgeschichten, das gleiche aktuelle Bild, den
+nativen Frühspike und das Abfangen über den
+A/D-Prüfcontroller. Das Werkzeug speichert
+zusätzlich ein Standbild der Vorhersagephase.
+
+```bash
+lauf=research/results/recordings/lr0055_seed16547
+python3 research/record_paddle_forecast.py "$lauf/v00000-s16547-i000.json" \
+  --lane 6 --output "$lauf/gleiche-bilder-andere-vorhersage.webm"
+```
+
 ## Build-Dateien
 
 Rust-Builds liegen in den vier jeweiligen `target/`-Ordnern und sind von Git
