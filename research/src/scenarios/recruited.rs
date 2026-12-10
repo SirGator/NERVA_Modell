@@ -137,28 +137,30 @@ fn cells(layers: Layers) -> Result<Network> {
     ] {
         for id in ids {
             network
-                .add_neuron(
-                    Neuron::new(
-                        NeuronId(id),
-                        Position3D::ORIGIN,
-                        Polarity::Excitatory,
-                        Some(role),
-                        NeuronConfig {
-                            resting_potential: 0.0,
-                            reset_potential: 0.0,
-                            threshold: 1.0,
-                            membrane_tau_us: 20_000.0,
-                            refractory_period_us: 1_000,
-                            ..Default::default()
-                        },
-                        SimTime::ZERO,
-                    )
-                    .map_err(fail)?,
-                )
+                .add_neuron(recruited_cell(id, role)?)
                 .map_err(fail)?;
         }
     }
     Ok(network)
+}
+
+fn recruited_cell(id: u64, role: NeuronRole) -> Result<Neuron> {
+    Neuron::new(
+        NeuronId(id),
+        Position3D::ORIGIN,
+        Polarity::Excitatory,
+        Some(role),
+        NeuronConfig {
+            resting_potential: 0.0,
+            reset_potential: 0.0,
+            threshold: 1.0,
+            membrane_tau_us: 20_000.0,
+            refractory_period_us: 1_000,
+            ..Default::default()
+        },
+        SimTime::ZERO,
+    )
+    .map_err(fail)
 }
 
 fn network(seed: u64, zero_weights: bool) -> Result<Network> {

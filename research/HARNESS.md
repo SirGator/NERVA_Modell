@@ -213,6 +213,29 @@ Teil des simulierten Netzes.
 ./run.sh run config/recruited_late_learning_validation.toml
 ```
 
+`recruited_native_prediction` lernt zunächst Paar- und Mischreize
+mit der nativen Strukturentwicklung. Eine zusätzliche
+Vorhersagezelle pro Motorausgang empfängt dessen schnelle Kopie.
+Anfangs gewichtlose verzögerte Afferenzen verbinden jeden
+Motorausgang mit jeder Vorhersagezelle. Die sensorischen Reize
+belegen die Motorausgänge während des Lernens. Die Afferenzen
+lernen aus den lokalen Spike-Zeiten.
+
+Der Harness zeigt nach dem Erwerb wiederholt dieselbe geordnete,
+die umgekehrte oder eine jeweils neu gemischte Reizfolge. Die
+Kontrolle `frozen_transition` friert nur die verzögerten
+Afferenzen ein. Eine eingefrorene Einzelreizprobe zeigt anschließend jeweils
+einen Reiz und zählt Vorhersagespikes vor dem Zeitpunkt, an dem
+der nächste Reiz eintreffen würde. Eine passende Ausgabe ist
+die schnelle Kopie des vorab beobachteten Motorausgangs des
+Nachfolgereizes. Mit blockierten Übergangsafferenzen prüft der
+Harness dieselben Eingaben, Motorantworten und schnellen Kopien.
+
+```bash
+./run.sh run config/recruited_prediction_dev.toml
+./run.sh run config/recruited_prediction_validation.toml
+```
+
 ## Gemeinsame Schnittstelle
 
 ```python

@@ -40,7 +40,10 @@ use nerva_research::{
             RecruitedScenario,
             development::StructuralRecruitment,
             regulation::RegulatedRecruitment,
-            scaling::{ColdRecruitment, PARAMETERS as SCALING_PARAMETERS, ScaledRecruitment},
+            scaling::{
+                ColdRecruitment, PARAMETERS as SCALING_PARAMETERS, RecruitedPrediction,
+                ScaledRecruitment,
+            },
         },
         sensorimotor::{PARAMETERS as SENSORIMOTOR_PARAMETERS, SensorimotorScenario},
     },
@@ -188,6 +191,8 @@ fn execute() -> Result<()> {
                 "interventions":ColdRecruitment::Retention.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_late_learning","parameters":SCALING_PARAMETERS,"metrics":ColdRecruitment::LateLearning.metric_names(),
                 "interventions":ColdRecruitment::LateLearning.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
+                {"name":"recruited_native_prediction","parameters":SCALING_PARAMETERS,"metrics":RecruitedPrediction.metric_names(),
+                "interventions":RecruitedPrediction.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"sensorimotor_size","parameters":SENSORIMOTOR_PARAMETERS,"metrics":SensorimotorScenario.metric_names(),
                 "interventions":SensorimotorScenario.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"hippocampal_causality","parameters":HIPPOCAMPAL_PARAMETERS,"metrics":CausalScenario.metric_names(),"interventions":CausalScenario.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
@@ -262,6 +267,7 @@ fn execute() -> Result<()> {
         "recruited_native_late_learning" => {
             dispatch(ColdRecruitment::LateLearning, &mode, &spec, output)
         }
+        "recruited_native_prediction" => dispatch(RecruitedPrediction, &mode, &spec, output),
         "sensorimotor_size" => dispatch(SensorimotorScenario, &mode, &spec, output),
         "hippocampal_probe" => dispatch(HippocampalScenario, &mode, &spec, output),
         "hippocampal_causality" => dispatch(CausalScenario, &mode, &spec, output),

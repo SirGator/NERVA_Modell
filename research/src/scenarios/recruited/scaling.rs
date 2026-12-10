@@ -22,7 +22,9 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod cold;
+mod prediction;
 pub use cold::ColdRecruitment;
+pub use prediction::RecruitedPrediction;
 
 pub const PARAMETERS: [&str; 1] = ["input_neurons"];
 const ARMS: [&str; 5] = [
@@ -228,6 +230,13 @@ fn chain_patterns(inputs: u64) -> (Vec<[u64; 2]>, Vec<[u64; 2]>) {
         .map(|pair| [pair[0][0], pair[1][0]])
         .collect();
     (pairs, mixtures)
+}
+
+fn shuffle<T>(values: &mut [T], rng: &mut u64) {
+    for index in (1..values.len()).rev() {
+        let swap = (next(rng) % (index as u64 + 1)) as usize;
+        values.swap(index, swap);
+    }
 }
 
 fn revisits_old_pairs(arm: &str) -> bool {

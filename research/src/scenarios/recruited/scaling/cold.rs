@@ -5,7 +5,7 @@ use super::{
     ESTABLISHED_ARM, FRAME_US, LONG_GAP_US, Layers, MAX_ONSET_JITTER_US, Network, ProbeTiming,
     Probes, REPETITIONS, RETENTION_GAP_US, Response, SETTLE_US, SIX_AFFERENT_ARM,
     ScaledRecruitment, Timing, WINDOW_US, chain_patterns, degree_limits, learned_path, maintained,
-    mixed_symbols, next, start, unique_symbols,
+    mixed_symbols, next, shuffle, start, unique_symbols,
 };
 use crate::{
     Result, error,
@@ -79,13 +79,6 @@ impl ColdRecruitment {
 
     fn measures_retention(self) -> bool {
         self != Self::Acquisition
-    }
-}
-
-fn shuffle(patterns: &mut [[u64; 2]], rng: &mut u64) {
-    for index in (1..patterns.len()).rev() {
-        let swap = (next(rng) % (index as u64 + 1)) as usize;
-        patterns.swap(index, swap);
     }
 }
 
