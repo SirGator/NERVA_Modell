@@ -22,8 +22,10 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod cold;
+mod generalization;
 mod prediction;
 pub use cold::ColdRecruitment;
+pub use generalization::RecruitedGeneralization;
 pub use prediction::{RecruitedPrediction, RecruitedPredictionAdaptation};
 
 pub const PARAMETERS: [&str; 1] = ["input_neurons"];

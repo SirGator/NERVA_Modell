@@ -41,8 +41,8 @@ use nerva_research::{
             development::StructuralRecruitment,
             regulation::RegulatedRecruitment,
             scaling::{
-                ColdRecruitment, PARAMETERS as SCALING_PARAMETERS, RecruitedPrediction,
-                RecruitedPredictionAdaptation, ScaledRecruitment,
+                ColdRecruitment, PARAMETERS as SCALING_PARAMETERS, RecruitedGeneralization,
+                RecruitedPrediction, RecruitedPredictionAdaptation, ScaledRecruitment,
             },
         },
         sensorimotor::{PARAMETERS as SENSORIMOTOR_PARAMETERS, SensorimotorScenario},
@@ -195,6 +195,8 @@ fn execute() -> Result<()> {
                 "interventions":RecruitedPrediction.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_prediction_adaptation","parameters":SCALING_PARAMETERS,"metrics":RecruitedPredictionAdaptation.metric_names(),
                 "interventions":RecruitedPredictionAdaptation.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
+                {"name":"recruited_native_generalization","parameters":SCALING_PARAMETERS,"metrics":RecruitedGeneralization.metric_names(),
+                "interventions":RecruitedGeneralization.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"sensorimotor_size","parameters":SENSORIMOTOR_PARAMETERS,"metrics":SensorimotorScenario.metric_names(),
                 "interventions":SensorimotorScenario.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"hippocampal_causality","parameters":HIPPOCAMPAL_PARAMETERS,"metrics":CausalScenario.metric_names(),"interventions":CausalScenario.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
@@ -272,6 +274,9 @@ fn execute() -> Result<()> {
         "recruited_native_prediction" => dispatch(RecruitedPrediction, &mode, &spec, output),
         "recruited_native_prediction_adaptation" => {
             dispatch(RecruitedPredictionAdaptation, &mode, &spec, output)
+        }
+        "recruited_native_generalization" => {
+            dispatch(RecruitedGeneralization, &mode, &spec, output)
         }
         "sensorimotor_size" => dispatch(SensorimotorScenario, &mode, &spec, output),
         "hippocampal_probe" => dispatch(HippocampalScenario, &mode, &spec, output),

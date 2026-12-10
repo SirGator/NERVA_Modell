@@ -90,15 +90,24 @@ fn underlying_arm(arm: &str) -> &str {
     }
 }
 
-struct Schedule {
-    time: u64,
+pub(super) struct Schedule {
+    pub(super) time: u64,
     timing_rng: u64,
     jitter_rng: u64,
     order_rng: u64,
 }
 
 impl Schedule {
-    fn present(
+    pub(super) fn new(seed: u64, order_rng: u64) -> Self {
+        Self {
+            time: 1,
+            timing_rng: seed ^ 0xD6E8_FEB8_6659_FD93,
+            jitter_rng: seed ^ 0xB5AD_4ECE_DA1C_E2A9,
+            order_rng,
+        }
+    }
+
+    pub(super) fn present(
         &mut self,
         simulation: &mut Simulation<PairStdp>,
         development: &mut Development,
@@ -130,12 +139,12 @@ impl Schedule {
 }
 
 #[derive(Serialize)]
-struct Readout {
+pub(super) struct Readout {
     responses: Vec<[Response; 2]>,
-    symbols: Vec<Option<u64>>,
+    pub(super) symbols: Vec<Option<u64>>,
 }
 
-fn readout(
+pub(super) fn readout(
     probes: &Probes<'_>,
     network: &Network,
     at: u64,
@@ -288,12 +297,7 @@ impl Scenario for ColdRecruitment {
         } else {
             Timing::Inside
         };
-        let mut schedule = Schedule {
-            time: 1,
-            timing_rng: seed ^ 0xD6E8_FEB8_6659_FD93,
-            jitter_rng: seed ^ 0xB5AD_4ECE_DA1C_E2A9,
-            order_rng,
-        };
+        let mut schedule = Schedule::new(seed, order_rng);
         schedule.present(
             &mut simulation,
             &mut development,

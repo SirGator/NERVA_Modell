@@ -450,14 +450,14 @@ pub(super) fn start(
     seed: u64,
     control: &str,
 ) -> Result<(Simulation<PairStdp>, Vec<RecruitmentPool>, Development)> {
-    start_with_rule(layers, seed, control, Ok)
+    start_configured(layers, seed, control, |rule, _| Ok(rule))
 }
 
-pub(super) fn start_with_rule(
+pub(super) fn start_configured(
     layers: Layers,
     seed: u64,
     control: &str,
-    configure: impl FnOnce(PairStdp) -> Result<PairStdp>,
+    configure: impl FnOnce(PairStdp, &mut [RecruitmentPool]) -> Result<PairStdp>,
 ) -> Result<(Simulation<PairStdp>, Vec<RecruitmentPool>, Development)> {
     let rule = PairStdp::try_from_config(&LearningConfig {
         a_plus: 1.0,
@@ -468,7 +468,8 @@ pub(super) fn start_with_rule(
         ..Default::default()
     })
     .map_err(fail)?;
-    let pools = pools_for_layers(layers, seed, control);
+    let mut pools = pools_for_layers(layers, seed, control);
+    let rule = configure(rule, &mut pools)?;
     let utility_rule: Box<dyn UtilityRule> = if control == "spike_only_utility" {
         Box::new(ExcitatoryCausalUtility::new())
     } else {
@@ -476,7 +477,7 @@ pub(super) fn start_with_rule(
     };
     let mut simulation = Simulation::with_utility_rule(
         cells(layers)?,
-        configure(rule)?,
+        rule,
         utility_rule,
         RuntimeConfig::default(),
         1.0,

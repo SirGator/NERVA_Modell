@@ -13,7 +13,7 @@ use nerva::learning::ArrivalConfirmationConfig;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use super::super::super::development::start_with_rule;
+use super::super::super::development::start_configured;
 use super::super::maintained;
 
 const ARMS: [&str; 5] = [
@@ -129,7 +129,7 @@ impl Scenario for RecruitedPredictionAdaptation {
         let cues = pairs.into_iter().chain(mixtures).collect::<Vec<_>>();
         let sites = confirmation_sites(layers);
         let (mut simulation, pools, mut development) =
-            start_with_rule(layers, seed, ESTABLISHED_ARM, |rule| {
+            start_configured(layers, seed, ESTABLISHED_ARM, |rule, _| {
                 let Some((potentiation, depression)) = confirmation(&arm.name) else {
                     return Ok(rule);
                 };

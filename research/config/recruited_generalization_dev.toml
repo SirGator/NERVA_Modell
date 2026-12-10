@@ -1,0 +1,14 @@
+[experiment]
+name = "recruited_generalization_dev"
+scenario = "recruited_native_generalization"
+seeds = [331, 937]
+interventions = ["paired", "pool_coverage", "coverage_at_probe", "frozen", "separated"]
+verify_replay = true
+max_runs = 30
+
+[[parameters]]
+name = "input_neurons"
+values = [4, 16, 64]
+
+[measurements]
+metrics = ["trained_classes", "grounded_classes", "held_out_target", "held_out_matches", "outside_target", "outside_matches", "unique_partial_target", "unique_partial_matches", "ambiguous_partial_target", "ambiguous_partial_aliases", "novel_pair_target", "novel_pair_aliases", "novel_pair_any_output", "held_out_any_output", "training_formed_edges"]

@@ -258,6 +258,27 @@ blockierter Übertragung.
 ./run.sh run config/recruited_prediction_adaptation_validation.toml
 ```
 
+`recruited_native_generalization` prüft die tatsächliche
+Motoraktivität auf eingefrorenen Netzen. Dieselben Sensorpaare
+erscheinen mit sechs zurückgehaltenen Zeitabständen innerhalb
+und drei außerhalb des 200-µs-Fensters. Einzelreize prüfen
+den Teilabruf. Alle nie trainierten Zweierkombinationen aus
+den bekannten Sensoren dienen als weitere Kontrolle.
+
+Die Variante `pool_coverage` verlangt im Verarbeitungspool
+beim Lernen und Abrufen eine eintreffende Afferenz von jeder
+Quelle des Zeitfensters. `coverage_at_probe` aktiviert dieselbe
+Regel erst in der Abfragekopie des Referenznetzes. Die
+Trainingszustände der gepaarten Abfragekontrolle werden über
+ihre Fingerabdrücke abgeglichen. Der feste Hamming-Abstand
+zwischen einem eindeutigen Ausgang und einem anderen
+gelernten Ausgang beträgt zwei.
+
+```bash
+./run.sh run config/recruited_generalization_dev.toml
+./run.sh run config/recruited_generalization_validation.toml
+```
+
 ## Gemeinsame Schnittstelle
 
 ```python
