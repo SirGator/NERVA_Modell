@@ -13,7 +13,8 @@ use nerva::{
     config::{HomeostasisConfig, LearningConfig, RuntimeConfig},
     core::{Network, NeuronId, SimTime, SynapseId},
     development::{
-        DevelopmentPlan, FormationConfig, IncomingGrowthDrive, PlannedFormation, PruningConfig,
+        CoincidentDevelopmentConfig, CoincidentGrowthPool, DevelopmentEdge, DevelopmentPlan,
+        DevelopmentPruning, FormationConfig, IncomingGrowthDrive, PlannedFormation, PruningConfig,
         PruningController, local_candidates_in,
     },
     learning::{
@@ -25,7 +26,7 @@ use nerva::{
 };
 use serde::Serialize;
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, num::NonZeroU64};
 
 const ARMS: [&str; 7] = [
     "paired",
@@ -57,7 +58,7 @@ const UTILITY_US: f32 = 30_000_000.0;
 const LONG_UTILITY_US: f32 = 180_000_000.0;
 const LONG_PRUNING_HOLD_US: u64 = 16_000_000;
 const REVISIT_PRUNING_HOLD_US: u64 = 32_000_000;
-const PRUNING_INTERVAL_US: u64 = 100_000;
+const PRUNING_INTERVAL_US: NonZeroU64 = NonZeroU64::new(100_000).unwrap();
 
 pub(super) const INTERLEAVING_ARMS: [&str; 6] = [
     "one_edge_short_hold",
@@ -100,17 +101,23 @@ struct Edge {
     utility_memory: f32,
 }
 
+impl From<DevelopmentEdge> for Edge {
+    fn from(edge: DevelopmentEdge) -> Self {
+        Self {
+            id: edge.id.0,
+            from: edge.source.0,
+            to: edge.target.0,
+            weight: edge.weight.get(),
+            utility_memory: edge.utility,
+        }
+    }
+}
+
 fn edge(network: &Network, id: SynapseId) -> Result<Edge> {
     let synapse = network
         .synapse(id)
         .ok_or_else(|| error("missing development edge"))?;
-    Ok(Edge {
-        id: id.0,
-        from: synapse.pre().0,
-        to: synapse.post().0,
-        weight: synapse.weight().get(),
-        utility_memory: synapse.utility(),
-    })
+    Ok(DevelopmentEdge::from(synapse).into())
 }
 
 #[derive(Debug, Serialize)]
@@ -123,15 +130,15 @@ struct Change {
 pub(super) struct Development {
     layers: Layers,
     degree_limits: [usize; 2],
-    coincident_pools: Vec<RecruitmentPool>,
+    coincident_pools: Vec<CoincidentGrowthPool>,
     grow: bool,
     prune: bool,
     next_synapse: SynapseId,
     formation: FormationConfig,
     pruning: PruningController,
     spike_driven: bool,
-    next_pruning: Option<SimTime>,
     log: Vec<Change>,
+    current_edges: usize,
     peak_edges: usize,
 }
 
@@ -208,11 +215,24 @@ fn plasticity_enabled(arm: &str) -> bool {
 
 impl Development {
     fn new(layers: Layers, arm: &str, pools: &[RecruitmentPool]) -> Result<Self> {
+        let caps = degree_limits(arm);
         Ok(Self {
             layers,
-            degree_limits: degree_limits(arm),
+            degree_limits: caps,
             coincident_pools: if coincident_growth(arm) {
-                pools.to_vec()
+                pools
+                    .iter()
+                    .cloned()
+                    .zip([layers.sensory(), layers.processing()])
+                    .zip(caps)
+                    .map(
+                        |((recruitment, sources), max_incoming)| CoincidentGrowthPool {
+                            recruitment,
+                            sources: sources.map(NeuronId).collect(),
+                            max_incoming,
+                        },
+                    )
+                    .collect()
             } else {
                 Vec::new()
             },
@@ -227,43 +247,29 @@ impl Development {
             })
             .map_err(fail)?,
             spike_driven: spike_driven(arm),
-            next_pruning: spike_driven(arm).then_some(SimTime(PRUNING_INTERVAL_US)),
             log: Vec::new(),
+            current_edges: 0,
             peak_edges: 0,
         })
     }
 
     pub(super) fn update(&mut self, simulation: &mut Simulation<PairStdp>) -> Result<()> {
-        self.apply(simulation, self.grow, self.prune)
-    }
-
-    fn apply(
-        &mut self,
-        simulation: &mut Simulation<PairStdp>,
-        grow: bool,
-        prune: bool,
-    ) -> Result<()> {
         let mut plan = DevelopmentPlan::default();
         let now = simulation.current_time();
         let network = simulation.network();
-        if grow && !self.coincident_pools.is_empty() {
-            for ((pool, sources), cap) in self
-                .coincident_pools
-                .iter()
-                .zip([self.layers.sensory(), self.layers.processing()])
-                .zip(self.degree_limits)
-            {
-                super::coincident::plan_formations(
+        if self.grow && !self.coincident_pools.is_empty() {
+            for pool in &self.coincident_pools {
+                pool.append_formations(
                     &mut plan,
                     network,
                     now,
-                    pool,
-                    sources,
-                    cap,
                     &self.formation,
-                )?;
+                    SOURCE_AGE_US,
+                    WINDOW_US,
+                )
+                .map_err(fail)?;
             }
-        } else if grow {
+        } else if self.grow {
             // The possible source layer and incoming degree limit are shared
             // by every cell of a layer. No source is designated for a cue.
             for (targets, sources, cap) in [
@@ -318,7 +324,7 @@ impl Development {
                 }
             }
         }
-        if prune {
+        if self.prune {
             self.pruning.observe(simulation).map_err(fail)?;
             self.pruning
                 .populate_plan(&mut plan, simulation)
@@ -348,43 +354,33 @@ impl Development {
             .iter()
             .map(|formation| edge(simulation.network(), formation.synapse_id))
             .collect::<Result<_>>()?;
-        self.log.push(Change {
+        self.record(Change {
             time_us: now.0,
             additions,
             removals,
         });
-        self.peak_edges = self.peak_edges.max(simulation.network().synapse_count());
         Ok(())
     }
 
-    /// Advance the autonomous variant using completed native spike batches
-    /// and a pruning deadline independent of the stimulus schedule.
+    fn record(&mut self, change: Change) {
+        self.current_edges = self.current_edges + change.additions.len() - change.removals.len();
+        self.peak_edges = self.peak_edges.max(self.current_edges);
+        self.log.push(change);
+    }
+
+    /// Advance the runtime and collect structural observations for evaluation.
     pub(super) fn advance(
         &mut self,
         simulation: &mut Simulation<PairStdp>,
         deadline: SimTime,
     ) -> Result<()> {
-        if !self.spike_driven {
-            simulation.run_until(deadline).map_err(fail)?;
-            return Ok(());
-        }
-        while simulation
-            .next_event_time()
-            .is_some_and(|next| next <= deadline)
-        {
-            let batch = simulation
-                .step()
-                .map_err(fail)?
-                .ok_or_else(|| error("missing scheduled development batch"))?;
-            let grow = batch.spikes_emitted != 0;
-            let prune = self.next_pruning.is_some_and(|due| batch.time >= due);
-            if grow || prune {
-                self.apply(simulation, grow, prune)?;
-            }
-            if prune {
-                let until_next = PRUNING_INTERVAL_US - batch.time.0 % PRUNING_INTERVAL_US;
-                self.next_pruning = batch.time.checked_add_us(until_next);
-            }
+        simulation.run_until(deadline).map_err(fail)?;
+        for change in simulation.drain_development_changes() {
+            self.record(Change {
+                time_us: change.time.0,
+                additions: change.additions.into_iter().map(Edge::from).collect(),
+                removals: change.removals.into_iter().map(Edge::from).collect(),
+            });
         }
         Ok(())
     }
@@ -495,6 +491,21 @@ pub(super) fn start(
         .map_err(fail)?;
     simulation.set_learning_enabled(plasticity_enabled(control));
     let development = Development::new(layers, control, &pools)?;
+    if development.spike_driven {
+        simulation = simulation
+            .with_coincident_development(CoincidentDevelopmentConfig {
+                pools: development.coincident_pools.clone(),
+                formation: development.formation,
+                source_age_us: SOURCE_AGE_US,
+                coincidence_window_us: WINDOW_US,
+                pruning: Some(DevelopmentPruning {
+                    criterion: *development.pruning.config(),
+                    interval_us: PRUNING_INTERVAL_US,
+                }),
+            })
+            .map_err(fail)?;
+        simulation.set_development_auditing(true);
+    }
     Ok((simulation, pools, development))
 }
 
@@ -544,7 +555,8 @@ impl Scenario for StructuralRecruitment {
             snapshot["plasticity_enabled"] = json!(plasticity_enabled(&arm.name));
             if spike_driven(&arm.name) {
                 snapshot["development"]["formation_trigger"] = json!("completed_spike_batch");
-                snapshot["development"]["pruning_interval_us"] = json!(PRUNING_INTERVAL_US);
+                snapshot["development"]["pruning_interval_us"] = json!(PRUNING_INTERVAL_US.get());
+                snapshot["development"]["controller"] = json!("runtime");
                 snapshot["development"]
                     .as_object_mut()
                     .unwrap()

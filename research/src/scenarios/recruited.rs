@@ -16,7 +16,6 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
-mod coincident;
 pub mod development;
 pub mod regulation;
 pub mod scaling;

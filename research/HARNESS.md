@@ -152,6 +152,11 @@ die vollständige Reizmenge im ersten Umlauf ein. Beide Reihenfolgen
 eines Zweierreizes müssen dieselbe eindeutige Ausgabe ergeben und
 einen vollständigen positiven Pfad besitzen.
 
+Die Spike-gesteuerten Varianten installieren den Strukturcontroller
+der Rust-Bibliothek. Der Harness sammelt die bestätigten
+Kantenänderungen als Beobachtungen. Die frühere reizbezogene
+Prüfvariante bleibt als Kontrolle verfügbar.
+
 ```bash
 ./run.sh run config/recruited_cold_dev.toml
 ./run.sh run config/recruited_cold_validation.toml
