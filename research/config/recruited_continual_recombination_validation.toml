@@ -1,0 +1,14 @@
+[experiment]
+name = "recruited_continual_recombination_validation"
+scenario = "recruited_native_continual_recombination"
+seeds = [9221, 9281]
+interventions = ["continual", "frozen", "legacy"]
+verify_replay = true
+max_runs = 18
+
+[[parameters]]
+name = "input_neurons"
+values = [4, 16, 64]
+
+[measurements]
+metrics = ["initial_paths", "acquired_paths", "retained_paths", "a_probes", "a_exact", "b_post_exact", "b_pre_silent", "prefix_only_fired", "competing_post_exact", "formed_during"]

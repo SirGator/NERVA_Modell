@@ -47,6 +47,9 @@ const MISTIMED_US: i64 = 1_200;
 const RELAY_EDGE_BASE: u64 = 1 << 32;
 const PARTS: [(usize, [usize; 2]); 4] = [(0, [0, 1]), (0, [1, 2]), (1, [1, 2]), (1, [0, 2])];
 
+mod continual;
+pub use continual::RecruitedContinualRecombination;
+
 pub struct RecruitedContextualRecombination;
 
 #[derive(Clone, Copy, Serialize)]
@@ -118,29 +121,47 @@ impl Reader<'_> {
             input.iter().copied(),
             SETTLE_US,
         )?;
+        Ok(Trace::from_events(
+            simulation.event_log(),
+            self.layers,
+            &self.relays,
+            self.at,
+            !simulation.has_pending_non_homeostasis_events(),
+        ))
+    }
+}
+
+impl Trace {
+    fn from_events(
+        events: &[ObservationEvent],
+        layers: Layers,
+        relays: &Range<u64>,
+        at: u64,
+        settled: bool,
+    ) -> Self {
         let mut trace = Trace {
             sensory: Vec::new(),
             relays: Vec::new(),
             hidden: Vec::new(),
             motors: Vec::new(),
-            settled: !simulation.has_pending_non_homeostasis_events(),
+            settled,
         };
-        for event in simulation.event_log() {
+        for event in events {
             if let ObservationEvent::SpikeEmitted(spike) = event {
                 let id = spike.neuron_id.0;
-                let group = if self.layers.processing().contains(&id) {
+                let group = if layers.processing().contains(&id) {
                     &mut trace.hidden
-                } else if self.layers.motor().contains(&id) {
+                } else if layers.motor().contains(&id) {
                     &mut trace.motors
-                } else if self.relays.contains(&id) {
+                } else if relays.contains(&id) {
                     &mut trace.relays
                 } else {
                     &mut trace.sensory
                 };
-                group.push((spike.time.0 - self.at, id));
+                group.push((spike.time.0 - at, id));
             }
         }
-        Ok(trace)
+        trace
     }
 }
 
@@ -150,15 +171,15 @@ struct Prototype {
     motor: u64,
 }
 
-fn prototype(reader: &Reader<'_>, episode: Episode, trace: &Trace) -> Option<Prototype> {
+fn prototype(network: &Network, episode: Episode, trace: &Trace) -> Option<Prototype> {
     let ([(_, hidden)], [(_, motor)]) = (trace.hidden.as_slice(), trace.motors.as_slice()) else {
         return None;
     };
     (trace.settled
         && trace.relays == [(PAYLOAD_AT_US, episode.relay)]
-        && support(reader.network, *hidden)
+        && support(network, *hidden)
             == BTreeSet::from([episode.relay, episode.payload[0], episode.payload[1]])
-        && support(reader.network, *motor) == BTreeSet::from([*hidden]))
+        && support(network, *motor) == BTreeSet::from([*hidden]))
     .then_some(Prototype {
         hidden: *hidden,
         motor: *motor,
@@ -266,6 +287,53 @@ fn queries(
     Ok(result)
 }
 
+fn sensory_tissue(layers: Layers, seed: u64) -> Result<(Network, Vec<Motif>, Range<u64>)> {
+    let inputs = layers.inputs;
+    let motif_count = inputs / 4;
+    let prefix_base = 4 * inputs;
+    let relay_base = prefix_base + 3 * motif_count;
+    let relays = relay_base..relay_base + 3 * motif_count;
+    let mut sensory = (0..inputs).collect::<Vec<_>>();
+    shuffle(&mut sensory, &mut (seed ^ 0xD159_33FF_82B4_2881));
+    let motifs = sensory
+        .chunks_exact(4)
+        .enumerate()
+        .map(|(index, payload)| {
+            let offset = 3 * index as u64;
+            Motif {
+                payload: [payload[0], payload[1], payload[2]],
+                prefixes: [0, 1, 2].map(|index| prefix_base + offset + index),
+                relays: [0, 1, 2].map(|index| relay_base + offset + index),
+            }
+        })
+        .collect::<Vec<_>>();
+    let mut network = cells(layers)?;
+    let fixed_weight = Weight::new(1.1).map_err(fail)?;
+    for (offset, relay) in relays.clone().enumerate() {
+        let prefix = prefix_base + offset as u64;
+        network
+            .add_neuron(recruited_cell(prefix, NeuronRole::Sensory)?)
+            .map_err(fail)?;
+        network
+            .add_neuron(recruited_cell(relay, NeuronRole::Processing)?)
+            .map_err(fail)?;
+        network
+            .add_synapse(
+                Synapse::new(
+                    SynapseId(RELAY_EDGE_BASE + offset as u64),
+                    NeuronId(prefix),
+                    NeuronId(relay),
+                    fixed_weight,
+                    RELAY_DELAY_US,
+                    false,
+                )
+                .map_err(fail)?,
+            )
+            .map_err(fail)?;
+    }
+    Ok((network, motifs, relays))
+}
+
 impl Scenario for RecruitedContextualRecombination {
     type Config = u64;
 
@@ -349,47 +417,7 @@ impl Scenario for RecruitedContextualRecombination {
         }
         let layers = Layers { inputs: *inputs };
         let motif_count = inputs / 4;
-        let prefix_base = 4 * inputs;
-        let relay_base = prefix_base + 3 * motif_count;
-        let relays = relay_base..relay_base + 3 * motif_count;
-        let mut sensory = (0..*inputs).collect::<Vec<_>>();
-        shuffle(&mut sensory, &mut (seed ^ 0xD159_33FF_82B4_2881));
-        let motifs = sensory
-            .chunks_exact(4)
-            .enumerate()
-            .map(|(index, payload)| {
-                let offset = 3 * index as u64;
-                Motif {
-                    payload: [payload[0], payload[1], payload[2]],
-                    prefixes: [0, 1, 2].map(|index| prefix_base + offset + index),
-                    relays: [0, 1, 2].map(|index| relay_base + offset + index),
-                }
-            })
-            .collect::<Vec<_>>();
-        let mut network = cells(layers)?;
-        let fixed_weight = Weight::new(1.1).map_err(fail)?;
-        for (offset, relay) in relays.clone().enumerate() {
-            let prefix = prefix_base + offset as u64;
-            network
-                .add_neuron(recruited_cell(prefix, NeuronRole::Sensory)?)
-                .map_err(fail)?;
-            network
-                .add_neuron(recruited_cell(relay, NeuronRole::Processing)?)
-                .map_err(fail)?;
-            network
-                .add_synapse(
-                    Synapse::new(
-                        SynapseId(RELAY_EDGE_BASE + offset as u64),
-                        NeuronId(prefix),
-                        NeuronId(relay),
-                        fixed_weight,
-                        RELAY_DELAY_US,
-                        false,
-                    )
-                    .map_err(fail)?,
-                )
-                .map_err(fail)?;
-        }
+        let (network, motifs, relays) = sensory_tissue(layers, seed)?;
         let relay_sources = relays.clone().map(NeuronId).collect::<Vec<_>>();
         let (mut simulation, mut pools, mut development) = start_tissue(
             layers,
@@ -442,7 +470,7 @@ impl Scenario for RecruitedContextualRecombination {
         for episode in &episodes {
             let input = arrivals(&[episode.prefix], &episode.payload, 0);
             let trace = reader.trace(&input)?;
-            prototypes.push(prototype(&reader, *episode, &trace));
+            prototypes.push(prototype(network, *episode, &trace));
             individual.push(trace);
         }
         let learned = prototypes.iter().filter(|path| path.is_some()).count();
