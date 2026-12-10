@@ -41,6 +41,7 @@ mod learned_relay;
 mod saturated;
 pub use learned_relay::{
     RecruitedExclusiveRelay, RecruitedLearnedRelay, RecruitedRelayCycle, RecruitedRelayExchange,
+    RecruitedRelayFeedback,
 };
 pub use saturated::RecruitedSaturatedRecombination;
 

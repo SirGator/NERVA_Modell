@@ -50,7 +50,8 @@ const PARTS: [(usize, [usize; 2]); 4] = [(0, [0, 1]), (0, [1, 2]), (1, [1, 2]), 
 mod continual;
 pub use continual::{
     RecruitedContinualRecombination, RecruitedExclusiveRelay, RecruitedLearnedRelay,
-    RecruitedRelayCycle, RecruitedRelayExchange, RecruitedSaturatedRecombination,
+    RecruitedRelayCycle, RecruitedRelayExchange, RecruitedRelayFeedback,
+    RecruitedSaturatedRecombination,
 };
 
 pub struct RecruitedContextualRecombination;

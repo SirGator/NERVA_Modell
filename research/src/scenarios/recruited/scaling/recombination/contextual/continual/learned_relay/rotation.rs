@@ -23,11 +23,11 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 const ARMS: [&str; 3] = ["cycle", "free_target_only", "third_unconfirmed"];
-const HOME: [usize; 3] = [0, 1, 2];
-const ROTATED: [usize; 3] = [1, 2, 0];
+pub(super) const HOME: [usize; 3] = [0, 1, 2];
+pub(super) const ROTATED: [usize; 3] = [1, 2, 0];
 const EARLY_PAYLOAD_US: [u64; 2] = [120, 65];
-const THRESHOLD: NonZeroUsize = NonZeroUsize::new(3).unwrap();
-const MATURATION: usize = 6;
+pub(super) const THRESHOLD: NonZeroUsize = NonZeroUsize::new(3).unwrap();
+pub(super) const MATURATION: usize = 6;
 const METRICS: [&str; 8] = [
     "grounded_paths",
     "full_motifs",
@@ -42,13 +42,13 @@ const METRICS: [&str; 8] = [
 pub struct RecruitedRelayCycle;
 
 #[derive(Clone, Copy, Serialize)]
-struct Family {
-    motif: Motif,
-    delay: u64,
+pub(super) struct Family {
+    pub(super) motif: Motif,
+    pub(super) delay: u64,
 }
 
 impl Family {
-    fn exposure(self, source: usize, target: usize) -> [(u64, u64); 4] {
+    pub(super) fn exposure(self, source: usize, target: usize) -> [(u64, u64); 4] {
         let arrival = PREFIX_AT + self.delay;
         [
             (PREFIX_AT, self.motif.prefixes[source]),
@@ -64,7 +64,7 @@ impl Family {
         ]
     }
 
-    fn probe(self, prefix: usize) -> [(u64, u64); 4] {
+    pub(super) fn probe(self, prefix: usize) -> [(u64, u64); 4] {
         [
             (PROBE_RELAY_AT - self.delay, self.motif.prefixes[prefix]),
             (PROBE_RELAY_AT, self.motif.payload[0]),
@@ -78,16 +78,16 @@ impl Family {
 }
 
 #[derive(Clone, Copy, Serialize)]
-struct Contact {
+pub(super) struct Contact {
     id: u64,
     target: u64,
     delay: u64,
     weight: f32,
 }
 
-type Routes = [Vec<Contact>; 3];
+pub(super) type Routes = [Vec<Contact>; 3];
 
-fn routes(tissue: &LiveTissue, family: Family) -> Result<Routes> {
+pub(super) fn routes(tissue: &LiveTissue, family: Family) -> Result<Routes> {
     let network = tissue.simulation.network();
     let mut result = Routes::default();
     for (prefix, outgoing) in result.iter_mut().enumerate() {
@@ -111,14 +111,14 @@ fn routes(tissue: &LiveTissue, family: Family) -> Result<Routes> {
     Ok(result)
 }
 
-fn assigned(routes: &Routes, family: Family, targets: [usize; 3]) -> bool {
+pub(super) fn assigned(routes: &Routes, family: Family, targets: [usize; 3]) -> bool {
     routes.iter().zip(targets).all(|(contacts, target)| {
         matches!(contacts.as_slice(), [edge]
             if edge.target == family.motif.relays[target] && edge.delay == family.delay)
     })
 }
 
-fn same_ids(old: &Routes, new: &Routes) -> bool {
+pub(super) fn same_ids(old: &Routes, new: &Routes) -> bool {
     old.iter().zip(new).all(|(previous, current)| {
         previous
             .iter()
@@ -178,8 +178,13 @@ fn phase(
     Ok(Phase { windows, recall })
 }
 
-fn observed_path(reader: &Reader<'_>, family: Family, target: usize) -> Result<Option<Prototype>> {
-    let trace = reader.trace(&family.probe(target))?;
+pub(super) fn observed_path(
+    reader: &Reader<'_>,
+    family: Family,
+    prefix: usize,
+    target: usize,
+) -> Result<Option<Prototype>> {
+    let trace = reader.trace(&family.probe(prefix))?;
     let ([(_, hidden)], [(_, motor)]) = (trace.hidden.as_slice(), trace.motors.as_slice()) else {
         return Ok(None);
     };
@@ -200,7 +205,7 @@ fn observed_path(reader: &Reader<'_>, family: Family, target: usize) -> Result<O
     }))
 }
 
-fn count_fresh(old: &Routes, new: &Routes) -> usize {
+pub(super) fn count_fresh(old: &Routes, new: &Routes) -> usize {
     old.iter().zip(new).filter(|(previous, current)| {
         matches!((&previous[..], &current[..]), ([a], [b]) if a.id != b.id && b.weight == 0.0)
     }).count()
@@ -337,9 +342,9 @@ impl Scenario for RecruitedRelayCycle {
                 at: tissue.frame,
             };
             Ok([
-                observed_path(&reader, family, 0)?,
-                observed_path(&reader, family, 1)?,
-                observed_path(&reader, family, 2)?,
+                observed_path(&reader, family, 0, 0)?,
+                observed_path(&reader, family, 1, 1)?,
+                observed_path(&reader, family, 2, 2)?,
             ])
         };
         let mut counts = [0; METRICS.len()];

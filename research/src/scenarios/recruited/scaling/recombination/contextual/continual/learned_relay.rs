@@ -226,8 +226,10 @@ fn live_mixtures(
 }
 
 mod exclusive;
+mod feedback;
 mod rotation;
 pub use exclusive::{RecruitedExclusiveRelay, RecruitedRelayExchange};
+pub use feedback::RecruitedRelayFeedback;
 pub use rotation::RecruitedRelayCycle;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
