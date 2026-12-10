@@ -1,0 +1,22 @@
+[experiment]
+name = "paddle_ball_validation"
+scenario = "closed_loop_paddle_ball"
+seeds = [16253, 16267, 16273, 16283, 16301, 16319]
+interventions = ["active", "frozen", "still", "random"]
+verify_replay = true
+max_runs = 72
+
+[[parameters]]
+name = "processing_neurons"
+values = [128, 256, 1024]
+
+[[parameters]]
+name = "train_serves"
+values = [16]
+
+[[parameters]]
+name = "test_serves"
+values = [24]
+
+[measurements]
+metrics = ["train_first_catches", "test_first_catches", "test_first_misses", "test_total_catches", "test_actions", "test_motor_spikes", "test_paddle_changes", "test_hits_caused", "test_hits_lost", "test_first_gains_vs_fixed", "test_first_losses_vs_fixed", "test_mean_first_motor_spike_us", "test_weight_changes", "test_action_copy_arrivals", "physical_neurons"]

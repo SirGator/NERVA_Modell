@@ -36,6 +36,7 @@ use nerva_research::{
         },
         m0::{M0Scenario, parameter_names},
         m0_selection::{M0SelectionScenario, selection_parameter_names},
+        paddle_ball::{PARAMETERS as PADDLE_BALL_PARAMETERS, PaddleBall},
         recruited::{
             RecruitedScenario,
             development::StructuralRecruitment,
@@ -239,6 +240,8 @@ fn execute() -> Result<()> {
                 "interventions":RecruitedRecombination.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"sensorimotor_size","parameters":SENSORIMOTOR_PARAMETERS,"metrics":SensorimotorScenario.metric_names(),
                 "interventions":SensorimotorScenario.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
+                {"name":"closed_loop_paddle_ball","parameters":PADDLE_BALL_PARAMETERS,"metrics":PaddleBall.metric_names(),
+                "interventions":PaddleBall.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"hippocampal_causality","parameters":HIPPOCAMPAL_PARAMETERS,"metrics":CausalScenario.metric_names(),"interventions":CausalScenario.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"hippocampal_precision","parameters":HIPPOCAMPAL_PARAMETERS,"metrics":PrecisionScenario.metric_names(),"interventions":PrecisionScenario.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"hippocampal_direction_path","parameters":HIPPOCAMPAL_PARAMETERS,"metrics":DiagnosisScenario.metric_names(),"interventions":DiagnosisScenario.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
@@ -361,6 +364,7 @@ fn execute() -> Result<()> {
             dispatch(RecruitedOverlappingRecombination, &mode, &spec, output)
         }
         "recruited_native_recombination" => dispatch(RecruitedRecombination, &mode, &spec, output),
+        "closed_loop_paddle_ball" => dispatch(PaddleBall, &mode, &spec, output),
         "sensorimotor_size" => dispatch(SensorimotorScenario, &mode, &spec, output),
         "hippocampal_probe" => dispatch(HippocampalScenario, &mode, &spec, output),
         "hippocampal_causality" => dispatch(CausalScenario, &mode, &spec, output),
