@@ -2,19 +2,20 @@
 
 use super::{
     ESTABLISHED_ARM, FRAME_US, LONG_GAP_US, Layers, MAX_ONSET_JITTER_US, Network, ProbeTiming,
-    Probes, RETENTION_GAP_US, Response, SETTLE_US, SIX_AFFERENT_ARM, ScaledRecruitment, Timing,
-    WINDOW_US, chain_patterns, degree_limits, learned_path, maintained, next, presentations, start,
-    unique_symbols,
+    Probes, REPETITIONS, RETENTION_GAP_US, Response, SETTLE_US, SIX_AFFERENT_ARM,
+    ScaledRecruitment, Timing, WINDOW_US, chain_patterns, degree_limits, learned_path, maintained,
+    next, start, unique_symbols,
 };
 use crate::{
     Result, error,
     scenario::{Intervention, Scenario, TrialMetrics},
 };
-use nerva::core::SimTime;
+use nerva::{core::SimTime, learning::UtilityConsolidationConfig};
 use serde::Serialize;
 use serde_json::{Value, json};
 
 const ARMS: [&str; 4] = ["established", "fixed_rank", "frozen", "separated"];
+const RETENTION_ARMS: [&str; 4] = ["baseline", "uniform_slow", "consolidated", "frozen"];
 const METRICS: [&str; 8] = [
     "target_patterns",
     "learned_patterns",
@@ -26,7 +27,38 @@ const METRICS: [&str; 8] = [
     "peak_edges",
 ];
 
-pub struct ColdRecruitment;
+const EXTENDED_GAPS: [(u64, &str); 3] = [
+    (360_000_000, "retained_360_s"),
+    (600_000_000, "retained_600_s"),
+    (900_000_000, "retained_900_s"),
+];
+const CONSOLIDATION: UtilityConsolidationConfig = UtilityConsolidationConfig {
+    threshold: 0.35,
+    slow_tau_us: 360_000_000.0,
+};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ColdRecruitment {
+    Acquisition,
+    Retention,
+}
+
+impl ColdRecruitment {
+    fn arms(self) -> &'static [&'static str] {
+        if self == Self::Retention {
+            &RETENTION_ARMS
+        } else {
+            &ARMS
+        }
+    }
+}
+
+fn shuffle(patterns: &mut [[u64; 2]], rng: &mut u64) {
+    for index in (1..patterns.len()).rev() {
+        let swap = (next(rng) % (index as u64 + 1)) as usize;
+        patterns.swap(index, swap);
+    }
+}
 
 fn underlying_arm(arm: &str) -> &str {
     if arm == "fixed_rank" {
@@ -67,7 +99,10 @@ impl Scenario for ColdRecruitment {
     type Config = u64;
 
     fn name(&self) -> &'static str {
-        "recruited_native_cold"
+        match self {
+            Self::Acquisition => "recruited_native_cold",
+            Self::Retention => "recruited_native_retention",
+        }
     }
 
     fn default_config(&self) -> Self::Config {
@@ -97,34 +132,64 @@ impl Scenario for ColdRecruitment {
             snapshot["training_timing"] = json!([SETTLE_US]);
         }
         snapshot["plasticity_enabled"] = json!(arm.name != "frozen");
+        if *self == Self::Retention {
+            snapshot["protocol"] = json!("NERVA-Recruited-Retention/1");
+            snapshot["presentation_order"] = json!("reshuffle_all_patterns_each_cycle");
+            snapshot["retention_horizons_us"] = json!(EXTENDED_GAPS.map(|(gap, _)| gap));
+            if arm.name == "uniform_slow" {
+                snapshot["development"]["utility_tau_us"] = json!(CONSOLIDATION.slow_tau_us);
+            } else if matches!(arm.name.as_str(), "consolidated" | "frozen") {
+                snapshot["consolidation"] = json!({
+                    "gate": CONSOLIDATION.threshold, "slow_tau_us": CONSOLIDATION.slow_tau_us,
+                });
+            }
+        }
         snapshot
     }
 
     fn interventions(&self) -> Vec<Intervention> {
-        ARMS.into_iter()
+        self.arms()
+            .iter()
+            .copied()
             .map(|name| Intervention { name: name.into() })
             .collect()
     }
 
     fn metric_names(&self) -> Vec<&'static str> {
-        METRICS.to_vec()
+        let mut metrics = METRICS.to_vec();
+        if *self == Self::Retention {
+            metrics.extend(EXTENDED_GAPS.map(|(_, metric)| metric));
+            metrics.push("consolidated_edges");
+            metrics.push("edges_after_900_s");
+        }
+        metrics
     }
 
     fn run(&self, inputs: &Self::Config, seed: u64, arm: &Intervention) -> Result<TrialMetrics> {
         self.validate(inputs)?;
-        if !ARMS.contains(&arm.name.as_str()) {
+        if !self.arms().contains(&arm.name.as_str()) {
             return Err(error("unknown cold recruitment intervention"));
         }
         let layers = Layers { inputs: *inputs };
         let (pairs, mixtures) = chain_patterns(*inputs);
         let mut patterns: Vec<_> = pairs.into_iter().chain(mixtures).collect();
         let mut order_rng = seed ^ 0xD5B4_8703_67C2_C93D;
-        for index in (1..patterns.len()).rev() {
-            let swap = (next(&mut order_rng) % (index as u64 + 1)) as usize;
-            patterns.swap(index, swap);
-        }
+        shuffle(&mut patterns, &mut order_rng);
         let underlying = underlying_arm(&arm.name);
         let (mut simulation, pools, mut development) = start(layers, seed, underlying)?;
+        if *self == Self::Retention {
+            if arm.name == "uniform_slow" {
+                let mut dynamics = *simulation.utility_dynamics();
+                dynamics.utility_tau_us = CONSOLIDATION.slow_tau_us;
+                simulation = simulation
+                    .with_utility_dynamics(dynamics)
+                    .map_err(super::super::fail)?;
+            } else if matches!(arm.name.as_str(), "consolidated" | "frozen") {
+                simulation = simulation
+                    .with_utility_consolidation(CONSOLIDATION)
+                    .map_err(super::super::fail)?;
+            }
+        }
         simulation.set_learning_enabled(arm.name != "frozen");
         let timing = if arm.name == "separated" {
             Timing::Separated
@@ -134,11 +199,17 @@ impl Scenario for ColdRecruitment {
         let mut time = 1;
         let mut rng = seed ^ 0xD6E8_FEB8_6659_FD93;
         let mut jitter_rng = seed ^ 0xB5AD_4ECE_DA1C_E2A9;
-        for (pair, repetition) in presentations(&patterns, true) {
-            let onset = time + next(&mut jitter_rng) % (MAX_ONSET_JITTER_US + 1);
-            development.present(&mut simulation, onset, pair, timing, repetition, &mut rng)?;
-            simulation.drain_event_log();
-            time += FRAME_US;
+        let mut cycle = patterns.clone();
+        for repetition in 0..REPETITIONS {
+            if *self == Self::Retention && repetition != 0 {
+                shuffle(&mut cycle, &mut order_rng);
+            }
+            for &pair in &cycle {
+                let onset = time + next(&mut jitter_rng) % (MAX_ONSET_JITTER_US + 1);
+                development.present(&mut simulation, onset, pair, timing, repetition, &mut rng)?;
+                simulation.drain_event_log();
+                time += FRAME_US;
+            }
         }
         let probes = Probes {
             layers,
@@ -149,6 +220,12 @@ impl Scenario for ColdRecruitment {
             },
         };
         let acquired = readout(&probes, simulation.network(), time + SETTLE_US, &patterns)?;
+        let base_tau = simulation.utility_dynamics().utility_tau_us;
+        let consolidated = simulation
+            .network()
+            .synapses()
+            .filter(|edge| edge.utility_time_constant(base_tau) > base_tau)
+            .count();
         let short = time + RETENTION_GAP_US;
         development.advance(&mut simulation, SimTime(short))?;
         simulation.drain_event_log();
@@ -159,6 +236,24 @@ impl Scenario for ColdRecruitment {
             simulation.drain_event_log();
         }
         let after_long = readout(&probes, simulation.network(), long + SETTLE_US, &patterns)?;
+        let mut extended = Vec::new();
+        if *self == Self::Retention {
+            let mut last = long;
+            for (gap, metric) in EXTENDED_GAPS {
+                let end = time + gap;
+                for boundary in (last..end).step_by(2_000_000).skip(1).chain([end]) {
+                    development.advance(&mut simulation, SimTime(boundary))?;
+                    simulation.drain_event_log();
+                }
+                let observed = readout(&probes, simulation.network(), end + SETTLE_US, &patterns)?;
+                extended.push((
+                    metric,
+                    maintained(&acquired.symbols, &observed.symbols),
+                    observed,
+                ));
+                last = end;
+            }
+        }
         let [formed, silent, positive, peak] = development.topology_counts();
         let [_, hidden_count, motor_count] = layers.counts();
         let [hidden_cap, motor_cap] = degree_limits(underlying);
@@ -178,7 +273,7 @@ impl Scenario for ColdRecruitment {
             positive,
             peak,
         ];
-        Ok(TrialMetrics {
+        let mut result = TrialMetrics {
             values: METRICS
                 .into_iter()
                 .zip(values)
@@ -187,7 +282,21 @@ impl Scenario for ColdRecruitment {
             details: json!({"size":layers.counts(),"presentation_order":patterns,
                 "after_acquisition":acquired,"after_short_gap":after_short,"after_long_gap":after_long,
                 "peak_edge_budget":budget,"topology_fingerprint":development.topology_fingerprint()}),
-        })
+        };
+        if *self == Self::Retention {
+            result
+                .values
+                .insert("consolidated_edges".into(), consolidated as f64);
+            result.values.insert(
+                "edges_after_900_s".into(),
+                simulation.network().synapse_count() as f64,
+            );
+            for (metric, count, observed) in extended {
+                result.values.insert(metric.into(), count as f64);
+                result.details[metric] = json!(observed);
+            }
+        }
+        Ok(result)
     }
 
     fn evaluate(&self, records: &[Value], replay: bool) -> Result<Value> {
@@ -197,6 +306,29 @@ impl Scenario for ColdRecruitment {
                 .filter(move |r| r["job"]["intervention"] == arm)
                 .collect::<Vec<_>>()
         };
+        if *self == Self::Retention {
+            let candidate = group("consolidated");
+            let frozen = group("frozen");
+            let complete = !candidate.is_empty()
+                && candidate.iter().all(|row| {
+                    let m = &row["metrics"];
+                    m["retained_900_s"] == m["target_patterns"]
+                        && m["consolidated_edges"]
+                            .as_f64()
+                            .is_some_and(|count| count > 0.0)
+                });
+            let quiet = !frozen.is_empty()
+                && frozen.iter().all(|row| {
+                    let m = &row["metrics"];
+                    m["learned_patterns"].as_f64() == Some(0.0)
+                        && m["consolidated_edges"].as_f64() == Some(0.0)
+                        && m["edges_after_900_s"].as_f64() == Some(0.0)
+                });
+            return Ok(json!({
+                "status":"native_consolidation","passed":replay && complete && quiet,
+                "replay_checked":replay,"retention_complete":complete,"frozen_quiet":quiet,
+            }));
+        }
         let full = |arm: &str| {
             let rows = group(arm);
             !rows.is_empty()

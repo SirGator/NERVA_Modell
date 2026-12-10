@@ -183,6 +183,17 @@ Prüfvariante bleibt als Kontrolle verfügbar.
 ./run.sh run config/recruited_cold_validation.toml
 ```
 
+`recruited_native_retention` mischt die Reizfolge in jedem Umlauf
+neu und prüft den Erhalt bis 900 Sekunden. Die Varianten vergleichen
+180 Sekunden feste Nutzenspur, 360 Sekunden feste Nutzenspur und
+einen lokalen Wechsel auf 360 Sekunden nach bestätigter positiver
+Evidenz. Eine eingefrorene Variante kontrolliert die Konsolidierung.
+
+```bash
+./run.sh run config/recruited_retention_dev.toml
+./run.sh run config/recruited_retention_validation.toml
+```
+
 ## Gemeinsame Schnittstelle
 
 ```python
