@@ -24,7 +24,9 @@ use super::super::{fail, recruited_cell, run_probe, schedule_pair};
 mod adaptation;
 mod context;
 pub use adaptation::RecruitedPredictionAdaptation;
-pub use context::{RecruitedContextGrowth, RecruitedContextPrediction};
+pub use context::{
+    RecruitedContextGrowth, RecruitedContextPrediction, RecruitedContextReplacement,
+};
 
 const ARMS: [&str; 4] = ["ordered", "reversed", "shuffled", "frozen_transition"];
 const METRICS: [&str; 11] = [

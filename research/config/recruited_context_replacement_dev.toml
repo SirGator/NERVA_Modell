@@ -1,0 +1,14 @@
+[experiment]
+name = "recruited_context_replacement_dev"
+scenario = "recruited_native_context_replacement"
+seeds = [857, 1103]
+interventions = ["three_observations", "first_observation", "fixed_quota"]
+verify_replay = true
+max_runs = 18
+
+[[parameters]]
+name = "input_neurons"
+values = [16, 64, 256]
+
+[measurements]
+metrics = ["grounded_cues", "retained_cues", "initial_hits", "outlier_hits", "quiet_hits", "switch_hits", "return_hits", "outlier_contact_changes", "premature_contact_changes", "switch_contact_changes", "return_contact_changes", "switch_final_support", "return_final_support", "unchanged_hits_minimum", "retained_path_ids", "largest_delay_footprint", "native_controls"]

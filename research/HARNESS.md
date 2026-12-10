@@ -322,6 +322,21 @@ ihre Anzahl, Verzögerungen und Endgewichte.
 ./run.sh run config/recruited_context_growth_validation.toml --binary target/release/nerva-research --output results/context_growth_validation
 ```
 
+`recruited_native_context_replacement` begrenzt die Vorhersage-
+afferenzen auf einen Kontakt je Ziel und Verzögerung. Nach
+dem Erwerb vertauscht eine einzelne abweichende Lernrunde
+zwei Folgereize. Auf die Reizpause und eine bestätigende
+Runde folgen ein anhaltender Wechsel und der Rückwechsel.
+Die drei Arme ersetzen nach drei übereinstimmenden lokalen
+Beobachtungen, nach einer Beobachtung oder behalten die
+vorhandenen Kontakte bei. Eingefrorene Proben protokollieren
+Vorhersagen und Kontaktidentitäten bei intakten Motorantworten.
+
+```bash
+./run.sh run config/recruited_context_replacement_dev.toml --output results/context_replacement_dev
+./run.sh run config/recruited_context_replacement_validation.toml --binary target/release/nerva-research --output results/context_replacement_validation
+```
+
 ## Gemeinsame Schnittstelle
 
 ```python

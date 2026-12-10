@@ -22,6 +22,9 @@ use nerva::{
 use serde::Serialize;
 use serde_json::{Value, json};
 
+mod replacement;
+pub use replacement::RecruitedContextReplacement;
+
 const ARMS: [&str; 3] = ["paired_context", "decorrelated", "frozen_candidates"];
 const METRICS: [&str; 12] = [
     "grounded_cues",
@@ -223,10 +226,7 @@ impl RecruitedContextPrediction {
             return Err(error("unknown contextual prediction intervention"));
         }
         let layers = Layers { inputs: *inputs };
-        let (mut cues, _) = chain_patterns(*inputs);
-        let mut rng = seed ^ 0xD176_5509_EBA1_C31F;
-        shuffle(&mut cues, &mut rng);
-        cues.truncate(8);
+        let (cues, mut rng) = shuffled_cues(layers, seed);
 
         let sites = sites(layers, !grows);
         let plastic = arm.name != "frozen_candidates";
@@ -247,20 +247,7 @@ impl RecruitedContextPrediction {
         let initial_candidates = Banks::from_network(simulation.network(), layers).count();
         if grows && plastic {
             simulation = simulation
-                .with_confirmed_growth(ConfirmedGrowthConfig {
-                    delays_us: vec![
-                        TRANSITION_DELAY_US,
-                        TRANSITION_DELAY_US + STIMULUS_INTERVAL_US,
-                    ],
-                    window_us: CONFIRMATION_WINDOW_US,
-                    candidates_per_delay: 8,
-                    potentiation: POTENTIATION,
-                    depression: DEPRESSION,
-                    domains: vec![ConfirmedGrowthDomain {
-                        sources: layers.motor().map(NeuronId).collect(),
-                        observations: sites.iter().map(|site| site.observation).collect(),
-                    }],
-                })
+                .with_confirmed_growth(growth_config(layers, &sites, 8))
                 .map_err(fail)?;
         }
         let mut clock = TrainingClock::new(seed);
@@ -536,6 +523,35 @@ impl Scenario for RecruitedContextGrowth {
         decision["passed"] = json!(decision["passed"].as_bool() == Some(true) && formed);
         decision["local_growth"] = json!(formed);
         Ok(decision)
+    }
+}
+
+fn shuffled_cues(layers: Layers, seed: u64) -> (Vec<[u64; 2]>, u64) {
+    let (mut cues, _) = chain_patterns(layers.inputs);
+    let mut rng = seed ^ 0xD176_5509_EBA1_C31F;
+    shuffle(&mut cues, &mut rng);
+    cues.truncate(8);
+    (cues, rng)
+}
+
+fn growth_config(
+    layers: Layers,
+    sites: &[ArrivalConfirmationSite],
+    candidates_per_delay: usize,
+) -> ConfirmedGrowthConfig {
+    ConfirmedGrowthConfig {
+        delays_us: vec![
+            TRANSITION_DELAY_US,
+            TRANSITION_DELAY_US + STIMULUS_INTERVAL_US,
+        ],
+        window_us: CONFIRMATION_WINDOW_US,
+        candidates_per_delay,
+        potentiation: POTENTIATION,
+        depression: DEPRESSION,
+        domains: vec![ConfirmedGrowthDomain {
+            sources: layers.motor().map(NeuronId).collect(),
+            observations: sites.iter().map(|site| site.observation).collect(),
+        }],
     }
 }
 
