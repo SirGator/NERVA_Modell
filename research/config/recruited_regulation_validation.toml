@@ -1,0 +1,9 @@
+[experiment]
+name = "recruited_regulation_validation"
+scenario = "recruited_native_regulation"
+seeds = [239, 347, 457]
+verify_replay = true
+max_runs = 21
+
+[measurements]
+metrics = ["native_recall", "challenge_retained", "native_retained", "mixed_pair_acquired", "challenged_depressing_updates", "minimum_challenged_weight", "depression_budget_respected", "intrinsic_updates", "structural_updates"]

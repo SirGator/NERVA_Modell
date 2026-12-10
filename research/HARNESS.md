@@ -34,6 +34,101 @@ Programmstand oder ein anderes Protokoll benötigt einen neuen Ordner.
 Die bisherigen Befehle `plan/run/report` und `select-plan/select/selection-report`
 bleiben eigenständig nutzbar. Ihre Auswahllogik wird nicht umgeschaltet.
 
+## Nativer Abruf im 4×8×4-Netz
+
+`recruited_native_baseline` führt Paar-STDP im nativen 4×8×4-Netz aus.
+Der Runner vergleicht je Seed das normale Training mit eingefrorener
+Plastizität, zeitlich getrennten Paarimpulsen und deaktivierter
+Gewichtsnormalisierung. Die Abfragen verwenden eingefrorene Netzkopien.
+Die [Entwicklungs-](config/recruited_native_dev.toml) und
+[Validierungskonfiguration](config/recruited_native_validation.toml)
+haben disjunkte Seeds und verlangen deterministische Wiederholungen.
+
+```bash
+./run.sh run config/recruited_native_dev.toml
+./run.sh run config/recruited_native_validation.toml
+```
+
+`recruited_native_protected` prüft zusätzlich die lokale Rekrutierung mit
+Abdeckung aller aktiven Afferenzen und lateraler Hemmung. Die Kontrollen
+testen Überlappung, Einzelzellpools, eingefrorene Plastizität und zeitlich
+getrennte Paarimpulse auf gepaarten Seeds. Die Auswertung prüft die beobachteten
+Spike-Muster und bildet das Erwerbskriterium aus unveränderten alten Abrufen
+und neu positiven Gewichten entlang eines weiteren Pfads.
+
+```bash
+./run.sh run config/recruited_protected_dev.toml
+./run.sh run config/recruited_protected_validation.toml
+```
+
+`recruited_native_temporal` prüft dieselben Abruf- und Erwerbskriterien
+bei zeitversetzten Paarpulsen. Ein lokales Fenster von `200 µs` sammelt die
+Afferenzen bis zur Auswahl des Gewinners. Gepaarte Zusatzkontrollen
+verwenden exakte Zeitstempelentscheidung oder einen Abstand von `201 µs`.
+
+```bash
+./run.sh run config/recruited_temporal_dev.toml
+./run.sh run config/recruited_temporal_validation.toml
+```
+
+`recruited_native_regulation` kombiniert die vorhandene lokale Homöostase
+mit moderater synaptischer Depression. Die Kontrollarme schalten beide
+Mechanismen einzeln und gemeinsam ab, prüfen starke Depression und
+vergleichen eingefrorene und zeitlich getrennte Lerndurchläufe. Das Archiv
+enthält die tatsächlich geschwächten Synapsen und die beobachteten Änderungen
+des intrinsischen Stroms und des strukturellen Antriebs.
+
+```bash
+./run.sh run config/recruited_regulation_dev.toml
+./run.sh run config/recruited_regulation_validation.toml
+```
+
+`recruited_native_development` startet mit leerer Synapsentabelle und
+prüft Wachstum und Pruning im zeitversetzten Abrufprotokoll. Die lokalen
+Wachstumsentscheidungen verwenden Aktivität und homöostatischen Bedarf.
+Die Nutzengedächtniskontrolle bewertet stumme Afferenzen, die einen
+falschen Teiltreffer sperren. Das Archiv enthält die tatsächlich
+gebildeten und entfernten Synapsen jeder Entwicklungsentscheidung.
+
+```bash
+./run.sh run config/recruited_development_dev.toml
+./run.sh run config/recruited_development_validation.toml
+```
+
+`recruited_native_scaling` verwendet dieselbe lokale Rekrutierung und
+Entwicklung in Netzen mit bis zu 256 Zellen und vergleicht geblockte,
+verschachtelte und zusätzliche wiederholte Präsentationen. Die externen
+Abfragen prüfen eindeutige Paar- und Mischreizantworten nach zwei Pausen.
+Ein getrennter gepaarter Versuch variiert die Dauer der lokalen Nutzenspur
+bei gleicher geblockter Exposition.
+
+```bash
+./run.sh run config/recruited_scaling_dev.toml
+./run.sh run config/recruited_scaling_validation.toml
+./run.sh run config/recruited_scaling_horizon_dev.toml
+./run.sh run config/recruited_scaling_horizon_validation.toml
+```
+
+Der gepaarte Versuch zur verschachtelten Exposition variiert die
+gemeinsame Formation zeitnah aktiver Afferenzen und die Probezeit
+frisch gebildeter Kanten. Zeitlich getrennte Sensorspikes und
+eingefrorene Gewichtsplastizität dienen als Kontrollen.
+
+```bash
+./run.sh run config/recruited_interleaving_dev.toml
+./run.sh run config/recruited_interleaving_validation.toml
+```
+
+Der Vergleich der Auslöser verschiebt Darbietungsanfänge pro Reiz
+und prüft Spike-gesteuerte Formation gegen reizgebundene Prüfpunkte.
+Gemeinsame Wiederbesuche prüfen 16 und 32 Sekunden Pruning-Probezeit
+bei gleichzeitigem Erwerb von Mischreizen und Wiederholung alter Paare.
+
+```bash
+./run.sh run config/recruited_clock_dev.toml
+./run.sh run config/recruited_clock_validation.toml
+```
+
 ## Gemeinsame Schnittstelle
 
 ```python

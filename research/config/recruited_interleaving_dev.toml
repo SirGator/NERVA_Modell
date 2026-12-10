@@ -1,0 +1,14 @@
+[experiment]
+name = "recruited_interleaving_dev"
+scenario = "recruited_native_scaling"
+seeds = [41, 127]
+interventions = ["one_edge_short_hold", "one_edge_long_hold", "coincident_short_hold", "coincident_long_hold", "coincident_separated", "coincident_frozen"]
+verify_replay = true
+max_runs = 48
+
+[[parameters]]
+name = "input_neurons"
+values = [8, 16, 32, 64]
+
+[measurements]
+metrics = ["target_pairs", "target_mixtures", "learned_pairs", "retained_pairs_short", "learned_mixtures_short", "retained_pairs_long", "retained_mixtures_long", "formed_edges", "pruned_silent", "pruned_positive", "peak_edges", "edges_short", "edges_long"]

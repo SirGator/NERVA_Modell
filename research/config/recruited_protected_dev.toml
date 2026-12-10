@@ -1,0 +1,9 @@
+[experiment]
+name = "recruited_protected_dev"
+scenario = "recruited_native_protected"
+seeds = [11, 37, 71]
+verify_replay = true
+max_runs = 15
+
+[measurements]
+metrics = ["processing_specialized", "native_recall", "native_retained", "mixed_pair_acquired", "plastic_change", "quiet_at_probe_boundary"]

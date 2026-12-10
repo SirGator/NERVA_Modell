@@ -1,0 +1,9 @@
+[experiment]
+name = "recruited_native_validation"
+scenario = "recruited_native_baseline"
+seeds = [101, 131, 197]
+verify_replay = true
+max_runs = 12
+
+[measurements]
+metrics = ["processing_specialized", "native_recall", "native_retained", "mixed_pair_acquired", "plastic_change", "quiet_at_probe_boundary"]

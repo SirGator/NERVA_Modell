@@ -1,0 +1,9 @@
+[experiment]
+name = "recruited_development_validation"
+scenario = "recruited_native_development"
+seeds = [263, 373, 487]
+verify_replay = true
+max_runs = 21
+
+[measurements]
+metrics = ["native_recall", "native_retained", "mixed_pair_acquired", "formed", "pruned_silent", "pruned_positive", "peak_edges", "final_edges", "positive_final_edges"]

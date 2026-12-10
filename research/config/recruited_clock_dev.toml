@@ -1,0 +1,14 @@
+[experiment]
+name = "recruited_clock_dev"
+scenario = "recruited_native_scaling"
+seeds = [59, 149]
+interventions = ["relative_checkpoints", "spike_driven", "spike_driven_separated", "spike_driven_frozen", "spike_driven_revisited", "spike_driven_revisited_long_hold"]
+verify_replay = true
+max_runs = 60
+
+[[parameters]]
+name = "input_neurons"
+values = [4, 8, 16, 32, 64]
+
+[measurements]
+metrics = ["target_pairs", "target_mixtures", "learned_pairs", "retained_pairs_short", "learned_mixtures_short", "retained_pairs_long", "retained_mixtures_long", "formed_edges", "pruned_silent", "pruned_positive", "peak_edges", "edges_short", "edges_long"]

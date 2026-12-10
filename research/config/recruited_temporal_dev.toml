@@ -1,0 +1,9 @@
+[experiment]
+name = "recruited_temporal_dev"
+scenario = "recruited_native_temporal"
+seeds = [13, 53, 89]
+verify_replay = true
+max_runs = 21
+
+[measurements]
+metrics = ["processing_specialized", "native_recall", "native_retained", "mixed_pair_acquired", "plastic_change", "quiet_at_probe_boundary"]
