@@ -1,0 +1,14 @@
+[experiment]
+name = "recruited_ranked_slot_cycle_dev"
+scenario = "recruited_native_ranked_slot_cycle"
+seeds = [16103, 16111]
+interventions = ["prefer_left", "prefer_right", "equal", "first_window_control"]
+verify_replay = true
+max_runs = 24
+
+[[parameters]]
+name = "input_neurons"
+values = [4, 16, 48]
+
+[measurements]
+metrics = ["grounded_paths", "full_meshes", "unchanged_through_tie", "pre_choice_recall", "selected_moves", "fresh_contacts", "post_choice_recall", "retained_paths", "early_moves", "early_fresh_contacts"]

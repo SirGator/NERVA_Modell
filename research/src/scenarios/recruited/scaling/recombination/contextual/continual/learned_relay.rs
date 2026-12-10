@@ -246,6 +246,7 @@ enum RelayPolicy {
     ExchangeWithCapacity {
         confirmations: std::num::NonZeroUsize,
         capacity: std::num::NonZeroUsize,
+        ranked: bool,
     },
     ProtectedExchange(std::num::NonZeroUsize),
 }
@@ -416,6 +417,13 @@ fn start_relay_tissue(
     simulation = match policy {
         RelayPolicy::Exclusive(votes) => simulation
             .with_exclusive_confirmed_routes(votes)
+            .map_err(fail)?,
+        RelayPolicy::ExchangeWithCapacity {
+            confirmations: votes,
+            ranked: true,
+            ..
+        } => simulation
+            .with_ranked_confirmed_route_exchanges(votes)
             .map_err(fail)?,
         RelayPolicy::Exchange(votes)
         | RelayPolicy::ExchangeWithCapacity {
