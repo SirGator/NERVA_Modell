@@ -34,6 +34,27 @@ Programmstand oder ein anderes Protokoll benötigt einen neuen Ordner.
 Die bisherigen Befehle `plan/run/report` und `select-plan/select/selection-report`
 bleiben eigenständig nutzbar. Ihre Auswahllogik wird nicht umgeschaltet.
 
+## Ressourcenmessung
+
+Ein erfolgreicher nativer Aufruf von `./run.sh run ...` legt eine
+JSON-Messung unter `resource-usage/` im Laufordner ab. Das Protokoll
+erfasst die Dauer des Aufrufs sowie Wallclock-Zeit, User- und
+System-CPU-Zeit und den maximalen Prozess-RSS getrennt für
+den Cargo-Aufruf und den nativen Runner. Mit `--binary` ist
+der Wert für den Build `null`. CPU-Zeiten stammen aus der
+Prozessabrechnung des Betriebssystems, der RSS-Wert ist in Bytes
+angegeben. Auf Plattformen ohne unterstützte Messung tragen die
+betroffenen Felder `null`.
+
+Die Messung umfasst jeweils einen Runner-Aufruf einschließlich
+seiner Wiederholungen und Ausgaben. Beim Fortsetzen entsteht eine
+weitere Messdatei desselben Manifests. Die Feldzahl
+`trials_in_manifest` gibt den Umfang des Plans an. Ein
+Fortsetzungsaufruf kann seine Rohdaten aus früheren Aufrufen
+übernehmen. Manifest- und Binärhash verbinden die Messung mit
+dem Versuch. Die Kennzahlen der Simulation und die Replayprüfung
+lesen die Ressourcendateien nicht ein.
+
 ## Nativer Abruf im 4×8×4-Netz
 
 `recruited_native_baseline` führt Paar-STDP im nativen 4×8×4-Netz aus.

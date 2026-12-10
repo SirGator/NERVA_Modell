@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """TOML frontend and SQLite catalog for the independent Rust research runner."""
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -9,6 +10,8 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
+from uuid import uuid4
 
 try:
     import tomllib
@@ -24,6 +27,51 @@ def atomic_text(path, content):
         stream.write(content); stream.flush(); os.fsync(stream.fileno())
     try:os.replace(temporary, path)
     finally:temporary.unlink(missing_ok=True)
+
+
+def measured_command(command, payload=None):
+    """Run one child and measure wall time and that child's OS accounting."""
+    start = time.perf_counter_ns()
+    usage = None
+    if hasattr(os, "wait4"):
+        with tempfile.TemporaryFile() as input_file:
+            if payload is not None:
+                input_file.write(payload.encode("utf-8"))
+                input_file.seek(0)
+            stdin = input_file if payload is not None else None
+            with subprocess.Popen(command, stdin=stdin) as process:
+                _, status, usage = os.wait4(process.pid, 0)
+                process.returncode = os.waitstatus_to_exitcode(status)
+                if process.returncode:
+                    raise subprocess.CalledProcessError(process.returncode, command)
+    else:
+        subprocess.run(command, input=payload, text=True, check=True)
+    rss_scale = {"linux": 1024, "darwin": 1}.get(sys.platform)
+    return {
+        "wall_seconds": (time.perf_counter_ns() - start) / 1e9,
+        "cpu_user_seconds": None if usage is None else usage.ru_utime,
+        "cpu_system_seconds": None if usage is None else usage.ru_stime,
+        "peak_process_rss_bytes": None if usage is None or rss_scale is None else usage.ru_maxrss * rss_scale,
+    }
+
+
+def archive_resources(output, started_at, invocation_start, build, runner):
+    manifest_bytes = (output / "manifest.json").read_bytes()
+    provenance = json.loads((output / "catalog-provenance.json").read_text())
+    directory = output / "resource-usage"
+    directory.mkdir(exist_ok=True)
+    record = {
+        "schema": "nerva-resource-usage/1",
+        "started_at_utc": started_at.isoformat(),
+        "platform": sys.platform,
+        "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+        "binary_sha256": provenance["binary_sha256"],
+        "trials_in_manifest": len(json.loads(manifest_bytes)["jobs"]),
+        "invocation_wall_seconds": (time.perf_counter_ns() - invocation_start) / 1e9,
+        "build": build,
+        "native_runner": runner,
+    }
+    atomic_text(directory / f"{uuid4().hex}.json", json.dumps(record, indent=2, sort_keys=True) + "\n")
 
 
 def catalog(root, binary):
@@ -84,6 +132,9 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--binary", type=Path, help="Use an explicitly supplied research binary instead of building")
     args = parser.parse_args()
+    invocation_start = time.perf_counter_ns()
+    started_at = datetime.now(timezone.utc)
+    build_resources = None
     if args.mode != "list" and args.config is None:parser.error("a TOML config is required")
     if args.mode == "list" and (args.config is not None or args.output is not None):parser.error("list accepts no config/output")
     selection_mode = args.mode in ["select-plan", "select", "selection-report"]
@@ -117,7 +168,11 @@ def main():
         from planning.spec import ResearchSpec
         research_spec = ResearchSpec(spec)
     if args.binary is None:
-        subprocess.run(["cargo", "build", "--offline", "--release", "--manifest-path", str(HERE/"Cargo.toml")], check=True)
+        build = ["cargo", "build", "--offline", "--release", "--manifest-path", str(HERE/"Cargo.toml")]
+        if args.mode == "run":
+            build_resources = measured_command(build)
+        else:
+            subprocess.run(build, check=True)
         binary = HERE/"target/release/nerva-research"
     else:binary = args.binary.resolve()
     if args.mode == "list":
@@ -154,7 +209,10 @@ def main():
         plan = json.loads(process.stdout)
         counts = plan["counts"]
         print(f"PLAN {counts['variants']} variants × {counts['seeds']} seeds × {counts['interventions']} controls = {counts['trials']} trials ({counts['full_executions']} executions with replay)")
-    else:subprocess.run(command, input=payload, text=True, check=True)
+    elif args.mode == "run":
+        runner_resources = measured_command(command, payload)
+    else:
+        subprocess.run(command, input=payload, text=True, check=True)
     # Native manifests bind normalized input; preserve the first TOML source text.
     source_path = output/"source.toml"
     if source_path.exists():
@@ -174,6 +232,8 @@ def main():
                 sources={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sources},
                 native_manifest_sha256=hashlib.sha256((output/"manifest.json").read_bytes()).hexdigest()))
             history.immutable(output/"continual-analysis.json", assessment)
+        if args.mode == "run":
+            archive_resources(output, started_at, invocation_start, build_resources, runner_resources)
         print("DATABASE", output/"results.sqlite")
     else:print("MANIFEST", output/"manifest.json")
 

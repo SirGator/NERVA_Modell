@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 import sqlite3
@@ -28,6 +29,7 @@ class FrontendTests(unittest.TestCase):
             self.assertIn("16 trials", process.stdout)
             self.assertEqual(list((root/"records").iterdir()), [])
             self.assertFalse((root/"results.sqlite").exists())
+            self.assertFalse((root/"resource-usage").exists())
             process = self.invoke("run", config, root)
             self.assertEqual(process.returncode, 0, process.stderr)
             with sqlite3.connect(root/"results.sqlite") as db:
@@ -44,6 +46,19 @@ class FrontendTests(unittest.TestCase):
             self.assertEqual(before, {p.name: p.read_bytes() for p in (root/"records").glob("*.json")})
             self.assertEqual((root/"source.toml").read_bytes(), config.read_bytes())
             self.assertIn("binary_sha256", json.loads((root/"catalog-provenance.json").read_text()))
+            resources = sorted((root/"resource-usage").glob("*.json"))
+            self.assertEqual(len(resources), 2)
+            manifest_hash = hashlib.sha256((root/"manifest.json").read_bytes()).hexdigest()
+            for path in resources:
+                record = json.loads(path.read_text())
+                self.assertEqual(record["schema"], "nerva-resource-usage/1")
+                self.assertEqual(record["manifest_sha256"], manifest_hash)
+                self.assertEqual(record["trials_in_manifest"], 16)
+                self.assertIsNone(record["build"])
+                self.assertGreater(record["native_runner"]["wall_seconds"], 0)
+                if sys.platform in {"linux", "darwin"}:
+                    self.assertGreater(record["native_runner"]["peak_process_rss_bytes"], 0)
+                    self.assertGreaterEqual(record["native_runner"]["cpu_user_seconds"], 0)
 
     def test_corrupted_record_is_rejected_without_overwriting_it(self):
         with TemporaryDirectory() as temp:

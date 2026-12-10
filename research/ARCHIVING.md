@@ -21,6 +21,9 @@ sichert diese Daten nicht. Vor dem Entfernen einer Arbeitskopie muss der gesamte
 benötigte Laufordner einschließlich Rohdaten, Manifest, Konfiguration,
 Quellenarchiv und Prüfbelegen separat gesichert werden. Die Sicherung muss mit
 den abgelegten SHA-256-Werten überprüft werden.
+Für native Harness-Läufe gehört `resource-usage/` zur Sicherung,
+soweit der Lauf Messdateien erzeugt hat. Jede Datei beschreibt einen
+Aufruf und bindet sich über Manifest- und Binärhash an den Versuch.
 
 Neue Versuche verwenden eigene Laufnamen. Abgebrochene Versuche und reine
 Planungsstände bleiben als solche gekennzeichnet; vorhandene Ergebnisse werden
