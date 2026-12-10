@@ -1,0 +1,14 @@
+[experiment]
+name = "recruited_overlapping_recombination_dev"
+scenario = "recruited_native_overlapping_recombination"
+seeds = [929, 1297]
+interventions = ["single", "disjoint", "unique"]
+verify_replay = true
+max_runs = 18
+
+[[parameters]]
+name = "input_neurons"
+values = [8, 24, 64]
+
+[measurements]
+metrics = ["learned_pairs", "full_paths", "overlap_target", "overlap_hits", "bridge_target", "bridge_hits", "ambiguous_target", "ambiguous_silent", "uncovered_target", "uncovered_silent", "isolated_a", "isolated_b", "combined", "combined_exact", "scalar_sum_error"]

@@ -294,6 +294,21 @@ A-dann-B-Läufe prüfen die exakte Superposition der Antwortzahlen.
 ./run.sh run config/recruited_recombination_validation.toml --binary target/release/nerva-research --output results/recombination_validation
 ```
 
+`recruited_native_overlapping_recombination` erlernt Zweierreize mit
+gemeinsamen Quellen in einer Viererkette und einem Dreieck mit
+zusätzlichem Randkontakt. Die Probe enumeriert alle Dreiermengen
+und die beiden zusammenhängenden Vierermengen je Gruppe in
+beiden Spike-Reihenfolgen. Eine vollständige Enumeration im
+Harness bestimmt die irredundanten Abdeckungen. Alle drei Arme
+nutzen denselben gesicherten Trainingszustand. Die eingefrorene
+Probe schaltet Einzelauswahl, eine disjunkte Greedy-Auswahl
+oder die eindeutig erzwungene Abdeckung ein.
+
+```bash
+./run.sh run config/recruited_overlapping_recombination_dev.toml --output results/overlapping_recombination_dev
+./run.sh run config/recruited_overlapping_recombination_validation.toml --binary target/release/nerva-research --output results/overlapping_recombination_validation
+```
+
 `recruited_native_context_prediction` lernt vier Folgen aus zwei
 Kontextreizen, zwei aktuellen Reizen und vier Folgereizen. Alle
 Motorzellen besitzen denselben Satz kurzer und langer Kandidatenpfade.

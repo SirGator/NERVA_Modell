@@ -41,6 +41,9 @@ const METRICS: [&str; 15] = [
     "scalar_sum_error",
 ];
 
+mod overlapping;
+pub use overlapping::RecruitedOverlappingRecombination;
+
 pub struct RecruitedRecombination;
 
 fn configure(pools: &mut [RecruitmentPool], hidden_union: bool, output_union: bool) {

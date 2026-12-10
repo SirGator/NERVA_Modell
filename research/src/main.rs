@@ -43,8 +43,8 @@ use nerva_research::{
             scaling::{
                 ColdRecruitment, PARAMETERS as SCALING_PARAMETERS, RecruitedContextGrowth,
                 RecruitedContextPrediction, RecruitedContextReplacement, RecruitedGeneralization,
-                RecruitedPrediction, RecruitedPredictionAdaptation, RecruitedRecombination,
-                ScaledRecruitment,
+                RecruitedOverlappingRecombination, RecruitedPrediction,
+                RecruitedPredictionAdaptation, RecruitedRecombination, ScaledRecruitment,
             },
         },
         sensorimotor::{PARAMETERS as SENSORIMOTOR_PARAMETERS, SensorimotorScenario},
@@ -205,6 +205,8 @@ fn execute() -> Result<()> {
                 "interventions":RecruitedPredictionAdaptation.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_generalization","parameters":SCALING_PARAMETERS,"metrics":RecruitedGeneralization.metric_names(),
                 "interventions":RecruitedGeneralization.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
+                {"name":"recruited_native_overlapping_recombination","parameters":SCALING_PARAMETERS,"metrics":RecruitedOverlappingRecombination.metric_names(),
+                "interventions":RecruitedOverlappingRecombination.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_recombination","parameters":SCALING_PARAMETERS,"metrics":RecruitedRecombination.metric_names(),
                 "interventions":RecruitedRecombination.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"sensorimotor_size","parameters":SENSORIMOTOR_PARAMETERS,"metrics":SensorimotorScenario.metric_names(),
@@ -294,6 +296,9 @@ fn execute() -> Result<()> {
         }
         "recruited_native_generalization" => {
             dispatch(RecruitedGeneralization, &mode, &spec, output)
+        }
+        "recruited_native_overlapping_recombination" => {
+            dispatch(RecruitedOverlappingRecombination, &mode, &spec, output)
         }
         "recruited_native_recombination" => dispatch(RecruitedRecombination, &mode, &spec, output),
         "sensorimotor_size" => dispatch(SensorimotorScenario, &mode, &spec, output),
