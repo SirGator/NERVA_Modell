@@ -11,14 +11,18 @@ use crate::{
 };
 use nerva::{
     core::{NeuronId, NeuronRole, SimTime, Synapse, SynapseId},
-    learning::PairStdp,
+    learning::{ArrivalConfirmationSite, PairStdp},
     primitives::Weight,
     runtime::{ObservationEvent, Simulation},
 };
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use super::super::development::Development;
 use super::super::{fail, recruited_cell, run_probe, schedule_pair};
+
+mod adaptation;
+pub use adaptation::RecruitedPredictionAdaptation;
 
 const ARMS: [&str; 4] = ["ordered", "reversed", "shuffled", "frozen_transition"];
 const METRICS: [&str; 11] = [
@@ -47,31 +51,41 @@ fn forecast_cell(layers: Layers, motor: u64) -> u64 {
     motor + layers.inputs
 }
 
+fn confirmation_sites(layers: Layers) -> Vec<ArrivalConfirmationSite> {
+    let columns = layers.inputs + 1;
+    (0..layers.inputs)
+        .map(|target| ArrivalConfirmationSite {
+            target: NeuronId(4 * layers.inputs + target),
+            observation: SynapseId(FORECAST_EDGE_BASE + target * columns),
+            candidates: (0..layers.inputs)
+                .map(|source| SynapseId(FORECAST_EDGE_BASE + source * columns + 1 + target))
+                .collect(),
+        })
+        .collect()
+}
+
 /// All motor outputs have the same possible delayed targets, independently
 /// of the sensory cues that later recruit them.
 fn install(
     simulation: &mut Simulation<PairStdp>,
     layers: Layers,
+    sites: &[ArrivalConfirmationSite],
     plastic: bool,
 ) -> Result<Vec<SynapseId>> {
-    for motor in layers.motor() {
+    for site in sites {
         simulation
-            .add_neuron(recruited_cell(
-                forecast_cell(layers, motor),
-                NeuronRole::Processing,
-            )?)
+            .add_neuron(recruited_cell(site.target.0, NeuronRole::Processing)?)
             .map_err(fail)?;
     }
     let anchor = Weight::new(ANCHOR_WEIGHT).map_err(fail)?;
     let mut ids = Vec::new();
-    let mut id = FORECAST_EDGE_BASE;
-    for source in layers.motor() {
+    for (motor, site) in layers.motor().zip(sites) {
         simulation
             .add_synapse(
                 Synapse::new(
-                    SynapseId(id),
-                    NeuronId(source),
-                    NeuronId(forecast_cell(layers, source)),
+                    site.observation,
+                    NeuronId(motor),
+                    site.target,
                     anchor,
                     ANCHOR_DELAY_US,
                     false,
@@ -79,15 +93,13 @@ fn install(
                 .map_err(fail)?,
             )
             .map_err(fail)?;
-        id += 1;
-        for target in layers.motor() {
-            let edge = SynapseId(id);
+        for (source, &edge) in layers.motor().zip(&site.candidates) {
             simulation
                 .add_synapse(
                     Synapse::new(
                         edge,
                         NeuronId(source),
-                        NeuronId(forecast_cell(layers, target)),
+                        site.target,
                         Weight::ZERO,
                         TRANSITION_DELAY_US,
                         plastic,
@@ -96,7 +108,6 @@ fn install(
                 )
                 .map_err(fail)?;
             ids.push(edge);
-            id += 1;
         }
     }
     Ok(ids)
@@ -216,6 +227,91 @@ fn score(
     (hits, false_alarms)
 }
 
+struct TrainingClock {
+    time: u64,
+    rng: u64,
+}
+
+impl TrainingClock {
+    fn new(seed: u64) -> Self {
+        Self {
+            time: 1,
+            rng: seed ^ 0xD6E8_FEB8_6659_FD93,
+        }
+    }
+
+    fn ground(
+        &mut self,
+        simulation: &mut Simulation<PairStdp>,
+        development: &mut Development,
+        cues: &[[u64; 2]],
+    ) -> Result<()> {
+        for repetition in 0..REPETITIONS {
+            for &cue in cues {
+                development.present(
+                    simulation,
+                    self.time,
+                    cue,
+                    Timing::Inside,
+                    repetition,
+                    &mut self.rng,
+                )?;
+                simulation.drain_event_log();
+                self.time += FRAME_US;
+            }
+        }
+        Ok(())
+    }
+
+    fn sequence(
+        &mut self,
+        simulation: &mut Simulation<PairStdp>,
+        development: &mut Development,
+        cues: &[[u64; 2]],
+        order: &[usize],
+    ) -> Result<bool> {
+        for &index in order {
+            schedule_pair(
+                simulation,
+                self.time,
+                cues[index],
+                Timing::Synchronous,
+                0,
+                &mut self.rng,
+            )?;
+            self.time += STIMULUS_INTERVAL_US;
+        }
+        self.time += SETTLE_US;
+        development.advance(simulation, SimTime(self.time))?;
+        simulation.drain_event_log();
+        Ok(!simulation.has_pending_non_homeostasis_events())
+    }
+}
+
+fn forecast_and_blocked(
+    network: &Network,
+    timing: &ProbeTiming<'_>,
+    layers: Layers,
+    at: u64,
+    cues: &[[u64; 2]],
+    edges: &[SynapseId],
+) -> Result<(Vec<Forecast>, Vec<Forecast>)> {
+    let mut blocked = network.clone();
+    for &id in edges {
+        blocked
+            .synapse_mut(id)
+            .ok_or_else(|| error("forecast edge is missing"))?
+            .set_enabled(false);
+    }
+    let mut forecasts = Vec::new();
+    let mut blocked_forecasts = Vec::new();
+    for &cue in cues {
+        forecasts.push(forecast(network, timing, layers, at, cue)?);
+        blocked_forecasts.push(forecast(&blocked, timing, layers, at, cue)?);
+    }
+    Ok((forecasts, blocked_forecasts))
+}
+
 impl Scenario for RecruitedPrediction {
     type Config = u64;
 
@@ -276,23 +372,14 @@ impl Scenario for RecruitedPrediction {
         let (pairs, mixtures) = chain_patterns(*inputs);
         let cues = pairs.into_iter().chain(mixtures).collect::<Vec<_>>();
         let (mut simulation, pools, mut development) = start(layers, seed, ESTABLISHED_ARM)?;
-        let transition_edges = install(&mut simulation, layers, arm.name != "frozen_transition")?;
-        let mut rng = seed ^ 0xD6E8_FEB8_6659_FD93;
-        let mut time = 1;
-        for repetition in 0..REPETITIONS {
-            for &cue in &cues {
-                development.present(
-                    &mut simulation,
-                    time,
-                    cue,
-                    Timing::Inside,
-                    repetition,
-                    &mut rng,
-                )?;
-                simulation.drain_event_log();
-                time += FRAME_US;
-            }
-        }
+        let transition_edges = install(
+            &mut simulation,
+            layers,
+            &confirmation_sites(layers),
+            arm.name != "frozen_transition",
+        )?;
+        let mut clock = TrainingClock::new(seed);
+        clock.ground(&mut simulation, &mut development, &cues)?;
         let probes = Probes {
             layers,
             timing: ProbeTiming {
@@ -301,7 +388,7 @@ impl Scenario for RecruitedPrediction {
                 mixed_offset_us: 0,
             },
         };
-        let grounding = grounded(&probes, simulation.network(), time + SETTLE_US, &cues)?;
+        let grounding = grounded(&probes, simulation.network(), clock.time + SETTLE_US, &cues)?;
 
         let mut order_rng = seed ^ 0x9762_A85B_53CF_9D49;
         let mut order = (0..cues.len()).collect::<Vec<_>>();
@@ -317,38 +404,19 @@ impl Scenario for RecruitedPrediction {
                 shuffle(&mut shown, &mut order_rng);
             }
             training_sequences.push(shown.clone());
-            for &index in &shown {
-                schedule_pair(
-                    &mut simulation,
-                    time,
-                    cues[index],
-                    Timing::Synchronous,
-                    0,
-                    &mut rng,
-                )?;
-                time += STIMULUS_INTERVAL_US;
-            }
-            time += SETTLE_US;
-            development.advance(&mut simulation, SimTime(time))?;
-            training_settled &= !simulation.has_pending_non_homeostasis_events();
-            simulation.drain_event_log();
+            training_settled &= clock.sequence(&mut simulation, &mut development, &cues, &shown)?;
         }
-        let at = time + SETTLE_US;
+        let at = clock.time + SETTLE_US;
         let network = simulation.network();
         let after = grounded(&probes, network, at, &cues)?;
-        let mut blocked = network.clone();
-        for id in transition_edges {
-            blocked
-                .synapse_mut(id)
-                .ok_or_else(|| error("forecast edge is missing"))?
-                .set_enabled(false);
-        }
-        let mut forecasts = Vec::new();
-        let mut blocked_forecasts = Vec::new();
-        for &cue in &cues {
-            forecasts.push(forecast(network, &probes.timing, layers, at, cue)?);
-            blocked_forecasts.push(forecast(&blocked, &probes.timing, layers, at, cue)?);
-        }
+        let (forecasts, blocked_forecasts) = forecast_and_blocked(
+            network,
+            &probes.timing,
+            layers,
+            at,
+            &cues,
+            &transition_edges,
+        )?;
         let (hits, false_alarms) = score(&forecasts, &order, &grounding, layers);
         let opposite = order.iter().rev().copied().collect::<Vec<_>>();
         let matched = cues

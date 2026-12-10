@@ -24,7 +24,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod cold;
 mod prediction;
 pub use cold::ColdRecruitment;
-pub use prediction::RecruitedPrediction;
+pub use prediction::{RecruitedPrediction, RecruitedPredictionAdaptation};
 
 pub const PARAMETERS: [&str; 1] = ["input_neurons"];
 const ARMS: [&str; 5] = [

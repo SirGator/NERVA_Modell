@@ -450,6 +450,15 @@ pub(super) fn start(
     seed: u64,
     control: &str,
 ) -> Result<(Simulation<PairStdp>, Vec<RecruitmentPool>, Development)> {
+    start_with_rule(layers, seed, control, Ok)
+}
+
+pub(super) fn start_with_rule(
+    layers: Layers,
+    seed: u64,
+    control: &str,
+    configure: impl FnOnce(PairStdp) -> Result<PairStdp>,
+) -> Result<(Simulation<PairStdp>, Vec<RecruitmentPool>, Development)> {
     let rule = PairStdp::try_from_config(&LearningConfig {
         a_plus: 1.0,
         a_minus: 0.0,
@@ -467,7 +476,7 @@ pub(super) fn start(
     };
     let mut simulation = Simulation::with_utility_rule(
         cells(layers)?,
-        rule,
+        configure(rule)?,
         utility_rule,
         RuntimeConfig::default(),
         1.0,

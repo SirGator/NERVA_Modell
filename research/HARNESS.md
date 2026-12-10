@@ -236,6 +236,28 @@ Harness dieselben Eingaben, Motorantworten und schnellen Kopien.
 ./run.sh run config/recruited_prediction_validation.toml
 ```
 
+`recruited_native_prediction_adaptation` führt im selben Netz
+drei Phasen aus. Nach 24 Folgen wechselt die Darbietung auf die
+umgekehrte Reihenfolge und dann wieder zurück. Die verzögerte
+Afferenz erhält bei einer späteren Ankunft eine lokale
+Gewichtszunahme, falls die frühere Ankunft durch die schnelle
+Kopie bestätigt wurde. Bei fehlender Bestätigung nimmt das
+Gewicht ab. Die Phasenwechsel ändern ausschließlich die
+Reizreihenfolge. Im Einfrierkontrollarm wird die Plastizität
+der Übergänge zusätzlich beim ersten Wechsel deaktiviert.
+
+Die Kontrolle mit unveränderter Reihenfolge verwendet dieselbe
+Regel. Weitere Kontrollen verwenden klassische Paar-STDP mit
+LTP oder lokale Bestätigung mit Depression null. Eingefrorene
+Proben nach der 1., 4., 8. und 24. Folge jeder Phase prüfen
+Reizabruf, erwarteten Nachfolger und Frühantworten bei
+blockierter Übertragung.
+
+```bash
+./run.sh run config/recruited_prediction_adaptation_dev.toml
+./run.sh run config/recruited_prediction_adaptation_validation.toml
+```
+
 ## Gemeinsame Schnittstelle
 
 ```python
