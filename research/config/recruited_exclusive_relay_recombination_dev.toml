@@ -1,0 +1,14 @@
+[experiment]
+name = "recruited_exclusive_relay_recombination_dev"
+scenario = "recruited_native_exclusive_relay_recombination"
+seeds = [13619, 13627]
+interventions = ["exclusive", "first_window", "open"]
+verify_replay = true
+max_runs = 18
+
+[[parameters]]
+name = "input_neurons"
+values = [4, 16, 64]
+
+[measurements]
+metrics = ["grounded_atoms", "stress_exact", "stress_probes", "stress_cross_routes", "outlier_rebindings", "first_switch_window_sum", "first_return_window_sum", "switched_recall", "returned_recall", "other_prefix_stable", "retained_atoms", "preserved_other_routes"]

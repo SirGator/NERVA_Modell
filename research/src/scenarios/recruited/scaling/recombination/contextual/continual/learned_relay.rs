@@ -225,6 +225,157 @@ fn live_mixtures(
     Ok(result)
 }
 
+mod exclusive;
+pub use exclusive::RecruitedExclusiveRelay;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RelayPolicy {
+    Off,
+    Open,
+    Shifted,
+    Exclusive(std::num::NonZeroUsize),
+}
+
+impl RelayPolicy {
+    fn delays(self) -> Vec<u64> {
+        let shift = if self == Self::Shifted { GRID_SHIFT } else { 0 };
+        GRID.into_iter().map(|delay| delay + shift).collect()
+    }
+}
+
+struct Fitted {
+    tissue: LiveTissue,
+    pools: Vec<super::RecruitmentPool>,
+    families: Vec<Family>,
+    anatomy: String,
+    order: Vec<(usize, usize)>,
+    first_native_relay: Vec<[Option<u64>; 2]>,
+}
+
+fn fit(inputs: u64, seed: u64, policy: RelayPolicy) -> Result<Fitted> {
+    let layers = Layers { inputs };
+    let (mut network, motifs, relays) = sensory_tissue(layers, seed)?;
+    for offset in 0..(relays.end - relays.start) {
+        network
+            .remove_synapse(SynapseId(RELAY_EDGE_BASE + offset))
+            .map_err(fail)?;
+    }
+    let mut delay_order = [0, 1, 2, 3];
+    shuffle(&mut delay_order, &mut (seed ^ 0x7234_EE14_9547_912F));
+    let families = motifs
+        .into_iter()
+        .enumerate()
+        .map(|(index, motif)| {
+            let first = index % GRID.len();
+            let separation = 1 + (index / GRID.len()) % (GRID.len() - 1);
+            let second = (first + separation) % GRID.len();
+            Family {
+                motif,
+                delays: [GRID[delay_order[first]], GRID[delay_order[second]]],
+            }
+        })
+        .collect::<Vec<_>>();
+    let mut domains = Vec::new();
+    for (index, family) in families.iter().enumerate() {
+        let weights = Weight::new(OBSERVATION_WEIGHT).map_err(fail)?;
+        let observations =
+            [0, 1].map(|context| SynapseId(RELAY_EDGE_BASE + 2 * index as u64 + context));
+        for (context, id) in observations.into_iter().enumerate() {
+            network
+                .add_synapse(
+                    Synapse::new(
+                        id,
+                        NeuronId(family.motif.payload[context + 1]),
+                        NeuronId(family.motif.relays[context]),
+                        weights,
+                        OBSERVATION_DELAY_US,
+                        false,
+                    )
+                    .map_err(fail)?,
+                )
+                .map_err(fail)?;
+        }
+        domains.push(ConfirmedGrowthDomain {
+            sources: family.motif.prefixes[..2]
+                .iter()
+                .chain(&family.motif.payload[1..])
+                .copied()
+                .map(NeuronId)
+                .collect(),
+            observations: observations.to_vec(),
+        });
+    }
+    let anatomy = crate::fingerprint_debug(&network);
+    let relay_sources = relays.clone().map(NeuronId).collect::<Vec<_>>();
+    let (mut simulation, mut pools, growth) = start_tissue(
+        layers,
+        seed,
+        super::super::ESTABLISHED_ARM,
+        network,
+        &relay_sources,
+        |rule, pools| {
+            pools[0].minimum_sources = 3;
+            for pool in pools {
+                pool.match_rule = RecruitmentMatch::ContinualPoolCover;
+            }
+            Ok(rule)
+        },
+    )?;
+    if policy != RelayPolicy::Off {
+        simulation = simulation
+            .with_confirmed_growth(ConfirmedGrowthConfig {
+                delays_us: policy.delays(),
+                window_us: CONFIRMATION_US,
+                candidates_per_delay: 1,
+                potentiation: POTENTIATION,
+                depression: DEPRESSION,
+                domains,
+            })
+            .map_err(fail)?;
+    }
+    if let RelayPolicy::Exclusive(votes) = policy {
+        simulation = simulation
+            .with_exclusive_confirmed_routes(votes)
+            .map_err(fail)?;
+    }
+    let mut tissue = LiveTissue {
+        simulation,
+        growth,
+        layers,
+        relays: relays.clone(),
+        frame: 0,
+    };
+    let mut order = (0..families.len())
+        .flat_map(|family| (0..4).map(move |episode| (family, episode)))
+        .collect::<Vec<_>>();
+    shuffle(&mut order, &mut (seed ^ 0xE2B8_97CD_5447_2617));
+    let mut first_native_relay = vec![[None, None]; families.len()];
+    for repetition in 0..REPETITIONS {
+        for &(index, episode) in &order {
+            let (trace, _) = tissue.present(&families[index].exposure(episode), FRAME_US)?;
+            if trace.relays
+                == [(
+                    PREFIX_AT + families[index].delays[episode / 2],
+                    families[index].motif.relays[episode / 2],
+                )]
+            {
+                first_native_relay[index][episode / 2].get_or_insert(repetition + 1);
+            }
+        }
+    }
+    for pool in &mut pools {
+        pool.match_rule = RecruitmentMatch::CompletePoolCover;
+    }
+    Ok(Fitted {
+        tissue,
+        pools,
+        families,
+        anatomy,
+        order,
+        first_native_relay,
+    })
+}
+
 impl Scenario for RecruitedLearnedRelay {
     type Config = u64;
 
@@ -265,7 +416,7 @@ impl Scenario for RecruitedLearnedRelay {
             json!(["continual_pool_cover", "continual_pool_cover"]),
         );
         snapshot["relay_learning"] = json!({
-            "environment_delay_us":GRID, "candidate_delays_us":candidate_delays(arm),
+            "environment_delay_us":GRID, "candidate_delays_us":policy(arm).delays(),
             "formation_enabled":arm.name!="no_growth", "confirmation_window_us":CONFIRMATION_US,
             "potentiation":POTENTIATION, "depression":DEPRESSION,
             "observation_sources":[1,2], "observation_weight":OBSERVATION_WEIGHT,
@@ -293,115 +444,17 @@ impl Scenario for RecruitedLearnedRelay {
         if !ARMS.contains(&arm.name.as_str()) {
             return Err(error("unknown learned relay intervention"));
         }
-        let layers = Layers { inputs: *inputs };
-        let (mut network, motifs, relays) = sensory_tissue(layers, seed)?;
-        for offset in 0..(relays.end - relays.start) {
-            network
-                .remove_synapse(SynapseId(RELAY_EDGE_BASE + offset))
-                .map_err(fail)?;
-        }
-        let mut delay_order = [0, 1, 2, 3];
-        shuffle(&mut delay_order, &mut (seed ^ 0x7234_EE14_9547_912F));
-        let families = motifs
-            .into_iter()
-            .enumerate()
-            .map(|(index, motif)| {
-                let first = index % GRID.len();
-                let separation = 1 + (index / GRID.len()) % (GRID.len() - 1);
-                let second = (first + separation) % GRID.len();
-                Family {
-                    motif,
-                    delays: [GRID[delay_order[first]], GRID[delay_order[second]]],
-                }
-            })
-            .collect::<Vec<_>>();
-        let mut domains = Vec::new();
-        for (index, family) in families.iter().enumerate() {
-            let weights = Weight::new(OBSERVATION_WEIGHT).map_err(fail)?;
-            let observations =
-                [0, 1].map(|context| SynapseId(RELAY_EDGE_BASE + 2 * index as u64 + context));
-            for (context, id) in observations.into_iter().enumerate() {
-                network
-                    .add_synapse(
-                        Synapse::new(
-                            id,
-                            NeuronId(family.motif.payload[context + 1]),
-                            NeuronId(family.motif.relays[context]),
-                            weights,
-                            OBSERVATION_DELAY_US,
-                            false,
-                        )
-                        .map_err(fail)?,
-                    )
-                    .map_err(fail)?;
-            }
-            domains.push(ConfirmedGrowthDomain {
-                sources: family.motif.prefixes[..2]
-                    .iter()
-                    .chain(&family.motif.payload[1..])
-                    .copied()
-                    .map(NeuronId)
-                    .collect(),
-                observations: observations.to_vec(),
-            });
-        }
-        let anatomy = crate::fingerprint_debug(&network);
-        let relay_sources = relays.clone().map(NeuronId).collect::<Vec<_>>();
-        let (mut simulation, mut pools, growth) = start_tissue(
-            layers,
-            seed,
-            super::super::ESTABLISHED_ARM,
-            network,
-            &relay_sources,
-            |rule, pools| {
-                pools[0].minimum_sources = 3;
-                for pool in pools {
-                    pool.match_rule = RecruitmentMatch::ContinualPoolCover;
-                }
-                Ok(rule)
-            },
-        )?;
-        if arm.name != "no_growth" {
-            simulation = simulation
-                .with_confirmed_growth(ConfirmedGrowthConfig {
-                    delays_us: candidate_delays(arm),
-                    window_us: CONFIRMATION_US,
-                    candidates_per_delay: 1,
-                    potentiation: POTENTIATION,
-                    depression: DEPRESSION,
-                    domains,
-                })
-                .map_err(fail)?;
-        }
-        let mut tissue = LiveTissue {
-            simulation,
-            growth,
-            layers,
-            relays: relays.clone(),
-            frame: 0,
-        };
-        let mut order = (0..families.len())
-            .flat_map(|family| (0..4).map(move |episode| (family, episode)))
-            .collect::<Vec<_>>();
-        shuffle(&mut order, &mut (seed ^ 0xE2B8_97CD_5447_2617));
-        let mut first_native_relay = vec![[None, None]; families.len()];
-        for repetition in 0..REPETITIONS {
-            for &(index, episode) in &order {
-                let (trace, _) = tissue.present(&families[index].exposure(episode), FRAME_US)?;
-                if trace.relays
-                    == [(
-                        PREFIX_AT + families[index].delays[episode / 2],
-                        families[index].motif.relays[episode / 2],
-                    )]
-                {
-                    first_native_relay[index][episode / 2].get_or_insert(repetition + 1);
-                }
-            }
-        }
+        let Fitted {
+            mut tissue,
+            pools,
+            families,
+            anatomy,
+            order,
+            first_native_relay,
+        } = fit(*inputs, seed, policy(arm))?;
+        let layers = tissue.layers;
+        let relays = tissue.relays.clone();
         let network = tissue.simulation.network();
-        for pool in &mut pools {
-            pool.match_rule = RecruitmentMatch::CompletePoolCover;
-        }
         let reader = Reader {
             network,
             pools: &pools,
@@ -694,14 +747,10 @@ impl Scenario for RecruitedLearnedRelay {
     }
 }
 
-fn candidate_delays(arm: &Intervention) -> Vec<u64> {
-    GRID.into_iter()
-        .map(|delay| {
-            if arm.name == "shifted_grid" {
-                delay + GRID_SHIFT
-            } else {
-                delay
-            }
-        })
-        .collect()
+fn policy(arm: &Intervention) -> RelayPolicy {
+    match arm.name.as_str() {
+        "no_growth" => RelayPolicy::Off,
+        "shifted_grid" => RelayPolicy::Shifted,
+        _ => RelayPolicy::Open,
+    }
 }
