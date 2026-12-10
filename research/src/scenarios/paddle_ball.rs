@@ -4,7 +4,10 @@ mod plasticity;
 mod regulation;
 mod world;
 
-pub use forecast::{PARAMETERS as FORECAST_PARAMETERS, PaddleForecast, run_forecast_tiles};
+pub use forecast::{
+    MOTOR_PARAMETERS, PARAMETERS as FORECAST_PARAMETERS, PaddleForecast, PaddleMotor,
+    run_forecast_tiles,
+};
 pub use plasticity::PaddleBallPlasticity;
 pub use regulation::PaddleBallRegulation;
 

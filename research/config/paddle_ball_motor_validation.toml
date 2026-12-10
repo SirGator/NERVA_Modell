@@ -1,0 +1,10 @@
+[experiment]
+name = "paddle_ball_motor_validation"
+scenario = "paddle_ball_motor"
+seeds = [16631, 16633, 16649, 16651, 16657, 16661]
+interventions = ["normal", "reversed", "remapped", "late_feedback", "no_action_copy", "frozen_motor"]
+verify_replay = true
+max_runs = 36
+
+[measurements]
+metrics = ["physical_neurons", "formed_motor_contacts", "matched_current_pairs", "exact_visual_forecasts", "early_motor_choices", "motor_pulses_before_contact", "first_contact_catches", "crossed_contact_catches", "disconnected_contact_catches", "initial_layout_catches", "initial_layout_crossed_catches"]

@@ -81,6 +81,17 @@ python3 research/record_paddle_forecast.py "$lauf/v00000-s16547-i000.json" \
   --lane 6 --output "$lauf/gleiche-bilder-andere-vorhersage.webm"
 ```
 
+Das Motorvideo aus LR-0056 zeigt für beide Flugrichtungen
+denselben Ball vor und nach dem Umlernen der Portbelegung.
+Die Bildspur enthält getrennte Angaben für den nativen Port
+und die physische Schlägerbewegung.
+
+```bash
+lauf=research/results/recordings/lr0056_seed16631
+python3 research/record_paddle_motor.py "$lauf/v00000-s16631-i002.json" \
+  --lane 6 --output "$lauf/umlernen-vertauschter-motorports.webm"
+```
+
 ## Build-Dateien
 
 Rust-Builds liegen in den vier jeweiligen `target/`-Ordnern und sind von Git

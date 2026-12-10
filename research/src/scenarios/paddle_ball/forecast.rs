@@ -20,6 +20,9 @@ use nerva_qemu::{capture::Frame, keyboard::Key};
 use serde::Serialize;
 use serde_json::{Value, json};
 
+mod motor;
+pub use motor::{MOTOR_PARAMETERS, PaddleMotor};
+
 pub struct PaddleForecast;
 
 pub const PARAMETERS: [&str; 1] = ["repetitions"];

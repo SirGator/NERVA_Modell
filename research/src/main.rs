@@ -38,8 +38,8 @@ use nerva_research::{
         m0_selection::{M0SelectionScenario, selection_parameter_names},
         paddle_ball::{
             FORECAST_PARAMETERS as PADDLE_FORECAST_PARAMETERS,
-            PARAMETERS as PADDLE_BALL_PARAMETERS, PaddleBall, PaddleBallPlasticity,
-            PaddleBallRegulation, PaddleForecast,
+            MOTOR_PARAMETERS as PADDLE_MOTOR_PARAMETERS, PARAMETERS as PADDLE_BALL_PARAMETERS,
+            PaddleBall, PaddleBallPlasticity, PaddleBallRegulation, PaddleForecast, PaddleMotor,
         },
         recruited::{
             RecruitedScenario,
@@ -303,6 +303,11 @@ fn execute() -> Result<()> {
             "metrics": PaddleForecast.metric_names(),
             "interventions": PaddleForecast.interventions().into_iter().map(|i| i.name).collect::<Vec<_>>(),
         }));
+        catalog["scenarios"].as_array_mut().expect("scenario catalog").push(json!({
+            "name": PaddleMotor.name(), "parameters": PADDLE_MOTOR_PARAMETERS,
+            "metrics": PaddleMotor.metric_names(),
+            "interventions": PaddleMotor.interventions().into_iter().map(|i| i.name).collect::<Vec<_>>(),
+        }));
         println!("{catalog}");
         return Ok(());
     }
@@ -406,6 +411,7 @@ fn execute() -> Result<()> {
             dispatch(RecruitedOverlappingRecombination, &mode, &spec, output)
         }
         "recruited_native_recombination" => dispatch(RecruitedRecombination, &mode, &spec, output),
+        "paddle_ball_motor" => dispatch(PaddleMotor, &mode, &spec, output),
         "paddle_ball_forecast" => dispatch(PaddleForecast, &mode, &spec, output),
         "paddle_ball_regulation" => dispatch(PaddleBallRegulation, &mode, &spec, output),
         "paddle_ball_plasticity" => dispatch(PaddleBallPlasticity, &mode, &spec, output),
