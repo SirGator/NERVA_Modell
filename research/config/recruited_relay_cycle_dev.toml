@@ -1,0 +1,14 @@
+[experiment]
+name = "recruited_relay_cycle_dev"
+scenario = "recruited_native_relay_cycle"
+seeds = [14207, 14221]
+interventions = ["cycle", "free_target_only", "third_unconfirmed"]
+verify_replay = true
+max_runs = 18
+
+[[parameters]]
+name = "input_neurons"
+values = [4, 16, 64]
+
+[measurements]
+metrics = ["grounded_paths", "full_motifs", "premature_changes", "rotated", "restored", "fresh_contacts", "correct_recall", "retained_paths"]

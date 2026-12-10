@@ -45,7 +45,8 @@ mod contextual;
 mod overlapping;
 pub use contextual::{
     RecruitedContextualRecombination, RecruitedContinualRecombination, RecruitedExclusiveRelay,
-    RecruitedLearnedRelay, RecruitedRelayExchange, RecruitedSaturatedRecombination,
+    RecruitedLearnedRelay, RecruitedRelayCycle, RecruitedRelayExchange,
+    RecruitedSaturatedRecombination,
 };
 pub use overlapping::RecruitedOverlappingRecombination;
 

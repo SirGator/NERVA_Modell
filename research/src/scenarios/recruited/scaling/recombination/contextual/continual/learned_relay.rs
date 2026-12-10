@@ -226,7 +226,9 @@ fn live_mixtures(
 }
 
 mod exclusive;
+mod rotation;
 pub use exclusive::{RecruitedExclusiveRelay, RecruitedRelayExchange};
+pub use rotation::RecruitedRelayCycle;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum RelayPolicy {
@@ -253,6 +255,19 @@ struct Fitted {
     first_native_relay: Vec<[Option<u64>; 2]>,
 }
 
+fn tissue_without_prefix_routes(
+    layers: Layers,
+    seed: u64,
+) -> Result<(nerva::core::Network, Vec<Motif>, std::ops::Range<u64>)> {
+    let (mut network, motifs, relays) = sensory_tissue(layers, seed)?;
+    for offset in 0..(relays.end - relays.start) {
+        network
+            .remove_synapse(SynapseId(RELAY_EDGE_BASE + offset))
+            .map_err(fail)?;
+    }
+    Ok((network, motifs, relays))
+}
+
 fn fit(inputs: u64, seed: u64, policy: RelayPolicy) -> Result<Fitted> {
     fit_with_timing(inputs, seed, policy, false)
 }
@@ -264,12 +279,7 @@ fn fit_with_timing(
     shared_delay: bool,
 ) -> Result<Fitted> {
     let layers = Layers { inputs };
-    let (mut network, motifs, relays) = sensory_tissue(layers, seed)?;
-    for offset in 0..(relays.end - relays.start) {
-        network
-            .remove_synapse(SynapseId(RELAY_EDGE_BASE + offset))
-            .map_err(fail)?;
-    }
+    let (mut network, motifs, relays) = tissue_without_prefix_routes(layers, seed)?;
     let mut delay_order = [0, 1, 2, 3];
     shuffle(&mut delay_order, &mut (seed ^ 0x7234_EE14_9547_912F));
     let families = motifs
@@ -320,49 +330,8 @@ fn fit_with_timing(
         });
     }
     let anatomy = crate::fingerprint_debug(&network);
-    let relay_sources = relays.clone().map(NeuronId).collect::<Vec<_>>();
-    let (mut simulation, mut pools, growth) = start_tissue(
-        layers,
-        seed,
-        super::super::ESTABLISHED_ARM,
-        network,
-        &relay_sources,
-        |rule, pools| {
-            pools[0].minimum_sources = 3;
-            for pool in pools {
-                pool.match_rule = RecruitmentMatch::ContinualPoolCover;
-            }
-            Ok(rule)
-        },
-    )?;
-    if policy != RelayPolicy::Off {
-        simulation = simulation
-            .with_confirmed_growth(ConfirmedGrowthConfig {
-                delays_us: policy.delays(),
-                window_us: CONFIRMATION_US,
-                candidates_per_delay: 1,
-                potentiation: POTENTIATION,
-                depression: DEPRESSION,
-                domains,
-            })
-            .map_err(fail)?;
-    }
-    simulation = match policy {
-        RelayPolicy::Exclusive(votes) => simulation
-            .with_exclusive_confirmed_routes(votes)
-            .map_err(fail)?,
-        RelayPolicy::Exchange(votes) => simulation
-            .with_confirmed_route_exchanges(votes)
-            .map_err(fail)?,
-        _ => simulation,
-    };
-    let mut tissue = LiveTissue {
-        simulation,
-        growth,
-        layers,
-        relays: relays.clone(),
-        frame: 0,
-    };
+    let (mut tissue, mut pools) =
+        start_relay_tissue(layers, seed, policy, network, relays, domains, 3)?;
     let mut order = (0..families.len())
         .flat_map(|family| (0..4).map(move |episode| (family, episode)))
         .collect::<Vec<_>>();
@@ -392,6 +361,61 @@ fn fit_with_timing(
         order,
         first_native_relay,
     })
+}
+
+fn start_relay_tissue(
+    layers: Layers,
+    seed: u64,
+    policy: RelayPolicy,
+    network: nerva::core::Network,
+    relays: std::ops::Range<u64>,
+    domains: Vec<ConfirmedGrowthDomain>,
+    minimum_sources: usize,
+) -> Result<(LiveTissue, Vec<super::RecruitmentPool>)> {
+    let relay_sources = relays.clone().map(NeuronId).collect::<Vec<_>>();
+    let (mut simulation, pools, growth) = start_tissue(
+        layers,
+        seed,
+        super::super::ESTABLISHED_ARM,
+        network,
+        &relay_sources,
+        |rule, pools| {
+            pools[0].minimum_sources = minimum_sources;
+            for pool in pools {
+                pool.match_rule = RecruitmentMatch::ContinualPoolCover;
+            }
+            Ok(rule)
+        },
+    )?;
+    if policy != RelayPolicy::Off {
+        simulation = simulation
+            .with_confirmed_growth(ConfirmedGrowthConfig {
+                delays_us: policy.delays(),
+                window_us: CONFIRMATION_US,
+                candidates_per_delay: 1,
+                potentiation: POTENTIATION,
+                depression: DEPRESSION,
+                domains,
+            })
+            .map_err(fail)?;
+    }
+    simulation = match policy {
+        RelayPolicy::Exclusive(votes) => simulation
+            .with_exclusive_confirmed_routes(votes)
+            .map_err(fail)?,
+        RelayPolicy::Exchange(votes) => simulation
+            .with_confirmed_route_exchanges(votes)
+            .map_err(fail)?,
+        _ => simulation,
+    };
+    let tissue = LiveTissue {
+        simulation,
+        growth,
+        layers,
+        relays,
+        frame: 0,
+    };
+    Ok((tissue, pools))
 }
 
 impl Scenario for RecruitedLearnedRelay {
