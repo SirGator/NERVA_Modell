@@ -32,7 +32,7 @@ pub use prediction::{
     RecruitedPrediction, RecruitedPredictionAdaptation,
 };
 pub use recombination::{
-    RecruitedContextualRecombination, RecruitedContinualRecombination,
+    RecruitedContextualRecombination, RecruitedContinualRecombination, RecruitedLearnedRelay,
     RecruitedOverlappingRecombination, RecruitedRecombination, RecruitedSaturatedRecombination,
 };
 

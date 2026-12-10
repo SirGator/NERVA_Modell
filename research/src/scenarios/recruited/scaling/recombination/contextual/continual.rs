@@ -37,7 +37,9 @@ const BEFORE_ROUNDS: usize = 2;
 const ACQUISITION_ROUNDS: usize = 10;
 const AFTER_ROUNDS: usize = 3;
 
+mod learned_relay;
 mod saturated;
+pub use learned_relay::RecruitedLearnedRelay;
 pub use saturated::RecruitedSaturatedRecombination;
 
 pub struct RecruitedContinualRecombination;

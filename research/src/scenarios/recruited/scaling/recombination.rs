@@ -44,7 +44,7 @@ const METRICS: [&str; 15] = [
 mod contextual;
 mod overlapping;
 pub use contextual::{
-    RecruitedContextualRecombination, RecruitedContinualRecombination,
+    RecruitedContextualRecombination, RecruitedContinualRecombination, RecruitedLearnedRelay,
     RecruitedSaturatedRecombination,
 };
 pub use overlapping::RecruitedOverlappingRecombination;

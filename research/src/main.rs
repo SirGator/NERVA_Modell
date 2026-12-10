@@ -44,8 +44,8 @@ use nerva_research::{
                 ColdRecruitment, PARAMETERS as SCALING_PARAMETERS, RecruitedContextGrowth,
                 RecruitedContextPrediction, RecruitedContextReplacement,
                 RecruitedContextualRecombination, RecruitedContinualRecombination,
-                RecruitedGeneralization, RecruitedOverlappingRecombination, RecruitedPrediction,
-                RecruitedPredictionAdaptation, RecruitedRecombination,
+                RecruitedGeneralization, RecruitedLearnedRelay, RecruitedOverlappingRecombination,
+                RecruitedPrediction, RecruitedPredictionAdaptation, RecruitedRecombination,
                 RecruitedSaturatedRecombination, ScaledRecruitment,
             },
         },
@@ -207,6 +207,8 @@ fn execute() -> Result<()> {
                 "interventions":RecruitedPredictionAdaptation.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_generalization","parameters":SCALING_PARAMETERS,"metrics":RecruitedGeneralization.metric_names(),
                 "interventions":RecruitedGeneralization.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
+                {"name":"recruited_native_learned_relay_recombination","parameters":SCALING_PARAMETERS,"metrics":RecruitedLearnedRelay.metric_names(),
+                "interventions":RecruitedLearnedRelay.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_saturated_recombination","parameters":SCALING_PARAMETERS,"metrics":RecruitedSaturatedRecombination.metric_names(),
                 "interventions":RecruitedSaturatedRecombination.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_continual_recombination","parameters":SCALING_PARAMETERS,"metrics":RecruitedContinualRecombination.metric_names(),
@@ -304,6 +306,9 @@ fn execute() -> Result<()> {
         }
         "recruited_native_generalization" => {
             dispatch(RecruitedGeneralization, &mode, &spec, output)
+        }
+        "recruited_native_learned_relay_recombination" => {
+            dispatch(RecruitedLearnedRelay, &mode, &spec, output)
         }
         "recruited_native_saturated_recombination" => {
             dispatch(RecruitedSaturatedRecombination, &mode, &spec, output)

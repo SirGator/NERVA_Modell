@@ -1,0 +1,14 @@
+[experiment]
+name = "recruited_learned_relay_recombination_dev"
+scenario = "recruited_native_learned_relay_recombination"
+seeds = [13109, 13127]
+interventions = ["learned", "no_growth", "shifted_grid"]
+verify_replay = true
+max_runs = 18
+
+[[parameters]]
+name = "input_neurons"
+values = [4, 16, 64]
+
+[measurements]
+metrics = ["learned_relays", "learned_atoms", "joint_exact", "joint_silent", "joint_probes", "negative_silent", "negative_probes", "timing_exact", "timing_probes", "causal_pairs", "live_cross_routes", "recovered_after_cross_lesion"]

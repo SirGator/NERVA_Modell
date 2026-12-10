@@ -48,7 +48,9 @@ const RELAY_EDGE_BASE: u64 = 1 << 32;
 const PARTS: [(usize, [usize; 2]); 4] = [(0, [0, 1]), (0, [1, 2]), (1, [1, 2]), (1, [0, 2])];
 
 mod continual;
-pub use continual::{RecruitedContinualRecombination, RecruitedSaturatedRecombination};
+pub use continual::{
+    RecruitedContinualRecombination, RecruitedLearnedRelay, RecruitedSaturatedRecombination,
+};
 
 pub struct RecruitedContextualRecombination;
 
@@ -172,11 +174,20 @@ struct Prototype {
 }
 
 fn prototype(network: &Network, episode: Episode, trace: &Trace) -> Option<Prototype> {
+    prototype_at(network, episode, trace, PAYLOAD_AT_US)
+}
+
+fn prototype_at(
+    network: &Network,
+    episode: Episode,
+    trace: &Trace,
+    relay_at: u64,
+) -> Option<Prototype> {
     let ([(_, hidden)], [(_, motor)]) = (trace.hidden.as_slice(), trace.motors.as_slice()) else {
         return None;
     };
     (trace.settled
-        && trace.relays == [(PAYLOAD_AT_US, episode.relay)]
+        && trace.relays == [(relay_at, episode.relay)]
         && support(network, *hidden)
             == BTreeSet::from([episode.relay, episode.payload[0], episode.payload[1]])
         && support(network, *motor) == BTreeSet::from([*hidden]))
