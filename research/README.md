@@ -408,6 +408,21 @@ Mit `--all` enthält sie alle Aufschläge des gewählten Seeds.
 Neben dem WebM entstehen ein Vorschaubild und die Hashes der
 verwendeten Rohspuren. `results/` ist für lokale Dateien vorgesehen.
 
+`paddle_ball_intercept` ergänzt eine gelernte Vorhersage des
+Kontaktbereichs. Im gleichen Aufnahmeprogramm zeichnet `--intercept`
+den nativen Vorhersagespike und die Kurzzeitspur neben dem
+Kontrollversuch auf. Die Markierungen unten im Spielfeld zeigen die
+Ausgaben des Netzes. Der Sensor rechts oben zeigt weiterhin das
+tatsächlich präsentierte Raster.
+
+```bash
+./run.sh run config/paddle_ball_intercept_validation.toml --output results/paddle_intercept
+/usr/bin/python3 record_paddle_tracking.py --intercept \
+  results/paddle_intercept/records/v00000-s16829-i000.json \
+  results/paddle_intercept/records/v00000-s16829-i002.json \
+  --output results/recordings/nerva-sagt-ballkontakt-voraus.webm
+```
+
 ## Verifikation
 
 ```bash

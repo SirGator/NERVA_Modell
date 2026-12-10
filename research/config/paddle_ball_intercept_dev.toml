@@ -1,0 +1,10 @@
+[experiment]
+name = "paddle_ball_intercept_dev"
+scenario = "paddle_ball_intercept"
+seeds = [16703, 16717]
+interventions = ["predictive", "no_carry", "blocked_forecast", "frozen_forecast"]
+verify_replay = true
+max_runs = 8
+
+[measurements]
+metrics = ["physical_neurons", "visual_contacts", "formed_motor_contacts", "first_contact_catches", "bounce_catches", "fast_catches", "unseen_lane_catches", "slow_catches", "settling_catches", "predicted_frames", "ambiguous_forecast_frames", "carried_frames", "first_forecast_lead_frames"]

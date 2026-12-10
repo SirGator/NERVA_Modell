@@ -2,8 +2,9 @@
 use super::super::super::world::Crossing;
 use super::super::{Ball, ORIGIN, PIXEL, Picture};
 use super::{
-    Court, Draw, FIRST_GATE, FLOW, FRAME, PADDLE_CENTERS, PADDLE_ROW, PIXELS, SIZE, Wiring, cell,
-    explore, fail, id, key, link, motor_circuit, motor_contacts, picture, present, routes, start,
+    Court, Draw, FIRST_GATE, FLOW, FRAME, PADDLE_CENTERS, PADDLE_ROW, PIXELS, SIZE, Steering,
+    Wiring, cell, explore, fail, id, key, link, motor_circuit, motor_contacts, picture, present,
+    routes, start,
 };
 use crate::{
     Result, error, fingerprint_debug,
@@ -17,6 +18,10 @@ use nerva::{
 use nerva_qemu::keyboard::Key;
 use serde::Serialize;
 use serde_json::{Value, json};
+
+mod intercept;
+pub(super) use intercept::install_steering as install_intercept_steering;
+pub use intercept::{INTERCEPT_PARAMETERS, PaddleIntercept};
 
 pub struct PaddleTracking;
 pub const TRACKING_PARAMETERS: [&str; 1] = ["exploration_rounds"];
@@ -40,10 +45,14 @@ const METRICS: [&str; 14] = [
 const DEAD_BAND: isize = 1;
 const COLUMN_DELAY: u64 = 20;
 const COMPARE_DELAY: u64 = 60;
-const FLOW_DELAY: u64 = 30;
 const HORIZON: usize = 32;
 
-pub(super) fn install_feedback(network: &mut Network, first: u64) -> Result<()> {
+pub(super) fn install_feedback(
+    network: &mut Network,
+    first: u64,
+    direction_cells: u64,
+    output_delay: u64,
+) -> Result<()> {
     for x in 1..SIZE - 1 {
         let column = first + x as u64;
         cell(network, column, NeuronRole::Processing, 1.0, 1_000)?;
@@ -69,7 +78,7 @@ pub(super) fn install_feedback(network: &mut Network, first: u64) -> Result<()> 
                 COLUMN_DELAY + COMPARE_DELAY,
             )?;
             link(network, first + ball as u64, gate, 1.1, COMPARE_DELAY)?;
-            link(network, gate, FLOW + side, 1.2, FLOW_DELAY)?;
+            link(network, gate, direction_cells + side, 1.2, output_delay)?;
             gate += 1;
         }
     }
@@ -147,6 +156,10 @@ struct Tick {
     observed: Picture,
     input_spikes: Vec<(u64, u64)>,
     output_spikes: Vec<(u64, u64)>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    forecast_spikes: Vec<(u64, u64)>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    carried_spikes: Vec<(u64, u64)>,
     action: Option<u64>,
     after: Picture,
     contact: Option<Crossing>,
@@ -207,6 +220,8 @@ fn play(
             .map_err(fail)?;
         let mut input_spikes = Vec::new();
         let mut output_spikes = Vec::new();
+        let mut forecast_spikes = Vec::new();
+        let mut carried_spikes = Vec::new();
         for event in simulation.drain_event_log().into_events() {
             if let ObservationEvent::SpikeEmitted(spike) = event
                 && spike.time.0 >= at
@@ -216,6 +231,10 @@ fn play(
                     input_spikes.push((elapsed, spike.neuron_id.0));
                 } else if let Some(motor) = key(spike.neuron_id.0) {
                     output_spikes.push((elapsed, motor.channel()));
+                } else if let Some(column) = intercept::forecast_column(spike.neuron_id.0) {
+                    forecast_spikes.push((elapsed, column));
+                } else if let Some(column) = intercept::carried_column(spike.neuron_id.0) {
+                    carried_spikes.push((elapsed, column));
                 }
             }
         }
@@ -233,6 +252,8 @@ fn play(
             observed: picture(observed)?,
             input_spikes,
             output_spikes,
+            forecast_spikes,
+            carried_spikes,
             action: action.map(Key::channel),
             after: picture(actual)?,
             contact: next_contact,
@@ -257,6 +278,61 @@ fn play(
         }
     }
     Err(error("tracking trial did not reach first contact"))
+}
+
+fn wiring_for_seed(seed: u64) -> Wiring {
+    if seed % 4 == 1 {
+        Wiring::Normal
+    } else {
+        Wiring::Reversed
+    }
+}
+
+fn disable_calibration_outputs(model: &mut Simulation<PairStdp>) -> Result<()> {
+    // Calibration compares consecutive paddle images. Only the current
+    // paddle and ball drive the controller after calibration.
+    let feedback_start = FIRST_GATE + 2 * (SIZE as u64 - 5);
+    let calibration_outputs: Vec<_> = model
+        .network()
+        .synapses()
+        .filter(|edge| {
+            (FIRST_GATE..feedback_start).contains(&edge.pre().0)
+                && (FLOW..FLOW + 2).contains(&edge.post().0)
+        })
+        .map(|edge| edge.id())
+        .collect();
+    model
+        .disable_synapses_and_cancel_arrivals(&calibration_outputs)
+        .map_err(fail)?;
+    Ok(())
+}
+
+fn validation_trials(
+    model: &Simulation<PairStdp>,
+    base: u64,
+    seed: u64,
+    sight: Sight,
+    layout: Wiring,
+) -> Result<Vec<Trial>> {
+    let mut draw = Draw(seed ^ 0xc018_5877_9c43_335f);
+    let mut trials = Vec::new();
+    for family in [
+        Family::UnseenLane,
+        Family::Bounce,
+        Family::Slow,
+        Family::Fast,
+        Family::Settling,
+    ] {
+        for _ in 0..2 {
+            let subpixel = 12 + (draw.next() % 39) as i32;
+            let variation = (draw.next() % 2) as i32;
+            for mirrored in [false, true] {
+                let initial = family.initial(subpixel, variation, mirrored);
+                trials.push(play(model, base, initial, sight, layout, family, mirrored)?);
+            }
+        }
+    }
+    Ok(trials)
 }
 
 impl Scenario for PaddleTracking {
@@ -306,51 +382,20 @@ impl Scenario for PaddleTracking {
             _ => return Err(error("unknown tracking arm")),
         };
         let retina = start(false, 1)?;
-        let mut model = motor_circuit(retina.network().clone(), arm.name == "frozen_motor", false)?;
+        let mut model = motor_circuit(
+            retina.network().clone(),
+            arm.name == "frozen_motor",
+            Steering::Tracking,
+        )?;
         let initial_network = fingerprint_debug(model.network());
-        // Both mechanical layouts appear across the independent seeds.
-        let layout = if seed % 4 == 1 {
-            Wiring::Normal
-        } else {
-            Wiring::Reversed
-        };
+        let layout = wiring_for_seed(seed);
         let (base, practice) = explore(&mut model, 0, seed, *n, layout, false, true)?;
         model.freeze_learning();
-        // Calibration compares consecutive paddle images. Only the current
-        // paddle and ball drive the controller after calibration.
-        let feedback_start = FIRST_GATE + 2 * (SIZE as u64 - 5);
-        let calibration_outputs: Vec<_> = model
-            .network()
-            .synapses()
-            .filter(|edge| {
-                (FIRST_GATE..feedback_start).contains(&edge.pre().0)
-                    && (FLOW..FLOW + 2).contains(&edge.post().0)
-            })
-            .map(|edge| edge.id())
-            .collect();
-        model
-            .disable_synapses_and_cancel_arrivals(&calibration_outputs)
-            .map_err(fail)?;
-        let mut draw = Draw(seed ^ 0xc018_5877_9c43_335f);
-        let mut trials = Vec::new();
+        disable_calibration_outputs(&mut model)?;
+        let trials = validation_trials(&model, base, seed, sight, layout)?;
         let mut family_hits = [0; 5];
-        for family in [
-            Family::UnseenLane,
-            Family::Bounce,
-            Family::Slow,
-            Family::Fast,
-            Family::Settling,
-        ] {
-            for _ in 0..2 {
-                let subpixel = 12 + (draw.next() % 39) as i32;
-                let variation = (draw.next() % 2) as i32;
-                for mirrored in [false, true] {
-                    let initial = family.initial(subpixel, variation, mirrored);
-                    let trial = play(&model, base, initial, sight, layout, family, mirrored)?;
-                    family_hits[family.index()] += usize::from(trial.contact.caught);
-                    trials.push(trial);
-                }
-            }
+        for trial in &trials {
+            family_hits[trial.family.index()] += usize::from(trial.contact.caught);
         }
         let values = [
             model.network().neuron_count(),

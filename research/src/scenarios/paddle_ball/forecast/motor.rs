@@ -21,7 +21,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 mod tracking;
-pub use tracking::{PaddleTracking, TRACKING_PARAMETERS};
+pub use tracking::{INTERCEPT_PARAMETERS, PaddleIntercept, PaddleTracking, TRACKING_PARAMETERS};
 
 pub struct PaddleMotor;
 
@@ -108,12 +108,30 @@ fn cell(
     threshold: f32,
     refractory: u64,
 ) -> Result<()> {
+    cell_with_polarity(
+        network,
+        id,
+        role,
+        threshold,
+        refractory,
+        Polarity::Excitatory,
+    )
+}
+
+fn cell_with_polarity(
+    network: &mut Network,
+    id: u64,
+    role: NeuronRole,
+    threshold: f32,
+    refractory: u64,
+    polarity: Polarity,
+) -> Result<()> {
     network
         .add_neuron(
             Neuron::new(
                 NeuronId(id),
                 Position3D::ORIGIN,
-                Polarity::Excitatory,
+                polarity,
                 Some(role),
                 NeuronConfig {
                     resting_potential: 0.0,
@@ -148,15 +166,23 @@ fn visual_weights(network: &Network) -> String {
     )
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Steering {
+    ForecastBurst,
+    Tracking,
+    Intercept,
+}
+
 fn add_motor_circuit(network: Network, frozen: bool) -> Result<Simulation<PairStdp>> {
-    motor_circuit(network, frozen, true)
+    motor_circuit(network, frozen, Steering::ForecastBurst)
 }
 
 fn motor_circuit(
     mut network: Network,
     frozen: bool,
-    use_forecast: bool,
+    steering: Steering,
 ) -> Result<Simulation<PairStdp>> {
+    let use_forecast = steering == Steering::ForecastBurst;
     for edge in network.synapses_mut() {
         edge.set_plastic(false);
     }
@@ -279,8 +305,10 @@ fn motor_circuit(
         }
     }
 
-    if !use_forecast {
-        tracking::install_feedback(&mut network, gate)?;
+    match steering {
+        Steering::ForecastBurst => {}
+        Steering::Tracking => tracking::install_feedback(&mut network, gate, FLOW, FLOW_DELAY)?,
+        Steering::Intercept => tracking::install_intercept_steering(&mut network, gate)?,
     }
 
     let rule = PairStdp::new(&LearningConfig {

@@ -21,7 +21,10 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 mod motor;
-pub use motor::{MOTOR_PARAMETERS, PaddleMotor, PaddleTracking, TRACKING_PARAMETERS};
+pub use motor::{
+    INTERCEPT_PARAMETERS, MOTOR_PARAMETERS, PaddleIntercept, PaddleMotor, PaddleTracking,
+    TRACKING_PARAMETERS,
+};
 
 pub struct PaddleForecast;
 

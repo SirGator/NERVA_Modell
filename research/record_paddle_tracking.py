@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from record_paddle_ball import (
-    HEIGHT, WIDTH, encode_frames, field, lit_pixels, rasterize, rect, text,
+    HEIGHT, PIXEL, WIDTH, encode_frames, field, lit_pixels, rasterize, rect, text,
 )
 from record_paddle_forecast import verify
 
@@ -17,6 +17,8 @@ CAMERAS = {
     "closed_loop": ("Ball und Schläger live", "#98e6f4"),
     "ball_blind": ("Ballbild eingefroren", "#e7c89a"),
     "paddle_blind": ("Schlägerbild eingefroren", "#e7c89a"),
+    "predictive": ("Gelernte Kontaktvorhersage", "#98e6f4"),
+    "blocked_forecast": ("Vorhersagepfade blockiert", "#e7c89a"),
 }
 FAMILIES = {
     "unseen_lane": ("Ungeübte Startspur", "ball_blind"),
@@ -27,11 +29,11 @@ FAMILIES = {
 }
 
 
-def read_record(path, arm):
+def read_record(path, arm, protocol):
     data = path.read_bytes()
     record = json.loads(data)["record"]
     config = record["job"]["effective_config"]
-    if config["protocol"] != "NERVA-Paddle-Ball-Tracking/1" or config["arm"] != arm:
+    if config["protocol"] != protocol or config["arm"] != arm:
         raise ValueError(f"{path.name} enthält keine passende Benchmarkspur für {arm}")
     return record, hashlib.sha256(data).hexdigest()
 
@@ -77,6 +79,18 @@ def scene(seed, trials, arms, step):
             text(x + 336, 160, "Sensor", 14, "#a9bbcc"),
             camera(sensor, x + 336, 174),
         ]
+        if tick:
+            forecast = tick.get("forecast_spikes", [])
+            carry = tick.get("carried_spikes", [])
+            band = forecast or carry
+            marker = "#98e6f4" if forecast else "#b1a7ec"
+            caption = "Neue Kontaktvorhersage" if forecast else "Vorhersage aus dem vorigen Bild"
+            for _, column in band:
+                items.append(rect(x + 24 + column * PIXEL, 174 + 15 * PIXEL + 12,
+                                  PIXEL, 4, marker))
+            if band:
+                items.append(text(x + 24, 495, caption + "  " +
+                                  ", ".join(str(column) for _, column in band), 14, marker))
         if tick is None:
             action, detail, color = "Startbild", "", "#c7d4e4"
         else:
@@ -88,8 +102,8 @@ def scene(seed, trials, arms, step):
                 action += " · " + ("Abgefangen" if hit["caught"] else "Verfehlt")
                 color = "#83e3ab" if hit["caught"] else "#ffb18e"
         items += [
-            text(x + 24, 509, action, 18, color, heavy=True),
-            text(x + 24, 537, detail, 15, "#a9bbcc"),
+            text(x + 24, 521, action, 18, color, heavy=True),
+            text(x + 24, 547, detail, 15, "#a9bbcc"),
         ]
     items += [
         text(32, 586, f"Bild {step + 1} von {len(active['ticks'])} · Simulation 50 ms pro Schritt",
@@ -103,7 +117,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("closed_loop", type=Path)
     parser.add_argument("ball_blind", type=Path)
-    parser.add_argument("paddle_blind", type=Path)
+    parser.add_argument("paddle_blind", type=Path, nargs="?")
+    parser.add_argument("--intercept", action="store_true",
+                        help="Use predictive and blocked_forecast records as the two inputs")
     parser.add_argument("--all", action="store_true", help="Include every serve from the recorded seed")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--ffmpeg")
@@ -116,12 +132,24 @@ def main():
     from gi.repository import GdkPixbuf
 
     records, hashes = {}, {}
-    for arm in CAMERAS:
-        records[arm], hashes[arm] = read_record(getattr(args, arm), arm)
-    seed = records["closed_loop"]["job"]["seed"]
+    if args.intercept:
+        if args.paddle_blind is not None:
+            parser.error("Die Vorhersageaufnahme benötigt zwei Spuren")
+        primary = "predictive"
+        inputs = {primary: args.closed_loop, "blocked_forecast": args.ball_blind}
+        protocol = "NERVA-Paddle-Ball-Intercept/1"
+    else:
+        if args.paddle_blind is None:
+            parser.error("Die Tracking-Aufnahme benötigt drei Spuren")
+        primary = "closed_loop"
+        inputs = {arm: getattr(args, arm) for arm in ("closed_loop", "ball_blind", "paddle_blind")}
+        protocol = "NERVA-Paddle-Ball-Tracking/1"
+    for arm, path in inputs.items():
+        records[arm], hashes[arm] = read_record(path, arm, protocol)
+    seed = records[primary]["job"]["seed"]
     if any(record["job"]["seed"] != seed for record in records.values()):
         parser.error("Alle Spuren müssen denselben Seed haben")
-    active = records["closed_loop"]["details"]["trials"]
+    active = records[primary]["details"]["trials"]
     chosen = range(len(active)) if args.all else [
         next(i for i, trial in enumerate(active) if trial["family"] == family)
         for family in ("fast", "bounce", "settling")
@@ -129,7 +157,8 @@ def main():
     scenes = []
     for index in chosen:
         trial = active[index]
-        _, control = FAMILIES[trial["family"]]
+        _, camera_control = FAMILIES[trial["family"]]
+        control = "blocked_forecast" if args.intercept else camera_control
         comparison = records[control]["details"]["trials"][index]
         if (trial["initial"], trial["still_contact"], len(trial["ticks"])) != (
             comparison["initial"], comparison["still_contact"], len(comparison["ticks"])
@@ -138,7 +167,7 @@ def main():
         for play in (trial, comparison):
             for tick in play["ticks"]:
                 verified_view(tick)
-        scenes.append((index, (trial, comparison), ("closed_loop", control)))
+        scenes.append((index, (trial, comparison), (primary, control)))
     rendered_frames = 0
 
     def frames():
@@ -155,8 +184,11 @@ def main():
 
     output = args.output.resolve()
     encode_frames(frames(), output, FPS, args.ffmpeg, GdkPixbuf)
-    _, trials, arms = next(item for item in scenes if item[1][0]["family"] == "settling")
-    poster = scene(seed, trials, arms, len(trials[0]["ticks"]) - 1)
+    poster_family = "bounce" if args.intercept else "settling"
+    _, trials, arms = next(item for item in scenes if item[1][0]["family"] == poster_family)
+    poster_steps = [i for i, tick in enumerate(trials[0]["ticks"]) if tick.get("forecast_spikes")]
+    poster_step = poster_steps[0] if poster_steps else len(trials[0]["ticks"]) - 1
+    poster = scene(seed, trials, arms, poster_step)
     rasterize(poster, GdkPixbuf).savev(str(output.with_suffix(".png")), "png", [], [])
     output.with_suffix(".json").write_text(json.dumps({
         "seed": seed,
@@ -166,7 +198,7 @@ def main():
         "timing": "held start and result; slowed replay of logged simulation steps",
         "clips": [{"trial_index": i, "family": pair[0]["family"], "control": arms[1]}
                   for i, pair, arms in scenes],
-        "records": {arm: {"file": getattr(args, arm).name, "sha256": hashes[arm]} for arm in CAMERAS},
+        "records": {arm: {"file": path.name, "sha256": hashes[arm]} for arm, path in inputs.items()},
         "video_sha256": hashlib.sha256(output.read_bytes()).hexdigest(),
     }, indent=2) + "\n")
     print(output)
