@@ -21,6 +21,9 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod cold;
+pub use cold::ColdRecruitment;
+
 pub const PARAMETERS: [&str; 1] = ["input_neurons"];
 const ARMS: [&str; 5] = [
     "blocked",
@@ -215,6 +218,18 @@ fn presentations(
     })
 }
 
+fn chain_patterns(inputs: u64) -> (Vec<[u64; 2]>, Vec<[u64; 2]>) {
+    let pairs = (0..inputs)
+        .step_by(2)
+        .map(|i| [i, i + 1])
+        .collect::<Vec<_>>();
+    let mixtures = pairs
+        .windows(2)
+        .map(|pair| [pair[0][0], pair[1][0]])
+        .collect();
+    (pairs, mixtures)
+}
+
 fn revisits_old_pairs(arm: &str) -> bool {
     matches!(
         arm,
@@ -311,14 +326,7 @@ impl Scenario for ScaledRecruitment {
         }
         self.validate(inputs)?;
         let layers = Layers { inputs: *inputs };
-        let pairs = (0..*inputs)
-            .step_by(2)
-            .map(|i| [i, i + 1])
-            .collect::<Vec<_>>();
-        let mixtures = pairs
-            .windows(2)
-            .map(|p| [p[0][0], p[1][0]])
-            .collect::<Vec<_>>();
+        let (pairs, mixtures) = chain_patterns(*inputs);
         let interleaved = interleaving_experiment
             || clock_experiment
             || matches!(arm.name.as_str(), "interleaved" | "revisited");

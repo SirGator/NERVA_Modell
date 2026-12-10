@@ -147,6 +147,16 @@ Quellenzahl und Beginn positiver Stütze verglichen.
 ./run.sh run config/recruited_established_validation.toml
 ```
 
+`recruited_native_cold` beginnt mit leerem Synapsengraph und führt
+die vollständige Reizmenge im ersten Umlauf ein. Beide Reihenfolgen
+eines Zweierreizes müssen dieselbe eindeutige Ausgabe ergeben und
+einen vollständigen positiven Pfad besitzen.
+
+```bash
+./run.sh run config/recruited_cold_dev.toml
+./run.sh run config/recruited_cold_validation.toml
+```
+
 ## Gemeinsame Schnittstelle
 
 ```python
