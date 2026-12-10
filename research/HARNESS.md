@@ -279,6 +279,21 @@ gelernten Ausgang beträgt zwei.
 ./run.sh run config/recruited_generalization_validation.toml
 ```
 
+`recruited_native_recombination` trainiert disjunkte Sensorpaare und
+prüft ihre gemeinsame Antwort an den nativen Motorzellen. Der Harness
+zeigt jede Kombination erst bei eingefrorenem Lernen. Dreierreize aus
+einem vollständigen und einem unvollständigen Paar prüfen die Abweisung.
+Die Kontrollarme lassen entweder höchstens einen Gewinner je Pool
+zu oder geben nur den Verarbeitungszellen mehrere Gewinner. Ein
+weiterer Arm ändert die Regel erst in der Abfragekopie und vergleicht
+die Ausgabe beim selben Trainingszustand. Separate A-, B- und
+A-dann-B-Läufe prüfen die exakte Superposition der Antwortzahlen.
+
+```bash
+./run.sh run config/recruited_recombination_dev.toml --output results/recombination_dev
+./run.sh run config/recruited_recombination_validation.toml --binary target/release/nerva-research --output results/recombination_validation
+```
+
 ## Gemeinsame Schnittstelle
 
 ```python

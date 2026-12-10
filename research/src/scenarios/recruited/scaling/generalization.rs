@@ -59,7 +59,7 @@ fn require_pool_coverage(pools: &mut [RecruitmentPool], layers: Layers) {
     }
 }
 
-fn motor_outputs(
+pub(super) fn motor_outputs(
     network: &Network,
     timing: &ProbeTiming<'_>,
     layers: Layers,
