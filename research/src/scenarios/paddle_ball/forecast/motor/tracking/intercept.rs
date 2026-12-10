@@ -77,6 +77,10 @@ pub(super) fn carried_column(neuron: u64) -> Option<u64> {
     COLUMNS.get(index as usize).copied()
 }
 
+pub(super) fn is_motion_neuron(neuron: u64) -> bool {
+    (HISTORY_FIRST..PREDICTION_FIRST).contains(&neuron)
+}
+
 fn visual_model(frozen: bool) -> Result<Simulation<PairStdp>> {
     let retina = start(false, 1)?;
     let mut network = retina.network().clone();
@@ -259,15 +263,48 @@ struct SeenEpisode {
     frames: u64,
 }
 
+#[derive(Serialize)]
+pub(super) struct LearningFrame {
+    episodes: usize,
+    formed: usize,
+    connections: Vec<(u64, u64, f32)>,
+}
+
+fn learning_frame(model: &Simulation<PairStdp>, episodes: usize) -> LearningFrame {
+    let mut connections = Vec::new();
+    let mut formed = 0;
+    for edge in model.network().synapses() {
+        if edge.is_plastic()
+            && let Some(column) = forecast_column(edge.post().0)
+        {
+            formed += 1;
+            if edge.is_enabled() && edge.weight().get() > 0.0 {
+                connections.push((edge.pre().0, column, edge.weight().get()));
+            }
+        }
+    }
+    LearningFrame {
+        episodes,
+        formed,
+        connections,
+    }
+}
+
 fn curriculum(
     seed: u64,
     episodes: usize,
     model: &mut Simulation<PairStdp>,
-) -> Result<(u64, String)> {
+    record_neurons: bool,
+) -> Result<(u64, String, Vec<LearningFrame>)> {
     let mut draw = Draw(seed ^ 0x83a5_b2bb_78f3_163f);
     let mut start = 0;
     let mut seen = Vec::with_capacity(episodes);
-    for _ in 0..episodes {
+    let mut growth = Vec::new();
+    let checkpoints = [episodes / 8, episodes / 4, episodes / 2, episodes];
+    if record_neurons {
+        growth.push(learning_frame(model, 0));
+    }
+    for episode in 1..=episodes {
         let initial = Court {
             paddle: 2 + (draw.next() % 12) as i32,
             ball: Some(Ball {
@@ -310,10 +347,14 @@ fn curriculum(
         );
         model.run_until(SimTime(start - 1)).map_err(fail)?;
         model.drain_event_log();
+        if record_neurons && checkpoints.contains(&episode) {
+            growth.push(learning_frame(model, episode));
+        }
     }
     Ok((
         start,
         fingerprint(&serde_json::to_vec(&seen).map_err(fail)?),
+        growth,
     ))
 }
 
@@ -336,12 +377,13 @@ pub(super) struct Prepared {
     pub(super) afferents: Vec<SynapseId>,
     pub(super) anchors: Vec<SynapseId>,
     pub(super) practice: Vec<Practice>,
+    pub(super) growth: Vec<LearningFrame>,
 }
 
-pub(super) fn prepare(n: usize, seed: u64, frozen: bool) -> Result<Prepared> {
+pub(super) fn prepare(n: usize, seed: u64, frozen: bool, record_neurons: bool) -> Result<Prepared> {
     let mut vision = visual_model(frozen)?;
     let initial_network = fingerprint_debug(vision.network());
-    let (training_end, seen) = curriculum(seed, n, &mut vision)?;
+    let (training_end, seen, growth) = curriculum(seed, n, &mut vision, record_neurons)?;
     let visual_weights = fingerprint_debug(
         &vision
             .network()
@@ -380,6 +422,7 @@ pub(super) fn prepare(n: usize, seed: u64, frozen: bool) -> Result<Prepared> {
         afferents,
         anchors,
         practice,
+        growth,
     })
 }
 
@@ -448,7 +491,7 @@ impl Scenario for PaddleIntercept {
             afferents,
             practice,
             ..
-        } = prepare(*n, seed, arm.name == "frozen_forecast")?;
+        } = prepare(*n, seed, arm.name == "frozen_forecast", false)?;
         if arm.name == "blocked_forecast" {
             model
                 .disable_synapses_and_cancel_arrivals(&afferents)

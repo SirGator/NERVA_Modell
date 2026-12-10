@@ -23,7 +23,7 @@ mod intercept;
 mod rally;
 pub(super) use intercept::install_steering as install_intercept_steering;
 pub use intercept::{INTERCEPT_PARAMETERS, PaddleIntercept};
-pub use rally::PaddleRally;
+pub use rally::{PaddleRally, RALLY_PARAMETERS};
 
 pub struct PaddleTracking;
 pub const TRACKING_PARAMETERS: [&str; 1] = ["exploration_rounds"];
@@ -162,6 +162,8 @@ struct Tick {
     forecast_spikes: Vec<(u64, u64)>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     carried_spikes: Vec<(u64, u64)>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    motion_spikes: Vec<(u64, u64)>,
     action: Option<u64>,
     after: Picture,
     contact: Option<Crossing>,
@@ -188,6 +190,13 @@ fn select(events: &[(u64, u64)]) -> Option<Key> {
         .and_then(Key::from_channel)
 }
 
+#[derive(Clone, Copy)]
+struct Playback {
+    layout: Wiring,
+    bounce: Return,
+    record_neurons: bool,
+}
+
 impl Tick {
     fn advance(
         simulation: &mut Simulation<PairStdp>,
@@ -195,8 +204,7 @@ impl Tick {
         at: u64,
         observed: Court,
         world: &mut Court,
-        layout: Wiring,
-        bounce: Return,
+        playback: Playback,
     ) -> Result<Self> {
         present(simulation, at, &observed.observe().map_err(fail)?, 1)?;
         simulation
@@ -206,6 +214,7 @@ impl Tick {
         let mut output_spikes = Vec::new();
         let mut forecast_spikes = Vec::new();
         let mut carried_spikes = Vec::new();
+        let mut motion_spikes = Vec::new();
         for event in simulation.drain_event_log().into_events() {
             if let ObservationEvent::SpikeEmitted(spike) = event
                 && spike.time.0 >= at
@@ -219,11 +228,16 @@ impl Tick {
                     forecast_spikes.push((elapsed, column));
                 } else if let Some(column) = intercept::carried_column(spike.neuron_id.0) {
                     carried_spikes.push((elapsed, column));
+                } else if playback.record_neurons && intercept::is_motion_neuron(spike.neuron_id.0)
+                {
+                    motion_spikes.push((elapsed, spike.neuron_id.0));
                 }
             }
         }
-        let action = select(&output_spikes).map(|key| layout.apply(key));
-        let contact = world.advance_with_return(action, bounce).map_err(fail)?;
+        let action = select(&output_spikes).map(|key| playback.layout.apply(key));
+        let contact = world
+            .advance_with_return(action, playback.bounce)
+            .map_err(fail)?;
         Ok(Self {
             time_us: at - base,
             observed: picture(observed)?,
@@ -231,6 +245,7 @@ impl Tick {
             output_spikes,
             forecast_spikes,
             carried_spikes,
+            motion_spikes,
             action: action.map(Key::channel),
             after: picture(*world)?,
             contact,
@@ -271,8 +286,11 @@ fn play(
             base + ORIGIN + index as u64 * FRAME,
             observed,
             &mut actual,
-            layout,
-            Return::Mirror,
+            Playback {
+                layout,
+                bounce: Return::Mirror,
+                record_neurons: false,
+            },
         )?;
         let action = tick.action.and_then(Key::from_channel);
         let next_contact = tick.contact;

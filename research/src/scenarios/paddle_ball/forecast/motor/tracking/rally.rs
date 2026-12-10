@@ -1,7 +1,7 @@
 //! Test the learned interception circuit across its own returns and new approaches.
 use super::intercept::{PaddleIntercept, Prepared, prepare};
 use super::{
-    FRAME, Family, ORIGIN, Picture, Return, SIZE, Tick, Wiring, fail, motor_contacts, picture,
+    FRAME, Family, ORIGIN, Picture, Playback, Return, SIZE, Tick, fail, motor_contacts, picture,
     routes, starting_courts,
 };
 use crate::{
@@ -13,6 +13,14 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 pub struct PaddleRally;
+
+pub const RALLY_PARAMETERS: [&str; 2] = ["visual_episodes", "record_neurons"];
+
+#[derive(Clone)]
+pub struct RallyConfig {
+    visual_episodes: usize,
+    record_neurons: bool,
+}
 const ARM: &str = "paired";
 const TARGET: usize = 4;
 const MAX_FRAMES: usize = 120;
@@ -101,8 +109,7 @@ impl Results {
 
 struct Round {
     base: u64,
-    layout: Wiring,
-    bounce: Return,
+    playback: Playback,
 }
 
 impl Round {
@@ -119,15 +126,7 @@ impl Round {
         let mut after_first = None;
         for index in start..MAX_FRAMES {
             let at = self.base + ORIGIN + index as u64 * FRAME;
-            let tick = Tick::advance(
-                &mut model,
-                self.base,
-                at,
-                world,
-                &mut world,
-                self.layout,
-                self.bounce,
-            )?;
+            let tick = Tick::advance(&mut model, self.base, at, world, &mut world, self.playback)?;
             let contact = tick.contact;
             ticks.push(tick);
             if let Some(contact) = contact {
@@ -190,26 +189,38 @@ impl Round {
 }
 
 impl Scenario for PaddleRally {
-    type Config = usize;
+    type Config = RallyConfig;
 
     fn name(&self) -> &'static str {
         "paddle_ball_rally"
     }
 
-    fn default_config(&self) -> usize {
-        PaddleIntercept.default_config()
+    fn default_config(&self) -> RallyConfig {
+        RallyConfig {
+            visual_episodes: PaddleIntercept.default_config(),
+            record_neurons: false,
+        }
     }
 
-    fn set_parameter(&self, n: &mut usize, key: &str, value: &Value) -> Result<()> {
-        PaddleIntercept.set_parameter(n, key, value)
+    fn set_parameter(&self, config: &mut RallyConfig, key: &str, value: &Value) -> Result<()> {
+        if key == "record_neurons" {
+            config.record_neurons = value
+                .as_bool()
+                .ok_or_else(|| error("record_neurons must be a boolean"))?;
+            return Ok(());
+        }
+        PaddleIntercept.set_parameter(&mut config.visual_episodes, key, value)
     }
 
-    fn validate(&self, n: &usize) -> Result<()> {
-        PaddleIntercept.validate(n)
+    fn validate(&self, config: &RallyConfig) -> Result<()> {
+        PaddleIntercept.validate(&config.visual_episodes)
     }
 
-    fn snapshot(&self, n: &usize, seed: u64, arm: &Intervention) -> Value {
-        let mut base = PaddleIntercept.snapshot(n, seed, arm);
+    fn snapshot(&self, config: &RallyConfig, seed: u64, arm: &Intervention) -> Value {
+        let mut base = PaddleIntercept.snapshot(&config.visual_episodes, seed, arm);
+        if config.record_neurons {
+            base["record_neurons"] = json!(true);
+        }
         base["protocol"] = json!("NERVA-Paddle-Ball-Rally/1");
         base["frame_size"] = json!(SIZE);
         base["return_target"] = json!(TARGET);
@@ -231,8 +242,8 @@ impl Scenario for PaddleRally {
         METRICS.to_vec()
     }
 
-    fn run(&self, n: &usize, seed: u64, arm: &Intervention) -> Result<TrialMetrics> {
-        self.validate(n)?;
+    fn run(&self, config: &RallyConfig, seed: u64, arm: &Intervention) -> Result<TrialMetrics> {
+        self.validate(config)?;
         if arm.name != ARM {
             return Err(error("unknown rally intervention"));
         }
@@ -246,7 +257,8 @@ impl Scenario for PaddleRally {
             afferents,
             anchors,
             practice,
-        } = prepare(*n, seed, false)?;
+            growth,
+        } = prepare(config.visual_episodes, seed, false, config.record_neurons)?;
         // A live outgoing ball can occupy the plane on a frame boundary.
         // Its image must never reopen the teaching input during the rally.
         model
@@ -262,8 +274,11 @@ impl Scenario for PaddleRally {
         for (name, bounce) in [("mirror", Return::Mirror), ("angled", Return::Angled)] {
             let round = Round {
                 base,
-                layout,
-                bounce,
+                playback: Playback {
+                    layout,
+                    bounce,
+                    record_neurons: config.record_neurons,
+                },
             };
             let mut values = Results::default();
             let trials = starting_courts(seed)
@@ -296,15 +311,19 @@ impl Scenario for PaddleRally {
             combined.predictive_second_returns,
             combined.reactive_second_returns,
         ];
+        let mut details = json!({"layout": layout.name(), "initial_network": initial_network,
+            "visual_weights": visual_weights, "training_stream": seen, "routes": routes(&model),
+            "practice": practice, "switched_off_teaching_inputs": anchors.len(), "modes": modes});
+        if config.record_neurons {
+            details["learning"] = json!(growth);
+        }
         Ok(TrialMetrics {
             values: METRICS
                 .into_iter()
                 .zip(values)
                 .map(|(key, value)| (key.into(), value as f64))
                 .collect(),
-            details: json!({"layout": layout.name(), "initial_network": initial_network,
-                "visual_weights": visual_weights, "training_stream": seen, "routes": routes(&model),
-                "practice": practice, "switched_off_teaching_inputs": anchors.len(), "modes": modes}),
+            details,
         })
     }
 

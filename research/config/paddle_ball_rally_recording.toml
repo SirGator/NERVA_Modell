@@ -1,0 +1,13 @@
+[experiment]
+name = "paddle_ball_rally_recording"
+scenario = "paddle_ball_rally"
+seeds = [16913]
+interventions = ["paired"]
+verify_replay = true
+max_runs = 1
+
+[base]
+record_neurons = true
+
+[measurements]
+metrics = ["physical_neurons", "visual_contacts", "formed_motor_contacts", "paired_rallies", "predictive_returns", "reactive_returns", "predictive_first_returns", "reactive_first_returns", "predictive_completed_rallies", "reactive_completed_rallies", "checkpoint_pairs", "checkpoint_predictive_returns", "checkpoint_blocked_returns", "checkpoint_predictive_forecasts", "predictive_second_returns", "reactive_second_returns"]

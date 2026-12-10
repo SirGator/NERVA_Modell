@@ -41,7 +41,7 @@ use nerva_research::{
             INTERCEPT_PARAMETERS as PADDLE_INTERCEPT_PARAMETERS,
             MOTOR_PARAMETERS as PADDLE_MOTOR_PARAMETERS, PARAMETERS as PADDLE_BALL_PARAMETERS,
             PaddleBall, PaddleBallPlasticity, PaddleBallRegulation, PaddleForecast,
-            PaddleIntercept, PaddleMotor, PaddleRally, PaddleTracking,
+            PaddleIntercept, PaddleMotor, PaddleRally, PaddleTracking, RALLY_PARAMETERS,
             TRACKING_PARAMETERS as PADDLE_TRACKING_PARAMETERS,
         },
         recruited::{
@@ -322,7 +322,7 @@ fn execute() -> Result<()> {
             "interventions": PaddleIntercept.interventions().into_iter().map(|i| i.name).collect::<Vec<_>>(),
         }));
         catalog["scenarios"].as_array_mut().expect("scenario catalog").push(json!({
-            "name": PaddleRally.name(), "parameters": PADDLE_INTERCEPT_PARAMETERS,
+            "name": PaddleRally.name(), "parameters": RALLY_PARAMETERS,
             "metrics": PaddleRally.metric_names(),
             "interventions": PaddleRally.interventions().into_iter().map(|i| i.name).collect::<Vec<_>>(),
         }));

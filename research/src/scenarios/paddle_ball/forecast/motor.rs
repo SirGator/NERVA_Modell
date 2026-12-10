@@ -22,7 +22,8 @@ use serde_json::{Value, json};
 
 mod tracking;
 pub use tracking::{
-    INTERCEPT_PARAMETERS, PaddleIntercept, PaddleRally, PaddleTracking, TRACKING_PARAMETERS,
+    INTERCEPT_PARAMETERS, PaddleIntercept, PaddleRally, PaddleTracking, RALLY_PARAMETERS,
+    TRACKING_PARAMETERS,
 };
 
 pub struct PaddleMotor;
