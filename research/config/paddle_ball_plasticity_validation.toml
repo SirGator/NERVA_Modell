@@ -1,0 +1,22 @@
+[experiment]
+name = "paddle_ball_plasticity_validation"
+scenario = "paddle_ball_plasticity"
+seeds = [16411, 16417, 16421, 16427]
+interventions = ["frozen", "stdp", "homeostasis", "stdp_homeostasis", "development", "stdp_development", "homeostasis_development", "active"]
+verify_replay = true
+max_runs = 64
+
+[[parameters]]
+name = "processing_neurons"
+values = [128, 256]
+
+[[parameters]]
+name = "train_serves"
+values = [12]
+
+[[parameters]]
+name = "test_serves"
+values = [16]
+
+[measurements]
+metrics = ["train_first_catches", "test_first_catches", "test_first_misses", "test_total_catches", "test_actions", "test_motor_spikes", "test_paddle_changes", "test_hits_caused", "test_hits_lost", "test_first_gains_vs_fixed", "test_first_losses_vs_fixed", "test_mean_first_motor_spike_us", "test_weight_changes", "test_action_copy_arrivals", "physical_neurons"]

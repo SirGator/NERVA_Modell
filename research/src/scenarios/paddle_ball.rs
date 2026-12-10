@@ -1,5 +1,10 @@
 //! Closed-loop pixel perception and native A/D outputs. Scores belong to the evaluator.
+mod plasticity;
+mod regulation;
 mod world;
+
+pub use plasticity::PaddleBallPlasticity;
+pub use regulation::PaddleBallRegulation;
 
 use crate::{
     ExperimentError, Result, error, fingerprint, fingerprint_debug,
@@ -11,8 +16,8 @@ use nerva_qemu::{
     motor_decoder::{AdRule, decode_ad},
 };
 use nerva_vm::model::{
-    KeyboardLayout, Model, ModelConfig, SensorConfig, SensorMode, SpikeCoding, WINDOW_US,
-    audit::learned_parameters_equal,
+    HomeostasisScope, KeyboardLayout, Model, ModelConfig, PlasticitySettings, SensorConfig,
+    SensorMode, SpikeCoding, WINDOW_US, audit::learned_parameters_equal,
 };
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -338,76 +343,7 @@ impl Scenario for PaddleBall {
     }
 
     fn run(&self, c: &Config, seed: u64, arm: &Intervention) -> Result<TrialMetrics> {
-        self.validate(c)?;
-        let mut controller = match arm.name.as_str() {
-            "active" | "frozen" => {
-                Controller::Native(Model::with_sensor(config(c, seed), sensor()).map_err(fail)?)
-            }
-            "still" => Controller::Still,
-            "random" => Controller::Random(Draw(seed ^ RANDOM_ACTIONS)),
-            _ => return Err(error("unknown paddle-ball intervention")),
-        };
-        let (initial_hash, physical_neurons, initial_synapses, frozen) =
-            if let Controller::Native(model) = &mut controller {
-                let hash = fingerprint_debug(model.network());
-                if arm.name == "frozen" {
-                    model.freeze().map_err(fail)?;
-                }
-                let network = model.network();
-                (
-                    Some(hash),
-                    network.neuron_count(),
-                    network.synapse_count(),
-                    (arm.name == "frozen").then(|| network.clone()),
-                )
-            } else {
-                (None, 0, 0, None)
-            };
-        let (train, training) = play(&mut controller, c.train_serves, seed ^ TRAIN_STARTS)?;
-        let (test, testing) = play(&mut controller, c.test_serves, seed ^ TEST_STARTS)?;
-        if let (Controller::Native(model), Some(initial)) = (&controller, frozen) {
-            if !train.frozen()
-                || !test.frozen()
-                || !learned_parameters_equal(&initial, model.network())
-            {
-                return Err(error(
-                    "frozen paddle-ball control changed its learned parameters",
-                ));
-            }
-        }
-        let final_synapses = match &controller {
-            Controller::Native(model) => model.network().synapse_count(),
-            _ => 0,
-        };
-        let values = [
-            train.first_catches as f64,
-            test.first_catches as f64,
-            test.first_misses as f64,
-            test.total_catches as f64,
-            test.actions as f64,
-            test.motor_spikes as f64,
-            test.paddle_changes as f64,
-            test.hits_caused as f64,
-            test.hits_lost as f64,
-            test.first_gains as f64,
-            test.first_losses as f64,
-            test.mean_first_spike(),
-            test.weight_changes as f64,
-            test.action_copy_arrivals as f64,
-            physical_neurons as f64,
-        ];
-        Ok(TrialMetrics {
-            values: METRICS
-                .into_iter()
-                .zip(values)
-                .map(|(key, value)| (key.into(), value))
-                .collect(),
-            details: json!({
-                "initial_network": initial_hash, "initial_synapses": initial_synapses,
-                "final_synapses": final_synapses, "train_starts": starts(&training), "test_starts": starts(&testing),
-                "training": training, "testing": testing,
-            }),
-        })
+        run_trial(c, seed, &arm.name, None, HomeostasisScope::All)
     }
 
     fn evaluate(&self, records: &[Value], replay: bool) -> Result<Value> {
@@ -479,4 +415,110 @@ impl Scenario for PaddleBall {
             "active_seed_wins": active_wins, "active_seed_losses": active_losses, "active_seed_ties": pairs - active_wins - active_losses,
         }))
     }
+}
+
+fn run_trial(
+    c: &Config,
+    seed: u64,
+    arm: &str,
+    settings: Option<PlasticitySettings>,
+    scope: HomeostasisScope,
+) -> Result<TrialMetrics> {
+    PaddleBall.validate(c)?;
+    let mut controller = match (settings, arm) {
+        (None, "still") => Controller::Still,
+        (None, "random") => Controller::Random(Draw(seed ^ RANDOM_ACTIONS)),
+        (Some(_), _) | (None, "active" | "frozen") => {
+            let mut config = config(c, seed);
+            config.homeostasis_scope = scope;
+            Controller::Native(Model::with_sensor(config, sensor()).map_err(fail)?)
+        }
+        _ => return Err(error("unknown paddle-ball intervention")),
+    };
+    let (initial_hash, physical_neurons, initial_synapses, frozen) =
+        if let Controller::Native(model) = &mut controller {
+            let hash = fingerprint_debug(model.network());
+            if let Some(settings) = settings {
+                model.set_plasticity(settings).map_err(fail)?;
+            } else if arm == "frozen" {
+                model.freeze().map_err(fail)?;
+            }
+            let network = model.network();
+            (
+                Some(hash),
+                network.neuron_count(),
+                network.synapse_count(),
+                (arm == "frozen").then(|| network.clone()),
+            )
+        } else {
+            (None, 0, 0, None)
+        };
+    let initial_motor = if settings.is_some() {
+        plasticity::motor_checkpoint(&controller)?
+    } else {
+        Value::Null
+    };
+    let (train, training) = play(&mut controller, c.train_serves, seed ^ TRAIN_STARTS)?;
+    let trained_motor = if settings.is_some() {
+        plasticity::motor_checkpoint(&controller)?
+    } else {
+        Value::Null
+    };
+    let (test, testing) = play(&mut controller, c.test_serves, seed ^ TEST_STARTS)?;
+    if let (Controller::Native(model), Some(initial)) = (&controller, frozen) {
+        if !train.frozen() || !test.frozen() || !learned_parameters_equal(&initial, model.network())
+        {
+            return Err(error(
+                "frozen paddle-ball control changed its learned parameters",
+            ));
+        }
+    }
+    let mut diagnostics = None;
+    if let Some(settings) = settings {
+        plasticity::verify_switches(settings, &train, &test)?;
+        diagnostics = Some(json!({
+            "rules": plasticity::rules(settings),
+            "initial_motor": initial_motor, "trained_motor": trained_motor,
+            "final_motor": plasticity::motor_checkpoint(&controller)?,
+            "training_counters": plasticity::counters(&train),
+            "test_counters": plasticity::counters(&test),
+        }));
+    }
+    let final_synapses = match &controller {
+        Controller::Native(model) => model.network().synapse_count(),
+        _ => 0,
+    };
+    let values = [
+        train.first_catches as f64,
+        test.first_catches as f64,
+        test.first_misses as f64,
+        test.total_catches as f64,
+        test.actions as f64,
+        test.motor_spikes as f64,
+        test.paddle_changes as f64,
+        test.hits_caused as f64,
+        test.hits_lost as f64,
+        test.first_gains as f64,
+        test.first_losses as f64,
+        test.mean_first_spike(),
+        test.weight_changes as f64,
+        test.action_copy_arrivals as f64,
+        physical_neurons as f64,
+    ];
+    let mut details = json!({
+        "initial_network": initial_hash, "initial_synapses": initial_synapses,
+        "final_synapses": final_synapses, "train_starts": starts(&training), "test_starts": starts(&testing),
+        "training": training, "testing": testing,
+    });
+    if let Some(diagnostics) = diagnostics {
+        details["plasticity"] = diagnostics;
+    }
+    Ok(TrialMetrics {
+        values: METRICS
+            .into_iter()
+            .zip(values)
+            .map(|(key, value)| (key.into(), value))
+            .collect(),
+        details,
+    })
 }

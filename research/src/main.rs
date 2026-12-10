@@ -36,7 +36,10 @@ use nerva_research::{
         },
         m0::{M0Scenario, parameter_names},
         m0_selection::{M0SelectionScenario, selection_parameter_names},
-        paddle_ball::{PARAMETERS as PADDLE_BALL_PARAMETERS, PaddleBall},
+        paddle_ball::{
+            PARAMETERS as PADDLE_BALL_PARAMETERS, PaddleBall, PaddleBallPlasticity,
+            PaddleBallRegulation,
+        },
         recruited::{
             RecruitedScenario,
             development::StructuralRecruitment,
@@ -171,9 +174,7 @@ fn execute() -> Result<()> {
         if args.next().is_some() {
             return Err(error("list accepts no arguments"));
         }
-        println!(
-            "{}",
-            json!({"scenarios":[{"name":"m0_sequence","parameters":parameter_names(),
+        let mut catalog = json!({"scenarios":[{"name":"m0_sequence","parameters":parameter_names(),
                 "metrics":M0Scenario.metric_names(),
                 "interventions":M0Scenario.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"m0_selection","parameters":selection_parameter_names(),"metrics":M0SelectionScenario.metric_names(),
@@ -260,8 +261,18 @@ fn execute() -> Result<()> {
                 {"name":"hippocampal_learning_history","parameters":HISTORY_PARAMETERS,"metrics":HistoryScenario.metric_names(),"interventions":HistoryScenario.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"hippocampal_association","parameters":HIPPOCAMPAL_PARAMETERS,"metrics":AssociationScenario.metric_names(),"interventions":AssociationScenario.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"hippocampal_probe","parameters":HIPPOCAMPAL_PARAMETERS,"metrics":HippocampalScenario.metric_names(),
-                "interventions":HippocampalScenario.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()}]})
-        );
+                "interventions":HippocampalScenario.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()}]});
+        catalog["scenarios"].as_array_mut().expect("scenario catalog").push(json!({
+            "name": PaddleBallPlasticity.name(), "parameters": PADDLE_BALL_PARAMETERS,
+            "metrics": PaddleBallPlasticity.metric_names(),
+            "interventions": PaddleBallPlasticity.interventions().into_iter().map(|i| i.name).collect::<Vec<_>>(),
+        }));
+        catalog["scenarios"].as_array_mut().expect("scenario catalog").push(json!({
+            "name": PaddleBallRegulation.name(), "parameters": PADDLE_BALL_PARAMETERS,
+            "metrics": PaddleBallRegulation.metric_names(),
+            "interventions": PaddleBallRegulation.interventions().into_iter().map(|i| i.name).collect::<Vec<_>>(),
+        }));
+        println!("{catalog}");
         return Ok(());
     }
     if !["plan", "run", "report"].contains(&mode.as_str()) {
@@ -364,6 +375,8 @@ fn execute() -> Result<()> {
             dispatch(RecruitedOverlappingRecombination, &mode, &spec, output)
         }
         "recruited_native_recombination" => dispatch(RecruitedRecombination, &mode, &spec, output),
+        "paddle_ball_regulation" => dispatch(PaddleBallRegulation, &mode, &spec, output),
+        "paddle_ball_plasticity" => dispatch(PaddleBallPlasticity, &mode, &spec, output),
         "closed_loop_paddle_ball" => dispatch(PaddleBall, &mode, &spec, output),
         "sensorimotor_size" => dispatch(SensorimotorScenario, &mode, &spec, output),
         "hippocampal_probe" => dispatch(HippocampalScenario, &mode, &spec, output),
