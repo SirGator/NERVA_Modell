@@ -225,9 +225,11 @@ fn live_mixtures(
     Ok(result)
 }
 
+mod conflict;
 mod exclusive;
 mod feedback;
 mod rotation;
+pub use conflict::RecruitedConflictingFeedback;
 pub use exclusive::{RecruitedExclusiveRelay, RecruitedRelayExchange};
 pub use feedback::RecruitedRelayFeedback;
 pub use rotation::RecruitedRelayCycle;
@@ -239,6 +241,7 @@ enum RelayPolicy {
     Shifted,
     Exclusive(std::num::NonZeroUsize),
     Exchange(std::num::NonZeroUsize),
+    ProtectedExchange(std::num::NonZeroUsize),
 }
 
 impl RelayPolicy {
@@ -407,6 +410,10 @@ fn start_relay_tissue(
             .map_err(fail)?,
         RelayPolicy::Exchange(votes) => simulation
             .with_confirmed_route_exchanges(votes)
+            .map_err(fail)?,
+        RelayPolicy::ProtectedExchange(votes) => simulation
+            .with_confirmed_route_exchanges(votes)
+            .and_then(|sim| sim.with_ambiguous_route_weight_hold())
             .map_err(fail)?,
         _ => simulation,
     };

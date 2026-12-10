@@ -41,8 +41,8 @@ use nerva_research::{
             development::StructuralRecruitment,
             regulation::RegulatedRecruitment,
             scaling::{
-                ColdRecruitment, PARAMETERS as SCALING_PARAMETERS, RecruitedContextGrowth,
-                RecruitedContextPrediction, RecruitedContextReplacement,
+                ColdRecruitment, PARAMETERS as SCALING_PARAMETERS, RecruitedConflictingFeedback,
+                RecruitedContextGrowth, RecruitedContextPrediction, RecruitedContextReplacement,
                 RecruitedContextualRecombination, RecruitedContinualRecombination,
                 RecruitedExclusiveRelay, RecruitedGeneralization, RecruitedLearnedRelay,
                 RecruitedOverlappingRecombination, RecruitedPrediction,
@@ -215,6 +215,8 @@ fn execute() -> Result<()> {
                 "interventions":RecruitedRelayFeedback::TimedGate.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_prefix_relay_feedback","parameters":SCALING_PARAMETERS,"metrics":RecruitedRelayFeedback::PrefixTrace.metric_names(),
                 "interventions":RecruitedRelayFeedback::PrefixTrace.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
+                {"name":"recruited_native_conflicting_feedback","parameters":SCALING_PARAMETERS,"metrics":RecruitedConflictingFeedback.metric_names(),
+                "interventions":RecruitedConflictingFeedback.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_relay_cycle","parameters":SCALING_PARAMETERS,"metrics":RecruitedRelayCycle.metric_names(),
                 "interventions":RecruitedRelayCycle.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_relay_exchange","parameters":SCALING_PARAMETERS,"metrics":RecruitedRelayExchange.metric_names(),
@@ -327,6 +329,9 @@ fn execute() -> Result<()> {
         }
         "recruited_native_prefix_relay_feedback" => {
             dispatch(RecruitedRelayFeedback::PrefixTrace, &mode, &spec, output)
+        }
+        "recruited_native_conflicting_feedback" => {
+            dispatch(RecruitedConflictingFeedback, &mode, &spec, output)
         }
         "recruited_native_relay_cycle" => dispatch(RecruitedRelayCycle, &mode, &spec, output),
         "recruited_native_relay_exchange" => dispatch(RecruitedRelayExchange, &mode, &spec, output),

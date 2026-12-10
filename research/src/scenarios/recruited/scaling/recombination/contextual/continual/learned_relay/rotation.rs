@@ -79,10 +79,10 @@ impl Family {
 
 #[derive(Clone, Copy, Serialize)]
 pub(super) struct Contact {
-    id: u64,
+    pub(super) id: u64,
     target: u64,
     delay: u64,
-    weight: f32,
+    pub(super) weight: f32,
 }
 
 pub(super) type Routes = [Vec<Contact>; 3];

@@ -1,0 +1,14 @@
+[experiment]
+name = "recruited_conflicting_feedback_validation"
+scenario = "recruited_native_conflicting_feedback"
+seeds = [15427, 15439]
+interventions = ["protected", "legacy", "silent"]
+verify_replay = true
+max_runs = 18
+
+[[parameters]]
+name = "input_neurons"
+values = [12, 36, 60]
+
+[measurements]
+metrics = ["grounded_paths", "evidence_windows_match", "intact_slots_through_conflict", "stable_incumbent_weights", "conflict_recall", "exchange_round_sum", "premature_exchange", "fresh_contacts", "adapted_recall", "retained_paths"]

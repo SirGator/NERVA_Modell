@@ -84,7 +84,7 @@ impl RecruitedRelayFeedback {
         }
     }
 
-    fn edge_base(self, index: usize) -> u64 {
+    pub(super) fn edge_base(self, index: usize) -> u64 {
         RELAY_EDGE_BASE + self.fixed_edges() * index as u64
     }
 
@@ -122,16 +122,16 @@ impl MarkerInputs {
 }
 
 #[derive(Clone, Copy, Serialize)]
-struct Endpoint {
-    family: Family,
-    markers: [u64; 3],
+pub(super) struct Endpoint {
+    pub(super) family: Family,
+    pub(super) markers: [u64; 3],
     #[serde(flatten)]
     marker_inputs: MarkerInputs,
-    outgoing_bridge: [u64; 3],
+    pub(super) outgoing_bridge: [u64; 3],
 }
 
 impl Endpoint {
-    fn new(
+    pub(super) fn new(
         protocol: RecruitedRelayFeedback,
         family: Family,
         index: usize,
@@ -158,7 +158,7 @@ impl Endpoint {
     }
 }
 
-fn add_fixed(
+pub(super) fn add_fixed(
     network: &mut Network,
     id: u64,
     source: u64,
@@ -181,7 +181,12 @@ fn add_fixed(
         .map_err(fail)
 }
 
-fn wire(network: &mut Network, base: u64, local: Endpoint) -> Result<ConfirmedGrowthDomain> {
+pub(super) fn wire(
+    network: &mut Network,
+    base: u64,
+    local: Endpoint,
+    prefix_weight: f32,
+) -> Result<ConfirmedGrowthDomain> {
     let gate = match local.marker_inputs {
         MarkerInputs::Gate { gate, .. } => Some(gate),
         MarkerInputs::Prefix { .. } => None,
@@ -230,7 +235,7 @@ fn wire(network: &mut Network, base: u64, local: Endpoint) -> Result<ConfirmedGr
                         edges[slot],
                         local.family.motif.prefixes[prefix],
                         marker,
-                        PREFIX_INPUT,
+                        prefix_weight,
                         PREFIX_TO_MARKER_US,
                     )?;
                 }
@@ -523,7 +528,12 @@ impl Scenario for RecruitedRelayFeedback {
             .collect::<Vec<_>>();
         let mut groups = Vec::new();
         for (index, &endpoint) in endpoints.iter().enumerate() {
-            groups.push(wire(&mut network, self.edge_base(index), endpoint)?);
+            groups.push(wire(
+                &mut network,
+                self.edge_base(index),
+                endpoint,
+                PREFIX_INPUT,
+            )?);
         }
         for (index, &endpoint) in endpoints.iter().enumerate() {
             wire_bridge(&mut network, *self, endpoint, endpoints[index ^ 1])?;

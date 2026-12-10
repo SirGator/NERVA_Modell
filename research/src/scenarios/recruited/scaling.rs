@@ -32,10 +32,10 @@ pub use prediction::{
     RecruitedPrediction, RecruitedPredictionAdaptation,
 };
 pub use recombination::{
-    RecruitedContextualRecombination, RecruitedContinualRecombination, RecruitedExclusiveRelay,
-    RecruitedLearnedRelay, RecruitedOverlappingRecombination, RecruitedRecombination,
-    RecruitedRelayCycle, RecruitedRelayExchange, RecruitedRelayFeedback,
-    RecruitedSaturatedRecombination,
+    RecruitedConflictingFeedback, RecruitedContextualRecombination,
+    RecruitedContinualRecombination, RecruitedExclusiveRelay, RecruitedLearnedRelay,
+    RecruitedOverlappingRecombination, RecruitedRecombination, RecruitedRelayCycle,
+    RecruitedRelayExchange, RecruitedRelayFeedback, RecruitedSaturatedRecombination,
 };
 
 pub const PARAMETERS: [&str; 1] = ["input_neurons"];
