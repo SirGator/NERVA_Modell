@@ -1,0 +1,14 @@
+[experiment]
+name = "recruited_context_prediction_validation"
+scenario = "recruited_native_context_prediction"
+seeds = [1879, 2153]
+interventions = ["paired_context", "decorrelated", "frozen_candidates"]
+verify_replay = true
+max_runs = 18
+
+[[parameters]]
+name = "input_neurons"
+values = [16, 32, 64]
+
+[measurements]
+metrics = ["grounded_cues", "retained_cues", "forecast_targets", "forecast_hits", "forecast_false_alarms", "blocked_long_silent", "blocked_short_silent", "old_only_silent", "current_only_silent", "misaligned_silent", "matched_native_motors", "settled"]

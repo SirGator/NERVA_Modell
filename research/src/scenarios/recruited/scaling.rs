@@ -27,7 +27,9 @@ mod prediction;
 mod recombination;
 pub use cold::ColdRecruitment;
 pub use generalization::RecruitedGeneralization;
-pub use prediction::{RecruitedPrediction, RecruitedPredictionAdaptation};
+pub use prediction::{
+    RecruitedContextPrediction, RecruitedPrediction, RecruitedPredictionAdaptation,
+};
 pub use recombination::RecruitedRecombination;
 
 pub const PARAMETERS: [&str; 1] = ["input_neurons"];

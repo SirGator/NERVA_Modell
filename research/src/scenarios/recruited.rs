@@ -288,6 +288,20 @@ fn run_probe(
     at: u64,
     cue: &[u64],
 ) -> Result<Simulation<NoPlasticity>> {
+    let arrivals = cue
+        .iter()
+        .enumerate()
+        .map(|(index, &cell)| (index as u64 * timing.mixed_offset_us, cell));
+    run_probe_inputs(network, timing, at, arrivals, SETTLE_US)
+}
+
+fn run_probe_inputs(
+    network: &Network,
+    timing: &ProbeTiming<'_>,
+    at: u64,
+    arrivals: impl IntoIterator<Item = (u64, u64)>,
+    duration_us: u64,
+) -> Result<Simulation<NoPlasticity>> {
     let mut simulation =
         Simulation::new(network.clone(), NoPlasticity, RuntimeConfig::default(), 1.0)
             .map_err(fail)?;
@@ -297,17 +311,13 @@ fn run_probe(
             .with_recruitment_window(timing.pools.to_vec(), timing.window_us)
             .map_err(fail)?;
     }
-    for (index, &neuron) in cue.iter().enumerate() {
+    for (offset, cell) in arrivals {
         simulation
-            .schedule_external_input(
-                SimTime(at + index as u64 * timing.mixed_offset_us),
-                NeuronId(neuron),
-                1.1,
-            )
+            .schedule_external_input(SimTime(at + offset), NeuronId(cell), 1.1)
             .map_err(fail)?;
     }
     simulation
-        .run_until(SimTime(at + SETTLE_US))
+        .run_until(SimTime(at + duration_us))
         .map_err(fail)?;
     if weights(simulation.network()) != weights(network) {
         return Err(error("frozen probe altered synaptic weights"));

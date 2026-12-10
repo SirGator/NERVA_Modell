@@ -294,6 +294,22 @@ A-dann-B-Läufe prüfen die exakte Superposition der Antwortzahlen.
 ./run.sh run config/recruited_recombination_validation.toml --binary target/release/nerva-research --output results/recombination_validation
 ```
 
+`recruited_native_context_prediction` lernt vier Folgen aus zwei
+Kontextreizen, zwei aktuellen Reizen und vier Folgereizen. Alle
+Motorzellen besitzen denselben Satz kurzer und langer Kandidatenpfade.
+Die beiden Pfade tragen den älteren beziehungsweise den jüngeren
+Motorimpuls im Vorhersagefenster zusammen. Der tatsächlich eintreffende
+Folgereiz liefert nur eine lokale Bestätigung an seiner Vorhersagezelle.
+Die Abfragen zeigen den Folgereiz nie. Sie prüfen ungezeigte Abstände,
+isolierte Reize, einen weit versetzten Kontext und beide Pfadblockaden
+beim selben Gewichtsstand. Die Kontrollen entkoppeln Folge und Kontext
+bei gleichen Reizhäufigkeiten oder frieren die Kandidatengewichte ein.
+
+```bash
+./run.sh run config/recruited_context_prediction_dev.toml --output results/context_prediction_dev
+./run.sh run config/recruited_context_prediction_validation.toml --binary target/release/nerva-research --output results/context_prediction_validation
+```
+
 ## Gemeinsame Schnittstelle
 
 ```python
