@@ -36,6 +36,7 @@ pub use recombination::{
     RecruitedContinualRecombination, RecruitedExclusiveRelay, RecruitedLearnedRelay,
     RecruitedOverlappingRecombination, RecruitedRecombination, RecruitedRelayCycle,
     RecruitedRelayExchange, RecruitedRelayFeedback, RecruitedSaturatedRecombination,
+    RecruitedSharedSlotCycle,
 };
 
 pub const PARAMETERS: [&str; 1] = ["input_neurons"];

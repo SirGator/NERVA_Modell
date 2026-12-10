@@ -1,0 +1,14 @@
+[experiment]
+name = "recruited_shared_slot_cycle_validation"
+scenario = "recruited_native_shared_slot_cycle"
+seeds = [15739, 15761]
+interventions = ["withdraw_left", "withdraw_right", "both_confirmed"]
+verify_replay = true
+max_runs = 18
+
+[[parameters]]
+name = "input_neurons"
+values = [4, 16, 48]
+
+[measurements]
+metrics = ["grounded_paths", "full_meshes", "unchanged_before_withdrawal", "pre_withdrawal_recall", "selected_moves", "fresh_contacts", "post_withdrawal_recall", "retained_paths"]

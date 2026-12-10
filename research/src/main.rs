@@ -48,7 +48,7 @@ use nerva_research::{
                 RecruitedOverlappingRecombination, RecruitedPrediction,
                 RecruitedPredictionAdaptation, RecruitedRecombination, RecruitedRelayCycle,
                 RecruitedRelayExchange, RecruitedRelayFeedback, RecruitedSaturatedRecombination,
-                ScaledRecruitment,
+                RecruitedSharedSlotCycle, ScaledRecruitment,
             },
         },
         sensorimotor::{PARAMETERS as SENSORIMOTOR_PARAMETERS, SensorimotorScenario},
@@ -217,6 +217,8 @@ fn execute() -> Result<()> {
                 "interventions":RecruitedRelayFeedback::PrefixTrace.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_conflicting_feedback","parameters":SCALING_PARAMETERS,"metrics":RecruitedConflictingFeedback.metric_names(),
                 "interventions":RecruitedConflictingFeedback.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
+                {"name":"recruited_native_shared_slot_cycle","parameters":SCALING_PARAMETERS,"metrics":RecruitedSharedSlotCycle.metric_names(),
+                "interventions":RecruitedSharedSlotCycle.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_relay_cycle","parameters":SCALING_PARAMETERS,"metrics":RecruitedRelayCycle.metric_names(),
                 "interventions":RecruitedRelayCycle.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_relay_exchange","parameters":SCALING_PARAMETERS,"metrics":RecruitedRelayExchange.metric_names(),
@@ -332,6 +334,9 @@ fn execute() -> Result<()> {
         }
         "recruited_native_conflicting_feedback" => {
             dispatch(RecruitedConflictingFeedback, &mode, &spec, output)
+        }
+        "recruited_native_shared_slot_cycle" => {
+            dispatch(RecruitedSharedSlotCycle, &mode, &spec, output)
         }
         "recruited_native_relay_cycle" => dispatch(RecruitedRelayCycle, &mode, &spec, output),
         "recruited_native_relay_exchange" => dispatch(RecruitedRelayExchange, &mode, &spec, output),

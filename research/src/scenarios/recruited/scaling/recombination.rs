@@ -47,7 +47,7 @@ pub use contextual::{
     RecruitedConflictingFeedback, RecruitedContextualRecombination,
     RecruitedContinualRecombination, RecruitedExclusiveRelay, RecruitedLearnedRelay,
     RecruitedRelayCycle, RecruitedRelayExchange, RecruitedRelayFeedback,
-    RecruitedSaturatedRecombination,
+    RecruitedSaturatedRecombination, RecruitedSharedSlotCycle,
 };
 pub use overlapping::RecruitedOverlappingRecombination;
 

@@ -51,7 +51,7 @@ mod continual;
 pub use continual::{
     RecruitedConflictingFeedback, RecruitedContinualRecombination, RecruitedExclusiveRelay,
     RecruitedLearnedRelay, RecruitedRelayCycle, RecruitedRelayExchange, RecruitedRelayFeedback,
-    RecruitedSaturatedRecombination,
+    RecruitedSaturatedRecombination, RecruitedSharedSlotCycle,
 };
 
 pub struct RecruitedContextualRecombination;

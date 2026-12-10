@@ -229,10 +229,12 @@ mod conflict;
 mod exclusive;
 mod feedback;
 mod rotation;
+mod shared_slot;
 pub use conflict::RecruitedConflictingFeedback;
 pub use exclusive::{RecruitedExclusiveRelay, RecruitedRelayExchange};
 pub use feedback::RecruitedRelayFeedback;
 pub use rotation::RecruitedRelayCycle;
+pub use shared_slot::RecruitedSharedSlotCycle;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum RelayPolicy {
@@ -241,6 +243,10 @@ enum RelayPolicy {
     Shifted,
     Exclusive(std::num::NonZeroUsize),
     Exchange(std::num::NonZeroUsize),
+    ExchangeWithCapacity {
+        confirmations: std::num::NonZeroUsize,
+        capacity: std::num::NonZeroUsize,
+    },
     ProtectedExchange(std::num::NonZeroUsize),
 }
 
@@ -397,7 +403,10 @@ fn start_relay_tissue(
             .with_confirmed_growth(ConfirmedGrowthConfig {
                 delays_us: policy.delays(),
                 window_us: CONFIRMATION_US,
-                candidates_per_delay: 1,
+                candidates_per_delay: match policy {
+                    RelayPolicy::ExchangeWithCapacity { capacity, .. } => capacity.get(),
+                    _ => 1,
+                },
                 potentiation: POTENTIATION,
                 depression: DEPRESSION,
                 domains,
@@ -408,7 +417,11 @@ fn start_relay_tissue(
         RelayPolicy::Exclusive(votes) => simulation
             .with_exclusive_confirmed_routes(votes)
             .map_err(fail)?,
-        RelayPolicy::Exchange(votes) => simulation
+        RelayPolicy::Exchange(votes)
+        | RelayPolicy::ExchangeWithCapacity {
+            confirmations: votes,
+            ..
+        } => simulation
             .with_confirmed_route_exchanges(votes)
             .map_err(fail)?,
         RelayPolicy::ProtectedExchange(votes) => simulation
