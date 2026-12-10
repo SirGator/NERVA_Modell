@@ -3,8 +3,8 @@
 use super::{
     FRAME_US, Layers, ProbeTiming, REPETITIONS, SETTLE_US, Timing, WINDOW_US, connection,
     development::{
-        AUTONOMOUS_ARMS, DEGREE_LIMITS, INTERLEAVING_ARMS, RETENTION_GAP_US, StructuralRecruitment,
-        start,
+        AUTONOMOUS_ARMS, INTERLEAVING_ARMS, RETENTION_GAP_US, SIX_AFFERENT_ARM,
+        StructuralRecruitment, degree_limits, start,
     },
     run_probe,
 };
@@ -218,7 +218,10 @@ fn presentations(
 fn revisits_old_pairs(arm: &str) -> bool {
     matches!(
         arm,
-        "revisited" | "spike_driven_revisited" | "spike_driven_revisited_long_hold"
+        "revisited"
+            | "spike_driven_revisited"
+            | "spike_driven_revisited_long_hold"
+            | SIX_AFFERENT_ARM
     )
 }
 
@@ -416,8 +419,8 @@ impl Scenario for ScaledRecruitment {
         );
         let [formed, silent, positive, peak] = development.topology_counts();
         let [_, hidden_count, output_count] = layers.counts();
-        let max_edges =
-            hidden_count as usize * DEGREE_LIMITS[0] + output_count as usize * DEGREE_LIMITS[1];
+        let [hidden_cap, motor_cap] = degree_limits(&arm.name);
+        let max_edges = hidden_count as usize * hidden_cap + output_count as usize * motor_cap;
         if formed != silent + positive + edges_long || peak > max_edges {
             return Err(error("scaling topology ledger or degree budget violated"));
         }

@@ -51,7 +51,7 @@ pub(super) const SOURCE_AGE_US: u64 = 2_000;
 const CHECKPOINT_US: u64 = 1_000;
 const PRUNING_HOLD_US: u64 = 1_600_000;
 pub(super) const RETENTION_GAP_US: u64 = 2_400_000;
-pub(super) const DEGREE_LIMITS: [usize; 2] = [4, 3];
+const DEGREE_LIMITS: [usize; 2] = [4, 3];
 const FAST_UTILITY_US: f32 = 300_000.0;
 const UTILITY_US: f32 = 30_000_000.0;
 const LONG_UTILITY_US: f32 = 180_000_000.0;
@@ -68,14 +68,24 @@ pub(super) const INTERLEAVING_ARMS: [&str; 6] = [
     "coincident_frozen",
 ];
 
-pub(super) const AUTONOMOUS_ARMS: [&str; 6] = [
+pub(super) const SIX_AFFERENT_ARM: &str = "spike_driven_revisited_six_afferents";
+pub(super) const AUTONOMOUS_ARMS: [&str; 7] = [
     "relative_checkpoints",
     "spike_driven",
     "spike_driven_separated",
     "spike_driven_frozen",
     "spike_driven_revisited",
     "spike_driven_revisited_long_hold",
+    SIX_AFFERENT_ARM,
 ];
+
+pub(super) fn degree_limits(arm: &str) -> [usize; 2] {
+    if arm == SIX_AFFERENT_ARM {
+        [6, DEGREE_LIMITS[1]]
+    } else {
+        DEGREE_LIMITS
+    }
+}
 
 pub struct StructuralRecruitment;
 
@@ -110,6 +120,7 @@ struct Change {
 
 pub(super) struct Development {
     layers: Layers,
+    degree_limits: [usize; 2],
     coincident_pools: Vec<RecruitmentPool>,
     grow: bool,
     prune: bool,
@@ -174,7 +185,7 @@ fn pruning_hold(arm: &str) -> u64 {
         | "coincident_long_hold"
         | "coincident_separated"
         | "coincident_frozen" => LONG_PRUNING_HOLD_US,
-        "spike_driven_revisited_long_hold" => REVISIT_PRUNING_HOLD_US,
+        "spike_driven_revisited_long_hold" | SIX_AFFERENT_ARM => REVISIT_PRUNING_HOLD_US,
         arm if AUTONOMOUS_ARMS.contains(&arm) => LONG_PRUNING_HOLD_US,
         _ => PRUNING_HOLD_US,
     }
@@ -195,6 +206,7 @@ impl Development {
     fn new(layers: Layers, arm: &str, pools: &[RecruitmentPool]) -> Result<Self> {
         Ok(Self {
             layers,
+            degree_limits: degree_limits(arm),
             coincident_pools: if coincident_growth(arm) {
                 pools.to_vec()
             } else {
@@ -235,7 +247,7 @@ impl Development {
                 .coincident_pools
                 .iter()
                 .zip([self.layers.sensory(), self.layers.processing()])
-                .zip(DEGREE_LIMITS)
+                .zip(self.degree_limits)
             {
                 super::coincident::plan_formations(
                     &mut plan,
@@ -254,12 +266,12 @@ impl Development {
                 (
                     self.layers.processing(),
                     self.layers.sensory(),
-                    DEGREE_LIMITS[0],
+                    self.degree_limits[0],
                 ),
                 (
                     self.layers.motor(),
                     self.layers.processing(),
-                    DEGREE_LIMITS[1],
+                    self.degree_limits[1],
                 ),
             ] {
                 let active: Vec<_> = sources
@@ -506,11 +518,12 @@ impl Scenario for StructuralRecruitment {
         let formation = formation_config();
         let utility = utility_config(&arm.name);
         let homeostasis = maintenance_config();
+        let [hidden_cap, motor_cap] = degree_limits(&arm.name);
         snapshot["protocol"] = json!("NERVA-Recruited-Development/2");
         snapshot["initialization"] = json!("empty_synapse_table");
         snapshot["development"] = json!({"growth_enabled":arm.name != "frozen_topology", "pruning_enabled":arm.name != "grow_only",
             "growth_threshold":formation.growth_threshold, "growth_cost":formation.drive_consumption,
-            "maximum_afferents":[0,4,3], "quality_threshold":0.02, "pruning_hold_us":pruning_hold(&arm.name),
+            "maximum_afferents":[0,hidden_cap,motor_cap], "quality_threshold":0.02, "pruning_hold_us":pruning_hold(&arm.name),
             "source_age_us":SOURCE_AGE_US, "frame_checkpoints_us":[CHECKPOINT_US,SETTLE_US+CHECKPOINT_US],
             "utility_tau_us":utility.utility_tau_us,"utility_eligibility_us":utility.eligibility_tau_us,"utility_eta":utility.eta,
             "utility_from_veto":arm.name != "spike_only_utility",

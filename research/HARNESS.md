@@ -129,6 +129,15 @@ bei gleichzeitigem Erwerb von Mischreizen und Wiederholung alter Paare.
 ./run.sh run config/recruited_clock_validation.toml
 ```
 
+Der gepaarte Afferenzbudget-Versuch vergleicht vier mit sechs
+Eingängen je Verarbeitungszelle bei gemeinsamen Wiederbesuchen.
+Beide Varianten verwenden 32 Sekunden Pruning-Probezeit.
+
+```bash
+./run.sh run config/recruited_afferent_budget_dev.toml
+./run.sh run config/recruited_afferent_budget_validation.toml
+```
+
 ## Gemeinsame Schnittstelle
 
 ```python
