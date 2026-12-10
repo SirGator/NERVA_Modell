@@ -41,7 +41,9 @@ const METRICS: [&str; 15] = [
     "scalar_sum_error",
 ];
 
+mod contextual;
 mod overlapping;
+pub use contextual::RecruitedContextualRecombination;
 pub use overlapping::RecruitedOverlappingRecombination;
 
 pub struct RecruitedRecombination;

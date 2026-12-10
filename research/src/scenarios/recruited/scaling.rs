@@ -31,7 +31,9 @@ pub use prediction::{
     RecruitedContextGrowth, RecruitedContextPrediction, RecruitedContextReplacement,
     RecruitedPrediction, RecruitedPredictionAdaptation,
 };
-pub use recombination::{RecruitedOverlappingRecombination, RecruitedRecombination};
+pub use recombination::{
+    RecruitedContextualRecombination, RecruitedOverlappingRecombination, RecruitedRecombination,
+};
 
 pub const PARAMETERS: [&str; 1] = ["input_neurons"];
 const ARMS: [&str; 5] = [

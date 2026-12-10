@@ -1,0 +1,14 @@
+[experiment]
+name = "recruited_contextual_recombination_validation"
+scenario = "recruited_native_contextual_recombination"
+seeds = [3613, 3907]
+interventions = ["complete", "partial", "blocked_relay"]
+verify_replay = true
+max_runs = 18
+
+[[parameters]]
+name = "input_neurons"
+values = [4, 16, 64]
+
+[measurements]
+metrics = ["learned_patterns", "joint_probes", "joint_exact", "invalid_probes", "invalid_silent", "prefix_only_probes", "prefix_only_fired", "relay_probes", "relay_exact"]

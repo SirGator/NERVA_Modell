@@ -42,7 +42,8 @@ use nerva_research::{
             regulation::RegulatedRecruitment,
             scaling::{
                 ColdRecruitment, PARAMETERS as SCALING_PARAMETERS, RecruitedContextGrowth,
-                RecruitedContextPrediction, RecruitedContextReplacement, RecruitedGeneralization,
+                RecruitedContextPrediction, RecruitedContextReplacement,
+                RecruitedContextualRecombination, RecruitedGeneralization,
                 RecruitedOverlappingRecombination, RecruitedPrediction,
                 RecruitedPredictionAdaptation, RecruitedRecombination, ScaledRecruitment,
             },
@@ -205,6 +206,8 @@ fn execute() -> Result<()> {
                 "interventions":RecruitedPredictionAdaptation.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_generalization","parameters":SCALING_PARAMETERS,"metrics":RecruitedGeneralization.metric_names(),
                 "interventions":RecruitedGeneralization.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
+                {"name":"recruited_native_contextual_recombination","parameters":SCALING_PARAMETERS,"metrics":RecruitedContextualRecombination.metric_names(),
+                "interventions":RecruitedContextualRecombination.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_overlapping_recombination","parameters":SCALING_PARAMETERS,"metrics":RecruitedOverlappingRecombination.metric_names(),
                 "interventions":RecruitedOverlappingRecombination.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_recombination","parameters":SCALING_PARAMETERS,"metrics":RecruitedRecombination.metric_names(),
@@ -296,6 +299,9 @@ fn execute() -> Result<()> {
         }
         "recruited_native_generalization" => {
             dispatch(RecruitedGeneralization, &mode, &spec, output)
+        }
+        "recruited_native_contextual_recombination" => {
+            dispatch(RecruitedContextualRecombination, &mode, &spec, output)
         }
         "recruited_native_overlapping_recombination" => {
             dispatch(RecruitedOverlappingRecombination, &mode, &spec, output)

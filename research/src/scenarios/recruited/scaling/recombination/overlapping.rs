@@ -110,7 +110,7 @@ fn native_motifs(inputs: u64, seed: u64) -> (Vec<[u64; 8]>, Vec<[u64; 2]>) {
     (motifs, patterns)
 }
 
-fn support(network: &super::Network, cell: u64) -> BTreeSet<u64> {
+pub(super) fn support(network: &super::Network, cell: u64) -> BTreeSet<u64> {
     network
         .incoming_synapse_ids(NeuronId(cell))
         .iter()

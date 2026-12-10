@@ -459,6 +459,17 @@ pub(super) fn start_configured(
     control: &str,
     configure: impl FnOnce(PairStdp, &mut [RecruitmentPool]) -> Result<PairStdp>,
 ) -> Result<(Simulation<PairStdp>, Vec<RecruitmentPool>, Development)> {
+    start_tissue(layers, seed, control, cells(layers)?, &[], configure)
+}
+
+pub(super) fn start_tissue(
+    layers: Layers,
+    seed: u64,
+    control: &str,
+    network: Network,
+    additional_sources: &[NeuronId],
+    configure: impl FnOnce(PairStdp, &mut [RecruitmentPool]) -> Result<PairStdp>,
+) -> Result<(Simulation<PairStdp>, Vec<RecruitmentPool>, Development)> {
     let rule = PairStdp::try_from_config(&LearningConfig {
         a_plus: 1.0,
         a_minus: 0.0,
@@ -475,14 +486,9 @@ pub(super) fn start_configured(
     } else {
         Box::new(ExcitatoryRecruitmentUtility)
     };
-    let mut simulation = Simulation::with_utility_rule(
-        cells(layers)?,
-        rule,
-        utility_rule,
-        RuntimeConfig::default(),
-        1.0,
-    )
-    .map_err(fail)?;
+    let mut simulation =
+        Simulation::with_utility_rule(network, rule, utility_rule, RuntimeConfig::default(), 1.0)
+            .map_err(fail)?;
     simulation
         .set_homeostasis_population(Some(
             layers
@@ -500,8 +506,11 @@ pub(super) fn start_configured(
         .with_homeostasis(LocalHomeostasis::new(&maintenance_config()))
         .map_err(fail)?;
     simulation.set_learning_enabled(plasticity_enabled(control));
-    let development = Development::new(layers, control, &pools)?;
+    let mut development = Development::new(layers, control, &pools)?;
     if development.spike_driven {
+        development.coincident_pools[0]
+            .sources
+            .extend_from_slice(additional_sources);
         simulation = simulation
             .with_coincident_development(CoincidentDevelopmentConfig {
                 pools: development.coincident_pools.clone(),
