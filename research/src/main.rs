@@ -46,7 +46,7 @@ use nerva_research::{
                 RecruitedContextualRecombination, RecruitedContinualRecombination,
                 RecruitedExclusiveRelay, RecruitedGeneralization, RecruitedLearnedRelay,
                 RecruitedOverlappingRecombination, RecruitedPrediction,
-                RecruitedPredictionAdaptation, RecruitedRecombination,
+                RecruitedPredictionAdaptation, RecruitedRecombination, RecruitedRelayExchange,
                 RecruitedSaturatedRecombination, ScaledRecruitment,
             },
         },
@@ -210,6 +210,8 @@ fn execute() -> Result<()> {
                 "interventions":RecruitedGeneralization.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_exclusive_relay_recombination","parameters":SCALING_PARAMETERS,"metrics":RecruitedExclusiveRelay.metric_names(),
                 "interventions":RecruitedExclusiveRelay.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
+                {"name":"recruited_native_relay_exchange","parameters":SCALING_PARAMETERS,"metrics":RecruitedRelayExchange.metric_names(),
+                "interventions":RecruitedRelayExchange.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_learned_relay_recombination","parameters":SCALING_PARAMETERS,"metrics":RecruitedLearnedRelay.metric_names(),
                 "interventions":RecruitedLearnedRelay.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_saturated_recombination","parameters":SCALING_PARAMETERS,"metrics":RecruitedSaturatedRecombination.metric_names(),
@@ -313,6 +315,7 @@ fn execute() -> Result<()> {
         "recruited_native_exclusive_relay_recombination" => {
             dispatch(RecruitedExclusiveRelay, &mode, &spec, output)
         }
+        "recruited_native_relay_exchange" => dispatch(RecruitedRelayExchange, &mode, &spec, output),
         "recruited_native_learned_relay_recombination" => {
             dispatch(RecruitedLearnedRelay, &mode, &spec, output)
         }

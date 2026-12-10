@@ -39,7 +39,7 @@ const AFTER_ROUNDS: usize = 3;
 
 mod learned_relay;
 mod saturated;
-pub use learned_relay::{RecruitedExclusiveRelay, RecruitedLearnedRelay};
+pub use learned_relay::{RecruitedExclusiveRelay, RecruitedLearnedRelay, RecruitedRelayExchange};
 pub use saturated::RecruitedSaturatedRecombination;
 
 pub struct RecruitedContinualRecombination;

@@ -226,7 +226,7 @@ fn live_mixtures(
 }
 
 mod exclusive;
-pub use exclusive::RecruitedExclusiveRelay;
+pub use exclusive::{RecruitedExclusiveRelay, RecruitedRelayExchange};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum RelayPolicy {
@@ -234,6 +234,7 @@ enum RelayPolicy {
     Open,
     Shifted,
     Exclusive(std::num::NonZeroUsize),
+    Exchange(std::num::NonZeroUsize),
 }
 
 impl RelayPolicy {
@@ -253,6 +254,15 @@ struct Fitted {
 }
 
 fn fit(inputs: u64, seed: u64, policy: RelayPolicy) -> Result<Fitted> {
+    fit_with_timing(inputs, seed, policy, false)
+}
+
+fn fit_with_timing(
+    inputs: u64,
+    seed: u64,
+    policy: RelayPolicy,
+    shared_delay: bool,
+) -> Result<Fitted> {
     let layers = Layers { inputs };
     let (mut network, motifs, relays) = sensory_tissue(layers, seed)?;
     for offset in 0..(relays.end - relays.start) {
@@ -268,7 +278,11 @@ fn fit(inputs: u64, seed: u64, policy: RelayPolicy) -> Result<Fitted> {
         .map(|(index, motif)| {
             let first = index % GRID.len();
             let separation = 1 + (index / GRID.len()) % (GRID.len() - 1);
-            let second = (first + separation) % GRID.len();
+            let second = if shared_delay {
+                first
+            } else {
+                (first + separation) % GRID.len()
+            };
             Family {
                 motif,
                 delays: [GRID[delay_order[first]], GRID[delay_order[second]]],
@@ -333,11 +347,15 @@ fn fit(inputs: u64, seed: u64, policy: RelayPolicy) -> Result<Fitted> {
             })
             .map_err(fail)?;
     }
-    if let RelayPolicy::Exclusive(votes) = policy {
-        simulation = simulation
+    simulation = match policy {
+        RelayPolicy::Exclusive(votes) => simulation
             .with_exclusive_confirmed_routes(votes)
-            .map_err(fail)?;
-    }
+            .map_err(fail)?,
+        RelayPolicy::Exchange(votes) => simulation
+            .with_confirmed_route_exchanges(votes)
+            .map_err(fail)?,
+        _ => simulation,
+    };
     let mut tissue = LiveTissue {
         simulation,
         growth,

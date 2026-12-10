@@ -15,6 +15,9 @@ use nerva::core::NeuronId;
 use serde::Serialize;
 use serde_json::{Value, json};
 
+mod exchange;
+pub use exchange::RecruitedRelayExchange;
+
 const ARMS: [&str; 3] = ["exclusive", "first_window", "open"];
 const CONFIRMATIONS: usize = 3;
 const REBIND_ROUNDS: usize = 8;

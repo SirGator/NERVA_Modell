@@ -1,0 +1,14 @@
+[experiment]
+name = "recruited_relay_exchange_validation"
+scenario = "recruited_native_relay_exchange"
+seeds = [13913, 13921]
+interventions = ["exchange", "free_target_only", "withdrawn"]
+verify_replay = true
+max_runs = 18
+
+[[parameters]]
+name = "input_neurons"
+values = [4, 16, 64]
+
+[measurements]
+metrics = ["grounded_atoms", "full_slots", "partial_exchanges", "exchanges", "returns", "zero_weight_replacements", "rerouted_recall", "original_recall", "retained_atoms"]
