@@ -48,7 +48,7 @@ const RELAY_EDGE_BASE: u64 = 1 << 32;
 const PARTS: [(usize, [usize; 2]); 4] = [(0, [0, 1]), (0, [1, 2]), (1, [1, 2]), (1, [0, 2])];
 
 mod continual;
-pub use continual::RecruitedContinualRecombination;
+pub use continual::{RecruitedContinualRecombination, RecruitedSaturatedRecombination};
 
 pub struct RecruitedContextualRecombination;
 

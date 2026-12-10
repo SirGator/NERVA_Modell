@@ -37,6 +37,9 @@ const BEFORE_ROUNDS: usize = 2;
 const ACQUISITION_ROUNDS: usize = 10;
 const AFTER_ROUNDS: usize = 3;
 
+mod saturated;
+pub use saturated::RecruitedSaturatedRecombination;
+
 pub struct RecruitedContinualRecombination;
 
 #[derive(Clone, Copy, Serialize)]

@@ -45,7 +45,8 @@ use nerva_research::{
                 RecruitedContextPrediction, RecruitedContextReplacement,
                 RecruitedContextualRecombination, RecruitedContinualRecombination,
                 RecruitedGeneralization, RecruitedOverlappingRecombination, RecruitedPrediction,
-                RecruitedPredictionAdaptation, RecruitedRecombination, ScaledRecruitment,
+                RecruitedPredictionAdaptation, RecruitedRecombination,
+                RecruitedSaturatedRecombination, ScaledRecruitment,
             },
         },
         sensorimotor::{PARAMETERS as SENSORIMOTOR_PARAMETERS, SensorimotorScenario},
@@ -206,6 +207,8 @@ fn execute() -> Result<()> {
                 "interventions":RecruitedPredictionAdaptation.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_generalization","parameters":SCALING_PARAMETERS,"metrics":RecruitedGeneralization.metric_names(),
                 "interventions":RecruitedGeneralization.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
+                {"name":"recruited_native_saturated_recombination","parameters":SCALING_PARAMETERS,"metrics":RecruitedSaturatedRecombination.metric_names(),
+                "interventions":RecruitedSaturatedRecombination.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_continual_recombination","parameters":SCALING_PARAMETERS,"metrics":RecruitedContinualRecombination.metric_names(),
                 "interventions":RecruitedContinualRecombination.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_contextual_recombination","parameters":SCALING_PARAMETERS,"metrics":RecruitedContextualRecombination.metric_names(),
@@ -301,6 +304,9 @@ fn execute() -> Result<()> {
         }
         "recruited_native_generalization" => {
             dispatch(RecruitedGeneralization, &mode, &spec, output)
+        }
+        "recruited_native_saturated_recombination" => {
+            dispatch(RecruitedSaturatedRecombination, &mode, &spec, output)
         }
         "recruited_native_continual_recombination" => {
             dispatch(RecruitedContinualRecombination, &mode, &spec, output)

@@ -1,0 +1,14 @@
+[experiment]
+name = "recruited_saturated_recombination_validation"
+scenario = "recruited_native_saturated_recombination"
+seeds = [12007, 12011]
+interventions = ["three", "one", "fixed"]
+verify_replay = true
+max_runs = 18
+
+[[parameters]]
+name = "input_neurons"
+values = [4, 16, 64]
+
+[measurements]
+metrics = ["full_slots", "protected_paths", "single_outlier_swaps", "premature_switches", "confirmed_switches", "confirmed_returns", "live_exact", "live_probes", "additions", "removals"]
