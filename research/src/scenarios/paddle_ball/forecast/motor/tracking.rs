@@ -1,5 +1,5 @@
 //! Receding visual feedback with the same locally acquired actuator mapping.
-use super::super::super::world::Crossing;
+use super::super::super::world::{Crossing, Return};
 use super::super::{Ball, ORIGIN, PIXEL, Picture};
 use super::{
     Court, Draw, FIRST_GATE, FLOW, FRAME, PADDLE_CENTERS, PADDLE_ROW, PIXELS, SIZE, Steering,
@@ -20,8 +20,10 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 mod intercept;
+mod rally;
 pub(super) use intercept::install_steering as install_intercept_steering;
 pub use intercept::{INTERCEPT_PARAMETERS, PaddleIntercept};
+pub use rally::PaddleRally;
 
 pub struct PaddleTracking;
 pub const TRACKING_PARAMETERS: [&str; 1] = ["exploration_rounds"];
@@ -186,6 +188,56 @@ fn select(events: &[(u64, u64)]) -> Option<Key> {
         .and_then(Key::from_channel)
 }
 
+impl Tick {
+    fn advance(
+        simulation: &mut Simulation<PairStdp>,
+        base: u64,
+        at: u64,
+        observed: Court,
+        world: &mut Court,
+        layout: Wiring,
+        bounce: Return,
+    ) -> Result<Self> {
+        present(simulation, at, &observed.observe().map_err(fail)?, 1)?;
+        simulation
+            .run_until(SimTime(at + FRAME - 1))
+            .map_err(fail)?;
+        let mut input_spikes = Vec::new();
+        let mut output_spikes = Vec::new();
+        let mut forecast_spikes = Vec::new();
+        let mut carried_spikes = Vec::new();
+        for event in simulation.drain_event_log().into_events() {
+            if let ObservationEvent::SpikeEmitted(spike) = event
+                && spike.time.0 >= at
+            {
+                let elapsed = spike.time.0 - at;
+                if spike.neuron_id.0 < PIXELS {
+                    input_spikes.push((elapsed, spike.neuron_id.0));
+                } else if let Some(motor) = key(spike.neuron_id.0) {
+                    output_spikes.push((elapsed, motor.channel()));
+                } else if let Some(column) = intercept::forecast_column(spike.neuron_id.0) {
+                    forecast_spikes.push((elapsed, column));
+                } else if let Some(column) = intercept::carried_column(spike.neuron_id.0) {
+                    carried_spikes.push((elapsed, column));
+                }
+            }
+        }
+        let action = select(&output_spikes).map(|key| layout.apply(key));
+        let contact = world.advance_with_return(action, bounce).map_err(fail)?;
+        Ok(Self {
+            time_us: at - base,
+            observed: picture(observed)?,
+            input_spikes,
+            output_spikes,
+            forecast_spikes,
+            carried_spikes,
+            action: action.map(Key::channel),
+            after: picture(*world)?,
+            contact,
+        })
+    }
+}
+
 fn contact_without_action(mut world: Court) -> Result<Crossing> {
     for _ in 0..HORIZON {
         if let Some(hit) = world.advance(None).map_err(fail)? {
@@ -212,34 +264,18 @@ fn play(
     let mut reversals = 0;
     let mut stops = 0;
     for index in 0..HORIZON {
-        let at = base + ORIGIN + index as u64 * FRAME;
         let observed = sight.observe(actual, initial);
-        present(&mut simulation, at, &observed.observe().map_err(fail)?, 1)?;
-        simulation
-            .run_until(SimTime(at + FRAME - 1))
-            .map_err(fail)?;
-        let mut input_spikes = Vec::new();
-        let mut output_spikes = Vec::new();
-        let mut forecast_spikes = Vec::new();
-        let mut carried_spikes = Vec::new();
-        for event in simulation.drain_event_log().into_events() {
-            if let ObservationEvent::SpikeEmitted(spike) = event
-                && spike.time.0 >= at
-            {
-                let elapsed = spike.time.0 - at;
-                if spike.neuron_id.0 < PIXELS {
-                    input_spikes.push((elapsed, spike.neuron_id.0));
-                } else if let Some(motor) = key(spike.neuron_id.0) {
-                    output_spikes.push((elapsed, motor.channel()));
-                } else if let Some(column) = intercept::forecast_column(spike.neuron_id.0) {
-                    forecast_spikes.push((elapsed, column));
-                } else if let Some(column) = intercept::carried_column(spike.neuron_id.0) {
-                    carried_spikes.push((elapsed, column));
-                }
-            }
-        }
-        let action = select(&output_spikes).map(|key| layout.apply(key));
-        let next_contact = actual.advance(action).map_err(fail)?;
+        let tick = Tick::advance(
+            &mut simulation,
+            base,
+            base + ORIGIN + index as u64 * FRAME,
+            observed,
+            &mut actual,
+            layout,
+            Return::Mirror,
+        )?;
+        let action = tick.action.and_then(Key::from_channel);
+        let next_contact = tick.contact;
         if let Some(action) = action {
             reversals += usize::from(previous_direction.is_some_and(|last| last != action));
             previous_direction = Some(action);
@@ -247,17 +283,7 @@ fn play(
             stops += 1;
         }
         previous_action = action;
-        ticks.push(Tick {
-            time_us: at - base,
-            observed: picture(observed)?,
-            input_spikes,
-            output_spikes,
-            forecast_spikes,
-            carried_spikes,
-            action: action.map(Key::channel),
-            after: picture(actual)?,
-            contact: next_contact,
-        });
+        ticks.push(tick);
         if let Some(contact) = next_contact {
             let still_contact = contact_without_action(initial)?;
             if still_contact.x != contact.x {
@@ -307,15 +333,9 @@ fn disable_calibration_outputs(model: &mut Simulation<PairStdp>) -> Result<()> {
     Ok(())
 }
 
-fn validation_trials(
-    model: &Simulation<PairStdp>,
-    base: u64,
-    seed: u64,
-    sight: Sight,
-    layout: Wiring,
-) -> Result<Vec<Trial>> {
+fn starting_courts(seed: u64) -> Vec<(Family, bool, Court)> {
     let mut draw = Draw(seed ^ 0xc018_5877_9c43_335f);
-    let mut trials = Vec::new();
+    let mut starts = Vec::new();
     for family in [
         Family::UnseenLane,
         Family::Bounce,
@@ -327,12 +347,30 @@ fn validation_trials(
             let subpixel = 12 + (draw.next() % 39) as i32;
             let variation = (draw.next() % 2) as i32;
             for mirrored in [false, true] {
-                let initial = family.initial(subpixel, variation, mirrored);
-                trials.push(play(model, base, initial, sight, layout, family, mirrored)?);
+                starts.push((
+                    family,
+                    mirrored,
+                    family.initial(subpixel, variation, mirrored),
+                ));
             }
         }
     }
-    Ok(trials)
+    starts
+}
+
+fn validation_trials(
+    model: &Simulation<PairStdp>,
+    base: u64,
+    seed: u64,
+    sight: Sight,
+    layout: Wiring,
+) -> Result<Vec<Trial>> {
+    starting_courts(seed)
+        .into_iter()
+        .map(|(family, mirrored, initial)| {
+            play(model, base, initial, sight, layout, family, mirrored)
+        })
+        .collect()
 }
 
 impl Scenario for PaddleTracking {

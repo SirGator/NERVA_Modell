@@ -1,6 +1,6 @@
 //! Learn an early landing-region signal from consecutive images and later visual contact.
 use super::super::super::{fingerprint, start};
-use super::super::{MOTOR_DELAY, cell_with_polarity};
+use super::super::{MOTOR_DELAY, Practice, cell_with_polarity};
 use super::{
     Ball, Court, Draw, FLOW, FRAME, Family, HORIZON, ORIGIN, PADDLE_CENTERS, PADDLE_ROW, PIXEL,
     PIXELS, SIZE, Sight, Steering, cell, disable_calibration_outputs, explore, fail, id,
@@ -326,6 +326,63 @@ fn learned(model: &Simulation<PairStdp>) -> Vec<SynapseId> {
         .collect()
 }
 
+pub(super) struct Prepared {
+    pub(super) model: Simulation<PairStdp>,
+    pub(super) base: u64,
+    pub(super) layout: super::Wiring,
+    pub(super) initial_network: String,
+    pub(super) visual_weights: String,
+    pub(super) seen: String,
+    pub(super) afferents: Vec<SynapseId>,
+    pub(super) anchors: Vec<SynapseId>,
+    pub(super) practice: Vec<Practice>,
+}
+
+pub(super) fn prepare(n: usize, seed: u64, frozen: bool) -> Result<Prepared> {
+    let mut vision = visual_model(frozen)?;
+    let initial_network = fingerprint_debug(vision.network());
+    let (training_end, seen) = curriculum(seed, n, &mut vision)?;
+    let visual_weights = fingerprint_debug(
+        &vision
+            .network()
+            .synapses()
+            .filter(|edge| edge.is_plastic())
+            .map(|edge| (edge.pre(), edge.post(), edge.weight(), edge.is_enabled()))
+            .collect::<Vec<_>>(),
+    );
+    let afferents = learned(&vision);
+    let anchors = vision
+        .network()
+        .synapses()
+        .filter(|edge| !edge.is_plastic() && forecast_column(edge.post().0).is_some())
+        .map(|edge| edge.id())
+        .collect();
+    let mut model = motor_circuit(vision.network().clone(), false, Steering::Intercept)?;
+    let layout = wiring_for_seed(seed);
+    let (base, practice) = explore(
+        &mut model,
+        training_end,
+        seed,
+        EXPLORATION_ROUNDS,
+        layout,
+        false,
+        true,
+    )?;
+    model.freeze_learning();
+    disable_calibration_outputs(&mut model)?;
+    Ok(Prepared {
+        model,
+        base,
+        layout,
+        initial_network,
+        visual_weights,
+        seen,
+        afferents,
+        anchors,
+        practice,
+    })
+}
+
 impl Scenario for PaddleIntercept {
     type Config = usize;
 
@@ -381,31 +438,17 @@ impl Scenario for PaddleIntercept {
         if !ARMS.contains(&arm.name.as_str()) {
             return Err(error("unknown intercept arm"));
         }
-        let mut vision = visual_model(arm.name == "frozen_forecast")?;
-        let initial_network = fingerprint_debug(vision.network());
-        let (training_end, seen) = curriculum(seed, *n, &mut vision)?;
-        let visual_weights = fingerprint_debug(
-            &vision
-                .network()
-                .synapses()
-                .filter(|edge| edge.is_plastic())
-                .map(|edge| (edge.pre(), edge.post(), edge.weight(), edge.is_enabled()))
-                .collect::<Vec<_>>(),
-        );
-        let afferents = learned(&vision);
-        let mut model = motor_circuit(vision.network().clone(), false, Steering::Intercept)?;
-        let layout = wiring_for_seed(seed);
-        let (base, practice) = explore(
-            &mut model,
-            training_end,
-            seed,
-            EXPLORATION_ROUNDS,
+        let Prepared {
+            mut model,
+            base,
             layout,
-            false,
-            true,
-        )?;
-        model.freeze_learning();
-        disable_calibration_outputs(&mut model)?;
+            initial_network,
+            visual_weights,
+            seen,
+            afferents,
+            practice,
+            ..
+        } = prepare(*n, seed, arm.name == "frozen_forecast")?;
         if arm.name == "blocked_forecast" {
             model
                 .disable_synapses_and_cancel_arrivals(&afferents)

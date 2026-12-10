@@ -22,8 +22,8 @@ use serde_json::{Value, json};
 
 mod motor;
 pub use motor::{
-    INTERCEPT_PARAMETERS, MOTOR_PARAMETERS, PaddleIntercept, PaddleMotor, PaddleTracking,
-    TRACKING_PARAMETERS,
+    INTERCEPT_PARAMETERS, MOTOR_PARAMETERS, PaddleIntercept, PaddleMotor, PaddleRally,
+    PaddleTracking, TRACKING_PARAMETERS,
 };
 
 pub struct PaddleForecast;

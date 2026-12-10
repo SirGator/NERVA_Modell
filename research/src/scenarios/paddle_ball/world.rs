@@ -31,6 +31,12 @@ pub struct Crossing {
     pub caught: bool,
 }
 
+#[derive(Clone, Copy)]
+pub(super) enum Return {
+    Mirror,
+    Angled,
+}
+
 pub fn covered(paddle: i32, ball_x: i32) -> bool {
     (ball_x - paddle * PIXEL).abs() <= PADDLE_HALF * PIXEL
 }
@@ -70,6 +76,14 @@ impl Court {
     }
 
     pub fn advance(&mut self, action: Option<Key>) -> Result<Option<Crossing>> {
+        self.advance_with_return(action, Return::Mirror)
+    }
+
+    pub(super) fn advance_with_return(
+        &mut self,
+        action: Option<Key>,
+        bounce: Return,
+    ) -> Result<Option<Crossing>> {
         let dx = match action {
             Some(Key::A) => -1,
             Some(Key::D) => 1,
@@ -101,6 +115,11 @@ impl Court {
                 if !caught {
                     self.ball = None;
                     return Ok(impact);
+                }
+                if matches!(bounce, Return::Angled) {
+                    // A hit away from the paddle centre adds a horizontal impulse.
+                    let offset = ball.x - self.paddle * PIXEL;
+                    ball.vx = (ball.vx + offset / (PIXEL / 2)).clamp(-14, 14);
                 }
                 ball.y = 2 * plane - ball.y;
                 ball.vy = -ball.vy;
