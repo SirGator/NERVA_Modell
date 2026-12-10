@@ -1,0 +1,10 @@
+[experiment]
+name = "paddle_ball_tracking_validation"
+scenario = "paddle_ball_tracking"
+seeds = [16729, 16741, 16747, 16759, 16763, 16777]
+interventions = ["closed_loop", "paddle_blind", "ball_blind", "frozen_motor"]
+verify_replay = true
+max_runs = 24
+
+[measurements]
+metrics = ["physical_neurons", "formed_motor_contacts", "first_contact_catches", "trials", "early_moves", "motor_pulses", "reversals_before_contact", "stops_before_contact", "unseen_lane_catches", "bounce_catches", "slow_catches", "fast_catches", "settling_catches", "no_action_catches"]

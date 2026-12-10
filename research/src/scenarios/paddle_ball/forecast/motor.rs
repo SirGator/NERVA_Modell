@@ -20,6 +20,9 @@ use nerva_qemu::keyboard::Key;
 use serde::Serialize;
 use serde_json::{Value, json};
 
+mod tracking;
+pub use tracking::{PaddleTracking, TRACKING_PARAMETERS};
+
 pub struct PaddleMotor;
 
 pub const MOTOR_PARAMETERS: [&str; 1] = ["exploration_rounds"];
@@ -145,7 +148,15 @@ fn visual_weights(network: &Network) -> String {
     )
 }
 
-fn add_motor_circuit(mut network: Network, frozen: bool) -> Result<Simulation<PairStdp>> {
+fn add_motor_circuit(network: Network, frozen: bool) -> Result<Simulation<PairStdp>> {
+    motor_circuit(network, frozen, true)
+}
+
+fn motor_circuit(
+    mut network: Network,
+    frozen: bool,
+    use_forecast: bool,
+) -> Result<Simulation<PairStdp>> {
     for edge in network.synapses_mut() {
         edge.set_plastic(false);
     }
@@ -158,13 +169,15 @@ fn add_motor_circuit(mut network: Network, frozen: bool) -> Result<Simulation<Pa
             1.0,
             1_000,
         )?;
-        cell(
-            &mut network,
-            FORECAST_FLOW + index,
-            NeuronRole::Processing,
-            1.0,
-            1_000,
-        )?;
+        if use_forecast {
+            cell(
+                &mut network,
+                FORECAST_FLOW + index,
+                NeuronRole::Processing,
+                1.0,
+                1_000,
+            )?;
+        }
         cell(&mut network, MOTOR + index, NeuronRole::Motor, 1.0, 45_000)?;
         cell(
             &mut network,
@@ -180,14 +193,16 @@ fn add_motor_circuit(mut network: Network, frozen: bool) -> Result<Simulation<Pa
             0.1,
             CONFIRM_AT - ACTION_AT - COPY_DELAY,
         )?);
-        for repeat in 0..BURST {
-            link(
-                &mut network,
-                FORECAST_FLOW + index,
-                FLOW + index,
-                1.2,
-                FLOW_DELAY + repeat * FRAME,
-            )?;
+        if use_forecast {
+            for repeat in 0..BURST {
+                link(
+                    &mut network,
+                    FORECAST_FLOW + index,
+                    FLOW + index,
+                    1.2,
+                    FLOW_DELAY + repeat * FRAME,
+                )?;
+            }
         }
     }
     for x in 2..SIZE - 2 {
@@ -227,39 +242,45 @@ fn add_motor_circuit(mut network: Network, frozen: bool) -> Result<Simulation<Pa
                 gate += 1;
             }
         }
-        // Identical retinotopic comparison across the whole interior field.
-        // The two outputs encode displacement, independently of the A/D ports.
-        for y in 1..SIZE - 2 {
-            for x in 1..SIZE - 1 {
-                let neighbor = x as isize + shift;
-                if !(1..SIZE as isize - 1).contains(&neighbor) {
-                    continue;
+        if use_forecast {
+            // Identical retinotopic comparison across the whole interior field.
+            // The two outputs encode displacement, independently of the A/D ports.
+            for y in 1..SIZE - 2 {
+                for x in 1..SIZE - 1 {
+                    let neighbor = x as isize + shift;
+                    if !(1..SIZE as isize - 1).contains(&neighbor) {
+                        continue;
+                    }
+                    cell(&mut network, gate, NeuronRole::Processing, 1.8, 1_000)?;
+                    link(
+                        &mut network,
+                        PIXELS + id(x, y),
+                        gate,
+                        1.1,
+                        SHORT + GATE_DELAY,
+                    )?;
+                    link(
+                        &mut network,
+                        2 * PIXELS + id(neighbor as usize, y + 1),
+                        gate,
+                        1.1,
+                        GATE_DELAY,
+                    )?;
+                    link(
+                        &mut network,
+                        gate,
+                        FORECAST_FLOW + direction,
+                        1.2,
+                        FLOW_DELAY,
+                    )?;
+                    gate += 1;
                 }
-                cell(&mut network, gate, NeuronRole::Processing, 1.8, 1_000)?;
-                link(
-                    &mut network,
-                    PIXELS + id(x, y),
-                    gate,
-                    1.1,
-                    SHORT + GATE_DELAY,
-                )?;
-                link(
-                    &mut network,
-                    2 * PIXELS + id(neighbor as usize, y + 1),
-                    gate,
-                    1.1,
-                    GATE_DELAY,
-                )?;
-                link(
-                    &mut network,
-                    gate,
-                    FORECAST_FLOW + direction,
-                    1.2,
-                    FLOW_DELAY,
-                )?;
-                gate += 1;
             }
         }
+    }
+
+    if !use_forecast {
+        tracking::install_feedback(&mut network, gate)?;
     }
 
     let rule = PairStdp::new(&LearningConfig {

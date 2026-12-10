@@ -6,7 +6,7 @@ mod world;
 
 pub use forecast::{
     MOTOR_PARAMETERS, PARAMETERS as FORECAST_PARAMETERS, PaddleForecast, PaddleMotor,
-    run_forecast_tiles,
+    PaddleTracking, TRACKING_PARAMETERS, run_forecast_tiles,
 };
 pub use plasticity::PaddleBallPlasticity;
 pub use regulation::PaddleBallRegulation;

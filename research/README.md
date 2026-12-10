@@ -382,6 +382,32 @@ Aufrufe behalten ihr Verhalten. Die Referenzversuchs-API ergänzt explizite
 Mechanismusschalter und zusätzliche Ruhe vor der eingefrorenen Probe für den
 neuen `m0_selection`-Adapter. Die Library hängt nicht von `research` ab.
 
+## Lokale Aufnahme der Schläger-Ball-Probe
+
+`paddle_ball_tracking` zeichnet Sensorpixel, native Motorpulse,
+Schlägerbewegung und den ersten Ballkontakt auf. Im Video stehen die
+laufende Sicht und eine Kontrollspur mit eingefrorenem Ball- oder
+Schlägerbild nebeneinander. Der Export vergleicht die angezeigten
+Kamerapixel mit den protokollierten Eingangsspikes. Er verwendet
+Python mit PyGObject und GdkPixbuf samt SVG-Loader sowie FFmpeg mit
+VP9-Unterstützung.
+
+Aus `NERVA_Modell/research`:
+
+```bash
+./run.sh run config/paddle_ball_tracking_validation.toml --output results/paddle_tracking
+/usr/bin/python3 record_paddle_tracking.py \
+  results/paddle_tracking/records/v00000-s16729-i000.json \
+  results/paddle_tracking/records/v00000-s16729-i002.json \
+  results/paddle_tracking/records/v00000-s16729-i001.json \
+  --output results/recordings/nerva-spielt-pong.webm
+```
+
+Ohne `--all` enthält die Aufnahme drei vorab festgelegte Aufschläge.
+Mit `--all` enthält sie alle Aufschläge des gewählten Seeds.
+Neben dem WebM entstehen ein Vorschaubild und die Hashes der
+verwendeten Rohspuren. `results/` ist für lokale Dateien vorgesehen.
+
 ## Verifikation
 
 ```bash
