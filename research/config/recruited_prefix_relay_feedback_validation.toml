@@ -1,0 +1,14 @@
+[experiment]
+name = "recruited_prefix_relay_feedback_validation"
+scenario = "recruited_native_prefix_relay_feedback"
+seeds = [15031, 15053]
+interventions = ["feedback", "forward_cut", "return_cut", "prefix_cut", "late_forward"]
+verify_replay = true
+max_runs = 30
+
+[[parameters]]
+name = "input_neurons"
+values = [8, 32, 64]
+
+[measurements]
+metrics = ["grounded_paths", "forward_marker_windows_match", "return_marker_windows_match", "forward_rotations", "return_rotations", "premature_changes", "fresh_contacts", "correct_recall", "retained_paths"]

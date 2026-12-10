@@ -6,9 +6,9 @@ use super::rotation::{
     routes, same_ids,
 };
 use super::{
-    FRAME_US, GRID, Layers, LiveTissue, OBSERVATION_DELAY_US, OBSERVATION_WEIGHT, PROBE_RELAY_AT,
-    RELAY_EDGE_BASE, REPETITIONS, Reader, RecruitedLearnedRelay, RecruitmentMatch, RelayPolicy,
-    Trace, exact, fail, shuffle, start_relay_tissue, tissue_without_prefix_routes,
+    FRAME_US, GRID, Layers, LiveTissue, OBSERVATION_DELAY_US, OBSERVATION_WEIGHT, PREFIX_AT,
+    PROBE_RELAY_AT, RELAY_EDGE_BASE, REPETITIONS, Reader, RecruitedLearnedRelay, RecruitmentMatch,
+    RelayPolicy, Trace, exact, fail, shuffle, start_relay_tissue, tissue_without_prefix_routes,
 };
 use crate::scenarios::recruited::recruited_cell;
 use crate::{
@@ -23,14 +23,27 @@ use nerva::{
 use serde::Serialize;
 use serde_json::{Value, json};
 
-const ARMS: [&str; 4] = ["feedback", "forward_cut", "return_cut", "gate_cut"];
+const TIMED_ARMS: [&str; 4] = ["feedback", "forward_cut", "return_cut", "gate_cut"];
 const RELAY_TO_MARKER_US: u64 = 300;
 const PAYLOAD_TO_MARKER_US: u64 = 25;
 const GATE_TO_MARKER_US: u64 = 5;
 const MARKER_AT: u64 = PROBE_RELAY_AT + 45;
 const WEAK_INPUT: f32 = 0.55;
 const STRONG_INPUT: f32 = 1.1;
-const AUXILIARY_PER_DOMAIN: u64 = 4;
+const PREFIX_ARMS: [&str; 5] = [
+    "feedback",
+    "forward_cut",
+    "return_cut",
+    "prefix_cut",
+    "late_forward",
+];
+const PREFIX_TO_MARKER_US: u64 = 25;
+const PREFIX_INPUT: f32 = 0.65;
+const PREFIX_BRIDGE_INPUT: f32 = 0.60;
+const PREFIX_LEAD_US: u64 = 255;
+const LATE_BRIDGE_US: u64 = 200;
+const TIMING_JITTER_US: [i64; 3] = [-25, 0, 25];
+const SPACING_JITTER_US: [i64; 3] = [32_000, -41_000, 0];
 const METRICS: [&str; 9] = [
     "grounded_paths",
     "forward_marker_windows_match",
@@ -43,26 +56,104 @@ const METRICS: [&str; 9] = [
     "retained_paths",
 ];
 
-pub struct RecruitedRelayFeedback;
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum RecruitedRelayFeedback {
+    TimedGate,
+    PrefixTrace,
+}
+
+impl RecruitedRelayFeedback {
+    fn arms(self) -> &'static [&'static str] {
+        match self {
+            Self::TimedGate => &TIMED_ARMS,
+            Self::PrefixTrace => &PREFIX_ARMS,
+        }
+    }
+
+    fn auxiliary_cells(self) -> u64 {
+        match self {
+            Self::TimedGate => 4,
+            Self::PrefixTrace => 3,
+        }
+    }
+
+    fn fixed_edges(self) -> u64 {
+        match self {
+            Self::TimedGate => 12,
+            Self::PrefixTrace => 18,
+        }
+    }
+
+    fn edge_base(self, index: usize) -> u64 {
+        RELAY_EDGE_BASE + self.fixed_edges() * index as u64
+    }
+
+    fn bridge_weight(self) -> f32 {
+        match self {
+            Self::TimedGate => WEAK_INPUT,
+            Self::PrefixTrace => PREFIX_BRIDGE_INPUT,
+        }
+    }
+
+    fn verify_marker_time(self, delay: u64, observation: usize, bridge_offset: u64) -> u64 {
+        match self {
+            Self::TimedGate => MARKER_AT,
+            Self::PrefixTrace => (PREFIX_AT + delay + RELAY_TO_MARKER_US - PREFIX_LEAD_US
+                + bridge_offset)
+                .saturating_add_signed(TIMING_JITTER_US[observation % THRESHOLD.get()]),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Serialize)]
+#[serde(untagged)]
+enum MarkerInputs {
+    Gate { gate: u64, gate_edges: [u64; 3] },
+    Prefix { prefix_edges: [[u64; 3]; 3] },
+}
+
+impl MarkerInputs {
+    fn local_edges(self) -> Vec<u64> {
+        match self {
+            Self::Gate { gate_edges, .. } => gate_edges.to_vec(),
+            Self::Prefix { prefix_edges } => prefix_edges.into_iter().flatten().collect(),
+        }
+    }
+}
 
 #[derive(Clone, Copy, Serialize)]
 struct Endpoint {
     family: Family,
     markers: [u64; 3],
-    gate: u64,
-    gate_edges: [u64; 3],
+    #[serde(flatten)]
+    marker_inputs: MarkerInputs,
     outgoing_bridge: [u64; 3],
 }
 
 impl Endpoint {
-    fn new(family: Family, index: usize, auxiliary_base: u64) -> Self {
-        let start = auxiliary_base + AUXILIARY_PER_DOMAIN * index as u64;
+    fn new(
+        protocol: RecruitedRelayFeedback,
+        family: Family,
+        index: usize,
+        auxiliary_base: u64,
+    ) -> Self {
+        let start = auxiliary_base + protocol.auxiliary_cells() * index as u64;
+        let edge_base = protocol.edge_base(index);
+        let marker_inputs = match protocol {
+            RecruitedRelayFeedback::TimedGate => MarkerInputs::Gate {
+                gate: start + 3,
+                gate_edges: HOME.map(|slot| edge_base + 6 + slot as u64),
+            },
+            RecruitedRelayFeedback::PrefixTrace => MarkerInputs::Prefix {
+                prefix_edges: HOME
+                    .map(|prefix| HOME.map(|slot| edge_base + (6 + 3 * prefix + slot) as u64)),
+            },
+        };
         Self {
             family,
             markers: [start, start + 1, start + 2],
-            gate: start + 3,
-            gate_edges: HOME.map(|slot| RELAY_EDGE_BASE + (12 * index + 6 + slot) as u64),
-            outgoing_bridge: HOME.map(|slot| RELAY_EDGE_BASE + (12 * index + 9 + slot) as u64),
+            marker_inputs,
+            outgoing_bridge: HOME.map(|slot| edge_base + protocol.fixed_edges() - 3 + slot as u64),
         }
     }
 }
@@ -90,13 +181,16 @@ fn add_fixed(
         .map_err(fail)
 }
 
-fn wire(network: &mut Network, index: usize, local: Endpoint) -> Result<ConfirmedGrowthDomain> {
-    for cell in local.markers.into_iter().chain([local.gate]) {
+fn wire(network: &mut Network, base: u64, local: Endpoint) -> Result<ConfirmedGrowthDomain> {
+    let gate = match local.marker_inputs {
+        MarkerInputs::Gate { gate, .. } => Some(gate),
+        MarkerInputs::Prefix { .. } => None,
+    };
+    for cell in local.markers.into_iter().chain(gate) {
         network
             .add_neuron(recruited_cell(cell, NeuronRole::Sensory)?)
             .map_err(fail)?;
     }
-    let base = RELAY_EDGE_BASE + 12 * index as u64;
     let mut observations = Vec::new();
     for slot in HOME {
         let marker = local.markers[slot];
@@ -118,14 +212,30 @@ fn wire(network: &mut Network, index: usize, local: Endpoint) -> Result<Confirme
             STRONG_INPUT,
             PAYLOAD_TO_MARKER_US,
         )?;
-        add_fixed(
-            network,
-            local.gate_edges[slot],
-            local.gate,
-            marker,
-            WEAK_INPUT,
-            GATE_TO_MARKER_US,
-        )?;
+        match local.marker_inputs {
+            MarkerInputs::Gate { gate, gate_edges } => {
+                add_fixed(
+                    network,
+                    gate_edges[slot],
+                    gate,
+                    marker,
+                    WEAK_INPUT,
+                    GATE_TO_MARKER_US,
+                )?;
+            }
+            MarkerInputs::Prefix { prefix_edges } => {
+                for (prefix, edges) in prefix_edges.into_iter().enumerate() {
+                    add_fixed(
+                        network,
+                        edges[slot],
+                        local.family.motif.prefixes[prefix],
+                        marker,
+                        PREFIX_INPUT,
+                        PREFIX_TO_MARKER_US,
+                    )?;
+                }
+            }
+        }
     }
     Ok(ConfirmedGrowthDomain {
         sources: local
@@ -140,14 +250,19 @@ fn wire(network: &mut Network, index: usize, local: Endpoint) -> Result<Confirme
     })
 }
 
-fn wire_bridge(network: &mut Network, sender: Endpoint, receiver: Endpoint) -> Result<()> {
+fn wire_bridge(
+    network: &mut Network,
+    protocol: RecruitedRelayFeedback,
+    sender: Endpoint,
+    receiver: Endpoint,
+) -> Result<()> {
     for slot in HOME {
         add_fixed(
             network,
             sender.outgoing_bridge[slot],
             sender.family.motif.relays[slot],
             receiver.markers[slot],
-            WEAK_INPUT,
+            protocol.bridge_weight(),
             RELAY_TO_MARKER_US,
         )?;
     }
@@ -172,20 +287,33 @@ fn coupled_input(
     recipient: Endpoint,
     donor_prefix: usize,
     recipient_prefix: usize,
+    round: usize,
 ) -> Vec<(u64, u64)> {
-    let donor_relay_at = MARKER_AT - RELAY_TO_MARKER_US;
-    let mut input = donor
-        .family
-        .probe(donor_prefix)
-        .map(|(time, cell)| (time - (PROBE_RELAY_AT - donor_relay_at), cell))
-        .to_vec();
-    input.extend([
-        (
-            PROBE_RELAY_AT - recipient.family.delay,
-            recipient.family.motif.prefixes[recipient_prefix],
-        ),
-        (MARKER_AT - GATE_TO_MARKER_US, recipient.gate),
-    ]);
+    let mut input = match recipient.marker_inputs {
+        MarkerInputs::Gate { gate, .. } => {
+            let donor_relay_at = MARKER_AT - RELAY_TO_MARKER_US;
+            let mut input = donor
+                .family
+                .probe(donor_prefix)
+                .map(|(time, cell)| (time - (PROBE_RELAY_AT - donor_relay_at), cell))
+                .to_vec();
+            input.extend([
+                (
+                    PROBE_RELAY_AT - recipient.family.delay,
+                    recipient.family.motif.prefixes[recipient_prefix],
+                ),
+                (MARKER_AT - GATE_TO_MARKER_US, gate),
+            ]);
+            input
+        }
+        MarkerInputs::Prefix { .. } => vec![
+            (
+                (PREFIX_AT - PREFIX_LEAD_US).saturating_add_signed(TIMING_JITTER_US[round]),
+                donor.family.motif.prefixes[donor_prefix],
+            ),
+            (PREFIX_AT, recipient.family.motif.prefixes[recipient_prefix]),
+        ],
+    };
     input.sort_unstable();
     input
 }
@@ -197,12 +325,18 @@ fn transfer(
     prescribed_prefixes: [usize; 3],
 ) -> Result<Transfer> {
     let mut evidence = Vec::new();
+    let prefix_driven = matches!(recipient.marker_inputs, MarkerInputs::Prefix { .. });
     for (prefix, donor_prefix) in prescribed_prefixes.into_iter().enumerate() {
-        let input = coupled_input(donor, recipient, donor_prefix, prefix);
-        for _ in 0..THRESHOLD.get() {
-            let (trace, _) = tissue.present(&input, FRAME_US)?;
+        for round in 0..THRESHOLD.get() {
+            let input = coupled_input(donor, recipient, donor_prefix, prefix, round);
+            let spacing = if prefix_driven {
+                FRAME_US.saturating_add_signed(SPACING_JITTER_US[round])
+            } else {
+                FRAME_US
+            };
+            let (trace, _) = tissue.present(&input, spacing)?;
             evidence.push(Window {
-                input: input.clone(),
+                input,
                 trace,
                 routes: routes(tissue, recipient.family)?,
             });
@@ -222,10 +356,12 @@ fn transfer(
     Ok(Transfer { evidence, recall })
 }
 
-fn confirmed_markers(
+fn observed_marker_windows(
+    protocol: RecruitedRelayFeedback,
     transfer: &Transfer,
     recipient: Endpoint,
     expected: Option<[usize; 3]>,
+    bridge_offset: u64,
 ) -> usize {
     transfer
         .evidence
@@ -240,7 +376,8 @@ fn confirmed_markers(
                 .filter(|&(_, cell)| recipient.markers.contains(&cell))
                 .collect::<Vec<_>>();
             let target = expected.map(|slots| recipient.markers[slots[index / THRESHOLD.get()]]);
-            window.trace.settled && observed == target.map(|cell| (MARKER_AT, cell)).as_slice()
+            let time = protocol.verify_marker_time(recipient.family.delay, *index, bridge_offset);
+            window.trace.settled && observed == target.map(|cell| (time, cell)).as_slice()
         })
         .count()
 }
@@ -274,7 +411,10 @@ impl Scenario for RecruitedRelayFeedback {
     type Config = u64;
 
     fn name(&self) -> &'static str {
-        "recruited_native_relay_feedback"
+        match self {
+            Self::TimedGate => "recruited_native_relay_feedback",
+            Self::PrefixTrace => "recruited_native_prefix_relay_feedback",
+        }
     }
 
     fn default_config(&self) -> u64 {
@@ -316,6 +456,22 @@ impl Scenario for RecruitedRelayFeedback {
             "confirmations": THRESHOLD.get(), "maturation_rounds": MATURATION,
             "ablation_after_shared_bootstrap": arm.name != "feedback",
         });
+        if *self == Self::PrefixTrace {
+            settings["protocol"] = json!("NERVA-Recruited-Prefix-Relay-Feedback/1");
+            settings["sizes"][0] = json!(inputs + 6 * domains);
+            let context = settings["context"].as_object_mut().unwrap();
+            for key in ["gate_delay_us", "gate_weight", "marker_at_us"] {
+                context.remove(key);
+            }
+            context.extend(json!({
+                "prefix_input": PREFIX_INPUT, "prefix_to_marker_us": PREFIX_TO_MARKER_US,
+                "bridge_weight": PREFIX_BRIDGE_INPUT, "prefix_lead_us": PREFIX_LEAD_US,
+                "prefix_jitter_us": TIMING_JITTER_US, "episode_spacing_jitter_us": SPACING_JITTER_US,
+                "same_environment_delay_within_pair": true,
+                "forward_bridge_extra_delay_us": if arm.name == "late_forward" { LATE_BRIDGE_US } else { 0 },
+                "ablation_after_shared_bootstrap": matches!(arm.name.as_str(), "forward_cut" | "return_cut" | "prefix_cut"),
+            }).as_object().unwrap().clone());
+        }
         let config = settings["relay_learning"].as_object_mut().unwrap();
         for key in ["lesion", "probe_jitters_us", "live_mixture_repetitions"] {
             config.remove(key);
@@ -325,7 +481,9 @@ impl Scenario for RecruitedRelayFeedback {
     }
 
     fn interventions(&self) -> Vec<Intervention> {
-        ARMS.into_iter()
+        self.arms()
+            .iter()
+            .copied()
             .map(|name| Intervention { name: name.into() })
             .collect()
     }
@@ -336,7 +494,7 @@ impl Scenario for RecruitedRelayFeedback {
 
     fn run(&self, inputs: &u64, seed: u64, arm: &Intervention) -> Result<TrialMetrics> {
         self.validate(inputs)?;
-        if !ARMS.contains(&arm.name.as_str()) {
+        if !self.arms().contains(&arm.name.as_str()) {
             return Err(error("unknown relay feedback intervention"));
         }
         let layers = Layers { inputs: *inputs };
@@ -347,10 +505,16 @@ impl Scenario for RecruitedRelayFeedback {
             .into_iter()
             .enumerate()
             .map(|(index, motif)| {
+                let delay_index = if *self == Self::PrefixTrace {
+                    index / 2
+                } else {
+                    index
+                };
                 Endpoint::new(
+                    *self,
                     Family {
                         motif,
-                        delay: delays[index % delays.len()],
+                        delay: delays[delay_index % delays.len()],
                     },
                     index,
                     relays.end,
@@ -359,10 +523,10 @@ impl Scenario for RecruitedRelayFeedback {
             .collect::<Vec<_>>();
         let mut groups = Vec::new();
         for (index, &endpoint) in endpoints.iter().enumerate() {
-            groups.push(wire(&mut network, index, endpoint)?);
+            groups.push(wire(&mut network, self.edge_base(index), endpoint)?);
         }
         for (index, &endpoint) in endpoints.iter().enumerate() {
-            wire_bridge(&mut network, endpoint, endpoints[index ^ 1])?;
+            wire_bridge(&mut network, *self, endpoint, endpoints[index ^ 1])?;
         }
         let anatomy = crate::fingerprint_debug(&network);
         let (mut tissue, mut pools) = start_relay_tissue(
@@ -412,18 +576,36 @@ impl Scenario for RecruitedRelayFeedback {
         let cut_edges = endpoints
             .chunks_exact(2)
             .flat_map(|pair| match arm.name.as_str() {
-                "forward_cut" => Some(pair[0].outgoing_bridge),
-                "return_cut" => Some(pair[1].outgoing_bridge),
-                "gate_cut" => Some(pair[1].gate_edges),
-                _ => None,
+                "forward_cut" => pair[0].outgoing_bridge.to_vec(),
+                "return_cut" => pair[1].outgoing_bridge.to_vec(),
+                "gate_cut" | "prefix_cut" => pair[1].marker_inputs.local_edges(),
+                _ => Vec::new(),
             })
-            .flatten()
             .collect::<Vec<_>>();
         for &edge in &cut_edges {
             tissue
                 .simulation
                 .remove_synapse(SynapseId(edge))
                 .map_err(fail)?;
+        }
+        let mut delayed_edges = Vec::new();
+        if arm.name == "late_forward" {
+            for endpoint in endpoints.iter().step_by(2) {
+                for id in endpoint.outgoing_bridge.map(SynapseId) {
+                    let old = tissue.simulation.remove_synapse(id).map_err(fail)?;
+                    let delayed = Synapse::new(
+                        id,
+                        old.pre(),
+                        old.post(),
+                        old.weight(),
+                        old.delay_us() + LATE_BRIDGE_US,
+                        false,
+                    )
+                    .map_err(fail)?;
+                    tissue.simulation.add_synapse(delayed).map_err(fail)?;
+                    delayed_edges.push(id.0);
+                }
+            }
         }
         let mut transfers = Vec::new();
         for pair in endpoints.chunks_exact(2) {
@@ -450,11 +632,23 @@ impl Scenario for RecruitedRelayFeedback {
             let b_transition = &forward.evidence.last().unwrap().routes;
             let values = [
                 a_paths.iter().flatten().count() + b_paths.iter().flatten().count(),
-                confirmed_markers(&forward, b, advances.then_some(ROTATED)),
-                confirmed_markers(
+                observed_marker_windows(
+                    *self,
+                    &forward,
+                    b,
+                    (advances || arm.name == "late_forward").then_some(ROTATED),
+                    if arm.name == "late_forward" {
+                        LATE_BRIDGE_US
+                    } else {
+                        0
+                    },
+                ),
+                observed_marker_windows(
+                    *self,
                     &returned,
                     a,
                     (arm.name != "return_cut").then_some(forward_slots),
+                    0,
                 ),
                 usize::from(assigned(b_transition, b.family, ROTATED)),
                 usize::from(assigned(a_transition, a.family, ROTATED)),
@@ -482,14 +676,18 @@ impl Scenario for RecruitedRelayFeedback {
                 "final_paths": [a_retained,b_retained],
             }));
         }
+        let mut details = json!({"anatomy": anatomy, "training_order": training_order, "pairs": pairs,
+            "ablation": cut_edges, "cells": (22 + self.auxiliary_cells()) * endpoints.len() as u64});
+        if *self == Self::PrefixTrace {
+            details["delayed_edges"] = json!(delayed_edges);
+        }
         Ok(TrialMetrics {
             values: METRICS
                 .into_iter()
                 .zip(counts)
                 .map(|(key, value)| (key.into(), value as f64))
                 .collect(),
-            details: json!({"anatomy": anatomy, "training_order": training_order, "pairs": pairs,
-                "ablation": cut_edges, "cells": 26 * endpoints.len()}),
+            details,
         })
     }
 
@@ -511,12 +709,18 @@ impl Scenario for RecruitedRelayFeedback {
         let intact = check("feedback", [6, 9, 9, 1, 1, 0, 6, 6, 6]);
         let forward_cut = check("forward_cut", [6, 9, 9, 0, 0, 0, 0, 6, 6]);
         let return_cut = check("return_cut", [6, 9, 9, 1, 0, 0, 3, 6, 6]);
-        let gate_cut = check("gate_cut", [6, 9, 9, 0, 0, 0, 0, 6, 6]);
+        let no_local_gate = [6, 9, 9, 0, 0, 0, 0, 6, 6];
+        let gate_control = match self {
+            Self::TimedGate => check("gate_cut", no_local_gate),
+            Self::PrefixTrace => {
+                check("prefix_cut", no_local_gate) && check("late_forward", no_local_gate)
+            }
+        };
         let paired = records
             .iter()
             .filter(|row| row["job"]["intervention"] == "feedback")
             .all(|row| {
-                ARMS[1..].iter().all(|arm| {
+                self.arms()[1..].iter().all(|arm| {
                     records.iter().any(|control| {
                         control["job"]["intervention"] == *arm
                             && control["job"]["seed"] == row["job"]["seed"]
@@ -535,10 +739,18 @@ impl Scenario for RecruitedRelayFeedback {
                     })
                 })
             });
-        Ok(json!({
-            "status": self.name(), "passed": intact && forward_cut && return_cut && gate_cut && paired && replay,
-            "feedback": intact,"forward_cut": forward_cut,"return_cut": return_cut,"gate_cut": gate_cut,
+        let mut decision = json!({
+            "status": self.name(), "passed": intact && forward_cut && return_cut && gate_control && paired && replay,
+            "feedback": intact,"forward_cut": forward_cut,"return_cut": return_cut,
             "paired": paired, "replay_checked": replay,
-        }))
+        });
+        match self {
+            Self::TimedGate => decision["gate_cut"] = json!(gate_control),
+            Self::PrefixTrace => {
+                decision["prefix_cut"] = json!(check("prefix_cut", no_local_gate));
+                decision["late_forward"] = json!(check("late_forward", no_local_gate));
+            }
+        }
+        Ok(decision)
     }
 }

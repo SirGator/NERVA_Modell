@@ -211,8 +211,10 @@ fn execute() -> Result<()> {
                 "interventions":RecruitedGeneralization.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_exclusive_relay_recombination","parameters":SCALING_PARAMETERS,"metrics":RecruitedExclusiveRelay.metric_names(),
                 "interventions":RecruitedExclusiveRelay.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
-                {"name":"recruited_native_relay_feedback","parameters":SCALING_PARAMETERS,"metrics":RecruitedRelayFeedback.metric_names(),
-                "interventions":RecruitedRelayFeedback.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
+                {"name":"recruited_native_relay_feedback","parameters":SCALING_PARAMETERS,"metrics":RecruitedRelayFeedback::TimedGate.metric_names(),
+                "interventions":RecruitedRelayFeedback::TimedGate.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
+                {"name":"recruited_native_prefix_relay_feedback","parameters":SCALING_PARAMETERS,"metrics":RecruitedRelayFeedback::PrefixTrace.metric_names(),
+                "interventions":RecruitedRelayFeedback::PrefixTrace.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_relay_cycle","parameters":SCALING_PARAMETERS,"metrics":RecruitedRelayCycle.metric_names(),
                 "interventions":RecruitedRelayCycle.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_relay_exchange","parameters":SCALING_PARAMETERS,"metrics":RecruitedRelayExchange.metric_names(),
@@ -320,7 +322,12 @@ fn execute() -> Result<()> {
         "recruited_native_exclusive_relay_recombination" => {
             dispatch(RecruitedExclusiveRelay, &mode, &spec, output)
         }
-        "recruited_native_relay_feedback" => dispatch(RecruitedRelayFeedback, &mode, &spec, output),
+        "recruited_native_relay_feedback" => {
+            dispatch(RecruitedRelayFeedback::TimedGate, &mode, &spec, output)
+        }
+        "recruited_native_prefix_relay_feedback" => {
+            dispatch(RecruitedRelayFeedback::PrefixTrace, &mode, &spec, output)
+        }
         "recruited_native_relay_cycle" => dispatch(RecruitedRelayCycle, &mode, &spec, output),
         "recruited_native_relay_exchange" => dispatch(RecruitedRelayExchange, &mode, &spec, output),
         "recruited_native_learned_relay_recombination" => {
