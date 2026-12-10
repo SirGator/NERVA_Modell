@@ -310,6 +310,18 @@ bei gleichen Reizhäufigkeiten oder frieren die Kandidatengewichte ein.
 ./run.sh run config/recruited_context_prediction_validation.toml --binary target/release/nerva-research --output results/context_prediction_validation
 ```
 
+`recruited_native_context_growth` verwendet dieselben vier Folgen,
+Abfragen und Kontrollen. Die Vorhersagezellen beginnen nur mit ihren
+festen Beobachtungsafferenzen. Ein lokales Beobachtungssignal kann
+verzögerte Kandidaten aus zeitlich passenden Quellspikes bilden.
+Neue Kandidaten starten bei Gewicht null. Der Harness protokolliert
+ihre Anzahl, Verzögerungen und Endgewichte.
+
+```bash
+./run.sh run config/recruited_context_growth_dev.toml --output results/context_growth_dev
+./run.sh run config/recruited_context_growth_validation.toml --binary target/release/nerva-research --output results/context_growth_validation
+```
+
 ## Gemeinsame Schnittstelle
 
 ```python

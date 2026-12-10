@@ -24,7 +24,7 @@ use super::super::{fail, recruited_cell, run_probe, schedule_pair};
 mod adaptation;
 mod context;
 pub use adaptation::RecruitedPredictionAdaptation;
-pub use context::RecruitedContextPrediction;
+pub use context::{RecruitedContextGrowth, RecruitedContextPrediction};
 
 const ARMS: [&str; 4] = ["ordered", "reversed", "shuffled", "frozen_transition"];
 const METRICS: [&str; 11] = [
@@ -272,6 +272,13 @@ impl TrainingClock {
         cues: &[[u64; 2]],
         order: &[usize],
     ) -> Result<bool> {
+        if self.time <= simulation.current_time().0 {
+            self.time = simulation
+                .current_time()
+                .checked_add_us(1)
+                .ok_or_else(|| error("prediction training time overflow"))?
+                .0;
+        }
         for &index in order {
             schedule_pair(
                 simulation,

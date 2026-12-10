@@ -28,7 +28,8 @@ mod recombination;
 pub use cold::ColdRecruitment;
 pub use generalization::RecruitedGeneralization;
 pub use prediction::{
-    RecruitedContextPrediction, RecruitedPrediction, RecruitedPredictionAdaptation,
+    RecruitedContextGrowth, RecruitedContextPrediction, RecruitedPrediction,
+    RecruitedPredictionAdaptation,
 };
 pub use recombination::RecruitedRecombination;
 

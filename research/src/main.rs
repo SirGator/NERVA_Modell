@@ -41,9 +41,9 @@ use nerva_research::{
             development::StructuralRecruitment,
             regulation::RegulatedRecruitment,
             scaling::{
-                ColdRecruitment, PARAMETERS as SCALING_PARAMETERS, RecruitedContextPrediction,
-                RecruitedGeneralization, RecruitedPrediction, RecruitedPredictionAdaptation,
-                RecruitedRecombination, ScaledRecruitment,
+                ColdRecruitment, PARAMETERS as SCALING_PARAMETERS, RecruitedContextGrowth,
+                RecruitedContextPrediction, RecruitedGeneralization, RecruitedPrediction,
+                RecruitedPredictionAdaptation, RecruitedRecombination, ScaledRecruitment,
             },
         },
         sensorimotor::{PARAMETERS as SENSORIMOTOR_PARAMETERS, SensorimotorScenario},
@@ -194,6 +194,8 @@ fn execute() -> Result<()> {
                 "interventions":ColdRecruitment::LateLearning.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_prediction","parameters":SCALING_PARAMETERS,"metrics":RecruitedPrediction.metric_names(),
                 "interventions":RecruitedPrediction.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
+                {"name":"recruited_native_context_growth","parameters":SCALING_PARAMETERS,"metrics":RecruitedContextGrowth.metric_names(),
+                "interventions":RecruitedContextGrowth.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_context_prediction","parameters":SCALING_PARAMETERS,"metrics":RecruitedContextPrediction.metric_names(),
                 "interventions":RecruitedContextPrediction.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_prediction_adaptation","parameters":SCALING_PARAMETERS,"metrics":RecruitedPredictionAdaptation.metric_names(),
@@ -277,6 +279,7 @@ fn execute() -> Result<()> {
             dispatch(ColdRecruitment::LateLearning, &mode, &spec, output)
         }
         "recruited_native_prediction" => dispatch(RecruitedPrediction, &mode, &spec, output),
+        "recruited_native_context_growth" => dispatch(RecruitedContextGrowth, &mode, &spec, output),
         "recruited_native_context_prediction" => {
             dispatch(RecruitedContextPrediction, &mode, &spec, output)
         }

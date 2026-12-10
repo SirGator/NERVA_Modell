@@ -13,6 +13,7 @@ use crate::{
 use nerva::{
     config::NeuronConfig,
     core::{Network, Neuron, NeuronId, NeuronRole, Polarity, SimTime, Synapse, SynapseId},
+    development::{ConfirmedGrowthConfig, ConfirmedGrowthDomain},
     learning::{ArrivalConfirmationConfig, ArrivalConfirmationSite, PairStdp},
     math::Position3D,
     primitives::Weight,
@@ -202,6 +203,22 @@ impl Scenario for RecruitedContextPrediction {
 
     fn run(&self, inputs: &u64, seed: u64, arm: &Intervention) -> Result<TrialMetrics> {
         self.validate(inputs)?;
+        self.run_tissue(inputs, seed, arm, false)
+    }
+
+    fn evaluate(&self, records: &[Value], replay: bool) -> Result<Value> {
+        evaluate_context(self.name(), records, replay)
+    }
+}
+
+impl RecruitedContextPrediction {
+    fn run_tissue(
+        &self,
+        inputs: &u64,
+        seed: u64,
+        arm: &Intervention,
+        grows: bool,
+    ) -> Result<TrialMetrics> {
         if !ARMS.contains(&arm.name.as_str()) {
             return Err(error("unknown contextual prediction intervention"));
         }
@@ -211,9 +228,13 @@ impl Scenario for RecruitedContextPrediction {
         shuffle(&mut cues, &mut rng);
         cues.truncate(8);
 
-        let sites = sites(layers);
+        let sites = sites(layers, !grows);
+        let plastic = arm.name != "frozen_candidates";
         let (mut simulation, pools, mut development) =
             start_configured(layers, seed, ESTABLISHED_ARM, |rule, _| {
+                if grows {
+                    return Ok(rule);
+                }
                 rule.with_arrival_confirmation(ArrivalConfirmationConfig {
                     window_us: CONFIRMATION_WINDOW_US,
                     potentiation: POTENTIATION,
@@ -222,12 +243,26 @@ impl Scenario for RecruitedContextPrediction {
                 })
                 .map_err(fail)
             })?;
-        let banks = install(
-            &mut simulation,
-            layers,
-            &sites,
-            arm.name != "frozen_candidates",
-        )?;
+        install(&mut simulation, layers, &sites, (!grows).then_some(plastic))?;
+        let initial_candidates = Banks::from_network(simulation.network(), layers).count();
+        if grows && plastic {
+            simulation = simulation
+                .with_confirmed_growth(ConfirmedGrowthConfig {
+                    delays_us: vec![
+                        TRANSITION_DELAY_US,
+                        TRANSITION_DELAY_US + STIMULUS_INTERVAL_US,
+                    ],
+                    window_us: CONFIRMATION_WINDOW_US,
+                    candidates_per_delay: 8,
+                    potentiation: POTENTIATION,
+                    depression: DEPRESSION,
+                    domains: vec![ConfirmedGrowthDomain {
+                        sources: layers.motor().map(NeuronId).collect(),
+                        observations: sites.iter().map(|site| site.observation).collect(),
+                    }],
+                })
+                .map_err(fail)?;
+        }
         let mut clock = TrainingClock::new(seed);
         clock.ground(&mut simulation, &mut development, &cues)?;
         let probes = Probes {
@@ -259,6 +294,7 @@ impl Scenario for RecruitedContextPrediction {
 
         let at = clock.time + SETTLE_US;
         let network = simulation.network();
+        let banks = Banks::from_network(network, layers);
         let without_long = blocked(network, &banks.long)?;
         let without_short = blocked(network, &banks.short)?;
         let retained = grounded(&probes, network, at, &cues)?;
@@ -355,7 +391,7 @@ impl Scenario for RecruitedContextPrediction {
             matched,
             usize::from(training_settled),
         ];
-        Ok(TrialMetrics {
+        let mut result = TrialMetrics {
             values: METRICS
                 .into_iter()
                 .zip(counts)
@@ -363,51 +399,143 @@ impl Scenario for RecruitedContextPrediction {
                 .collect(),
             details: json!({"cues": cues, "training_episodes": training, "grounded": learned,
                 "retained": retained, "cases": cases}),
-        })
+        };
+        if grows {
+            result
+                .values
+                .insert("initial_candidates".into(), initial_candidates as f64);
+            result
+                .values
+                .insert("formed_candidates".into(), banks.count() as f64);
+            result.details["formed_candidates"] = json!(
+                banks
+                    .short
+                    .iter()
+                    .chain(&banks.long)
+                    .filter_map(|&id| network.synapse(id))
+                    .map(|edge| json!({"source":edge.pre().0, "target":edge.post().0,
+                    "delay_us":edge.delay_us(), "weight":edge.weight().get()}))
+                    .collect::<Vec<_>>()
+            );
+        }
+        Ok(result)
+    }
+}
+
+fn evaluate_context(name: &str, records: &[Value], replay: bool) -> Result<Value> {
+    let all = |arm: &str, check: fn(&Value) -> bool| {
+        let mut rows = records
+            .iter()
+            .filter(|row| row["job"]["intervention"] == arm)
+            .peekable();
+        rows.peek().is_some() && rows.all(|row| check(&row["metrics"]))
+    };
+    let ground = !records.is_empty()
+        && records.iter().all(|row| {
+            let metrics = &row["metrics"];
+            metrics["grounded_cues"].as_f64() == Some(8.0)
+                && metrics["retained_cues"].as_f64() == Some(8.0)
+                && metrics["matched_native_motors"].as_f64() == Some(4.0)
+                && metrics["settled"].as_f64() == Some(1.0)
+        });
+    let selected = all("paired_context", |metrics| {
+        metrics["forecast_hits"] == metrics["forecast_targets"]
+            && metrics["forecast_false_alarms"].as_f64() == Some(0.0)
+            && [
+                "blocked_long_silent",
+                "blocked_short_silent",
+                "old_only_silent",
+                "current_only_silent",
+                "misaligned_silent",
+            ]
+            .iter()
+            .all(|key| metrics[key].as_f64() == Some(4.0))
+    });
+    let frozen = all("frozen_candidates", |metrics| {
+        metrics["forecast_hits"].as_f64() == Some(0.0)
+            && metrics["forecast_false_alarms"].as_f64() == Some(0.0)
+    });
+    let decorrelated = all("decorrelated", |metrics| {
+        metrics["forecast_hits"].as_f64() == Some(0.0)
+            && metrics["forecast_false_alarms"].as_f64() == Some(0.0)
+    });
+    Ok(
+        json!({"status": name, "passed": replay && ground && selected && frozen && decorrelated,
+            "replay_checked": replay, "grounded_and_matched": ground, "native_context_forecasts": selected,
+            "frozen_control": frozen, "decorrelated_control": decorrelated}),
+    )
+}
+
+pub struct RecruitedContextGrowth;
+
+impl Scenario for RecruitedContextGrowth {
+    type Config = u64;
+
+    fn name(&self) -> &'static str {
+        "recruited_native_context_growth"
+    }
+
+    fn default_config(&self) -> u64 {
+        RecruitedContextPrediction.default_config()
+    }
+
+    fn set_parameter(&self, config: &mut u64, key: &str, value: &Value) -> Result<()> {
+        RecruitedContextPrediction.set_parameter(config, key, value)
+    }
+
+    fn validate(&self, config: &u64) -> Result<()> {
+        if !(16..=256).contains(config) || !config.is_multiple_of(2) {
+            return Err(error(
+                "context growth requires an even input_neurons between 16 and 256",
+            ));
+        }
+        Ok(())
+    }
+
+    fn snapshot(&self, config: &u64, seed: u64, arm: &Intervention) -> Value {
+        let mut snapshot = RecruitedContextPrediction.snapshot(config, seed, arm);
+        snapshot["protocol"] = json!("NERVA-Recruited-Context-Growth/1");
+        snapshot["formation"] = json!({
+            "initial_candidates": 0,
+            "trigger": "local_observation_afferent_arrival",
+            "qualification": "delay_aligned_recent_source_spike_in_same_domain",
+            "initial_candidate_weight": 0,
+            "candidates_per_delay": 8,
+        });
+        snapshot
+    }
+
+    fn interventions(&self) -> Vec<Intervention> {
+        RecruitedContextPrediction.interventions()
+    }
+
+    fn metric_names(&self) -> Vec<&'static str> {
+        METRICS
+            .into_iter()
+            .chain(["initial_candidates", "formed_candidates"])
+            .collect()
+    }
+
+    fn run(&self, inputs: &u64, seed: u64, arm: &Intervention) -> Result<TrialMetrics> {
+        self.validate(inputs)?;
+        RecruitedContextPrediction.run_tissue(inputs, seed, arm, true)
     }
 
     fn evaluate(&self, records: &[Value], replay: bool) -> Result<Value> {
-        let all = |arm: &str, check: fn(&Value) -> bool| {
-            let mut rows = records
-                .iter()
-                .filter(|row| row["job"]["intervention"] == arm)
-                .peekable();
-            rows.peek().is_some() && rows.all(|row| check(&row["metrics"]))
-        };
-        let ground = !records.is_empty()
-            && records.iter().all(|row| {
-                let metrics = &row["metrics"];
-                metrics["grounded_cues"].as_f64() == Some(8.0)
-                    && metrics["retained_cues"].as_f64() == Some(8.0)
-                    && metrics["matched_native_motors"].as_f64() == Some(4.0)
-                    && metrics["settled"].as_f64() == Some(1.0)
-            });
-        let selected = all("paired_context", |metrics| {
-            metrics["forecast_hits"] == metrics["forecast_targets"]
-                && metrics["forecast_false_alarms"].as_f64() == Some(0.0)
-                && [
-                    "blocked_long_silent",
-                    "blocked_short_silent",
-                    "old_only_silent",
-                    "current_only_silent",
-                    "misaligned_silent",
-                ]
-                .iter()
-                .all(|key| metrics[key].as_f64() == Some(4.0))
+        let mut decision = evaluate_context(self.name(), records, replay)?;
+        let formed = records.iter().all(|row| {
+            let metrics = &row["metrics"];
+            let contacts = metrics["formed_candidates"].as_f64();
+            metrics["initial_candidates"].as_f64() == Some(0.0)
+                && if row["job"]["intervention"] == "frozen_candidates" {
+                    contacts == Some(0.0)
+                } else {
+                    contacts.is_some_and(|count| count > 0.0)
+                }
         });
-        let frozen = all("frozen_candidates", |metrics| {
-            metrics["forecast_hits"].as_f64() == Some(0.0)
-                && metrics["forecast_false_alarms"].as_f64() == Some(0.0)
-        });
-        let decorrelated = all("decorrelated", |metrics| {
-            metrics["forecast_hits"].as_f64() == Some(0.0)
-                && metrics["forecast_false_alarms"].as_f64() == Some(0.0)
-        });
-        Ok(
-            json!({"status": self.name(), "passed": replay && ground && selected && frozen && decorrelated,
-            "replay_checked": replay, "grounded_and_matched": ground, "native_context_forecasts": selected,
-            "frozen_control": frozen, "decorrelated_control": decorrelated}),
-        )
+        decision["passed"] = json!(decision["passed"].as_bool() == Some(true) && formed);
+        decision["local_growth"] = json!(formed);
+        Ok(decision)
     }
 }
 
@@ -416,7 +544,33 @@ struct Banks {
     long: Vec<SynapseId>,
 }
 
-fn sites(layers: Layers) -> Vec<ArrivalConfirmationSite> {
+impl Banks {
+    fn from_network(network: &Network, layers: Layers) -> Self {
+        let mut banks = Self {
+            short: Vec::new(),
+            long: Vec::new(),
+        };
+        for edge in network
+            .synapses()
+            .filter(|edge| (4 * layers.inputs..5 * layers.inputs).contains(&edge.post().0))
+        {
+            match edge.delay_us() {
+                TRANSITION_DELAY_US => banks.short.push(edge.id()),
+                delay if delay == TRANSITION_DELAY_US + STIMULUS_INTERVAL_US => {
+                    banks.long.push(edge.id())
+                }
+                _ => {}
+            }
+        }
+        banks
+    }
+
+    fn count(&self) -> usize {
+        self.short.len() + self.long.len()
+    }
+}
+
+fn sites(layers: Layers, dense: bool) -> Vec<ArrivalConfirmationSite> {
     let columns = 1 + 2 * layers.inputs;
     (0..layers.inputs)
         .map(|target| {
@@ -424,7 +578,11 @@ fn sites(layers: Layers) -> Vec<ArrivalConfirmationSite> {
             ArrivalConfirmationSite {
                 target: NeuronId(4 * layers.inputs + target),
                 observation: SynapseId(base),
-                candidates: (base + 1..base + columns).map(SynapseId).collect(),
+                candidates: if dense {
+                    (base + 1..base + columns).map(SynapseId).collect()
+                } else {
+                    Vec::new()
+                },
             }
         })
         .collect()
@@ -434,11 +592,9 @@ fn install(
     simulation: &mut Simulation<PairStdp>,
     layers: Layers,
     sites: &[ArrivalConfirmationSite],
-    plastic: bool,
-) -> Result<Banks> {
+    candidate_plasticity: Option<bool>,
+) -> Result<()> {
     let anchor = Weight::new(OBSERVATION_WEIGHT).map_err(fail)?;
-    let mut short = Vec::new();
-    let mut long = Vec::new();
     for (motor, site) in layers.motor().zip(sites) {
         let cell = Neuron::new(
             site.target,
@@ -470,32 +626,29 @@ fn install(
                 .map_err(fail)?,
             )
             .map_err(fail)?;
-        let (short_ids, long_ids) = site.candidates.split_at(layers.inputs as usize);
-        for (ids, delay, edges) in [
-            (short_ids, TRANSITION_DELAY_US, &mut short),
-            (
-                long_ids,
-                TRANSITION_DELAY_US + STIMULUS_INTERVAL_US,
-                &mut long,
-            ),
-        ] {
-            for (source, &id) in layers.motor().zip(ids) {
-                simulation
-                    .add_synapse(
-                        Synapse::new(
-                            id,
-                            NeuronId(source),
-                            site.target,
-                            Weight::ZERO,
-                            delay,
-                            plastic,
+        if let Some(plastic) = candidate_plasticity {
+            let (short_ids, long_ids) = site.candidates.split_at(layers.inputs as usize);
+            for (ids, delay) in [
+                (short_ids, TRANSITION_DELAY_US),
+                (long_ids, TRANSITION_DELAY_US + STIMULUS_INTERVAL_US),
+            ] {
+                for (source, &id) in layers.motor().zip(ids) {
+                    simulation
+                        .add_synapse(
+                            Synapse::new(
+                                id,
+                                NeuronId(source),
+                                site.target,
+                                Weight::ZERO,
+                                delay,
+                                plastic,
+                            )
+                            .map_err(fail)?,
                         )
-                        .map_err(fail)?,
-                    )
-                    .map_err(fail)?;
-                edges.push(id);
+                        .map_err(fail)?;
+                }
             }
         }
     }
-    Ok(Banks { short, long })
+    Ok(())
 }
