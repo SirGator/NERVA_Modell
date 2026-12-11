@@ -5,6 +5,9 @@ Transfer. Die Umgebung liefert zu einer Anfrage einen beobachtbaren
 Wert. Die Suche liest weder die Implementierung der Welt noch Testdaten
 oder Beweisergebnisse. Alle Läufe sind deterministisch.
 
+[Transfer auf den Debian-Desktop](results/debian/) zeigt die Wiederverwendung
+des Listenprogramms in zwei Durchgängen mit vertauschten Tasten.
+
 ## Aufruf aus NERVA_Modell/research
 
 Vorausgesetzt sind Python 3.11 oder neuer und das benachbarte NERVA-Repo.

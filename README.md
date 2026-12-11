@@ -1,6 +1,7 @@
 # Modell- und Versuchscode
 
 [Mengen, Logik und Programme](research/discovery/README.md) ·
+[Gelerntes Listenprogramm in Debian](research/discovery/results/debian/) ·
 [Debian-Filme mit einer Million Neuronen](research/dokumentation/million-20261211/) ·
 [Formale Prüfungen](https://github.com/SirGator/NERVA_Math)
 

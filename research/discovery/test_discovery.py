@@ -110,3 +110,25 @@ class Experiment(unittest.TestCase):
         for copies, expected in zip((1, 2, 4), control, strict=True):
             actual = trial(CATALOG, 4, "control", copies)
             self.assertEqual({k: str(v) for k, v in actual.items()}, expected)
+
+    def test_motion_learning_is_independent_of_keyboard_orientation(self):
+        from .navigation import choose, fit, predict
+        for sign in (-1, 1):
+            transitions = []
+            for key, direction in (("a", -sign), ("d", sign)):
+                x = 3
+                for _ in range(3):
+                    transitions.append((x, key, x + direction))
+                    x += direction
+            solution = fit(transitions)
+            self.assertEqual(solution["supported"], 1)
+            for x in range(7):
+                for goal in range(7):
+                    if x == goal:
+                        continue
+                    key, _ = choose(solution["program"], self.library["program"], x, goal)
+                    actual = x + (sign if key == "d" else -sign)
+                    self.assertLess(abs(actual - goal), abs(x - goal))
+                    self.assertEqual(predict(solution["program"], (x, key)), actual)
+            with self.assertRaises(ValueError):
+                fit(transitions + [(3, "a", 3)])

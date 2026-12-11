@@ -1,0 +1,226 @@
+[
+  {
+    "start": 3,
+    "goal": 0,
+    "steps": [
+      {
+        "key": "a",
+        "predicted": null,
+        "actual": 2
+      },
+      {
+        "key": "a",
+        "predicted": null,
+        "actual": 1
+      },
+      {
+        "key": "a",
+        "predicted": null,
+        "actual": 0
+      }
+    ],
+    "reached": true
+  },
+  {
+    "start": 3,
+    "goal": 0,
+    "steps": [
+      {
+        "key": "d",
+        "predicted": null,
+        "actual": 4
+      },
+      {
+        "key": "d",
+        "predicted": null,
+        "actual": 5
+      },
+      {
+        "key": "d",
+        "predicted": null,
+        "actual": 6
+      }
+    ],
+    "reached": false
+  },
+  {
+    "start": 3,
+    "goal": 6,
+    "steps": [
+      {
+        "key": "a",
+        "predicted": null,
+        "actual": 2
+      },
+      {
+        "key": "a",
+        "predicted": null,
+        "actual": 1
+      },
+      {
+        "key": "a",
+        "predicted": null,
+        "actual": 0
+      }
+    ],
+    "reached": false
+  },
+  {
+    "start": 3,
+    "goal": 6,
+    "steps": [
+      {
+        "key": "d",
+        "predicted": null,
+        "actual": 4
+      },
+      {
+        "key": "d",
+        "predicted": null,
+        "actual": 5
+      },
+      {
+        "key": "d",
+        "predicted": null,
+        "actual": 6
+      }
+    ],
+    "reached": true
+  },
+  {
+    "start": 3,
+    "goal": 5,
+    "steps": [
+      {
+        "key": "d",
+        "predicted": [
+          2,
+          4
+        ],
+        "actual": 4
+      },
+      {
+        "key": "d",
+        "predicted": [
+          3,
+          5
+        ],
+        "actual": 5
+      }
+    ],
+    "reached": true
+  },
+  {
+    "start": 2,
+    "goal": 1,
+    "steps": [
+      {
+        "key": "a",
+        "predicted": [
+          1,
+          3
+        ],
+        "actual": 1
+      }
+    ],
+    "reached": true
+  },
+  {
+    "start": 4,
+    "goal": 5,
+    "steps": [
+      {
+        "key": "d",
+        "predicted": [
+          3,
+          5
+        ],
+        "actual": 5
+      }
+    ],
+    "reached": true
+  },
+  {
+    "start": 3,
+    "goal": 2,
+    "steps": [
+      {
+        "key": "a",
+        "predicted": [
+          2,
+          4
+        ],
+        "actual": 2
+      }
+    ],
+    "reached": true
+  },
+  {
+    "start": 3,
+    "goal": 1,
+    "steps": [
+      {
+        "key": "a",
+        "predicted": [
+          2,
+          4
+        ],
+        "actual": 2
+      },
+      {
+        "key": "a",
+        "predicted": [
+          1,
+          3
+        ],
+        "actual": 1
+      }
+    ],
+    "reached": true
+  },
+  {
+    "start": 2,
+    "goal": 3,
+    "steps": [
+      {
+        "key": "d",
+        "predicted": [
+          1,
+          3
+        ],
+        "actual": 3
+      }
+    ],
+    "reached": true
+  },
+  {
+    "start": 4,
+    "goal": 3,
+    "steps": [
+      {
+        "key": "a",
+        "predicted": [
+          3,
+          5
+        ],
+        "actual": 3
+      }
+    ],
+    "reached": true
+  },
+  {
+    "start": 3,
+    "goal": 4,
+    "steps": [
+      {
+        "key": "d",
+        "predicted": [
+          2,
+          4
+        ],
+        "actual": 4
+      }
+    ],
+    "reached": true
+  }
+]
