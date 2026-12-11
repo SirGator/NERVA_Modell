@@ -102,6 +102,9 @@ zählt sie eine Treppenform, in einer anderen findet sie das Minimum.
 Die Zahlen beziehen sich auf die beschriebenen endlichen Aufgaben.
 Sie messen keine allgemeine Intelligenz.
 
+Der [Größenversuch](SCALING.md) trennt die Zahl verschiedener Programme,
+Beobachtungsauflösung, Ausgabebreite und Lernlänge.
+
 ## Vermutungen und unabhängige Prüfung
 
 Nach dem Speichern erzeugt [conjecture.py](conjecture.py) alle 885

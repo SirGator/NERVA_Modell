@@ -88,3 +88,25 @@ class Experiment(unittest.TestCase):
         self.assertIn("def allClaims", export(self.library, extension, laws))
         with self.assertRaises(ValueError):
             export(self.library, extension, {**laws, "library": "altered"})
+
+    def test_scaling_protocol(self):
+        import csv
+        from .scaling import CATALOG, COUNTS, SEEDS, WIDTHS, TRANSFER, trial
+        file = Path(__file__).parent / "results/grid.csv"
+        with file.open() as f:
+            rows = list(csv.DictReader(f))
+        regular, control = rows[:-3], rows[-3:]
+        self.assertEqual(len(TRANSFER), 240)
+        self.assertEqual(len(regular), len(SEEDS) * len(COUNTS) * len(WIDTHS))
+        keys = set()
+        for row in regular:
+            keys.add((int(row["seed"]), int(row["programs"]), int(row["input_bits"])))
+            self.assertEqual(int(row["neurons"]), 2 * (int(row["programs"]) + 1))
+            self.assertLessEqual(int(row["out_4"]), 60)
+            self.assertLessEqual(int(row["out_6"]), 148)
+            if int(row["out_8"]) == 240:
+                self.assertEqual(row["available"], "1")
+        self.assertEqual(len(keys), len(regular))
+        for copies, expected in zip((1, 2, 4), control, strict=True):
+            actual = trial(CATALOG, 4, "control", copies)
+            self.assertEqual({k: str(v) for k, v in actual.items()}, expected)

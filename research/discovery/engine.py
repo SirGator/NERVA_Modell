@@ -13,6 +13,10 @@ BASE = 0.1
 class Inconclusive(Exception):
     """The experiment does not justify selecting a program."""
 
+    def __init__(self, message, history=()):
+        super().__init__(message)
+        self.history = tuple(history)
+
 
 def digest(obj):
     return hashlib.sha256(json.dumps(obj, sort_keys=True).encode()).hexdigest()
@@ -65,7 +69,7 @@ def discover(programs, inputs, predict, observe, *, frozen=False, budget=64):
         weights = updated
         active = supported(weights)
         if not active:
-            raise Inconclusive("no consistent hypothesis in this language")
+            raise Inconclusive("no consistent hypothesis in this language", history)
         history.append(dict(phase=phase, input=chosen, proposed=programs[prior], predicted=forecasts[prior],
                             observed=result, remaining=len(active), selected=programs[active[0]]))
     if not history or (pool and checks < 8):
