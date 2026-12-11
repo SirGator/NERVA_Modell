@@ -159,6 +159,15 @@ Der A/D-Gast zählt je Tastendruck genau eine Bewegung. Der Runner nutzt
 als zwei Gastbefehle ankommen. Der Gast bleibt beim ersten Treffer stehen,
 während der Host das Entscheidungsbudget für die Aufnahme zu Ende abläuft.
 
+Der Runner wartet nach der Bereitschaftsmeldung des Gasts auf ein Bild
+mit genau einer grünen und einer gelben Markierung. Bei `simpledrm` war
+das erste Bild gelegentlich noch schwarz. Die Prüfung über eine eigene
+QMP-Verbindung verbraucht keinen Entscheidungsschritt. Seit der
+Stabilitätsmessung verwendet `gui-pilot/run.py` für A/D standardmäßig
+`--homeostasis-scope core`. Für frühere Läufe `--homeostasis-scope all`
+setzen. Der direkte Aufruf von `nerva-vm` und die übrigen Tastaturlayouts
+behalten `all`.
+
 ### Erste Pilotläufe
 
 Mit 256 Verarbeitungsneuronen, Seed 42 und einem Budget von 40 Entscheidungen
@@ -356,3 +365,71 @@ beiden weiteren Auflösungen unter `ad-n256-r8/` und
 `ad-n256-r64-je-seed/<Seed>/`, die der spezialisierten Schaltung
 unter `lerndauer-ad/`. Jedes Laufverzeichnis enthält die jeweilige
 `source.toml` und die Entscheidungen der Einzelversuche in `records/`.
+
+## Lernstabilität
+
+Bei längerem Training schwächt die Regulierung der visuellen Zellen die
+Weitergabe der Bildsignale. Im [Pilotversuch](../config/gui_stability.toml)
+blieb der Rückgang auch bei einzeln ausgeschalteter Gewichtsanpassung
+oder Strukturentwicklung bestehen. Bei 256 Übungsepisoden gaben die
+Sensorzellen in allen drei Fällen 846 Impulse in den ersten Testfenstern
+weiter. Mit Regulierung nur im Verarbeitungskern waren es 1569.
+Das passt zum [früheren Populationsvergleich](../HOMEOSTASIS_POPULATIONS_RESULTS_20261106.md)
+mit einem anderen Sensorformat.
+
+### Prüfung mit 24 weiteren Seeds
+
+Die [zweite Reihe](../config/gui_stability_check.toml) nutzt 16×16
+Bildkanäle, 256 Verarbeitungszellen, zwei Tasten und acht Testaufgaben
+je Seed. Verglichen wird je Probe das erste 50-ms-Fenster, da sich das
+Bild danach mit den gewählten Tasten verändert. Die Fingerabdrücke der
+erzeugten Eingangsimpulse stimmen je Seed, Lernlänge und Aufgabe über
+alle Varianten überein. Nach 256 Episoden waren das insgesamt 5174
+Eingangsimpulse pro Variante. Die folgenden Werte stammen aus
+`MiniWorld`. Die Zieltreffer berücksichtigen alle zwölf möglichen Schritte.
+
+| Regulierung beim Training | Sensorimpulse | Motorimpulse | Erster Schritt ohne Taste | Ziele erreicht |
+|---|---:|---:|---:|---:|
+| Alle Zellen | 2761 | 2 | 191/192 | 17/192 |
+| Verarbeitung und Bildsensoren | 2761 | 6 | 187/192 | 20/192 |
+| Nur Verarbeitung | 4988 | 64 | 145/192 | 55/192 |
+| Regulierung aus | 4988 | 94 | 118/192 | 64/192 |
+| Alle Lernregeln von Beginn an aus | 4988 | 68 | 138/192 | 49/192 |
+
+Der primäre Vergleich zwischen Verarbeitung allein und Verarbeitung mit
+Bildsensoren isoliert die zusätzliche Regulierung der Sensorzellen. Alle
+24 Seeds zeigen mehr weitergegebene Sensorimpulse bei alleiniger
+Regulierung der Verarbeitung. Im Mittel sind es 92,8 mehr pro Seed
+über acht Aufgaben. Das deskriptive 95-%-Bootstrapintervall reicht von
+86,4 bis 99,2. Der zweiseitige Vorzeichentest ergibt p ≈ 1,19 × 10⁻⁷.
+Die [Auswertung](gui-stabilitaet-20261211.json) enthält alle Seed-Differenzen.
+
+Die Variante `core` erhält die Regulierung im Verarbeitungskern und
+vermeidet die zusätzliche Dämpfung der Bildsensoren. Sie dient im
+A/D-Gast als Ausgangspunkt für weitere Lernversuche. Ohne Regulierung
+war die Trefferzahl in dieser Reihe höher. Vor dem Training erreichten
+alle Varianten 52 von 192 Zielen. Nach dem Training traf `core` bei
+keinem der 96 Paare beide ersten Richtungsentscheidungen korrekt.
+Die Daten belegen die verbesserte Signalweiterleitung. Zielgerichtetes
+Lernen bleibt offen.
+
+`Research.GuiHomeostasis.missing_input_run` in Lean zeigt, dass der
+intrinsische Strom bei durchgehend unterschrittenem Eingangssoll und
+nichtnegativer Anpassungsrate höchstens gleich bleibt. Die Messung
+enthält keine vollständige Folge der lokalen Eingangsschätzungen.
+Der Satz beschreibt daher eine mögliche Dynamik der Regel.
+
+### Reproduktion
+
+```bash
+./NERVA_Modell/research/run.sh run NERVA_Modell/research/config/gui_stability_check.toml \
+  --output Messungen/GUI-Pilot/stabilitaet-neu
+python3 NERVA_Modell/research/gui_stability.py \
+  NERVA_Modell/research/config/gui_stability_check.toml Messungen/GUI-Pilot/stabilitaet-neu
+```
+
+Die Auswertung unterstützt auch je Seed separat ausgeführte Läufe im
+Unterordner mit der jeweiligen Seed-Nummer. Lokal liegen die 320
+Pilotläufe unter `Messungen/GUI-Pilot/stabilitaet-pilot` und die 240
+weiteren Läufe unter `Messungen/GUI-Pilot/stabilitaet-test`. Alle
+Läufe wurden mit deterministischer Wiederholung geprüft.

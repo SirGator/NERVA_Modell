@@ -2,7 +2,7 @@
 mod effect;
 
 use crate::{
-    Result, error,
+    Result, error, fingerprint_debug,
     scenario::{Intervention, Scenario, TrialMetrics},
 };
 pub use effect::Effect;
@@ -13,7 +13,8 @@ use nerva_qemu::{
     test_world::{EpisodeSpec, MiniWorld, PixelEnvironment},
 };
 use nerva_vm::model::{
-    KeyboardLayout, Model, ModelConfig, WINDOW_US, audit::learned_parameters_equal,
+    HomeostasisScope, KeyboardLayout, Model, ModelConfig, WINDOW_US,
+    audit::{AuditOptions, learned_parameters_equal},
 };
 use serde_json::{Value, json};
 
@@ -58,22 +59,41 @@ enum Agent {
     Binding(Box<Effect>),
 }
 
+// Keep topology, initial weights, action copies and sensor streams paired.
+fn recurrent_config(c: &Config, seed: u64, arm: &str) -> ModelConfig {
+    let mut config = ModelConfig {
+        seed,
+        keyboard: KeyboardLayout::Ad,
+        processing_neurons: c.processing_neurons,
+        balanced_visual_inputs: arm.starts_with("balanced"),
+        development: arm != "no_development",
+        learning: arm != "no_weight_learning",
+        homeostasis: arm != "no_homeostasis",
+        homeostasis_scope: match arm {
+            "core_only" => HomeostasisScope::Core,
+            "core_sensor" => HomeostasisScope::CoreSensor,
+            "sensor_only" => HomeostasisScope::Sensor,
+            _ => HomeostasisScope::All,
+        },
+        ..ModelConfig::default()
+    };
+    if arm.ends_with("frozen") {
+        config = config.frozen();
+    }
+    config
+}
+
 impl Agent {
     fn new(c: &Config, seed: u64, arm: &str) -> Result<Self> {
         match arm {
-            "active" | "frozen" | "balanced" | "balanced_frozen" => {
-                let config = ModelConfig {
-                    seed,
-                    keyboard: KeyboardLayout::Ad,
-                    processing_neurons: c.processing_neurons,
-                    balanced_visual_inputs: arm.starts_with("balanced"),
-                    ..ModelConfig::default()
-                };
-                let mut model =
-                    Model::with_pixel_resolution(config, c.sensor_resolution).map_err(fail)?;
-                if arm.ends_with("frozen") {
-                    model.freeze().map_err(fail)?;
-                }
+            "active" | "frozen" | "balanced" | "balanced_frozen" | "no_homeostasis"
+            | "core_only" | "core_sensor" | "sensor_only" | "no_development"
+            | "no_weight_learning" => {
+                let model = Model::with_pixel_resolution(
+                    recurrent_config(c, seed, arm),
+                    c.sensor_resolution,
+                )
+                .map_err(fail)?;
                 Ok(Self::Recurrent(Box::new(model)))
             }
             "binding" | "binding_reversed" | "binding_crossed" | "binding_frozen" => Ok(
@@ -95,6 +115,10 @@ impl Agent {
             Self::Recurrent(model) => {
                 let mut probe = model.diagnostic_fork().map_err(fail)?;
                 probe.freeze().map_err(fail)?;
+                probe.enable_audit(AuditOptions {
+                    input_spikes: true,
+                    raw_events: false,
+                });
                 Ok(Self::Recurrent(Box::new(probe)))
             }
             Self::Binding(effect) => Ok(Self::Binding(Box::new(effect.frozen_fork()?))),
@@ -137,19 +161,37 @@ fn train(model: &mut Agent, episodes: usize, seed: u64, reversed: bool) -> Resul
     Ok(updates)
 }
 
-fn measure(
-    checkpoint: &Agent,
-    start: u8,
-    target: u8,
-    reversed: bool,
-) -> Result<(bool, Vec<Option<Key>>)> {
+struct Probe {
+    reached: bool,
+    decisions: Vec<Option<Key>>,
+    first_window: Value,
+}
+
+fn measure(checkpoint: &Agent, start: u8, target: u8, reversed: bool) -> Result<Probe> {
     let mut model = checkpoint.frozen_fork()?;
     let mut scene = world(start, target, reversed)?;
     let mut decisions = Vec::new();
-    for _ in 0..BUDGET {
+    let mut first_window = Value::Null;
+    for i in 0..BUDGET {
         let frame = scene.observe().map_err(fail)?;
         let action = match &mut model {
-            Agent::Recurrent(model) => model.step(&frame).map_err(fail)?.action,
+            Agent::Recurrent(model) => {
+                let step = model.step(&frame).map_err(fail)?;
+                if i == 0 {
+                    // After this window the image depends on the selected key.
+                    let audit = model
+                        .take_audit()
+                        .ok_or_else(|| error("missing navigation audit"))?;
+                    first_window = json!({
+                        "input_fingerprint":fingerprint_debug(&audit.input_spikes),
+                        "generated":step.sensory_spikes,
+                        "visual":audit.visual_neuron_spikes,
+                        "core":step.core_events.len(),
+                        "motor":step.motor_spikes,
+                    });
+                }
+                step.action
+            }
             Agent::Binding(effect) => effect.probe(&frame)?,
         };
         scene.act(action).map_err(fail)?;
@@ -166,7 +208,11 @@ fn measure(
     if !learned_parameters_equal(checkpoint.network(), model.network()) {
         return Err(error("frozen navigation probe modified learned parameters"));
     }
-    Ok((scene.assess().reached, decisions))
+    Ok(Probe {
+        reached: scene.assess().reached,
+        decisions,
+        first_window,
+    })
 }
 
 impl Scenario for GuiNavigation {
@@ -221,8 +267,11 @@ impl Scenario for GuiNavigation {
         let circuit = if arm.name.starts_with("binding") {
             json!({"sensor":"two seven-pixel rows","motor":"confirmed motion binding"})
         } else {
+            let config = recurrent_config(c, seed, &arm.name);
             json!({"processing_neurons":c.processing_neurons,"sensor_resolution":c.sensor_resolution,
                    "projection":if arm.name.starts_with("balanced") {"balanced"} else {"local"},
+                   "learning":config.learning,"development":config.development,
+                   "homeostasis":config.homeostasis,"scope":config.homeostasis_scope.name(),
                    "motor":"A/D count then first spike"})
         };
         json!({
@@ -242,6 +291,12 @@ impl Scenario for GuiNavigation {
             "binding_frozen",
             "balanced",
             "balanced_frozen",
+            "no_homeostasis",
+            "core_only",
+            "core_sensor",
+            "sensor_only",
+            "no_development",
+            "no_weight_learning",
         ]
         .into_iter()
         .map(|name| Intervention { name: name.into() })
@@ -271,6 +326,18 @@ impl Scenario for GuiNavigation {
         let reversed = arm.name == "binding_reversed";
         let probe_reversed = reversed || arm.name == "binding_crossed";
         let updates = train(&mut model, c.train_episodes, seed, reversed)?;
+        let negative_visual_currents = match &model {
+            Agent::Recurrent(m) => Some(
+                m.network()
+                    .neurons()
+                    .filter(|n| {
+                        n.id().0 < m.processing_ids()[0].0
+                            && n.homeostatic_state().intrinsic_current < 0.0
+                    })
+                    .count(),
+            ),
+            Agent::Binding(_) => None,
+        };
         if before.is_some_and(|network| !learned_parameters_equal(&network, model.network())) {
             return Err(error("control changed during frozen exposure"));
         }
@@ -279,7 +346,11 @@ impl Scenario for GuiNavigation {
         for (start, distance) in PROBES {
             let mut paired = true;
             for target in [start - distance, start + distance] {
-                let (reached, decisions) = measure(&model, start, target, probe_reversed)?;
+                let Probe {
+                    reached,
+                    decisions,
+                    first_window,
+                } = measure(&model, start, target, probe_reversed)?;
                 let wanted = if (target < start) ^ probe_reversed {
                     Key::A
                 } else {
@@ -292,6 +363,7 @@ impl Scenario for GuiNavigation {
                 paired &= first == Some(wanted);
                 probes.push(json!({
                     "start":start, "target":target, "success":reached,
+                    "first_window":first_window,
                     "keys":decisions.iter().map(|k| k.map(Key::qcode)).collect::<Vec<_>>(),
                 }));
             }
@@ -313,7 +385,8 @@ impl Scenario for GuiNavigation {
                 .zip(values)
                 .map(|(k, v)| (k.into(), v as f64))
                 .collect(),
-            details: json!({"probes":probes,"parameters_preserved":true,"initial_vision":initial_vision}),
+            details: json!({"probes":probes,"parameters_preserved":true,"initial_vision":initial_vision,
+                            "negative_visual_currents":negative_visual_currents}),
         })
     }
 }
@@ -357,5 +430,28 @@ mod tests {
         for (start, distance) in PROBES {
             assert!(distance > 0 && start > distance && start + distance < 6);
         }
+    }
+
+    #[test]
+    fn sensor_regulation_is_isolated_under_matched_first_inputs() -> Result<()> {
+        let mut c = GuiNavigation.default_config();
+        c.train_episodes = 16;
+        let run = |arm: &str| GuiNavigation.run(&c, 42, &Intervention { name: arm.into() });
+        let core = run("core_only")?;
+        let both = run("core_sensor")?;
+        assert_eq!(core.details["negative_visual_currents"], 0);
+        assert!(both.details["negative_visual_currents"].as_u64().unwrap() > 0);
+        assert!(core.values["train_weight_updates"] > 0.0);
+        let mut difference = 0i64;
+        for i in 0..PROBES.len() * 2 {
+            let a = &core.details["probes"][i]["first_window"];
+            let b = &both.details["probes"][i]["first_window"];
+            assert!(a["generated"].as_u64().unwrap() > 0);
+            assert_eq!(a["input_fingerprint"], b["input_fingerprint"]);
+            assert_eq!(a["generated"], b["generated"]);
+            difference += a["visual"].as_i64().unwrap() - b["visual"].as_i64().unwrap();
+        }
+        assert!(difference > 0);
+        Ok(())
     }
 }

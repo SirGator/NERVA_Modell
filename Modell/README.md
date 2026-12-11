@@ -120,6 +120,14 @@ ist bei `attach` mit `--keyboard full` verfügbar. Im vollständigen Layout
 entscheidet bei Gleichstand die eindeutig früheste Spikezeit oder mit
 `--motor-decoder count` die reine Zählregel. Modifier bleiben unabhängig.
 
+`--homeostasis-scope core` begrenzt die automatische Regulierung auf
+Verarbeitungszellen. Sensoren und Aktionskanäle bleiben dadurch bei ihrer
+ursprünglichen Erregbarkeit. Weitere Bereiche sind `sensor`, `core_sensor`
+und `all` (Voreinstellung von `nerva-vm`). Bei `--no-homeostasis` oder
+`--frozen` ist die Regulierung unabhängig vom gewählten Bereich aus.
+Der [A/D-Pilot](../research/dokumentation/gui-skalierungsversuch.md#lernstabilität)
+setzt gezielt `core`.
+
 Details: [Visuelles Modell](VISUAL_MODEL.md), [Tastaturbelegung](KEYBOARD_LAYOUT.md),
 [Architektur](../../ARCHITECTURE.md). Der aktuelle
 [Forschungsstand](../../docs/Doku/FORSCHUNGSSTAND.md) ordnet die Messberichte ein.

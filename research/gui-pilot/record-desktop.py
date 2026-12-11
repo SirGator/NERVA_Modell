@@ -2,24 +2,12 @@
 """Record the running QEMU desktop continuously on its recording QMP socket."""
 
 import argparse
-import json
 from pathlib import Path
-import socket
 import subprocess
 import tempfile
 import time
 
-
-def request(stream, command, **arguments):
-    stream.write(json.dumps({"execute": command, "arguments": arguments}).encode() + b"\n")
-    stream.flush()
-    for line in stream:
-        reply = json.loads(line)
-        if "error" in reply:
-            raise RuntimeError(reply["error"])
-        if "return" in reply:
-            return reply["return"]
-    raise RuntimeError("QMP disconnected")
+from pilot_qmp import request, session
 
 
 def main():
@@ -41,21 +29,13 @@ def main():
         "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
         "-movflags", "+faststart", args.output,
     ]
-    with tempfile.TemporaryDirectory(prefix="nerva-screen-") as directory, socket.socket(
-        socket.AF_UNIX
-    ) as connection:
-        connection.settimeout(10)
-        connection.connect(str(args.socket))
+    with tempfile.TemporaryDirectory(prefix="nerva-screen-") as directory:
         frame_path = Path(directory) / "screen.ppm"
-        with connection.makefile("rwb") as stream, subprocess.Popen(
+        with session(args.socket) as stream, subprocess.Popen(
             command, stdin=subprocess.PIPE
         ) as encoder:
             assert encoder.stdin is not None
             try:
-                greeting = json.loads(stream.readline())
-                if "QMP" not in greeting:
-                    raise RuntimeError("Expected a QMP greeting")
-                request(stream, "qmp_capabilities")
                 request(stream, "screendump", filename=str(frame_path))
                 previous = frame_path.read_bytes()
                 start = time.monotonic()

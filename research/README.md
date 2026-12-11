@@ -14,6 +14,9 @@ bereit. Neuronale Mechanismen stammen aus NERVA und dem laufenden Modell.
 [Debian-Desktop und Lernlänge](dokumentation/gui-skalierungsversuch.md)
 beschreibt die Navigation in Thunar, die A/D-Aufgabe im GTK-Fenster und
 das reproduzierbare [Experiment mit fünf Lernlängen](config/gui_navigation.toml).
+Die [Untersuchung zur Lernstabilität](dokumentation/gui-skalierungsversuch.md#lernstabilität)
+vergleicht nach 256 Trainingsepisoden die Weiterleitung der Bildsignale
+und die tatsächlichen Tastendrücke auf 24 weiteren Seeds.
 
 [Visuelle Kontingenz](VISUAL_CONTINGENCY.md) testet auf entwickelter Struktur,
 ob unverstärkte rekurrente Gewichte den Abruf einer zeitlich folgenden,

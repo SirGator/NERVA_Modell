@@ -1,0 +1,25 @@
+# Held-out seeds for the A/D screen task.
+# Compare core_only with core_sensor after 256 episodes, paired by seed.
+# Primary: visual spikes in the first window at identical input.
+# Secondary: complete episodes, correct first choices in both directions, idle.
+[experiment]
+name = "gui_stability_check"
+scenario = "gui_navigation"
+seeds = [614001, 614002, 614003, 614004, 614005, 614006, 614007, 614008,
+         614009, 614010, 614011, 614012, 614013, 614014, 614015, 614016,
+         614017, 614018, 614019, 614020, 614021, 614022, 614023, 614024]
+interventions = ["active", "frozen", "core_only", "core_sensor", "no_homeostasis"]
+verify_replay = true
+max_runs = 240
+
+[base]
+processing_neurons = 256
+sensor_resolution = 16
+
+[[parameters]]
+name = "train_episodes"
+values = [0, 256]
+
+[measurements]
+metrics = ["successes", "first_correct", "first_idle", "both_correct", "train_actions",
+           "train_weight_updates", "train_time_us", "physical_neurons"]
