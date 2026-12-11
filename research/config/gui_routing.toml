@@ -1,0 +1,22 @@
+# Held-out pairs. At each dose, the first window uses identical sensor spikes.
+# Check motor silence and paired directions separately from total successes.
+[experiment]
+name = "gui_routing"
+scenario = "gui_navigation"
+seeds = [615001,615002,615003,615004,615005,615006,615007,615008,
+         615009,615010,615011,615012,615013,615014,615015,615016]
+interventions = ["core_only", "distributed", "distributed_frozen"]
+verify_replay = true
+max_runs = 144
+
+[base]
+processing_neurons = 1024
+sensor_resolution = 16
+
+[[parameters]]
+name = "train_episodes"
+values = [0,4,16]
+
+[measurements]
+metrics = ["successes","first_correct","first_idle","both_correct","train_actions",
+           "train_weight_updates","train_time_us","physical_neurons"]

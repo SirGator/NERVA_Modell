@@ -68,6 +68,9 @@ pub struct ModelConfig {
     pub sensory_weight_scale: f32,
     /// Experimental projection with balanced visual in-degree across the core.
     pub balanced_visual_inputs: bool,
+    /// Scale pixel coverage and the A/D readout together. Only prune
+    /// recurrent edges after observing transmission and utility.
+    pub distributed_io: bool,
     pub feedback: bool,
     pub initial_structural_drive: f32,
     pub pruning_min_below_us: u64,
@@ -103,6 +106,7 @@ impl Default for ModelConfig {
             synaptic_competition: false,
             sensory_weight_scale: 1.0,
             balanced_visual_inputs: false,
+            distributed_io: false,
             feedback: true,
             initial_structural_drive: 2.5,
             pruning_min_below_us: 300_000,
@@ -116,7 +120,29 @@ impl Default for ModelConfig {
 }
 
 impl ModelConfig {
+    /// Processing cells fit inside a sphere of radius 0.105 * side
+    /// (0.12 spacing, jitter below 0.01). Pixel and A/D endpoints fit
+    /// inside radius 1.7. See Research.GuiRouting.transmission_floor.
+    pub fn distance_decay_length(&self) -> f32 {
+        if self.distributed_io {
+            let side = (self.processing_neurons as f64).cbrt().ceil() as f32;
+            5.0 * (1.7 + 0.105 * side)
+        } else if self.kind == ModelKind::Direct {
+            1.0
+        } else {
+            3.0
+        }
+    }
+
     pub fn validate(&self) -> Result<()> {
+        if self.distributed_io
+            && (self.kind != ModelKind::Recurrent
+                || self.keyboard != KeyboardLayout::Ad
+                || self.processing_neurons < 4
+                || self.balanced_visual_inputs)
+        {
+            return Err("distributed I/O requires recurrent A/D, at least four cells and no other visual projection".into());
+        }
         if self.balanced_visual_inputs
             && (self.kind != ModelKind::Recurrent || self.processing_neurons < 4)
         {

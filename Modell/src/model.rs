@@ -412,7 +412,7 @@ impl Model {
                 rule,
                 Box::new(ExcitatoryCausalUtility),
                 RuntimeConfig::default(),
-                3.0,
+                config.distance_decay_length(),
             )?
             .with_utility_dynamics(UtilityDynamicsConfig {
                 eligibility_tau_us: 20_000.0,
@@ -420,7 +420,12 @@ impl Model {
                 utility_tau_us: 500_000.0,
             })?
         } else {
-            Simulation::new(network, rule, RuntimeConfig::default(), 1.0)?
+            Simulation::new(
+                network,
+                rule,
+                RuntimeConfig::default(),
+                config.distance_decay_length(),
+            )?
         };
         if config.neuromodulation {
             simulation = simulation
@@ -484,6 +489,11 @@ impl Model {
             min_below_duration_us: config.pruning_min_below_us,
             prune_non_plastic: false,
         })?;
+        let pruning = if config.distributed_io {
+            pruning.requiring_evidence()
+        } else {
+            pruning
+        };
         let core_index = spatial::SpatialIndex::new(processing.iter().map(|&id| {
             (
                 id,
@@ -1099,7 +1109,11 @@ impl Model {
     }
 
     fn is_core(&self, id: NeuronId) -> bool {
-        self.processing.binary_search(&id).is_ok()
+        // Processing IDs form one fixed contiguous range. Development only
+        // changes edges. Avoid two binary searches per edge per frame.
+        self.processing
+            .first()
+            .is_some_and(|first| id.0.wrapping_sub(first.0) < self.processing.len() as u64)
     }
 
     pub fn core_synapse_count(&self) -> usize {

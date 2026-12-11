@@ -17,6 +17,8 @@ das reproduzierbare [Experiment mit fünf Lernlängen](config/gui_navigation.tom
 Die [Untersuchung zur Lernstabilität](dokumentation/gui-skalierungsversuch.md#lernstabilität)
 vergleicht nach 256 Trainingsepisoden die Weiterleitung der Bildsignale
 und die tatsächlichen Tastendrücke auf 24 weiteren Seeds.
+Der [Vergleich der Projektionen](dokumentation/gui-skalierungsversuch.md#verteilte-projektion-für-größere-netze)
+prüft die Signalübertragung mit einer eingefrorenen Kontrolle.
 
 [Visuelle Kontingenz](VISUAL_CONTINGENCY.md) testet auf entwickelter Struktur,
 ob unverstärkte rekurrente Gewichte den Abruf einer zeitlich folgenden,

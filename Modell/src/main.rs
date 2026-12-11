@@ -36,7 +36,7 @@ fn run() -> Result<()> {
     let command = args.next().unwrap_or_else(|| "help".into());
     if matches!(command.as_str(), "help" | "--help" | "-h") {
         println!(
-            "Usage:\n  nerva-vm demo [OPTIONS]\n  nerva-vm smoke [OPTIONS]\n  nerva-vm attach QMP_SOCKET [OPTIONS]\n  nerva-vm layout\n\nOptions: --dashboard (write live observations), --record-frames (save numbered PPMs),\n --pulse-keys (release each decision), --steps N (40), --seed N (42),\n --keyboard navigation|full|wasd|ad (attach: navigation, demo/smoke: full),\n navigation: arrows, Enter, Esc, Backspace, unique count >= 3, automatic key pulses,\n --encoding brightness|change, --sensor-resolution 8|16|64, --motor-decoder timing|count (default timing),\n --model recurrent|direct, --processing N (256), --frozen,\n --architecture cortical|hippocampal (default cortical),\n --neuromodulation / --no-neuromodulation (hippocampal default on),\n --area-transition-width F (0.16; 0 is sharp-boundary control),\n --fixed-topology, --no-feedback, --no-homeostasis,\n --homeostasis-scope all|core|core_sensor|sensor (default all),\n --initial-drive F (2.5), --pruning-min-us N (300000), --output NEW_DIRECTORY\n\nDemo/smoke boot a disposable VGA guest. Attach leaves the existing VM running.\nSmoke verifies A/D key effects and all 105 physical keyboard codes.\nResearch protocols live in research/run.sh."
+            "Usage:\n  nerva-vm demo [OPTIONS]\n  nerva-vm smoke [OPTIONS]\n  nerva-vm attach QMP_SOCKET [OPTIONS]\n  nerva-vm layout\n\nOptions: --dashboard (write live observations), --record-frames (save numbered PPMs),\n --pulse-keys (release each decision), --steps N (40), --seed N (42),\n --keyboard navigation|full|wasd|ad (attach: navigation, demo/smoke: full),\n navigation: arrows, Enter, Esc, Backspace, unique count >= 3, automatic key pulses,\n --encoding brightness|change, --sensor-resolution 8|16|64, --motor-decoder timing|count (default timing),\n --model recurrent|direct, --processing N (256), --frozen,\n --architecture cortical|hippocampal (default cortical),\n --neuromodulation / --no-neuromodulation (hippocampal default on),\n --area-transition-width F (0.16; 0 is sharp-boundary control),\n --distributed-io (recurrent A/D), --fixed-topology, --no-feedback, --no-homeostasis,\n --homeostasis-scope all|core|core_sensor|sensor (default all),\n --initial-drive F (2.5), --pruning-min-us N (300000), --output NEW_DIRECTORY\n\nDemo/smoke boot a disposable VGA guest. Attach leaves the existing VM running.\nSmoke verifies A/D key effects and all 105 physical keyboard codes.\nResearch protocols live in research/run.sh."
         );
         return Ok(());
     }
@@ -122,6 +122,7 @@ fn run() -> Result<()> {
                     args.next().ok_or("missing area width")?.parse()?;
             }
             "--fixed-topology" => model_config.development = false,
+            "--distributed-io" => model_config.distributed_io = true,
             "--no-feedback" => model_config.feedback = false,
             "--no-homeostasis" => model_config.homeostasis = false,
             "--homeostasis-scope" => {
@@ -404,6 +405,8 @@ fn run() -> Result<()> {
         "model_kind": format!("{:?}",effective_config.kind),"processing_neurons": model.processing_ids().len(),
         "development_enabled": effective_config.development,"homeostasis_enabled": effective_config.homeostasis,
         "homeostasis_scope": effective_config.homeostasis_scope.name(),
+        "distributed_io":effective_config.distributed_io,
+        "distance_decay_length":effective_config.distance_decay_length(),
         "feedback_enabled": effective_config.feedback,"core_spikes": core_spikes,
         "formed": formed,"pruned": pruned,"final_core_synapses": model.core_synapse_count(),
         "raw_motor_feedback_arrivals": raw_feedback,"executed_action_copy_arrivals": action_feedback,

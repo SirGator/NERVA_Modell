@@ -164,7 +164,8 @@ mit genau einer grünen und einer gelben Markierung. Bei `simpledrm` war
 das erste Bild gelegentlich noch schwarz. Die Prüfung über eine eigene
 QMP-Verbindung verbraucht keinen Entscheidungsschritt. Seit der
 Stabilitätsmessung verwendet `gui-pilot/run.py` für A/D standardmäßig
-`--homeostasis-scope core`. Für frühere Läufe `--homeostasis-scope all`
+`--homeostasis-scope core`. Für frühere Läufe `--projection local` und je nach
+Versuchsreihe `--homeostasis-scope all` oder `--homeostasis-scope core`
 setzen. Der direkte Aufruf von `nerva-vm` und die übrigen Tastaturlayouts
 behalten `all`.
 
@@ -433,3 +434,31 @@ Unterordner mit der jeweiligen Seed-Nummer. Lokal liegen die 320
 Pilotläufe unter `Messungen/GUI-Pilot/stabilitaet-pilot` und die 240
 weiteren Läufe unter `Messungen/GUI-Pilot/stabilitaet-test`. Alle
 Läufe wurden mit deterministischer Wiederholung geprüft.
+
+## Verteilte Projektion für größere Netze
+
+Der Framebuffer-Runner wählt bei A/D ab vier Verarbeitungszellen die
+verteilte Projektion. Bei direktem Aufruf von `nerva-vm` aktiviert
+`--distributed-io` dieses Profil. Die bisherigen Versuchsarme bleiben
+unverändert. Für jeden Bildkanal gibt es mindestens vier Kontakte,
+für jede Kernzelle mindestens einen Bildeingang. Die Länge der
+Distanzdämpfung wächst mit dem Netzradius. Die beiden Motoren erhalten
+disjunkte Gruppen erregender Quellen. Es gibt keine direkte Verbindung
+vom Sensor zum Motor. Die Abbaufrist beginnt erst mit beobachteter
+Aktivität und einer Nutzwertmessung.
+
+Der Kontrollversuch vergleicht bei gleicher Kernregulierung und
+identischen ersten Bildimpulsen die lokale Projektion, das neue Profil
+und dessen eingefrorene Variante. Im letzten Arm sind Lernen,
+Strukturentwicklung und Homöostase ausgeschaltet. Aufruf aus dem
+Ordner `NERVA_Modell/research` mit einem freien Zielpfad
+
+```bash
+./run.sh run config/gui_routing.toml --output results/routing
+python3 gui_routing_analysis.py results/routing
+```
+
+Entscheidend für die Richtungswahl ist `both_correct`. Dafür müssen für
+denselben Start beide entgegengesetzten Ziele schon beim ersten Schritt
+die richtige Aktion auslösen. Häufigere Bewegung allein kann viele
+Treffer innerhalb des Budgets von zwölf Schritten erklären.

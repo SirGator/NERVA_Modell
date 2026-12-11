@@ -66,11 +66,12 @@ fn recurrent_config(c: &Config, seed: u64, arm: &str) -> ModelConfig {
         keyboard: KeyboardLayout::Ad,
         processing_neurons: c.processing_neurons,
         balanced_visual_inputs: arm.starts_with("balanced"),
+        distributed_io: arm.starts_with("distributed"),
         development: arm != "no_development",
         learning: arm != "no_weight_learning",
         homeostasis: arm != "no_homeostasis",
         homeostasis_scope: match arm {
-            "core_only" => HomeostasisScope::Core,
+            "core_only" | "distributed" | "distributed_frozen" => HomeostasisScope::Core,
             "core_sensor" => HomeostasisScope::CoreSensor,
             "sensor_only" => HomeostasisScope::Sensor,
             _ => HomeostasisScope::All,
@@ -86,9 +87,9 @@ fn recurrent_config(c: &Config, seed: u64, arm: &str) -> ModelConfig {
 impl Agent {
     fn new(c: &Config, seed: u64, arm: &str) -> Result<Self> {
         match arm {
-            "active" | "frozen" | "balanced" | "balanced_frozen" | "no_homeostasis"
-            | "core_only" | "core_sensor" | "sensor_only" | "no_development"
-            | "no_weight_learning" => {
+            "active" | "frozen" | "balanced" | "balanced_frozen" | "distributed"
+            | "distributed_frozen" | "no_homeostasis" | "core_only" | "core_sensor"
+            | "sensor_only" | "no_development" | "no_weight_learning" => {
                 let model = Model::with_pixel_resolution(
                     recurrent_config(c, seed, arm),
                     c.sensor_resolution,
@@ -269,7 +270,9 @@ impl Scenario for GuiNavigation {
         } else {
             let config = recurrent_config(c, seed, &arm.name);
             json!({"processing_neurons":c.processing_neurons,"sensor_resolution":c.sensor_resolution,
-                   "projection":if arm.name.starts_with("balanced") {"balanced"} else {"local"},
+                   "projection":if config.distributed_io {"distributed"} else if config.balanced_visual_inputs {"balanced"} else {"local"},
+                   "distance_decay_length":config.distance_decay_length(),
+                   "pruning_requires_evidence":config.distributed_io,
                    "learning":config.learning,"development":config.development,
                    "homeostasis":config.homeostasis,"scope":config.homeostasis_scope.name(),
                    "motor":"A/D count then first spike"})
@@ -291,6 +294,8 @@ impl Scenario for GuiNavigation {
             "binding_frozen",
             "balanced",
             "balanced_frozen",
+            "distributed",
+            "distributed_frozen",
             "no_homeostasis",
             "core_only",
             "core_sensor",

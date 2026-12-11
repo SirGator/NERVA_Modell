@@ -182,7 +182,7 @@ pub(crate) fn build(config: &ModelConfig, sensor: &SensorConfig) -> Result<Topol
     // Keep the original RNG stream, weights and recurrent/motor wiring paired.
     // In the balanced control only the visual endpoints change. The two
     // independently shuffled orders implement Research.GuiScaling.targetRank.
-    let balanced = config.balanced_visual_inputs.then(|| {
+    let balanced = (config.balanced_visual_inputs || config.distributed_io).then(|| {
         let mut projection_rng = config.seed ^ 0x5649_5349_4f4e;
         let mut ranks: Vec<_> = (0..sensors as usize).collect();
         let mut cells = processing.clone();
@@ -190,8 +190,54 @@ pub(crate) fn build(config: &ModelConfig, sensor: &SensorConfig) -> Result<Topol
         shuffle(&mut cells, &mut projection_rng);
         (ranks, cells)
     });
-    // Four sparse visual projections per input; no direct sensor→motor shortcut.
+    // Research.GuiRouting.offset splits the budget into consecutive ranges.
+    // The distributed profile spends at least one contact per processing cell.
+    let channels = sensors as usize;
+    let contacts = (4 * channels).max(processing.len());
+    let offset = |rank: usize| rank * (contacts / channels) + rank.min(contacts % channels);
+    let mut extra_rng = config.seed ^ 0x5649_535f_4558;
+    let mut readout = Vec::new();
+    let mut selected = BTreeSet::new();
     for sensor in 0..sensors {
+        if let Some((ranks, cells)) = &balanced {
+            // Consume the same shuffle draws as the nearest-neighbour control.
+            // Its sorted list is never used here. Avoid a full scan per pixel.
+            for _ in 1..processing.len().min(24) {
+                next_random(&mut rng);
+            }
+            let rank = ranks[sensor as usize];
+            let range = if config.distributed_io {
+                offset(rank)..offset(rank + 1)
+            } else {
+                4 * rank..4 * rank + 4
+            };
+            let mut represented = false;
+            for (slot, i) in range.enumerate() {
+                let target = cells[i % cells.len()];
+                let stream = if slot < 4 { &mut rng } else { &mut extra_rng };
+                let weight = 0.55 + (next_random(stream) % 10_000) as f32 * 0.00002;
+                connect(
+                    &mut network,
+                    &mut next_id,
+                    NeuronId(sensor),
+                    target,
+                    weight * config.sensory_weight_scale,
+                    1_000,
+                    true,
+                )?;
+                // One distinct excitatory representative per channel where
+                // possible, before assigning any representative to a key.
+                if config.distributed_io
+                    && !represented
+                    && network.neuron(target).unwrap().polarity() == Polarity::Excitatory
+                    && selected.insert(target)
+                {
+                    readout.push(target);
+                    represented = true;
+                }
+            }
+            continue;
+        }
         let position = network.neuron(NeuronId(sensor)).expect("sensor").position();
         let mut nearby = processing.clone();
         let by_distance = |a: &NeuronId, b: &NeuronId| {
@@ -210,11 +256,7 @@ pub(crate) fn build(config: &ModelConfig, sensor: &SensorConfig) -> Result<Topol
         nearby.sort_by(by_distance);
         nearby.truncate(24.min(nearby.len()));
         shuffle(&mut nearby, &mut rng);
-        for (slot, &local) in nearby.iter().take(4).enumerate() {
-            let target = match &balanced {
-                Some((ranks, cells)) => cells[(4 * ranks[sensor as usize] + slot) % cells.len()],
-                None => local,
-            };
+        for &target in nearby.iter().take(4) {
             let weight = 0.55 + (next_random(&mut rng) % 10_000) as f32 * 0.00002;
             connect(
                 &mut network,
@@ -256,12 +298,35 @@ pub(crate) fn build(config: &ModelConfig, sensor: &SensorConfig) -> Result<Topol
         .copied()
         .filter(|id| network.neuron(*id).unwrap().polarity() == Polarity::Excitatory)
         .collect();
+    if config.distributed_io {
+        // Every processing cell has visual input. Fill small/overlapping
+        // pools without duplicating a cell, then split symmetrically.
+        let desired = channels.clamp(16, 256).min(excitatory.len());
+        if readout.len() < desired {
+            let mut rest = excitatory.clone();
+            shuffle(&mut rest, &mut extra_rng);
+            readout.extend(
+                rest.into_iter()
+                    .filter(|id| !selected.contains(id))
+                    .take(desired - readout.len()),
+            );
+        }
+        shuffle(&mut readout, &mut extra_rng);
+        readout.truncate(desired - desired % 2);
+    }
     for (index, _) in keys.iter().enumerate() {
         let motor = NeuronId(motors + index as u64);
         let mut sources = excitatory.clone();
         shuffle(&mut sources, &mut rng);
-        for &source in sources.iter().take(8) {
-            let weight = 1.0 + (next_random(&mut rng) % 10_000) as f32 * 0.00004;
+        let sources = if config.distributed_io {
+            let half = readout.len() / 2;
+            &readout[index * half..(index + 1) * half]
+        } else {
+            &sources[..8.min(sources.len())]
+        };
+        for (slot, &source) in sources.iter().enumerate() {
+            let stream = if slot < 8 { &mut rng } else { &mut extra_rng };
+            let weight = 1.0 + (next_random(stream) % 10_000) as f32 * 0.00004;
             connect(
                 &mut network,
                 &mut next_id,

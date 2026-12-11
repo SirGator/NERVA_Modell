@@ -70,6 +70,8 @@ def main():
     parser.add_argument("--target", type=int, choices=range(7), default=5)
     parser.add_argument("--sensor-resolution", type=int, choices=(8, 16, 64), default=64)
     parser.add_argument("--keyboard", choices=("ad", "wasd", "full"), default="ad")
+    parser.add_argument("--projection", choices=("local", "distributed"),
+                        help="Default for recurrent A/D with at least four cells is distributed.")
     parser.add_argument("--homeostasis-scope", choices=("all", "core", "core_sensor", "sensor"),
                         help="Default for A/D is core, other layouts use all.")
     parser.add_argument("--steps", type=int, default=40)
@@ -78,6 +80,11 @@ def main():
     args = parser.parse_args()
     if args.homeostasis_scope is None:
         args.homeostasis_scope = "core" if args.keyboard == "ad" else "all"
+    supports_distributed = args.keyboard == "ad" and args.processing >= 4
+    if args.projection is None:
+        args.projection = "distributed" if supports_distributed else "local"
+    if args.projection == "distributed" and not supports_distributed:
+        parser.error("Distributed projection requires A/D and at least four processing cells.")
     qemu_env = os.environ.copy()
     if not args.qemu:
         args.qemu = shutil.which("qemu-system-x86_64")
@@ -133,6 +140,7 @@ def main():
                     args.model.resolve(), "attach", socket, "--keyboard", args.keyboard,
                     "--sensor-resolution", str(args.sensor_resolution),
                     "--homeostasis-scope", args.homeostasis_scope,
+                    *(["--distributed-io"] if args.projection == "distributed" else []),
                     "--pulse-keys", "--record-frames", "--steps", str(args.steps),
                     "--processing", str(args.processing), "--seed", str(args.seed),
                     "--output", agent,
@@ -157,6 +165,7 @@ def main():
         "decision_budget": args.steps, "processing_neurons": args.processing,
         "sensor_resolution": args.sensor_resolution, "keyboard": args.keyboard,
         "homeostasis_scope": args.homeostasis_scope,
+        "projection": args.projection,
         "guest_actions": len(actions),
         "success": "PILOT_SUCCESS" in events if not guest_error else None,
     }
