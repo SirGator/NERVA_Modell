@@ -1,0 +1,715 @@
+{
+  "counts": {
+    "full_executions": 36,
+    "interventions": 3,
+    "seeds": 2,
+    "trials": 18,
+    "variants": 3
+  },
+  "experiment": "recruited_contextual_recombination_validation",
+  "protocol": "NERVA-Research-v1",
+  "variants": [
+    {
+      "decision": {
+        "blocked_relay_control": true,
+        "complete_conditional_recall": true,
+        "grounded_training": true,
+        "matched_training": true,
+        "partial_prefix_control": true,
+        "passed": true,
+        "replay_checked": true,
+        "status": "recruited_native_contextual_recombination"
+      },
+      "id": "v00000",
+      "metrics": [
+        {
+          "intervention": "complete",
+          "max": 4.0,
+          "mean": 4.0,
+          "metric": "learned_patterns",
+          "min": 4.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 12.0,
+          "mean": 12.0,
+          "metric": "joint_probes",
+          "min": 12.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 12.0,
+          "mean": 12.0,
+          "metric": "joint_exact",
+          "min": 12.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 12.0,
+          "mean": 12.0,
+          "metric": "invalid_probes",
+          "min": 12.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 12.0,
+          "mean": 12.0,
+          "metric": "invalid_silent",
+          "min": 12.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "prefix_only_probes",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "prefix_only_fired",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 24.0,
+          "mean": 24.0,
+          "metric": "relay_probes",
+          "min": 24.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 24.0,
+          "mean": 24.0,
+          "metric": "relay_exact",
+          "min": 24.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 4.0,
+          "mean": 4.0,
+          "metric": "learned_patterns",
+          "min": 4.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 12.0,
+          "mean": 12.0,
+          "metric": "joint_probes",
+          "min": 12.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 12.0,
+          "mean": 12.0,
+          "metric": "joint_exact",
+          "min": 12.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 12.0,
+          "mean": 12.0,
+          "metric": "invalid_probes",
+          "min": 12.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 6.0,
+          "mean": 6.0,
+          "metric": "invalid_silent",
+          "min": 6.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "prefix_only_probes",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "prefix_only_fired",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 24.0,
+          "mean": 24.0,
+          "metric": "relay_probes",
+          "min": 24.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 24.0,
+          "mean": 24.0,
+          "metric": "relay_exact",
+          "min": 24.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 4.0,
+          "mean": 4.0,
+          "metric": "learned_patterns",
+          "min": 4.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 12.0,
+          "mean": 12.0,
+          "metric": "joint_probes",
+          "min": 12.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "joint_exact",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 12.0,
+          "mean": 12.0,
+          "metric": "invalid_probes",
+          "min": 12.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 12.0,
+          "mean": 12.0,
+          "metric": "invalid_silent",
+          "min": 12.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "prefix_only_probes",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "prefix_only_fired",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 24.0,
+          "mean": 24.0,
+          "metric": "relay_probes",
+          "min": 24.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 24.0,
+          "mean": 24.0,
+          "metric": "relay_exact",
+          "min": 24.0,
+          "seeds": 2
+        }
+      ],
+      "parameters": {
+        "input_neurons": 4
+      }
+    },
+    {
+      "decision": {
+        "blocked_relay_control": true,
+        "complete_conditional_recall": true,
+        "grounded_training": true,
+        "matched_training": true,
+        "partial_prefix_control": true,
+        "passed": true,
+        "replay_checked": true,
+        "status": "recruited_native_contextual_recombination"
+      },
+      "id": "v00001",
+      "metrics": [
+        {
+          "intervention": "complete",
+          "max": 16.0,
+          "mean": 16.0,
+          "metric": "learned_patterns",
+          "min": 16.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 48.0,
+          "mean": 48.0,
+          "metric": "joint_probes",
+          "min": 48.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 48.0,
+          "mean": 48.0,
+          "metric": "joint_exact",
+          "min": 48.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 48.0,
+          "mean": 48.0,
+          "metric": "invalid_probes",
+          "min": 48.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 48.0,
+          "mean": 48.0,
+          "metric": "invalid_silent",
+          "min": 48.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 8.0,
+          "mean": 8.0,
+          "metric": "prefix_only_probes",
+          "min": 8.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "prefix_only_fired",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 96.0,
+          "mean": 96.0,
+          "metric": "relay_probes",
+          "min": 96.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 96.0,
+          "mean": 96.0,
+          "metric": "relay_exact",
+          "min": 96.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 16.0,
+          "mean": 16.0,
+          "metric": "learned_patterns",
+          "min": 16.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 48.0,
+          "mean": 48.0,
+          "metric": "joint_probes",
+          "min": 48.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 48.0,
+          "mean": 48.0,
+          "metric": "joint_exact",
+          "min": 48.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 48.0,
+          "mean": 48.0,
+          "metric": "invalid_probes",
+          "min": 48.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 24.0,
+          "mean": 24.0,
+          "metric": "invalid_silent",
+          "min": 24.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 8.0,
+          "mean": 8.0,
+          "metric": "prefix_only_probes",
+          "min": 8.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 8.0,
+          "mean": 8.0,
+          "metric": "prefix_only_fired",
+          "min": 8.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 96.0,
+          "mean": 96.0,
+          "metric": "relay_probes",
+          "min": 96.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 96.0,
+          "mean": 96.0,
+          "metric": "relay_exact",
+          "min": 96.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 16.0,
+          "mean": 16.0,
+          "metric": "learned_patterns",
+          "min": 16.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 48.0,
+          "mean": 48.0,
+          "metric": "joint_probes",
+          "min": 48.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "joint_exact",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 48.0,
+          "mean": 48.0,
+          "metric": "invalid_probes",
+          "min": 48.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 48.0,
+          "mean": 48.0,
+          "metric": "invalid_silent",
+          "min": 48.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 8.0,
+          "mean": 8.0,
+          "metric": "prefix_only_probes",
+          "min": 8.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "prefix_only_fired",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 96.0,
+          "mean": 96.0,
+          "metric": "relay_probes",
+          "min": 96.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 96.0,
+          "mean": 96.0,
+          "metric": "relay_exact",
+          "min": 96.0,
+          "seeds": 2
+        }
+      ],
+      "parameters": {
+        "input_neurons": 16
+      }
+    },
+    {
+      "decision": {
+        "blocked_relay_control": true,
+        "complete_conditional_recall": true,
+        "grounded_training": true,
+        "matched_training": true,
+        "partial_prefix_control": true,
+        "passed": true,
+        "replay_checked": true,
+        "status": "recruited_native_contextual_recombination"
+      },
+      "id": "v00002",
+      "metrics": [
+        {
+          "intervention": "complete",
+          "max": 64.0,
+          "mean": 64.0,
+          "metric": "learned_patterns",
+          "min": 64.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 192.0,
+          "mean": 192.0,
+          "metric": "joint_probes",
+          "min": 192.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 192.0,
+          "mean": 192.0,
+          "metric": "joint_exact",
+          "min": 192.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 192.0,
+          "mean": 192.0,
+          "metric": "invalid_probes",
+          "min": 192.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 192.0,
+          "mean": 192.0,
+          "metric": "invalid_silent",
+          "min": 192.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 32.0,
+          "mean": 32.0,
+          "metric": "prefix_only_probes",
+          "min": 32.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "prefix_only_fired",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 384.0,
+          "mean": 384.0,
+          "metric": "relay_probes",
+          "min": 384.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "complete",
+          "max": 384.0,
+          "mean": 384.0,
+          "metric": "relay_exact",
+          "min": 384.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 64.0,
+          "mean": 64.0,
+          "metric": "learned_patterns",
+          "min": 64.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 192.0,
+          "mean": 192.0,
+          "metric": "joint_probes",
+          "min": 192.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 192.0,
+          "mean": 192.0,
+          "metric": "joint_exact",
+          "min": 192.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 192.0,
+          "mean": 192.0,
+          "metric": "invalid_probes",
+          "min": 192.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 96.0,
+          "mean": 96.0,
+          "metric": "invalid_silent",
+          "min": 96.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 32.0,
+          "mean": 32.0,
+          "metric": "prefix_only_probes",
+          "min": 32.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 32.0,
+          "mean": 32.0,
+          "metric": "prefix_only_fired",
+          "min": 32.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 384.0,
+          "mean": 384.0,
+          "metric": "relay_probes",
+          "min": 384.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "partial",
+          "max": 384.0,
+          "mean": 384.0,
+          "metric": "relay_exact",
+          "min": 384.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 64.0,
+          "mean": 64.0,
+          "metric": "learned_patterns",
+          "min": 64.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 192.0,
+          "mean": 192.0,
+          "metric": "joint_probes",
+          "min": 192.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "joint_exact",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 192.0,
+          "mean": 192.0,
+          "metric": "invalid_probes",
+          "min": 192.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 192.0,
+          "mean": 192.0,
+          "metric": "invalid_silent",
+          "min": 192.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 32.0,
+          "mean": 32.0,
+          "metric": "prefix_only_probes",
+          "min": 32.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "prefix_only_fired",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 384.0,
+          "mean": 384.0,
+          "metric": "relay_probes",
+          "min": 384.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "blocked_relay",
+          "max": 384.0,
+          "mean": 384.0,
+          "metric": "relay_exact",
+          "min": 384.0,
+          "seeds": 2
+        }
+      ],
+      "parameters": {
+        "input_neurons": 64
+      }
+    }
+  ]
+}

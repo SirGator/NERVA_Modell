@@ -1,0 +1,14 @@
+{
+  "library": {
+    "commit": "c36898f50c71ffce2cdd0a249b8d0140ae95592b",
+    "status": ""
+  },
+  "model": {
+    "commit": "a7391eb8fa1e72b311928065ef5ae700528f47c5",
+    "status": ""
+  },
+  "lean": {
+    "commit": "ad296a48149fe81062fa45955fd63a256c970967",
+    "status": "M research/lean/Research.lean\n?? research/lean/Research/Model/PaddleRally.lean"
+  }
+}

@@ -1,0 +1,1144 @@
+{
+  "counts": {
+    "full_executions": 36,
+    "interventions": 3,
+    "seeds": 2,
+    "trials": 18,
+    "variants": 3
+  },
+  "experiment": "recruited_overlapping_recombination_validation",
+  "protocol": "NERVA-Research-v1",
+  "variants": [
+    {
+      "decision": {
+        "established_paths": true,
+        "matched_training": true,
+        "passed": true,
+        "replay_checked": true,
+        "single_and_greedy_controls": true,
+        "status": "recruited_native_overlapping_recombination",
+        "unique_covers": true
+      },
+      "id": "v00000",
+      "metrics": [
+        {
+          "intervention": "single",
+          "max": 7.0,
+          "mean": 7.0,
+          "metric": "learned_pairs",
+          "min": 7.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 7.0,
+          "mean": 7.0,
+          "metric": "full_paths",
+          "min": 7.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 8.0,
+          "mean": 8.0,
+          "metric": "overlap_target",
+          "min": 8.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "overlap_hits",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "bridge_target",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "bridge_hits",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 4.0,
+          "mean": 4.0,
+          "metric": "ambiguous_target",
+          "min": 4.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 4.0,
+          "mean": 4.0,
+          "metric": "ambiguous_silent",
+          "min": 4.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 102.0,
+          "mean": 102.0,
+          "metric": "uncovered_target",
+          "min": 102.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 102.0,
+          "mean": 102.0,
+          "metric": "uncovered_silent",
+          "min": 102.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "isolated_a",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "isolated_b",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "combined",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "combined_exact",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "scalar_sum_error",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 7.0,
+          "mean": 7.0,
+          "metric": "learned_pairs",
+          "min": 7.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 7.0,
+          "mean": 7.0,
+          "metric": "full_paths",
+          "min": 7.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 8.0,
+          "mean": 8.0,
+          "metric": "overlap_target",
+          "min": 8.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "overlap_hits",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "bridge_target",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "bridge_hits",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 4.0,
+          "mean": 4.0,
+          "metric": "ambiguous_target",
+          "min": 4.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "ambiguous_silent",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 102.0,
+          "mean": 102.0,
+          "metric": "uncovered_target",
+          "min": 102.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 102.0,
+          "mean": 102.0,
+          "metric": "uncovered_silent",
+          "min": 102.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "isolated_a",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "isolated_b",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "combined",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "combined_exact",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "scalar_sum_error",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 7.0,
+          "mean": 7.0,
+          "metric": "learned_pairs",
+          "min": 7.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 7.0,
+          "mean": 7.0,
+          "metric": "full_paths",
+          "min": 7.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 8.0,
+          "mean": 8.0,
+          "metric": "overlap_target",
+          "min": 8.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 8.0,
+          "mean": 8.0,
+          "metric": "overlap_hits",
+          "min": 8.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "bridge_target",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "bridge_hits",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 4.0,
+          "mean": 4.0,
+          "metric": "ambiguous_target",
+          "min": 4.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 4.0,
+          "mean": 4.0,
+          "metric": "ambiguous_silent",
+          "min": 4.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 102.0,
+          "mean": 102.0,
+          "metric": "uncovered_target",
+          "min": 102.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 102.0,
+          "mean": 102.0,
+          "metric": "uncovered_silent",
+          "min": 102.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "isolated_a",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "isolated_b",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "combined",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "combined_exact",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "scalar_sum_error",
+          "min": 0.0,
+          "seeds": 2
+        }
+      ],
+      "parameters": {
+        "input_neurons": 8
+      }
+    },
+    {
+      "decision": {
+        "established_paths": true,
+        "matched_training": true,
+        "passed": true,
+        "replay_checked": true,
+        "single_and_greedy_controls": true,
+        "status": "recruited_native_overlapping_recombination",
+        "unique_covers": true
+      },
+      "id": "v00001",
+      "metrics": [
+        {
+          "intervention": "single",
+          "max": 21.0,
+          "mean": 21.0,
+          "metric": "learned_pairs",
+          "min": 21.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 21.0,
+          "mean": 21.0,
+          "metric": "full_paths",
+          "min": 21.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 24.0,
+          "mean": 24.0,
+          "metric": "overlap_target",
+          "min": 24.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "overlap_hits",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 6.0,
+          "mean": 6.0,
+          "metric": "bridge_target",
+          "min": 6.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "bridge_hits",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 12.0,
+          "mean": 12.0,
+          "metric": "ambiguous_target",
+          "min": 12.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 12.0,
+          "mean": 12.0,
+          "metric": "ambiguous_silent",
+          "min": 12.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 306.0,
+          "mean": 306.0,
+          "metric": "uncovered_target",
+          "min": 306.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 306.0,
+          "mean": 306.0,
+          "metric": "uncovered_silent",
+          "min": 306.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "isolated_a",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "isolated_b",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "combined",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "combined_exact",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "scalar_sum_error",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 21.0,
+          "mean": 21.0,
+          "metric": "learned_pairs",
+          "min": 21.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 21.0,
+          "mean": 21.0,
+          "metric": "full_paths",
+          "min": 21.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 24.0,
+          "mean": 24.0,
+          "metric": "overlap_target",
+          "min": 24.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "overlap_hits",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 6.0,
+          "mean": 6.0,
+          "metric": "bridge_target",
+          "min": 6.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "bridge_hits",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 12.0,
+          "mean": 12.0,
+          "metric": "ambiguous_target",
+          "min": 12.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 6.0,
+          "mean": 6.0,
+          "metric": "ambiguous_silent",
+          "min": 6.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 306.0,
+          "mean": 306.0,
+          "metric": "uncovered_target",
+          "min": 306.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 306.0,
+          "mean": 306.0,
+          "metric": "uncovered_silent",
+          "min": 306.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "isolated_a",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "isolated_b",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "combined",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "combined_exact",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "scalar_sum_error",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 21.0,
+          "mean": 21.0,
+          "metric": "learned_pairs",
+          "min": 21.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 21.0,
+          "mean": 21.0,
+          "metric": "full_paths",
+          "min": 21.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 24.0,
+          "mean": 24.0,
+          "metric": "overlap_target",
+          "min": 24.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 24.0,
+          "mean": 24.0,
+          "metric": "overlap_hits",
+          "min": 24.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 6.0,
+          "mean": 6.0,
+          "metric": "bridge_target",
+          "min": 6.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 6.0,
+          "mean": 6.0,
+          "metric": "bridge_hits",
+          "min": 6.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 12.0,
+          "mean": 12.0,
+          "metric": "ambiguous_target",
+          "min": 12.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 12.0,
+          "mean": 12.0,
+          "metric": "ambiguous_silent",
+          "min": 12.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 306.0,
+          "mean": 306.0,
+          "metric": "uncovered_target",
+          "min": 306.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 306.0,
+          "mean": 306.0,
+          "metric": "uncovered_silent",
+          "min": 306.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "isolated_a",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "isolated_b",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "combined",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "combined_exact",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "scalar_sum_error",
+          "min": 0.0,
+          "seeds": 2
+        }
+      ],
+      "parameters": {
+        "input_neurons": 24
+      }
+    },
+    {
+      "decision": {
+        "established_paths": true,
+        "matched_training": true,
+        "passed": true,
+        "replay_checked": true,
+        "single_and_greedy_controls": true,
+        "status": "recruited_native_overlapping_recombination",
+        "unique_covers": true
+      },
+      "id": "v00002",
+      "metrics": [
+        {
+          "intervention": "single",
+          "max": 56.0,
+          "mean": 56.0,
+          "metric": "learned_pairs",
+          "min": 56.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 56.0,
+          "mean": 56.0,
+          "metric": "full_paths",
+          "min": 56.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 64.0,
+          "mean": 64.0,
+          "metric": "overlap_target",
+          "min": 64.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "overlap_hits",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 16.0,
+          "mean": 16.0,
+          "metric": "bridge_target",
+          "min": 16.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "bridge_hits",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 32.0,
+          "mean": 32.0,
+          "metric": "ambiguous_target",
+          "min": 32.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 32.0,
+          "mean": 32.0,
+          "metric": "ambiguous_silent",
+          "min": 32.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 816.0,
+          "mean": 816.0,
+          "metric": "uncovered_target",
+          "min": 816.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 816.0,
+          "mean": 816.0,
+          "metric": "uncovered_silent",
+          "min": 816.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "isolated_a",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "isolated_b",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "combined",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "combined_exact",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "single",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "scalar_sum_error",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 56.0,
+          "mean": 56.0,
+          "metric": "learned_pairs",
+          "min": 56.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 56.0,
+          "mean": 56.0,
+          "metric": "full_paths",
+          "min": 56.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 64.0,
+          "mean": 64.0,
+          "metric": "overlap_target",
+          "min": 64.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "overlap_hits",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 16.0,
+          "mean": 16.0,
+          "metric": "bridge_target",
+          "min": 16.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "bridge_hits",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 32.0,
+          "mean": 32.0,
+          "metric": "ambiguous_target",
+          "min": 32.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 16.0,
+          "mean": 16.0,
+          "metric": "ambiguous_silent",
+          "min": 16.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 816.0,
+          "mean": 816.0,
+          "metric": "uncovered_target",
+          "min": 816.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 816.0,
+          "mean": 816.0,
+          "metric": "uncovered_silent",
+          "min": 816.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "isolated_a",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "isolated_b",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "combined",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "combined_exact",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "disjoint",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "scalar_sum_error",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 56.0,
+          "mean": 56.0,
+          "metric": "learned_pairs",
+          "min": 56.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 56.0,
+          "mean": 56.0,
+          "metric": "full_paths",
+          "min": 56.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 64.0,
+          "mean": 64.0,
+          "metric": "overlap_target",
+          "min": 64.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 64.0,
+          "mean": 64.0,
+          "metric": "overlap_hits",
+          "min": 64.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 16.0,
+          "mean": 16.0,
+          "metric": "bridge_target",
+          "min": 16.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 16.0,
+          "mean": 16.0,
+          "metric": "bridge_hits",
+          "min": 16.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 32.0,
+          "mean": 32.0,
+          "metric": "ambiguous_target",
+          "min": 32.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 32.0,
+          "mean": 32.0,
+          "metric": "ambiguous_silent",
+          "min": 32.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 816.0,
+          "mean": 816.0,
+          "metric": "uncovered_target",
+          "min": 816.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 816.0,
+          "mean": 816.0,
+          "metric": "uncovered_silent",
+          "min": 816.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "isolated_a",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "isolated_b",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "combined",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "combined_exact",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "unique",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "scalar_sum_error",
+          "min": 0.0,
+          "seeds": 2
+        }
+      ],
+      "parameters": {
+        "input_neurons": 64
+      }
+    }
+  ]
+}

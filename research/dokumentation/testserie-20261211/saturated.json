@@ -1,0 +1,784 @@
+{
+  "counts": {
+    "full_executions": 36,
+    "interventions": 3,
+    "seeds": 2,
+    "trials": 18,
+    "variants": 3
+  },
+  "experiment": "recruited_saturated_recombination_validation",
+  "protocol": "NERVA-Research-v1",
+  "variants": [
+    {
+      "decision": {
+        "confirmed_switch_and_return": true,
+        "fixed_capacity_control": true,
+        "matched_boot": true,
+        "one_observation_control": true,
+        "passed": true,
+        "replay_checked": true,
+        "status": "recruited_native_saturated_recombination"
+      },
+      "id": "v00000",
+      "metrics": [
+        {
+          "intervention": "three",
+          "max": 4.0,
+          "mean": 4.0,
+          "metric": "full_slots",
+          "min": 4.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 3.0,
+          "mean": 3.0,
+          "metric": "protected_paths",
+          "min": 3.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "single_outlier_swaps",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "premature_switches",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "confirmed_switches",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "confirmed_returns",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 17.0,
+          "mean": 17.0,
+          "metric": "live_exact",
+          "min": 17.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 17.0,
+          "mean": 17.0,
+          "metric": "live_probes",
+          "min": 17.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "additions",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 2.0,
+          "mean": 2.0,
+          "metric": "removals",
+          "min": 2.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 4.0,
+          "mean": 4.0,
+          "metric": "full_slots",
+          "min": 4.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 3.0,
+          "mean": 3.0,
+          "metric": "protected_paths",
+          "min": 3.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "single_outlier_swaps",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 4.0,
+          "mean": 4.0,
+          "metric": "premature_switches",
+          "min": 4.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "confirmed_switches",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 1.0,
+          "mean": 1.0,
+          "metric": "confirmed_returns",
+          "min": 1.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 17.0,
+          "mean": 17.0,
+          "metric": "live_exact",
+          "min": 17.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 17.0,
+          "mean": 17.0,
+          "metric": "live_probes",
+          "min": 17.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 4.0,
+          "mean": 4.0,
+          "metric": "additions",
+          "min": 4.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 4.0,
+          "mean": 4.0,
+          "metric": "removals",
+          "min": 4.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 4.0,
+          "mean": 4.0,
+          "metric": "full_slots",
+          "min": 4.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 3.0,
+          "mean": 3.0,
+          "metric": "protected_paths",
+          "min": 3.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "single_outlier_swaps",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "premature_switches",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "confirmed_switches",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "confirmed_returns",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 17.0,
+          "mean": 17.0,
+          "metric": "live_exact",
+          "min": 17.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 17.0,
+          "mean": 17.0,
+          "metric": "live_probes",
+          "min": 17.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "additions",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "removals",
+          "min": 0.0,
+          "seeds": 2
+        }
+      ],
+      "parameters": {
+        "input_neurons": 4
+      }
+    },
+    {
+      "decision": {
+        "confirmed_switch_and_return": true,
+        "fixed_capacity_control": true,
+        "matched_boot": true,
+        "one_observation_control": true,
+        "passed": true,
+        "replay_checked": true,
+        "status": "recruited_native_saturated_recombination"
+      },
+      "id": "v00001",
+      "metrics": [
+        {
+          "intervention": "three",
+          "max": 16.0,
+          "mean": 16.0,
+          "metric": "full_slots",
+          "min": 16.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 12.0,
+          "mean": 12.0,
+          "metric": "protected_paths",
+          "min": 12.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "single_outlier_swaps",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "premature_switches",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 4.0,
+          "mean": 4.0,
+          "metric": "confirmed_switches",
+          "min": 4.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 4.0,
+          "mean": 4.0,
+          "metric": "confirmed_returns",
+          "min": 4.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 68.0,
+          "mean": 68.0,
+          "metric": "live_exact",
+          "min": 68.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 68.0,
+          "mean": 68.0,
+          "metric": "live_probes",
+          "min": 68.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 8.0,
+          "mean": 8.0,
+          "metric": "additions",
+          "min": 8.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 8.0,
+          "mean": 8.0,
+          "metric": "removals",
+          "min": 8.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 16.0,
+          "mean": 16.0,
+          "metric": "full_slots",
+          "min": 16.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 12.0,
+          "mean": 12.0,
+          "metric": "protected_paths",
+          "min": 12.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 4.0,
+          "mean": 4.0,
+          "metric": "single_outlier_swaps",
+          "min": 4.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 16.0,
+          "mean": 16.0,
+          "metric": "premature_switches",
+          "min": 16.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 4.0,
+          "mean": 4.0,
+          "metric": "confirmed_switches",
+          "min": 4.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 4.0,
+          "mean": 4.0,
+          "metric": "confirmed_returns",
+          "min": 4.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 68.0,
+          "mean": 68.0,
+          "metric": "live_exact",
+          "min": 68.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 68.0,
+          "mean": 68.0,
+          "metric": "live_probes",
+          "min": 68.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 16.0,
+          "mean": 16.0,
+          "metric": "additions",
+          "min": 16.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 16.0,
+          "mean": 16.0,
+          "metric": "removals",
+          "min": 16.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 16.0,
+          "mean": 16.0,
+          "metric": "full_slots",
+          "min": 16.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 12.0,
+          "mean": 12.0,
+          "metric": "protected_paths",
+          "min": 12.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "single_outlier_swaps",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "premature_switches",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "confirmed_switches",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "confirmed_returns",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 68.0,
+          "mean": 68.0,
+          "metric": "live_exact",
+          "min": 68.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 68.0,
+          "mean": 68.0,
+          "metric": "live_probes",
+          "min": 68.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "additions",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "removals",
+          "min": 0.0,
+          "seeds": 2
+        }
+      ],
+      "parameters": {
+        "input_neurons": 16
+      }
+    },
+    {
+      "decision": {
+        "confirmed_switch_and_return": true,
+        "fixed_capacity_control": true,
+        "matched_boot": true,
+        "one_observation_control": true,
+        "passed": true,
+        "replay_checked": true,
+        "status": "recruited_native_saturated_recombination"
+      },
+      "id": "v00002",
+      "metrics": [
+        {
+          "intervention": "three",
+          "max": 64.0,
+          "mean": 64.0,
+          "metric": "full_slots",
+          "min": 64.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 48.0,
+          "mean": 48.0,
+          "metric": "protected_paths",
+          "min": 48.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "single_outlier_swaps",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "premature_switches",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 16.0,
+          "mean": 16.0,
+          "metric": "confirmed_switches",
+          "min": 16.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 16.0,
+          "mean": 16.0,
+          "metric": "confirmed_returns",
+          "min": 16.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 272.0,
+          "mean": 272.0,
+          "metric": "live_exact",
+          "min": 272.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 272.0,
+          "mean": 272.0,
+          "metric": "live_probes",
+          "min": 272.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 32.0,
+          "mean": 32.0,
+          "metric": "additions",
+          "min": 32.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "three",
+          "max": 32.0,
+          "mean": 32.0,
+          "metric": "removals",
+          "min": 32.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 64.0,
+          "mean": 64.0,
+          "metric": "full_slots",
+          "min": 64.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 48.0,
+          "mean": 48.0,
+          "metric": "protected_paths",
+          "min": 48.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 16.0,
+          "mean": 16.0,
+          "metric": "single_outlier_swaps",
+          "min": 16.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 64.0,
+          "mean": 64.0,
+          "metric": "premature_switches",
+          "min": 64.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 16.0,
+          "mean": 16.0,
+          "metric": "confirmed_switches",
+          "min": 16.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 16.0,
+          "mean": 16.0,
+          "metric": "confirmed_returns",
+          "min": 16.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 272.0,
+          "mean": 272.0,
+          "metric": "live_exact",
+          "min": 272.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 272.0,
+          "mean": 272.0,
+          "metric": "live_probes",
+          "min": 272.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 64.0,
+          "mean": 64.0,
+          "metric": "additions",
+          "min": 64.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "one",
+          "max": 64.0,
+          "mean": 64.0,
+          "metric": "removals",
+          "min": 64.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 64.0,
+          "mean": 64.0,
+          "metric": "full_slots",
+          "min": 64.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 48.0,
+          "mean": 48.0,
+          "metric": "protected_paths",
+          "min": 48.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "single_outlier_swaps",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "premature_switches",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "confirmed_switches",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "confirmed_returns",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 272.0,
+          "mean": 272.0,
+          "metric": "live_exact",
+          "min": 272.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 272.0,
+          "mean": 272.0,
+          "metric": "live_probes",
+          "min": 272.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "additions",
+          "min": 0.0,
+          "seeds": 2
+        },
+        {
+          "intervention": "fixed",
+          "max": 0.0,
+          "mean": 0.0,
+          "metric": "removals",
+          "min": 0.0,
+          "seeds": 2
+        }
+      ],
+      "parameters": {
+        "input_neurons": 64
+      }
+    }
+  ]
+}

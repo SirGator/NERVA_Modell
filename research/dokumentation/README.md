@@ -47,6 +47,7 @@ Kontrollen mit kompakten Learning Audits und einem Gewichtsreset beim Abruf.
 
 ## Forschungs-Harness
 
+- [Komplexitätstests unter WSL und Debian mit Hardwaremessung vom 11.12.2026](testserie-20261211/README.md).
 - [Planungsstand: Codeabgleich und Umsetzung](../NEXT_PHASE.md).
 - [Erste feste M0-Referenzmessung](../PHASE1_BASELINE.md).
 - [Sensomotorischer Größen-/Umweltadapter](../SENSORIMOTOR.md) und [erster Messbericht](../SENSORIMOTOR_RESULTS_20261105.md).

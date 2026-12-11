@@ -1,0 +1,2 @@
+time,elapsed_s,phase,cpu_pct,busiest_core_pct,mem_available_mib,swap_used_mib,swap_in_mib_s,swap_out_mib_s,disk_read_mib_s,disk_write_mib_s,cpu_pressure_pct,memory_full_pct,io_full_pct
+2026-12-11T09:16:24+01:00,2.036,baseline,1.272,4.950,24778.574,2585.594,0.000,0.000,0.000,0.138,0.276,0.000,0.091
