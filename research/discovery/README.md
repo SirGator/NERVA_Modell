@@ -11,6 +11,11 @@ des Listenprogramms in zwei Durchgängen mit vertauschten Tasten.
 Im [Labor für Regelkorrektur](lab/README.md) erzeugt das System nach einem
 Widerspruch neue Programme und fragt bei Mehrdeutigkeit selbst nach.
 
+Im [Versuch mit zyklischen Programmen](cycles/README.md) wählt die
+Schaltung aus den erlernten Operationen. In zwei Gruppen mit je 30
+verdeckten Maschinen entstanden durch gezielte Fragen vollständige
+Programme nach sechs bis dreizehn Messungen je Maschine.
+
 ## Aufruf aus NERVA_Modell/research
 
 Vorausgesetzt sind Python 3.11 oder neuer und das benachbarte NERVA-Repo.

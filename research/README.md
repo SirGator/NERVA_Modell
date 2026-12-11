@@ -11,7 +11,9 @@ bereit. Neuronale Mechanismen stammen aus NERVA und dem laufenden Modell.
 
 [Kleine Welten für die Regelentdeckung](discovery/README.md) untersuchen
 Mengen, logische Schlüsse, Listenprogramme und die Wiederverwendung des
-synaptischen Gedächtnisses.
+synaptischen Gedächtnisses. Der [Versuch mit zyklischen Programmen](discovery/cycles/README.md)
+prüft, wie viele einzelne Beobachtungen ausreichen, um eine verborgene
+Operationsfolge zu entdecken, zu korrigieren und zu übertragen.
 
 ## Voraussetzungen und erster Lauf
 
