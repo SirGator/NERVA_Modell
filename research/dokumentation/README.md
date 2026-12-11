@@ -46,6 +46,7 @@ Kontrollen mit kompakten Learning Audits und einem Gewichtsreset beim Abruf.
 | Eligibility, lokaler Faktor, Gewicht und Ausgabewirkung | [Kausales Diagnoseprotokoll](../CAUSALITY_256.md) | [Kausale Befunde](../results/hippocampal_causality_256_20261109/RESULTS.md) |
 
 ## Forschungs-Harness
+- [Linux-GUI-Pilot und Skalierungsversuch](gui-skalierungsversuch.md).
 
 - [Komplexitätstests unter WSL und Debian mit Hardwaremessung vom 11.12.2026](testserie-20261211/README.md).
 - [Planungsstand: Codeabgleich und Umsetzung](../NEXT_PHASE.md).

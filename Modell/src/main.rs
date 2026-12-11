@@ -8,7 +8,7 @@ use nerva_qemu::{
     vision_encoder::Encoding,
 };
 use nerva_vm::{
-    model::{Architecture, KeyboardLayout, Model, ModelConfig, ModelKind, WINDOW_US},
+    model::{Architecture, KeyboardLayout, Model, ModelConfig, ModelKind, SensorConfig, WINDOW_US},
     visual_vm::DemoVm,
 };
 use serde_json::json;
@@ -36,7 +36,7 @@ fn run() -> Result<()> {
     let command = args.next().unwrap_or_else(|| "help".into());
     if matches!(command.as_str(), "help" | "--help" | "-h") {
         println!(
-            "Usage:\n  nerva-vm demo [OPTIONS]\n  nerva-vm smoke [OPTIONS]\n  nerva-vm attach QMP_SOCKET [OPTIONS]\n  nerva-vm layout\n\nOptions: --dashboard (write live observations), --steps N (40), --seed N (42),\n --keyboard full|wasd|ad (default full, German ISO-105),\n --encoding brightness|change, --motor-decoder timing|count (default timing),\n --model recurrent|direct, --processing N (256), --frozen,\n --architecture cortical|hippocampal (default cortical),\n --neuromodulation / --no-neuromodulation (hippocampal default on),\n --area-transition-width F (0.16; 0 is sharp-boundary control),\n --fixed-topology, --no-feedback, --no-homeostasis,\n --initial-drive F (2.5), --pruning-min-us N (300000), --output NEW_DIRECTORY\n\nDemo/smoke boot a disposable VGA guest. Attach leaves the existing VM running.\nSmoke verifies A/D key effects and all 105 physical keyboard codes.\nResearch protocols live in research/run.sh."
+            "Usage:\n  nerva-vm demo [OPTIONS]\n  nerva-vm smoke [OPTIONS]\n  nerva-vm attach QMP_SOCKET [OPTIONS]\n  nerva-vm layout\n\nOptions: --dashboard (write live observations), --record-frames (save numbered PPMs),\n --pulse-keys (release each decision), --steps N (40), --seed N (42),\n --keyboard full|wasd|ad (default full, German ISO-105),\n --encoding brightness|change, --sensor-resolution 8|16|64, --motor-decoder timing|count (default timing),\n --model recurrent|direct, --processing N (256), --frozen,\n --architecture cortical|hippocampal (default cortical),\n --neuromodulation / --no-neuromodulation (hippocampal default on),\n --area-transition-width F (0.16; 0 is sharp-boundary control),\n --fixed-topology, --no-feedback, --no-homeostasis,\n --initial-drive F (2.5), --pruning-min-us N (300000), --output NEW_DIRECTORY\n\nDemo/smoke boot a disposable VGA guest. Attach leaves the existing VM running.\nSmoke verifies A/D key effects and all 105 physical keyboard codes.\nResearch protocols live in research/run.sh."
         );
         return Ok(());
     }
@@ -65,11 +65,17 @@ fn run() -> Result<()> {
     let mut model_config = ModelConfig::default();
     let mut output = None;
     let mut dashboard_enabled = false;
+    let mut sensor_resolution = SensorConfig::default().resolution;
+    let mut record_frames = false;
+    let mut pulse_keys = false;
     let mut neuromodulation_override = None;
     while let Some(option) = args.next() {
         match option.as_str() {
             "--steps" => steps = args.next().ok_or("missing step count")?.parse()?,
             "--seed" => model_config.seed = args.next().ok_or("missing seed")?.parse()?,
+            "--sensor-resolution" => {
+                sensor_resolution = args.next().ok_or("missing sensor resolution")?.parse()?;
+            }
             "--encoding" => {
                 model_config.encoding = match args.next().as_deref() {
                     Some("brightness") => Encoding::Brightness,
@@ -79,6 +85,8 @@ fn run() -> Result<()> {
             }
             "--frozen" => model_config.learning = false,
             "--dashboard" => dashboard_enabled = true,
+            "--record-frames" => record_frames = true,
+            "--pulse-keys" => pulse_keys = true,
             "--motor-decoder" => {
                 model_config.motor_timing = match args.next().as_deref() {
                     Some("timing") => true,
@@ -171,6 +179,10 @@ fn run() -> Result<()> {
         fs::create_dir_all(parent)?;
     }
     fs::create_dir(&output)?;
+    let frames_dir = output.join("frames");
+    if record_frames {
+        fs::create_dir(&frames_dir)?;
+    }
     let mut dashboard = if dashboard_enabled {
         Some(telemetry::Telemetry::new(&output)?)
     } else {
@@ -220,7 +232,7 @@ fn run() -> Result<()> {
         pulse(&mut keyboard, Key::Space)?;
         println!("QMP_FULL_KEYBOARD_PASS: all 105 key-down/up codes accepted.");
     }
-    let mut model = Model::from_config(model_config)?;
+    let mut model = Model::with_pixel_resolution(model_config, sensor_resolution)?;
     let effective_config = model.config().clone();
     let mut core_activity = fs::File::create_new(output.join("core-activity.csv"))?;
     writeln!(core_activity, "step,neuron,spikes")?;
@@ -283,6 +295,9 @@ fn run() -> Result<()> {
             break;
         }
         let frame = keyboard.capture(&capture_path)?;
+        if record_frames {
+            fs::copy(&capture_path, frames_dir.join(format!("{step:06}.ppm")))?;
+        }
         if step == 0 {
             fs::copy(&capture_path, output.join("first.ppm"))?;
         }
@@ -353,6 +368,9 @@ fn run() -> Result<()> {
         // Wall time lets the VM consume keyboard events; simulation time is
         // explicitly advanced and is not locked to QEMU's guest clock.
         thread::sleep(Duration::from_micros(WINDOW_US));
+        if pulse_keys {
+            keyboard.release_all()?;
+        }
     }
     keyboard.release_all()?;
     let last = keyboard.capture(&capture_path)?;
@@ -360,10 +378,17 @@ fn run() -> Result<()> {
         frame_changes += 1;
     }
     fs::copy(&capture_path, output.join("last.ppm"))?;
+    if record_frames {
+        fs::copy(
+            &capture_path,
+            frames_dir.join(format!("{completed_steps:06}.ppm")),
+        )?;
+    }
     let interrupted = cancelled.load(Ordering::Relaxed);
-    let report = json!({"steps": completed_steps, "requested_steps": steps,
+    let report = json!({"steps": completed_steps, "requested_steps": steps, "recorded_frames": record_frames, "pulse_keys": pulse_keys,
         "interrupted": interrupted, "seed": seed, "encoding": format!("{mode:?}"),
         "learning_enabled": learning, "sensory_spikes": sensory_spikes,
+        "sensor_resolution": sensor_resolution, "sensor_channels": model.sensor_config().channels(),
         "keyboard_layout": layout.name(), "motor_channels": layout.keys().len(),
         "hippocampus": model.hippocampal_summary(),
         "model_kind": format!("{:?}",effective_config.kind),"processing_neurons": model.processing_ids().len(),
