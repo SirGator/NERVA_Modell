@@ -1,0 +1,32 @@
+{
+  "grid": {
+    "program": null,
+    "observations": 5,
+    "reason": "no hypothesis fits within the growth limit"
+  },
+  "steps": {
+    "program": null,
+    "observations": 4,
+    "reason": "no hypothesis fits within the growth limit"
+  },
+  "ruler": {
+    "program": null,
+    "observations": 6,
+    "reason": "no hypothesis fits within the growth limit"
+  },
+  "inverted": {
+    "program": [
+      "ruler",
+      [
+        "grid",
+        2,
+        [
+          "steps",
+          0,
+          1
+        ]
+      ]
+    ],
+    "observations": 16
+  }
+}

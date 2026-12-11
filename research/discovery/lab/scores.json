@@ -1,0 +1,32 @@
+{
+  "fingerprint": "26f4aa2a118affb664ca831eb9868efa1a78e5cae7cfea4eada9188e7cb58807",
+  "example": 12,
+  "grid": {
+    "correct": 1008,
+    "total": 1008
+  },
+  "steps": {
+    "correct": 1008,
+    "total": 1008
+  },
+  "highest": {
+    "correct": 512,
+    "total": 512
+  },
+  "lowest": {
+    "correct": 512,
+    "total": 512
+  },
+  "graph_closure": {
+    "correct": 4096,
+    "total": 4096
+  },
+  "stacks": {
+    "correct": 512,
+    "total": 512
+  },
+  "equations": {
+    "correct": 24192,
+    "total": 24192
+  }
+}
