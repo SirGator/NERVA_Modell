@@ -40,3 +40,17 @@ def scan(values, *, bottom=False):
     if not positions or not positions.issubset(ruler):
         raise ValueError("outside the instrument")
     return next(y for y in (ruler if bottom else reversed(ruler)) if y in positions)
+
+
+def stacks(groups):
+    """Empty each stack of staggered trays into a separate vertical gauge."""
+    marks = []
+    for rows, slots, layers in groups:
+        table = Trays(staggered=True)
+        for _ in range(slots):
+            table.add_slot()
+        for _ in range(rows):
+            table.add_tray()
+        pile = {(z, token) for z in range(layers) for token in table.objects()}
+        marks.append(len(pile))
+    return next(y for y in range(128, -1, -1) if y in marks)

@@ -34,9 +34,11 @@ def resume(parent):
     )
 
 
+TYPES = {"grid": NUMBERS, "steps": NUMBERS, "ruler": LISTS, "inverted": LISTS}
+
+
 def library(saved):
-    return {key: recall(grammar, saved[key])
-            for key, grammar in (("grid", NUMBERS), ("steps", NUMBERS), ("ruler", LISTS), ("inverted", LISTS))}
+    return {key: recall(grammar, saved[key]) for key, grammar in TYPES.items()}
 
 
 def write_new(path, data):
