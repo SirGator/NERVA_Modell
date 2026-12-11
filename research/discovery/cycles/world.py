@@ -7,13 +7,14 @@ import sys
 from ..lab.bench import count, scan
 
 PLAN = "c47f97b6b0979dfa50e7c84f41b5ff7cb1bfe536"
+REPLICATION = "f15fd2cedf209fcf085e35701d0fda82be23a3a4"
 STATIONS = ("hold", "fill", "join", "trays", "stairs", "rotated", "upper", "lower")
 START = 2
 CAP = 15
 
 
-def machines():
-    rng = random.Random(int(PLAN, 16))
+def machines(seed=PLAN):
+    rng = random.Random(int(seed, 16))
     hidden = []
     for period in range(1, 7):
         for _ in range(5):
@@ -54,7 +55,9 @@ def endpoint(word, inputs):
 
 
 if __name__ == "__main__":
-    hidden = machines()
+    if sys.argv[1:] not in ([], ["--replication"]):
+        raise ValueError("unknown batch")
+    hidden = machines(REPLICATION if sys.argv[1:] else PLAN)
     for line in sys.stdin:
         index, inputs = json.loads(line)
         if not (0 <= index < len(hidden) and len(inputs) <= 12 and all(0 <= x <= 5 for x in inputs)):

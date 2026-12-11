@@ -33,7 +33,7 @@ struct Trial {
 #[serde(deny_unknown_fields)]
 struct Request {
     weights: Option<Vec<f32>>,
-    trial: Option<Vec<Trial>>,
+    trial: Option<Vec<Option<Trial>>>,
     frozen: bool,
     cues: Vec<Vec<usize>>,
 }
@@ -89,11 +89,16 @@ fn output(index: usize) -> NeuronId {
     NeuronId((ROWS + index) as u64)
 }
 
-fn learn(sim: &mut Simulation<PairStdp>, trial: &[Trial]) -> Result<Vec<f32>> {
+fn learn(sim: &mut Simulation<PairStdp>, trial: &[Option<Trial>]) -> Result<Vec<f32>> {
     if trial.len() != ROWS {
-        return Err("expected one measurement at every position".into());
+        return Err("expected twelve positions".into());
     }
     for (i, row) in trial.iter().enumerate() {
+        // A missing measurement must neither stimulate nor reinforce its row.
+        let Some(row) = row else { continue };
+        if row.observed > 15 || row.predictions.iter().any(|&v| v > 15) {
+            return Err("measurement exceeds the four-bit sensor range".into());
+        }
         let slot = |n: u8| (i as u64 + 1) * GAP + u64::from(n) * 100;
         sim.schedule_external_input(SimTime(slot(row.observed)), NeuronId(i as u64), 1.2)?;
         for (j, value) in row.predictions.iter().chain([&row.observed]).enumerate() {
@@ -194,10 +199,10 @@ mod tests {
                     predictions[0] = 0;
                     predictions[1] = 2;
                 }
-                Trial {
+                Some(Trial {
                     observed: 1,
                     predictions,
-                }
+                })
             })
             .collect::<Vec<_>>();
         learn(&mut circuit(weights, false)?, &trial)
@@ -239,16 +244,42 @@ mod tests {
     }
 
     #[test]
+    fn one_endpoint_only_changes_one_position() -> Result<()> {
+        let trial = (0..ROWS)
+            .map(|i| {
+                (i == 6).then_some(Trial {
+                    observed: 2,
+                    predictions: [0, 1, 2, 3, 4, 5, 6, 7],
+                })
+            })
+            .collect::<Vec<_>>();
+        let mut weights = vec![BASE; EDGES];
+        for _ in 0..12 {
+            weights = learn(&mut circuit(&weights, false)?, &trial)?;
+        }
+        for (i, &weight) in weights.iter().enumerate() {
+            assert_eq!(
+                weight > BASE,
+                i / WIDTH == 6 && [2, OPS].contains(&(i % WIDTH))
+            );
+        }
+        let mut sim = circuit(&weights, true)?;
+        assert_eq!(recall(&mut sim, &[5, 7])?, (0..OPS).collect::<Vec<_>>());
+        assert_eq!(recall(&mut sim, &(0..ROWS).collect::<Vec<_>>())?, vec![2]);
+        Ok(())
+    }
+
+    #[test]
     fn retrieve_phases_by_spikes_and_check_the_frozen_control() -> Result<()> {
         for frozen in [true, false] {
             let trial = (0..ROWS)
                 .map(|i| {
                     let mut predictions = [0; OPS];
                     predictions[i % 3] = 1;
-                    Trial {
+                    Some(Trial {
                         observed: 1,
                         predictions,
-                    }
+                    })
                 })
                 .collect();
             let cues = vec![
