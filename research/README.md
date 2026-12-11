@@ -19,6 +19,8 @@ vergleicht nach 256 Trainingsepisoden die Weiterleitung der Bildsignale
 und die tatsächlichen Tastendrücke auf 24 weiteren Seeds.
 Der [Vergleich der Projektionen](dokumentation/gui-skalierungsversuch.md#verteilte-projektion-für-größere-netze)
 prüft die Signalübertragung mit einer eingefrorenen Kontrolle.
+[Eine Million Verarbeitungsneuronen in Debian 13](dokumentation/million-20261211/)
+zeigt beide durchgehenden Filme und dokumentiert die Grenzen der Richtungswahl.
 
 [Visuelle Kontingenz](VISUAL_CONTINGENCY.md) testet auf entwickelter Struktur,
 ob unverstärkte rekurrente Gewichte den Abruf einer zeitlich folgenden,

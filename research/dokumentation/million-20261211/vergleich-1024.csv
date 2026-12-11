@@ -1,0 +1,10 @@
+arm,episodes,probes,pairs,successes,first_correct,first_idle,both_correct
+core_only,0,128,64,2,1,127,0
+core_only,4,128,64,1,0,128,0
+core_only,16,128,64,0,0,128,0
+distributed,0,128,64,86,57,10,9
+distributed,4,128,64,88,56,1,6
+distributed,16,128,64,78,52,10,7
+distributed_frozen,0,128,64,86,57,10,9
+distributed_frozen,4,128,64,88,58,1,7
+distributed_frozen,16,128,64,82,56,6,6

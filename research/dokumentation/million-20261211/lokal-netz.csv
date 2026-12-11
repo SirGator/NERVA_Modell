@@ -1,0 +1,3 @@
+phase,neurons,synapses,direct,reachable,hops_a,hops_d,motor_sources
+initial,1000260,4001052,333,984961,23,19,16
+trained,1000260,802895,333,539,-1,-1,16

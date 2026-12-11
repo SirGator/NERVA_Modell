@@ -1,0 +1,19 @@
+[experiment]
+name = "gui_million"
+scenario = "gui_navigation"
+seeds = [42]
+interventions = ["core_only"]
+verify_replay = false
+max_runs = 12
+
+[base]
+processing_neurons = 1000000
+sensor_resolution = 16
+
+[[parameters]]
+name = "train_episodes"
+values = [4]
+
+[measurements]
+metrics = ["successes", "first_correct", "first_idle", "both_correct", "train_actions",
+           "train_weight_updates", "train_time_us", "physical_neurons"]

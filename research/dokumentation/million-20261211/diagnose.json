@@ -1,0 +1,267 @@
+{
+  "diag-1024": {
+    "hits": 2,
+    "initial": {
+      "phase": "initial",
+      "neurons": "1284",
+      "synapses": "5148",
+      "direct": "121",
+      "reachable": "1012",
+      "hops_a": "2",
+      "hops_d": "2",
+      "motor_sources": "16",
+      "source_ids": "259 291 303 335 367 457 554 634 660 700 707 827 965 999 1009 1137"
+    },
+    "trained": {
+      "phase": "trained",
+      "neurons": "1284",
+      "synapses": "2112",
+      "direct": "121",
+      "reachable": "249",
+      "hops_a": "2",
+      "hops_d": "2",
+      "motor_sources": "16",
+      "source_ids": "259 291 303 335 367 457 554 634 660 700 707 827 965 999 1009 1137"
+    },
+    "explore": {
+      "generated": 456,
+      "core": 404,
+      "motor_source_spikes": 18,
+      "motor_arrivals": 18,
+      "motor": 0,
+      "weight_changes": 4116,
+      "formed": 206,
+      "pruned": 3242,
+      "windows": 16,
+      "active": 54,
+      "readout_active": 2,
+      "actions": 0
+    },
+    "test": {
+      "generated": 2082,
+      "core": 2212,
+      "motor_source_spikes": 88,
+      "motor_arrivals": 88,
+      "motor": 9,
+      "weight_changes": 0,
+      "formed": 0,
+      "pruned": 0,
+      "windows": 79,
+      "active": 49,
+      "readout_active": 3,
+      "actions": 9
+    }
+  },
+  "diag-10000": {
+    "hits": 0,
+    "initial": {
+      "phase": "initial",
+      "neurons": "10260",
+      "synapses": "41052",
+      "direct": "235",
+      "reachable": "9833",
+      "hops_a": "6",
+      "hops_d": "5",
+      "motor_sources": "16",
+      "source_ids": "1225 1775 2195 2379 2548 2808 2965 3220 3391 6875 7484 8418 8663 9652 9855 9928"
+    },
+    "trained": {
+      "phase": "trained",
+      "neurons": "10260",
+      "synapses": "9347",
+      "direct": "235",
+      "reachable": "409",
+      "hops_a": "-1",
+      "hops_d": "-1",
+      "motor_sources": "16",
+      "source_ids": "1225 1775 2195 2379 2548 2808 2965 3220 3391 6875 7484 8418 8663 9652 9855 9928"
+    },
+    "explore": {
+      "generated": 456,
+      "core": 507,
+      "motor_source_spikes": 0,
+      "motor_arrivals": 0,
+      "motor": 0,
+      "weight_changes": 4273,
+      "formed": 266,
+      "pruned": 31971,
+      "windows": 16,
+      "active": 69,
+      "readout_active": 0,
+      "actions": 0
+    },
+    "test": {
+      "generated": 2587,
+      "core": 3518,
+      "motor_source_spikes": 0,
+      "motor_arrivals": 0,
+      "motor": 0,
+      "weight_changes": 0,
+      "formed": 0,
+      "pruned": 0,
+      "windows": 96,
+      "active": 64,
+      "readout_active": 0,
+      "actions": 0
+    }
+  },
+  "diag-1m": {
+    "hits": 0,
+    "initial": {
+      "phase": "initial",
+      "neurons": "1000260",
+      "synapses": "4001052",
+      "direct": "333",
+      "reachable": "984961",
+      "hops_a": "23",
+      "hops_d": "19",
+      "motor_sources": "16",
+      "source_ids": "13791 165555 247802 269382 381445 393561 412918 546428 582456 728069 749395 787007 835266 903107 910856 969712"
+    },
+    "trained": {
+      "phase": "trained",
+      "neurons": "1000260",
+      "synapses": "801383",
+      "direct": "333",
+      "reachable": "538",
+      "hops_a": "-1",
+      "hops_d": "-1",
+      "motor_sources": "16",
+      "source_ids": "13791 165555 247802 269382 381445 393561 412918 546428 582456 728069 749395 787007 835266 903107 910856 969712"
+    },
+    "explore": {
+      "generated": 456,
+      "core": 541,
+      "motor_source_spikes": 0,
+      "motor_arrivals": 0,
+      "motor": 0,
+      "weight_changes": 4421,
+      "formed": 324,
+      "pruned": 3199993,
+      "windows": 16,
+      "active": 82,
+      "readout_active": 0,
+      "actions": 0
+    },
+    "test": {
+      "generated": 2587,
+      "core": 3312,
+      "motor_source_spikes": 0,
+      "motor_arrivals": 0,
+      "motor": 0,
+      "weight_changes": 0,
+      "formed": 0,
+      "pruned": 0,
+      "windows": 96,
+      "active": 84,
+      "readout_active": 0,
+      "actions": 0
+    }
+  },
+  "debian-1m": {
+    "hits": 0,
+    "initial": {
+      "phase": "initial",
+      "neurons": "1000260",
+      "synapses": "4001052",
+      "direct": "333",
+      "reachable": "984961",
+      "hops_a": "23",
+      "hops_d": "19",
+      "motor_sources": "16",
+      "source_ids": "13791 165555 247802 269382 381445 393561 412918 546428 582456 728069 749395 787007 835266 903107 910856 969712"
+    },
+    "trained": {
+      "phase": "trained",
+      "neurons": "1000260",
+      "synapses": "802895",
+      "direct": "333",
+      "reachable": "539",
+      "hops_a": "-1",
+      "hops_d": "-1",
+      "motor_sources": "16",
+      "source_ids": "13791 165555 247802 269382 381445 393561 412918 546428 582456 728069 749395 787007 835266 903107 910856 969712"
+    },
+    "explore": {
+      "generated": 2723,
+      "core": 5037,
+      "motor_source_spikes": 0,
+      "motor_arrivals": 0,
+      "motor": 0,
+      "weight_changes": 72562,
+      "formed": 1302,
+      "pruned": 3199459,
+      "windows": 16,
+      "active": 307,
+      "readout_active": 0,
+      "actions": 0
+    },
+    "test": {
+      "generated": 16475,
+      "core": 34676,
+      "motor_source_spikes": 0,
+      "motor_arrivals": 0,
+      "motor": 0,
+      "weight_changes": 0,
+      "formed": 0,
+      "pruned": 0,
+      "windows": 96,
+      "active": 320,
+      "readout_active": 0,
+      "actions": 0
+    }
+  },
+  "spaet-1m": {
+    "hits": 0,
+    "initial": {
+      "phase": "initial",
+      "neurons": "1000260",
+      "synapses": "4001052",
+      "direct": "333",
+      "reachable": "984961",
+      "hops_a": "23",
+      "hops_d": "19",
+      "motor_sources": "16",
+      "source_ids": "13791 165555 247802 269382 381445 393561 412918 546428 582456 728069 749395 787007 835266 903107 910856 969712"
+    },
+    "trained": {
+      "phase": "trained",
+      "neurons": "1000260",
+      "synapses": "4001381",
+      "direct": "333",
+      "reachable": "984961",
+      "hops_a": "23",
+      "hops_d": "19",
+      "motor_sources": "16",
+      "source_ids": "13791 165555 247802 269382 381445 393561 412918 546428 582456 728069 749395 787007 835266 903107 910856 969712"
+    },
+    "explore": {
+      "generated": 456,
+      "core": 578,
+      "motor_source_spikes": 0,
+      "motor_arrivals": 0,
+      "motor": 0,
+      "weight_changes": 5278,
+      "formed": 329,
+      "pruned": 0,
+      "windows": 16,
+      "active": 86,
+      "readout_active": 0,
+      "actions": 0
+    },
+    "test": {
+      "generated": 2587,
+      "core": 3983,
+      "motor_source_spikes": 0,
+      "motor_arrivals": 0,
+      "motor": 0,
+      "weight_changes": 0,
+      "formed": 0,
+      "pruned": 0,
+      "windows": 96,
+      "active": 87,
+      "readout_active": 0,
+      "actions": 0
+    }
+  }
+}
