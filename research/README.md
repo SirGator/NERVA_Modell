@@ -9,6 +9,10 @@ bereit. Neuronale Mechanismen stammen aus NERVA und dem laufenden Modell.
 [Protokolle und Methoden](dokumentation/README.md) ·
 [Ablage und Reproduktion](ARCHIVING.md) · [Projektstartseite](../../README.md)
 
+[Kleine Welten für die Regelentdeckung](discovery/README.md) untersuchen
+Mengen, logische Schlüsse, Listenprogramme und die Wiederverwendung des
+synaptischen Gedächtnisses.
+
 ## Voraussetzungen und erster Lauf
 
 [Debian-Desktop und Lernlänge](dokumentation/gui-skalierungsversuch.md)
