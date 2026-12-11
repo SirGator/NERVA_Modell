@@ -1,0 +1,11 @@
+batch,budget,solved,active_solved,symbols,active_symbols
+original,12,29,11,987,2340
+original,24,30,22,995,4680
+original,48,30,29,995,9360
+original,96,30,30,995,18720
+original,144,30,30,995,28080
+replication,12,29,8,1022,2340
+replication,24,30,23,1029,4680
+replication,48,30,26,1029,9360
+replication,96,30,28,1029,18720
+replication,144,30,29,1029,28080
