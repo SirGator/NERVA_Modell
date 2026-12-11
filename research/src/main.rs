@@ -4,6 +4,7 @@ use nerva_research::{
     runner::ResearchRunner,
     scenarios::{
         continual::ContinualScenario,
+        gui_navigation::{GuiNavigation, PARAMETERS as NAVIGATION_PARAMETERS},
         hippocampal::{
             HippocampalScenario, PARAMETERS as HIPPOCAMPAL_PARAMETERS,
             association::AssociationScenario,
@@ -268,6 +269,8 @@ fn execute() -> Result<()> {
                 "interventions":RecruitedOverlappingRecombination.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"recruited_native_recombination","parameters":SCALING_PARAMETERS,"metrics":RecruitedRecombination.metric_names(),
                 "interventions":RecruitedRecombination.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
+                {"name":"gui_navigation","parameters":NAVIGATION_PARAMETERS,"metrics":GuiNavigation.metric_names(),
+                "interventions":GuiNavigation.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"sensorimotor_size","parameters":SENSORIMOTOR_PARAMETERS,"metrics":SensorimotorScenario.metric_names(),
                 "interventions":SensorimotorScenario.interventions().iter().map(|i|i.name.clone()).collect::<Vec<_>>()},
                 {"name":"closed_loop_paddle_ball","parameters":PADDLE_BALL_PARAMETERS,"metrics":PaddleBall.metric_names(),
@@ -437,6 +440,7 @@ fn execute() -> Result<()> {
         "paddle_ball_regulation" => dispatch(PaddleBallRegulation, &mode, &spec, output),
         "paddle_ball_plasticity" => dispatch(PaddleBallPlasticity, &mode, &spec, output),
         "closed_loop_paddle_ball" => dispatch(PaddleBall, &mode, &spec, output),
+        "gui_navigation" => dispatch(GuiNavigation, &mode, &spec, output),
         "sensorimotor_size" => dispatch(SensorimotorScenario, &mode, &spec, output),
         "hippocampal_probe" => dispatch(HippocampalScenario, &mode, &spec, output),
         "hippocampal_causality" => dispatch(CausalScenario, &mode, &spec, output),

@@ -3,6 +3,7 @@ use super::{
     fail,
     world::{Ball, Court, Crossing, Draw, PIXEL, SIZE, Serve},
 };
+use crate::scenarios::motor_binding::link;
 use crate::{
     Result, error, fingerprint, fingerprint_debug,
     scenario::{Intervention, Scenario, TrialMetrics},
@@ -13,7 +14,6 @@ use nerva::{
     development::{ConfirmedGrowthConfig, ConfirmedGrowthDomain},
     learning::PairStdp,
     math::Position3D,
-    primitives::Weight,
     runtime::{ObservationEvent, Simulation},
 };
 use nerva_qemu::{capture::Frame, keyboard::Key};
@@ -94,30 +94,6 @@ fn neural_cell(
         SimTime::ZERO,
     )
     .map_err(fail)
-}
-
-fn link(
-    network: &mut Network,
-    source: u64,
-    target: u64,
-    weight: f32,
-    delay: u64,
-) -> Result<SynapseId> {
-    let edge = SynapseId(network.synapse_count() as u64);
-    network
-        .add_synapse(
-            Synapse::new(
-                edge,
-                NeuronId(source),
-                NeuronId(target),
-                Weight::new(weight).map_err(fail)?,
-                delay,
-                false,
-            )
-            .map_err(fail)?,
-        )
-        .map_err(fail)?;
-    Ok(edge)
 }
 
 fn start(frozen: bool, tiles: usize) -> Result<Simulation<PairStdp>> {

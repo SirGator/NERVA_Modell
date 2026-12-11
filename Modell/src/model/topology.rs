@@ -179,7 +179,18 @@ pub(crate) fn build(config: &ModelConfig, sensor: &SensorConfig) -> Result<Topol
     );
     let field = area::field_for_config(config);
     let mut next_id = 0;
-    // Four sparse local visual projections per input; no direct sensor→motor shortcut.
+    // Keep the original RNG stream, weights and recurrent/motor wiring paired.
+    // In the balanced control only the visual endpoints change. The two
+    // independently shuffled orders implement Research.GuiScaling.targetRank.
+    let balanced = config.balanced_visual_inputs.then(|| {
+        let mut projection_rng = config.seed ^ 0x5649_5349_4f4e;
+        let mut ranks: Vec<_> = (0..sensors as usize).collect();
+        let mut cells = processing.clone();
+        shuffle(&mut ranks, &mut projection_rng);
+        shuffle(&mut cells, &mut projection_rng);
+        (ranks, cells)
+    });
+    // Four sparse visual projections per input; no direct sensor→motor shortcut.
     for sensor in 0..sensors {
         let position = network.neuron(NeuronId(sensor)).expect("sensor").position();
         let mut nearby = processing.clone();
@@ -199,7 +210,11 @@ pub(crate) fn build(config: &ModelConfig, sensor: &SensorConfig) -> Result<Topol
         nearby.sort_by(by_distance);
         nearby.truncate(24.min(nearby.len()));
         shuffle(&mut nearby, &mut rng);
-        for &target in nearby.iter().take(4) {
+        for (slot, &local) in nearby.iter().take(4).enumerate() {
+            let target = match &balanced {
+                Some((ranks, cells)) => cells[(4 * ranks[sensor as usize] + slot) % cells.len()],
+                None => local,
+            };
             let weight = 0.55 + (next_random(&mut rng) % 10_000) as f32 * 0.00002;
             connect(
                 &mut network,

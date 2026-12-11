@@ -4,16 +4,14 @@ use super::{
     SEPARATION, SHORT, SIZE, WINDOW, center_pixel, fail, id, link, picture, present, scenes, start,
     train,
 };
+use crate::scenarios::motor_binding::{MOTOR_DELAY, bind_motor, cell, cell_with_polarity};
 use crate::{
     Result, error, fingerprint_debug,
     scenario::{Intervention, Scenario, TrialMetrics},
 };
 use nerva::{
-    config::{LearningConfig, NeuronConfig, RuntimeConfig},
-    core::{Network, Neuron, NeuronId, NeuronRole, Polarity, SimTime, SynapseId},
-    development::{ConfirmedGrowthConfig, ConfirmedGrowthDomain},
+    core::{Network, NeuronId, NeuronRole, SimTime, SynapseId},
     learning::PairStdp,
-    math::Position3D,
     runtime::{ObservationEvent, Simulation},
 };
 use nerva_qemu::keyboard::Key;
@@ -61,7 +59,6 @@ const FIRST_GATE: u64 = PADDLE_CENTERS + 12;
 const CENTER_DELAY: u64 = 20;
 const GATE_DELAY: u64 = 60;
 const FLOW_DELAY: u64 = 30;
-const MOTOR_DELAY: u64 = 10;
 const COPY_DELAY: u64 = 10;
 const ACTION_AT: u64 = ORIGIN + 10_000;
 const ANCHOR_AGE: u64 = 440;
@@ -102,53 +99,6 @@ impl Wiring {
             _ => unreachable!("only the two motor cells control the paddle"),
         }
     }
-}
-
-fn cell(
-    network: &mut Network,
-    id: u64,
-    role: NeuronRole,
-    threshold: f32,
-    refractory: u64,
-) -> Result<()> {
-    cell_with_polarity(
-        network,
-        id,
-        role,
-        threshold,
-        refractory,
-        Polarity::Excitatory,
-    )
-}
-
-fn cell_with_polarity(
-    network: &mut Network,
-    id: u64,
-    role: NeuronRole,
-    threshold: f32,
-    refractory: u64,
-    polarity: Polarity,
-) -> Result<()> {
-    network
-        .add_neuron(
-            Neuron::new(
-                NeuronId(id),
-                Position3D::ORIGIN,
-                polarity,
-                Some(role),
-                NeuronConfig {
-                    resting_potential: 0.0,
-                    reset_potential: 0.0,
-                    threshold,
-                    membrane_tau_us: 300.0,
-                    refractory_period_us: refractory,
-                    ..Default::default()
-                },
-                SimTime::ZERO,
-            )
-            .map_err(fail)?,
-        )
-        .map_err(fail)
 }
 
 fn visual_weights(network: &Network) -> String {
@@ -314,35 +264,7 @@ fn motor_circuit(
         Steering::Intercept => tracking::install_intercept_steering(&mut network, gate)?,
     }
 
-    let rule = PairStdp::new(&LearningConfig {
-        max_weight: 2.0,
-        a_plus: 0.0,
-        a_minus: 0.0,
-        ..Default::default()
-    });
-    let mut sim = Simulation::new(network, rule, RuntimeConfig::default(), 1_024.0)
-        .map_err(fail)?
-        .with_confirmed_growth(ConfirmedGrowthConfig {
-            delays_us: vec![MOTOR_DELAY],
-            window_us: WINDOW,
-            candidates_per_delay: 2,
-            potentiation: 0.78,
-            depression: 0.18,
-            domains: vec![ConfirmedGrowthDomain {
-                sources: vec![
-                    NeuronId(FLOW),
-                    NeuronId(FLOW + 1),
-                    NeuronId(COPY),
-                    NeuronId(COPY + 1),
-                ],
-                observations: anchors,
-            }],
-        })
-        .map_err(fail)?;
-    if frozen {
-        sim.freeze_learning();
-    }
-    Ok(sim)
+    bind_motor(network, FLOW, COPY, anchors, WINDOW, frozen)
 }
 
 fn key(id: u64) -> Option<Key> {

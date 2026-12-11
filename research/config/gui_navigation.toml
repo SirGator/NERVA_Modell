@@ -1,0 +1,19 @@
+[experiment]
+name = "gui_navigation"
+scenario = "gui_navigation"
+seeds = [42, 43, 101, 102, 211, 212, 307, 308]
+interventions = ["active", "frozen", "binding", "binding_reversed", "binding_crossed", "binding_frozen"]
+verify_replay = true
+max_runs = 240
+
+[base]
+processing_neurons = 256
+sensor_resolution = 16
+
+[[parameters]]
+name = "train_episodes"
+values = [0, 4, 16, 64, 256]
+
+[measurements]
+metrics = ["successes", "first_correct", "first_idle", "both_correct", "train_actions",
+           "train_weight_updates", "train_time_us", "physical_neurons"]

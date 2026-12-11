@@ -44,6 +44,8 @@ pub struct ModelConfig {
     /// Optional local incoming-weight competition; off by default.
     pub synaptic_competition: bool,
     pub sensory_weight_scale: f32,
+    /// Experimental projection with balanced visual in-degree across the core.
+    pub balanced_visual_inputs: bool,
     pub feedback: bool,
     pub initial_structural_drive: f32,
     pub pruning_min_below_us: u64,
@@ -78,6 +80,7 @@ impl Default for ModelConfig {
             stdp_tau_us: 20_000.0,
             synaptic_competition: false,
             sensory_weight_scale: 1.0,
+            balanced_visual_inputs: false,
             feedback: true,
             initial_structural_drive: 2.5,
             pruning_min_below_us: 300_000,
@@ -92,6 +95,11 @@ impl Default for ModelConfig {
 
 impl ModelConfig {
     pub fn validate(&self) -> Result<()> {
+        if self.balanced_visual_inputs
+            && (self.kind != ModelKind::Recurrent || self.processing_neurons < 4)
+        {
+            return Err("balanced projection requires at least four recurrent cells".into());
+        }
         if (self.architecture == Architecture::Hippocampal || self.neuromodulation)
             && self.kind != ModelKind::Recurrent
         {

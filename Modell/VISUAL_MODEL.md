@@ -82,7 +82,7 @@ sensorische und 234 motorische Spikes, 11 Schritte mit gewählter Taste,
 einen einzelnen Schnittstellentest und sind keine Leistungskennzahlen für
 zielgerichtetes Verhalten.
 
-Das Standardmodell besitzt 4.096 visuelle Sensorneuronen (8.192 bei ON/OFF),
+Das Modell mit vollständiger Tastatur besitzt standardmäßig 4.096 visuelle Sensorneuronen (8.192 bei ON/OFF),
 256 räumlich angeordnete Processing-Neuronen und 105 motorische Neuronen.
 Zusätzliche Aktionskopie-Zellen kodieren eigene erfolgreich ausgeführte Tasten.
 Es gibt keinen direkten visuellen Sensor→Motor-Pfad. Die Processing-Population
@@ -119,7 +119,12 @@ Die vollständige Kanalbelegung mit deutscher ISO-Tastatur steht in
 [KEYBOARD_LAYOUT.md](KEYBOARD_LAYOUT.md). `./NERVA_Modell/Modell/run-demo.sh layout` gibt
 alle 105 Kanäle aus. Die ursprünglichen Kanäle 0–4 bleiben W, A, S, D und Leertaste.
 
-Der Motor-Decoder zählt Spikes in einem 50-ms-Fenster. Ein eindeutiger Gewinner
+Der Motor-Decoder zählt Spikes in einem 50-ms-Fenster. Bei `attach` ist
+`--keyboard navigation` voreingestellt. Von sieben Tasten gewinnt höchstens
+eine mit mindestens drei Spikes und striktem Vorsprung. Es gibt keine
+Modifier. Jeder Tastendruck endet nach einem Fenster.
+
+Bei `--keyboard full` gilt die bisherige Regel. Ein eindeutiger Gewinner
 unter den normalen Tasten mit mindestens einem Spike bestimmt die normale
 Taste. Aktive Shift-, Strg-, Alt-/AltGr- und Windows-Kanäle werden unabhängig
 hinzugenommen; dadurch sind Tastenkombinationen möglich. Bei nichtleeren

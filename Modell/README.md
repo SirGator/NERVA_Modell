@@ -109,10 +109,16 @@ vom Research-Harness. Eigene ausgeführte Tasten werden zum Core zurückgeführt
 interner VM-Zustand, Zielkoordinaten und Auswerterlabels bleiben außerhalb des Modells.
 
 Standardmäßig laufen 256 Processing-Neuronen mit dünner räumlicher Vernetzung,
-Plastizität, Homöostase und Strukturentwicklung aus NERVA. Die Standardtastatur
-enthält 105 deutsche ISO-Tasten. `--motor-decoder timing` verwendet bei nichtleeren
-Zählgleichständen einen eindeutigen frühesten ersten Spike; `--motor-decoder count`
-wählt die historische Regel. Modifier bleiben unabhängig.
+Plastizität, Homöostase und Strukturentwicklung aus NERVA. Bei `attach` ist
+`--keyboard navigation` voreingestellt. Nur ein eindeutiger Gewinner mit
+mindestens drei Spikes löst einen kurzen Tastendruck aus. Zur Wahl stehen
+die Pfeiltasten, Enter, Escape und die Rücktaste. Bei Gleichstand pausiert
+das Modell auch bei gewähltem Timing-Decoder.
+
+`demo` und `smoke` verwenden die 105 deutschen ISO-Tasten. Dieses Verhalten
+ist bei `attach` mit `--keyboard full` verfügbar. Im vollständigen Layout
+entscheidet bei Gleichstand die eindeutig früheste Spikezeit oder mit
+`--motor-decoder count` die reine Zählregel. Modifier bleiben unabhängig.
 
 Details: [Visuelles Modell](VISUAL_MODEL.md), [Tastaturbelegung](KEYBOARD_LAYOUT.md),
 [Architektur](../../ARCHITECTURE.md). Der aktuelle

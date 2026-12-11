@@ -22,11 +22,20 @@ Strg Win Alt      Leertaste      AltGr Win Menü Strg          ← ↓ →      
 ./NERVA_Modell/Modell/run-demo.sh smoke --keyboard full
 ```
 
-`full` ist die Standardbelegung. Jeder Lauf speichert `keyboard-layout.csv`
+`attach` verwendet standardmäßig `navigation`. Die vier Pfeile, Enter,
+Escape und die Rücktaste werden einzeln als kurze Impulse gesendet.
+Mindestens drei Spikes und ein strikter Vorsprung sind erforderlich.
+Bei Gleichstand wird keine Taste gedrückt. Das gilt auch bei
+`--motor-decoder timing`. Jeder Impuls endet mit dem Loslassen der
+gedrückten Taste.
+
+`full` ist die Standardbelegung für `demo` und `smoke`. Mit
+`attach ... --keyboard full` ist sie auch an einer vorhandenen VM
+verfügbar. Jeder Lauf speichert `keyboard-layout.csv`
 mit Kanal, deutscher Beschriftung und QMP-Code. Die Rohzählungen pro Kanal
 stehen in `motor-activity.csv`; ausgeführte Tasten stehen in `trace.csv`.
 
-Shift, Strg, Alt/AltGr und Windows links/rechts sind unabhängige Modifier.
+In `full` sind Shift, Strg, Alt/AltGr und Windows links/rechts unabhängige Modifier.
 Der Motor-Decoder kann sie mit einer eindeutig gewählten normalen Taste
 kombinieren. Stille lässt los. Bei nichtleeren Zählgleichständen entscheidet
 standardmäßig der eindeutig früheste erste Spike; exakt gleiche erste

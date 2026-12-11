@@ -57,6 +57,7 @@ struct TopologyChanges {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeyboardLayout {
     Full,
+    Navigation,
     Wasd,
     Ad,
 }
@@ -65,6 +66,15 @@ impl KeyboardLayout {
     pub fn keys(self) -> &'static [Key] {
         match self {
             Self::Full => Key::ALL,
+            Self::Navigation => &[
+                Key::Left,
+                Key::Right,
+                Key::Up,
+                Key::Down,
+                Key::Enter,
+                Key::Escape,
+                Key::Backspace,
+            ],
             Self::Wasd => &Key::ALL[..5],
             Self::Ad => &[Key::A, Key::D],
         }
@@ -72,8 +82,16 @@ impl KeyboardLayout {
     pub fn name(self) -> &'static str {
         match self {
             Self::Full => "de-iso105",
+            Self::Navigation => "navigation",
             Self::Wasd => "wasd",
             Self::Ad => "ad",
+        }
+    }
+
+    pub fn minimum_spikes(self) -> usize {
+        match self {
+            Self::Navigation => 3,
+            _ => 1,
         }
     }
 }
@@ -271,6 +289,10 @@ impl Model {
     ) -> Result<Self> {
         config.validate()?;
         sensor.validate()?;
+        // Research.GuiNavigation.desktop_iff: only a unique maximum can win.
+        if config.keyboard == KeyboardLayout::Navigation {
+            config.motor_timing = false;
+        }
         config
             .processing_neurons
             .checked_add(sensor.channels())
@@ -480,7 +502,8 @@ impl Model {
             encoder,
             spike_source: SpikeSource::new(sensor.coding, config.seed),
             sensory_gain: 1.0,
-            decoder: MotorDecoder::new(WINDOW_US, 1)?.with_timing_ties(config.motor_timing),
+            decoder: MotorDecoder::new(WINDOW_US, config.keyboard.minimum_spikes())?
+                .with_timing_ties(config.motor_timing),
             next_start: 1,
             pending_motor: Vec::new(),
             area_field: area::field_for_config(&config),

@@ -18,17 +18,24 @@ case "${1:-}" in
 esac
 
 needs_qemu=true
-case "${1:-}" in layout|help|-h|--help) needs_qemu=false ;; esac
+case "${1:-}" in attach|layout|help|-h|--help) needs_qemu=false ;; esac
 if "$needs_qemu" && [[ -z "${QEMU_SYSTEM_X86_64:-}" ]] && ! command -v qemu-system-x86_64 >/dev/null 2>&1; then
+    if [[ ! -x "$runtime_dir/usr/bin/qemu-system-x86_64" ]]; then
+        runtime_dir="$model_dir/../../VM/debian13/tools"
+    fi
     if [[ ! -x "$runtime_dir/usr/bin/qemu-system-x86_64" ]]; then
         echo "QEMU fehlt. Unter Ubuntu/Debian: sudo apt install qemu-system-x86 binutils" >&2
         exit 1
     fi
     export QEMU_SYSTEM_X86_64="$runtime_dir/usr/bin/qemu-system-x86_64"
     export QEMU_FIRMWARE_DIR="$runtime_dir/usr/share/qemu"
-    export QEMU_VGA_ROM="$runtime_dir/usr/share/seabios/vgabios-stdvga.bin"
-    export QEMU_MODULE_DIR="$runtime_dir/usr/lib/x86_64-linux-gnu/qemu"
-    export LD_LIBRARY_PATH="$runtime_dir/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    rom="$runtime_dir/usr/share/seabios/vgabios-stdvga.bin"
+    [[ -f "$rom" ]] || rom="$QEMU_FIRMWARE_DIR/vgabios-stdvga.bin"
+    lib="$runtime_dir/usr/lib/x86_64-linux-gnu"
+    [[ -d "$lib/qemu" ]] || lib="$runtime_dir/usr/lib"
+    export QEMU_VGA_ROM="$rom"
+    export QEMU_MODULE_DIR="$lib/qemu"
+    export LD_LIBRARY_PATH="$lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 fi
 if [[ $# -eq 0 ]] || [[ "${1:-}" == --* && "${1:-}" != --help ]]; then
     set -- demo "$@"

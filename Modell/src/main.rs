@@ -36,7 +36,7 @@ fn run() -> Result<()> {
     let command = args.next().unwrap_or_else(|| "help".into());
     if matches!(command.as_str(), "help" | "--help" | "-h") {
         println!(
-            "Usage:\n  nerva-vm demo [OPTIONS]\n  nerva-vm smoke [OPTIONS]\n  nerva-vm attach QMP_SOCKET [OPTIONS]\n  nerva-vm layout\n\nOptions: --dashboard (write live observations), --record-frames (save numbered PPMs),\n --pulse-keys (release each decision), --steps N (40), --seed N (42),\n --keyboard full|wasd|ad (default full, German ISO-105),\n --encoding brightness|change, --sensor-resolution 8|16|64, --motor-decoder timing|count (default timing),\n --model recurrent|direct, --processing N (256), --frozen,\n --architecture cortical|hippocampal (default cortical),\n --neuromodulation / --no-neuromodulation (hippocampal default on),\n --area-transition-width F (0.16; 0 is sharp-boundary control),\n --fixed-topology, --no-feedback, --no-homeostasis,\n --initial-drive F (2.5), --pruning-min-us N (300000), --output NEW_DIRECTORY\n\nDemo/smoke boot a disposable VGA guest. Attach leaves the existing VM running.\nSmoke verifies A/D key effects and all 105 physical keyboard codes.\nResearch protocols live in research/run.sh."
+            "Usage:\n  nerva-vm demo [OPTIONS]\n  nerva-vm smoke [OPTIONS]\n  nerva-vm attach QMP_SOCKET [OPTIONS]\n  nerva-vm layout\n\nOptions: --dashboard (write live observations), --record-frames (save numbered PPMs),\n --pulse-keys (release each decision), --steps N (40), --seed N (42),\n --keyboard navigation|full|wasd|ad (attach: navigation, demo/smoke: full),\n navigation: arrows, Enter, Esc, Backspace, unique count >= 3, automatic key pulses,\n --encoding brightness|change, --sensor-resolution 8|16|64, --motor-decoder timing|count (default timing),\n --model recurrent|direct, --processing N (256), --frozen,\n --architecture cortical|hippocampal (default cortical),\n --neuromodulation / --no-neuromodulation (hippocampal default on),\n --area-transition-width F (0.16; 0 is sharp-boundary control),\n --fixed-topology, --no-feedback, --no-homeostasis,\n --initial-drive F (2.5), --pruning-min-us N (300000), --output NEW_DIRECTORY\n\nDemo/smoke boot a disposable VGA guest. Attach leaves the existing VM running.\nSmoke verifies A/D key effects and all 105 physical keyboard codes.\nResearch protocols live in research/run.sh."
         );
         return Ok(());
     }
@@ -63,6 +63,9 @@ fn run() -> Result<()> {
     };
     let mut steps = 40usize;
     let mut model_config = ModelConfig::default();
+    if socket.is_some() {
+        model_config.keyboard = KeyboardLayout::Navigation;
+    }
     let mut output = None;
     let mut dashboard_enabled = false;
     let mut sensor_resolution = SensorConfig::default().resolution;
@@ -132,9 +135,10 @@ fn run() -> Result<()> {
             "--keyboard" => {
                 model_config.keyboard = match args.next().as_deref() {
                     Some("full") => KeyboardLayout::Full,
+                    Some("navigation") => KeyboardLayout::Navigation,
                     Some("wasd") => KeyboardLayout::Wasd,
                     Some("ad") => KeyboardLayout::Ad,
-                    _ => return Err("keyboard must be full, wasd or ad".into()),
+                    _ => return Err("keyboard must be navigation, full, wasd or ad".into()),
                 }
             }
             "--output" if output.is_none() => {
@@ -158,6 +162,7 @@ fn run() -> Result<()> {
     let mode = model_config.encoding;
     let learning = model_config.learning;
     let layout = model_config.keyboard;
+    pulse_keys |= layout == KeyboardLayout::Navigation;
     let cancelled = Arc::new(AtomicBool::new(false));
     let interrupt = Arc::clone(&cancelled);
     ctrlc::set_handler(move || interrupt.store(true, Ordering::Relaxed))?;
@@ -286,7 +291,7 @@ fn run() -> Result<()> {
                 if !control.paused {
                     break;
                 }
-                keyboard.release_all()?;
+                keyboard.set_keys([])?;
                 telemetry.status("paused")?;
                 thread::sleep(Duration::from_millis(100));
             }
@@ -369,7 +374,7 @@ fn run() -> Result<()> {
         // explicitly advanced and is not locked to QEMU's guest clock.
         thread::sleep(Duration::from_micros(WINDOW_US));
         if pulse_keys {
-            keyboard.release_all()?;
+            keyboard.set_keys([])?;
         }
     }
     keyboard.release_all()?;
@@ -390,6 +395,7 @@ fn run() -> Result<()> {
         "learning_enabled": learning, "sensory_spikes": sensory_spikes,
         "sensor_resolution": sensor_resolution, "sensor_channels": model.sensor_config().channels(),
         "keyboard_layout": layout.name(), "motor_channels": layout.keys().len(),
+        "minimum_motor_spikes": layout.minimum_spikes(),
         "hippocampus": model.hippocampal_summary(),
         "model_kind": format!("{:?}",effective_config.kind),"processing_neurons": model.processing_ids().len(),
         "development_enabled": effective_config.development,"homeostasis_enabled": effective_config.homeostasis,

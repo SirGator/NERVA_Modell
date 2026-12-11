@@ -32,8 +32,10 @@ impl DemoVm {
         let socket = vm.directory.join("qmp.sock");
         fs::write(&source, include_str!("../guest/visual.S"))?;
         checked(
+            // Some binutils builds append an ISA note to flat binaries.
+            // This guest must consist of exactly one 512-byte boot sector.
             Command::new("as")
-                .args(["--32"])
+                .args(["--32", "-mx86-used-note=no"])
                 .arg(&source)
                 .arg("-o")
                 .arg(&object),
