@@ -8,6 +8,9 @@ oder Beweisergebnisse. Alle Läufe sind deterministisch.
 [Transfer auf den Debian-Desktop](results/debian/) zeigt die Wiederverwendung
 des Listenprogramms in zwei Durchgängen mit vertauschten Tasten.
 
+Im [Labor für Regelkorrektur](lab/README.md) erzeugt das System nach einem
+Widerspruch neue Programme und fragt bei Mehrdeutigkeit selbst nach.
+
 ## Aufruf aus NERVA_Modell/research
 
 Vorausgesetzt sind Python 3.11 oder neuer und das benachbarte NERVA-Repo.
