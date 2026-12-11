@@ -1,0 +1,20 @@
+{
+  "example": 12,
+  "quantities": {
+    "correct": 1008,
+    "total": 1008
+  },
+  "implication_graphs": {
+    "correct": 4096,
+    "total": 4096
+  },
+  "lists": {
+    "correct": 516,
+    "total": 516
+  },
+  "empty_list": null,
+  "combinations": {
+    "correct": 256,
+    "total": 256
+  }
+}

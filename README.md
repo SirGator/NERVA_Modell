@@ -1,7 +1,8 @@
 # Modell- und Versuchscode
 
-[Projektstartseite](../README.md) · [Installation](../docs/Doku/EINSTIEG.md) ·
-[Architektur](../ARCHITECTURE.md) · [Entwicklungsablauf](../docs/Doku/ENTWICKLUNG.md)
+[Mengen, Logik und Programme](research/discovery/README.md) ·
+[Debian-Filme mit einer Million Neuronen](research/dokumentation/million-20261211/) ·
+[Formale Prüfungen](https://github.com/SirGator/NERVA_Math)
 
 | Ordner | Inhalt |
 |---|---|
@@ -11,21 +12,24 @@
 | [Historische Versuchsreihen](research/dokumentation/versuchsreihen/README.md) | Dokumentation und frühere Protokolle ohne ausführbaren Experimentcode |
 | [nerva-qemu/](nerva-qemu/README.md) | Modellunabhängige VM-, Bild- und Tastaturadapter |
 
-Die neuronale Bibliothek liegt unter [../NERVA/](../NERVA/README.md).
-Live-Protokolle und historische Daten liegen unter [../Messungen/](../docs/Messungen/README.md).
-Der Research-Runner verwendet standardmäßig `research/results/`;
-`--output` erlaubt einen anderen Ergebnisordner. Versuchskonfigurationen und Protokollbeschreibungen gehören zum Code;
-generierte Konfigurationen eines Messlaufs liegen zusammen mit dessen Ergebnissen.
+Die drei Git-Repositories bleiben getrennt. Für die relativen Cargo-Pfade
+müssen [NERVA](https://github.com/SirGator/NERVA) und `NERVA_Modell` im
+selben übergeordneten Ordner liegen. Die unabhängigen Lean-Prüfungen
+liegen in `NERVA_Math`. Messdaten können im benachbarten Ordner
+`Messungen` liegen. Der Research-Runner verwendet standardmäßig
+`research/results/`. Über `--output` ist ein anderer Zielordner wählbar.
 
-Aufrufe vom aktiven Projektverzeichnis `DSVLM/main`:
+## Einstieg
+
+Befehle aus dem gemeinsamen übergeordneten Ordner mit installiertem
+Rust und Python ab 3.11
 
 ```bash
-./NERVA_Modell/Modell/run-demo.sh
-./NERVA_Modell/research/run.sh list
-./NERVA_Modell/research/run.sh plan NERVA_Modell/research/config/stdp_learning.toml
+cargo fetch --locked --manifest-path NERVA_Modell/research/Cargo.toml
+cargo fetch --locked --manifest-path NERVA_Modell/Modell/Cargo.toml
+./NERVA_Modell/research/run.sh plan NERVA_Modell/research/config/gui_routing.toml
 ```
 
-Die Startskripte bauen offline; Cargo-Abhängigkeiten vorher gemäß der
-Installationsanleitung bereitstellen. Für den Harness wird Python 3.11+
-benötigt. Neue Versuche erhalten eigene Ausgabeordner;
-[Sicherung und Reproduktion](research/ARCHIVING.md).
+Die Startskripte bauen offline. Neue Versuche erhalten eigene
+Ausgabeordner. [Sicherung und Reproduktion](research/ARCHIVING.md)
+beschreibt die Ablage.

@@ -70,6 +70,15 @@ Mit der verteilten Projektion erreichte [Seed 42](verteilt42.csv)
 2/8 bzw. 7/8 Mal richtig. Bei gegensätzlichen Zielen waren 0/4 bzw.
 3/4 Paare richtig. Die Bilder in MiniWorld und im Gast unterscheiden sich.
 
+Der [separate Kontrolllauf mit einer Million Zellen](kontrolle-1m.csv)
+bestätigte für beide Seeds alle 67 Tastenentscheidungen des Messadapters
+im regulären Harness. Die eingefrorene Variante erreichte 11/16 Ziele,
+die aktive 13/16. Beide erzielten 9/16 richtige erste Schritte und
+3/8 vollständig richtige Richtungspaare. Die ersten Bildimpulse je
+Aufgabe waren identisch. Für die Wiederholung im Harness in der
+[Konfiguration](kern-1m-t4-s42.toml) den Seed auf 42 bzw. 43 und den Arm
+auf `distributed` bzw. `distributed_frozen` setzen.
+
 Der [Kontrollversuch mit 1.024 Zellen](vergleich-1024.csv) umfasst
 144 Läufe mit Replay. Nach vier Episoden erreichten das verteilte Netz
 und die entsprechende eingefrorene Kontrolle je 88/128 Ziele. Bei

@@ -71,3 +71,20 @@ class Experiment(unittest.TestCase):
         self.assertIsNone(worlds.counterexample(rule))
         for premise in rule:
             self.assertIsNotNone(worlds.counterexample([premise]))
+
+    def test_published_run_and_conjectures(self):
+        from . import conjecture
+        from .export_lean import export
+        root = Path(__file__).parent / "results"
+        memory, extension, laws, scores = [
+            json.loads((root / (f + ".json")).read_text())
+            for f in ("memory", "extension", "laws", "scores")]
+        self.assertEqual(digest(memory), digest(self.memory))
+        self.assertEqual(digest(extension["pipeline"]), digest(extend(self.library)))
+        self.assertEqual(evaluate(self.library, extension), scores)
+        statements = conjecture.conjectures(self.library["quantity"])
+        self.assertEqual(digest(statements), digest(laws["equations"]))
+        self.assertEqual(len(statements), 3)
+        self.assertIn("def allClaims", export(self.library, extension, laws))
+        with self.assertRaises(ValueError):
+            export(self.library, extension, {**laws, "library": "altered"})

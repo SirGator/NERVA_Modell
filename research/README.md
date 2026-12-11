@@ -5,9 +5,9 @@ Parameterrastern, Seeds und Kontrollgruppen aus. Er prüft Replay und
 Ergebnisintegrität und stellt externe Analysen sowie einen SQLite-Katalog
 bereit. Neuronale Mechanismen stammen aus NERVA und dem laufenden Modell.
 
-[Installation](../../docs/Doku/EINSTIEG.md) · [Forschungsstand](../../docs/Doku/FORSCHUNGSSTAND.md) ·
+[Einstieg](../README.md#einstieg) · [Lean-Prüfungen](https://github.com/SirGator/NERVA_Math) ·
 [Protokolle und Methoden](dokumentation/README.md) ·
-[Ablage und Reproduktion](ARCHIVING.md) · [Projektstartseite](../../README.md)
+[Ablage und Reproduktion](ARCHIVING.md) · [Modell und Versuche](../README.md)
 
 [Kleine Welten für die Regelentdeckung](discovery/README.md) untersuchen
 Mengen, logische Schlüsse, Listenprogramme und die Wiederverwendung des
