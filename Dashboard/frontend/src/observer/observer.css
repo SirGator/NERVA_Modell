@@ -72,6 +72,7 @@ nav button.current {border-bottom-color:var(--accent);font-weight:700;color:#0f1
 .timeline,.spatial {display:flex;flex-direction:column;min-height:0}
 .timeline {padding:.28vw .55vw .33vw .85vw}
 .timeline .legend {gap:2.1vw}
+.timeline select {font-size:.92em}
 .timeline .blank {margin:.3vw 0 1.75vw 2.7vw}
 .spatial {flex:1;padding-right:.6vw;gap:.32vw}
 .plot {position:relative;flex:1;min-height:0}

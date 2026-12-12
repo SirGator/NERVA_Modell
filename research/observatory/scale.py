@@ -33,7 +33,7 @@ def margins(branch, field):
 def configurations():
     for cells, size in product([64, 256, 1024], [8, 16]):
         yield cells, size, 4, "cortical"
-    yield 256, 16, 2, "cortical"
+    yield 256, 16, 16, "cortical"
     yield 256, 16, 8, "cortical"
     yield 256, 16, 4, "hippocampal"
 

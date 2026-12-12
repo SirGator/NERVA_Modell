@@ -1,6 +1,5 @@
 // Render one real dashboard observation per new time cursor. The guest video
 // remains continuous. No interpolation or overlays representing invented events.
-const {chromium} = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -51,6 +50,7 @@ function timeline(folder) {
 }
 
 async function render(folder, tmp, url, timing) {
+  const {chromium} = require('playwright');
   const browser=await chromium.launch();
   try {
     const page=await browser.newPage({viewport:{width:1672,height:940}});

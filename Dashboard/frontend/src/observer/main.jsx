@@ -84,6 +84,7 @@ function Footer({data,event}) {
 
 function App() {
   const s=useSession();
+  const [group,setGroup]=React.useState(-1);
   return <main className={s.data||s.event?'loaded':''} data-step={s.index} data-export={s.event?.id??''}>
     <header>
       <h1><span><Activity aria-hidden/>NERVA</span>Netzbeobachtung</h1>
@@ -93,9 +94,9 @@ function App() {
     <Summary {...s}/>
     <div className="mainGrid">
       <Camera {...s}/>
-      <Network data={s.data}/>
+      <Network data={s.data} group={group} setGroup={setGroup}/>
     </div>
-    <Timeline data={s.data}/>
+    <Timeline data={s.data} group={group}/>
     <Footer {...s}/>
   </main>;
 }

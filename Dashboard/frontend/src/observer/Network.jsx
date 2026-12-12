@@ -47,7 +47,8 @@ function SpatialMap({data, group, cut, structural, pick}) {
     const scale=Math.max(0.7,Math.min(base,1.4));
     for (const p of points) positions.set(p.id,{...p,xx:w*p.x,yy:h*p.y});
     hits.current = [...positions.values()];
-    if (structural) {
+    const sampled=header.cells.length < header.groups.reduce((a,b)=>a+b,0);
+    if (structural && !sampled) {
       c.lineWidth=0.6;
       for(const [,a,b,weight] of structure.edges) {
         const u=positions.get(a),v=positions.get(b);
@@ -57,13 +58,15 @@ function SpatialMap({data, group, cut, structural, pick}) {
         c.beginPath();c.moveTo(u.xx,u.yy); c.lineTo(v.xx,v.yy); c.stroke();
       }
     } else if(group<0) {
-      // Only pairs with observed synaptic arrivals. Draw through the true
-      // projected region centroids rather than interpreting adjacency as traffic.
+      // In large samples almost no individual edges have two sampled endpoints.
+      // Route aggregates keep every measured inter-regional pair visible.
       const centers=header.groups.map(()=>[0,0,0]);
       for(const p of positions.values()) {
         const r=centers[p.g]; r[0]+=p.xx;r[1]+=p.yy;r[2]++;
       }
-      for(const [key,total] of windowData.traffic) {
+      const routes = structural ? structure.routes.map(([count],key)=>[key,count]) : windowData.traffic;
+      for(const [key,total] of routes) {
+        if (!total) continue;
         const i=Math.floor(key/11), j=key%11, a=centers[i],b=centers[j];
         if(!a[2]||!b[2]||i===j)continue;
         const x=a[0]/a[2], y=a[1]/a[2], u=b[0]/b[2], v=b[1]/b[2];
@@ -99,11 +102,13 @@ function SpatialMap({data, group, cut, structural, pick}) {
     <div className="plot grid"><Canvas paint={paint} label="Projektion der Zellpositionen nach Population" onClick={choose}/></div>
     {structural ? <div className="caption">
       <span>Stand {data.structureAt} · {num(structure.synapses)} Synapsen</span>
-      <span>{num(structure.edges.length)} Kanten vor Filter</span>
+      <span>{header.cells.length<header.groups.reduce((a,b)=>a+b,0)?
+        'Zwischen Regionen · Kanten aggregiert':num(structure.edges.length)+' Kanten vor Filter'}</span>
     </div> : <Rates data={data} group={group}/>}
     <div className="caption data-note">
       <span>{num(points.length)} Zellen · Projektion je Population</span>
-      <span>{structural?'Rot hemmt · Gewicht als Deckkraft':windowData.omitted ? num(windowData.omitted)+' Spikes nur aggregiert':'Spikes · 10 × 5 ms · Linien nach Ankünften'}</span>
+      <span>{structural?(header.cells.length<header.groups.reduce((a,b)=>a+b,0)?
+        'Linien nach Kantenzahl':'Rot hemmt · Gewicht als Deckkraft'):windowData.omitted ? num(windowData.omitted)+' Spikes nur aggregiert':'Spikes · 10 × 5 ms · Linien nach Ankünften'}</span>
     </div>
   </div>;
 }
@@ -135,16 +140,18 @@ function correlation(history, a,b) {
 }
 
 function Routes({data, group}) {
-  const arrivals = new Map(data.windowData.traffic.map(([key,n])=>[key,n]));
+  const arrivals = new Map(data.windowData.traffic.map(([key,...details])=>[key,details]));
   const rows=data.structure.routes.map(([count,inhibitory,weight],key)=>({
-    key,count,inhibitory,weight,a:Math.floor(key/11),b:key%11,n:arrivals.get(key)??0,
-  })).filter(p=>(p.count||p.n)&&(group<0||p.a===group||p.b===group)).sort((a,b)=>b.n-a.n);
+    key,count,inhibitory,weight,a:Math.floor(key/11),b:key%11,
+    change:count-data.header.initial.routes[key][0],traffic:arrivals.get(key)??[0,0,0],
+  })).filter(p=>(p.count||p.change||p.traffic[0])&&(group<0||p.a===group||p.b===group)).sort((a,b)=>b.traffic[0]-a.traffic[0]);
   return <div className="scroll">
-    <p>Struktur bei Schritt {data.structureAt} · Ankünfte im aktuellen Fenster · Korrelation über {data.history.length} Fenster, ohne Kausalaussage</p>
-    <table><thead><tr>{['Von','Nach','Kanten','Hemmend','Σ w','Ankünfte','r'].map(x=><th key={x}>{x}</th>)}</tr></thead>
+    <p>Struktur bei Schritt {data.structureAt} · Δ seit Schritt {data.header.structure_at??0} · Ankünfte und Amplituden im aktuellen Fenster · Korrelation über {data.history.length} Fenster, ohne Kausalaussage</p>
+    <table><thead><tr>{['Von','Nach','Kanten','Δ','Hemmend','Σ w','Ankünfte','Σ +','Σ −','r'].map(x=><th key={x}>{x}</th>)}</tr></thead>
     <tbody>{rows.map(p=><tr key={p.key}><td>{name(p.a)}</td><td>{name(p.b)}</td>
-      <td>{num(p.count)}</td><td>{num(p.inhibitory)}</td><td>{num(p.weight)}</td>
-      <td><b>{num(p.n)}</b></td><td>{correlation(data.history,p.a,p.b)}</td></tr>)}</tbody></table>
+      <td>{num(p.count)}</td><td>{num(p.change)}</td><td>{num(p.inhibitory)}</td><td>{num(p.weight)}</td>
+      <td><b>{num(p.traffic[0])}</b></td><td>{num(p.traffic[1])}</td><td>{num(p.traffic[2])}</td>
+      <td>{correlation(data.history,p.a,p.b)}</td></tr>)}</tbody></table>
   </div>;
 }
 
@@ -167,9 +174,8 @@ function Cell({data, selected, group, setCell}) {
   </div>;
 }
 
-export default function Network({data}) {
+export default function Network({data,group,setGroup}) {
   const [tab,setTab]=useState(0);
-  const [group,setGroup]=useState(-1);
   const [cut,setCut]=useState(0);
   const [cell,setCell]=useState(0);
   function pick(id) {setCell(id);setTab(3);}

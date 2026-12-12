@@ -98,3 +98,12 @@ Einfrieren bleiben in beiden Armen identisch.
   steigen. Die drei Bilderpaare liegen teils in der Exposition. Sie
   trennen auch Helligkeit und Fensterbelegung. Der Test kann weder
   abstraktes Programmverständnis noch einen Intelligenzsprung belegen.
+
+**Protokolländerung vor dem zweiten Start.** Das Modell erlaubt
+Ausgradparameter von 4 bis 16. Die sechs Ansätze mit 2 wurden vor dem
+ersten Modellschritt abgewiesen. Die erste Serie bleibt separat erhalten.
+Der vollständige zweite Satz verwendet 4, 8 und 16. Die Ausgangsfrage,
+die Bilder, alle übrigen Konfigurationen und die Messregeln bleiben
+unverändert. Für die gültigen Wiederholungen prüfen wir die Messprotokolle
+auf Übereinstimmung. Der Eingabeparser des Live-Laufs prüft die Grenze
+jetzt vor dem Erstellen des Aufnahmeordners.

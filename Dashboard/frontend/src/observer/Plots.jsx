@@ -1,9 +1,10 @@
-import React, {useLayoutEffect, useRef} from 'react';
+import React, {useLayoutEffect, useRef, useState} from 'react';
 import {Activity} from 'lucide-react';
-import {colors, hz, num, series} from './data';
+import {colors, film, hz, num, populations, series} from './data';
+import {DetailPlots} from './DetailPlots';
 
-export function Legend({learning=false}) {
-  return <div className="legend">{series.slice(0,learning?5:4).map((text,i) =>
+export function Legend({learning=false,entries=series}) {
+  return <div className="legend">{entries.slice(0,learning?5:4).map((text,i) =>
     <span key={text}><i style={{background:colors[i]}}/>{text}</span>)}</div>;
 }
 
@@ -36,8 +37,14 @@ export function Canvas({paint, label, onClick}) {
   return <canvas aria-label={label} ref={ref} onClick={onClick}/>;
 }
 
-function stats(entry, header) {
+function stats(entry, header, types, group) {
   const size=header.groups;
+  if(types) {
+    const total=size.reduce((a,b)=>a+b,0);
+    return [hz(entry.spikes,total,header),hz(entry.spikes-entry.inhibitory,total-header.inhibitory,header),
+      hz(entry.regions[group][0],size[group],header),hz(entry.inhibitory,header.inhibitory,header),
+      entry.movement];
+  }
   const core=size.slice(1,9).reduce((a,b)=>a+b,0);
   const pulses=entry.regions.slice(1,9).reduce((a,b)=>a+b[0],0);
   return [hz(entry.regions[0][0],size[0],header),hz(pulses,core,header),
@@ -45,10 +52,15 @@ function stats(entry, header) {
           entry.movement];
 }
 
-export function Timeline({data}) {
+export function Timeline({data,group}) {
+  const [mode,setMode]=useState('rates');
+  const focus=group<0?9:group;
+  const types=mode==='types';
+  const detail=mode==='raster'||mode==='frequency';
+  const entries=types?['Gesamt','Erregend',populations[focus],'Hemmend','Plastizität']:series;
   const paint=(c,w,h)=>{
     const {header,history}=data;
-    const values=history.map(r=>stats(r,header));
+    const values=history.map(r=>stats(r,header,types,focus));
     const max=Math.max(10,Math.ceil(Math.max(...values.flatMap(v=>v.slice(0,4))) / 10)*10);
     const change=Math.max(0.01,...values.map(v=>v[4]));
     const x0=50, y0=12, full=w-106, bottom=h-25, intervals=4;
@@ -65,7 +77,7 @@ export function Timeline({data}) {
       c.fillText(num(change*i/intervals),x0+full+6,y+4);
       c.textAlign='right';
     }
-    const marks = Math.min(Math.floor(full/90),6,len);
+    const marks = Math.max(1,Math.min(Math.floor(full/90),6,len));
     for(let i=0; i<=marks; ++i) {
       const j = Math.min(values.length-1,Math.round(len*i/marks));
       const xx=x(j);
@@ -93,8 +105,14 @@ export function Timeline({data}) {
     }
   };
   return <section className="timeline">
-    <div className="heading"><h2><Activity/>Aktivitätsverlauf</h2><Legend learning/></div>
-    {data ? <>
+    <div className="heading"><h2><Activity/>Aktivitätsverlauf</h2>
+      {data && !film && <select aria-label="Zeitdiagramm" value={mode} onChange={e=>setMode(e.target.value)}>
+        <option value="rates">Populationen</option><option value="types">Zelltypen</option>
+        <option value="raster">Spikeraster</option><option value="frequency">Spektrum</option>
+      </select>}
+      {mode!=='frequency' && <Legend learning={mode!=='raster'} entries={entries}/>}
+    </div>
+    {data ? detail ? <DetailPlots data={data} group={group} mode={mode} Canvas={Canvas}/> : <>
       <div className="plot"><Canvas label="Regionale Feuerrate pro Zelle und Summe der absoluten Gewichtsänderungen" paint={paint}/></div>
       <div className="caption"><span>Hz pro Zelle · 50 ms · Simulationszeit</span><span>Σ |Δw| rechts · ungemittelt</span></div>
     </> : <Blank/>}

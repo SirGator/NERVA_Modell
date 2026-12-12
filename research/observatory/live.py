@@ -171,7 +171,7 @@ def main():
     parser.add_argument("--name", default="Desktop")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--cells", type=int, default=256)
-    parser.add_argument("--fanout", type=int, default=4)
+    parser.add_argument("--fanout", type=int, choices=range(4, 17), default=4)
     parser.add_argument("--resolution", type=int, choices=[8, 16, 64], default=16)
     parser.add_argument("--rgb", action="store_true")
     parser.add_argument("--frozen", action="store_true")
