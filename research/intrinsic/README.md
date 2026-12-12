@@ -17,6 +17,8 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[Ergebnisse und Grenzen von I01](I01-results.md)
+
 [I01 · Zwei Lichtfolgen im Debian-Gast](I01.md) vergleicht freie
 Erkundung, bestehende lokale Lernregeln, eingefrorene Netze und externe
 Zufallstasten. Die Seiten werden vertauscht. Pro Tastendruck ändert
@@ -40,6 +42,7 @@ protokollierten Beobachter im Verzeichnis `research` ausführen.
 python -m unittest discover -s intrinsic -t .
 python -m intrinsic.score "$OUT/I01"
 python -m intrinsic.audit "$OUT/I01"
+python -m intrinsic.rounding "$OUT/I01"
 ```
 
 Die erste Auswertung zählt Entscheidungen. Die zweite prüft jedes
