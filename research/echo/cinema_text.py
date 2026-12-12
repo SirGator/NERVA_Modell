@@ -73,7 +73,46 @@ GUIDE = {
         "New prompts arrive one by one. The network responds after each example.",
         "This test still presents every letter separately.",
     ),
+    "loaded": (
+        "The saved network starts here with its weights frozen.",
+    ),
+    "transfer_chain": (
+        "The frozen network sees one letter at a time. Its earlier replies stay visible.",
+        "The lab erases each prompt before the network can type its answer.",
+        "Amber events come from the lab. Green events come from the network.",
+    ),
+    "setup_cursor": (
+        "The lab clears the line and changes the cursor. The neural charts pause.",
+    ),
+    "transfer_cursor": (
+        "An I-beam replaces the block cursor. The typeface stays the same.",
+        "The lab now erases each response before showing the next example.",
+        "The score starts over in each block. Silence counts as a miss.",
+    ),
+    "setup_font": (
+        "The lab restores the block cursor and changes the terminal font.",
+    ),
+    "transfer_font": (
+        "The same circuit now sees Nimbus Mono PS Regular with the block cursor.",
+        "Compare the prompt and the response. The lab still removes each answer.",
+        "The two maps show contrast changes, including changes around the cursor.",
+    ),
 }
+
+
+def transfer_section(rows, mark):
+    """Keep the live desktop phase separate from the last completed response."""
+    i = mark.sample
+    phase = rows[i]["phase"] if i >= 0 else None
+    if i+1 < len(rows) and rows[i+1]["phase"] != phase:
+        following = rows[i+1]
+        if mark.captured >= following["t"]:
+            return "transfer_" + following["phase"]
+        if i < 0:
+            return "loaded"
+        if mark.resource >= i:
+            return "setup_" + following["phase"]
+    return "transfer_" + phase
 
 
 def timestamp(ms):
@@ -102,7 +141,10 @@ def chapters(stages, rate, count):
              "spontaneous": "Spontaneous practice", "resumed": "Practice from saved state",
              "position_test": "Frozen test at a new position", "size_test": "Frozen test at a new size",
              "shift": "New position", "zoom": "New size", "font": "New typeface",
-             "chain": "Successive prompts"}
+             "chain": "Successive prompts", "loaded": "Saved network",
+             "transfer_chain": "Replies stay on screen", "setup_cursor": "Cursor setup",
+             "transfer_cursor": "I-beam cursor", "setup_font": "Font setup",
+             "transfer_font": "Nimbus Mono PS Regular"}
     # Keep short pilot sections in the text, even when chapter detection is unavailable.
     marks = []
     for frame, phase in stages:
@@ -118,9 +160,12 @@ def editions(folder, frames, rows, meta, fps, speed):
     stages = [(0, "setup")]
     results = defaultdict(list)
     spontaneous = meta.get("noise", False)
+    transfer = meta.get("transfer", False)
     for frame, mark in enumerate(frames):
         phase = rows[mark.sample]["phase"] if mark.sample >= 0 else "setup"
-        if spontaneous:
+        if transfer:
+            phase = transfer_section(rows, mark)
+        elif spontaneous:
             if phase in ("practice", "setup") and mark.proposal >= 0:
                 phase = "resumed" if mark.proposal >= meta["restart_at"] else "spontaneous"
             phase = {"shift": "position_test", "zoom": "size_test"}.get(phase, phase)
@@ -138,10 +183,12 @@ def editions(folder, frames, rows, meta, fps, speed):
             report.append(f"{phase.title()} gave {matches} key matches in {len(block)} trials, "
                           f"including {idle} idle trials in the denominator.")
     question = "Can a Spiking Network Copy a Letter?"
-    practice = f"{len(results['practice'])} externally driven practice trials."
+    practice = f"{len(results.get('practice', []))} externally driven practice trials."
     limits = "words, autonomous exploration or understanding of Linux commands."
     legend = "purple marks scheduled practice"
-    if spontaneous:
+    if transfer:
+        question = "Can a Frozen Network Copy Letters in a New Typeface?"
+    elif spontaneous:
         question = "Can Spontaneous Practice Teach a Network to Copy Letters?"
         trials = results["practice"]
         keys = [r["sent"] for r in trials if r["sent"] is not None]
@@ -169,18 +216,37 @@ def editions(folder, frames, rows, meta, fps, speed):
         marks = chapters(stages, rate, len(frames))
         (folder / f"{edition}.chapters.txt").write_text(marks + "\n")
         title = f"{question} | NERVA • {meta['layout'].title()} • {meta['seed']} • {edition}"
+        if transfer:
+            experiment = (
+                f"The network loads the state from run {meta['parent_seed']} after 624 spontaneous practice trials. "
+                f"The simulation clock starts at 31.2 seconds. Learning stays frozen throughout.\n\n"
+                f"The lab shows one letter and erases it before each response. The network "
+                f"receives two screen images. Earlier responses remain visible in the first "
+                f"block. In the next two blocks the lab removes each response. The second "
+                f"block keeps the same monospace font and changes the block cursor to an I-beam. "
+                f"The third restores the block cursor and uses Nimbus Mono PS Regular.\n\n"
+                f"{' '.join(report)} The score starts over for each block. The experiment "
+                f"measures immediate imitation. Recall of whole sequences and command use "
+                f"remain untested. No command runs.\n\n"
+                f"Amber marks external demonstrations and desktop setup. Green marks "
+                f"network responses. The charts hold the last completed pair during setup."
+            )
+        else:
+            experiment = (
+                f"An isolated Debian terminal, 26 motor ports and {practice} "
+                f"This small NERVA circuit uses changes in screen "
+                f"brightness and a delayed copy of each active port. A fixed sensor centres and "
+                f"rescales the changes. Connections grow and adapt locally.\n\n"
+                f"During tests the experimenter shows one letter and erases it. The frozen network "
+                f"can respond with one keystroke or remain silent. The prompt label is reserved for "
+                f"evaluation. {' '.join(report)}\n\n"
+                f"Key matches measure immediate imitation. They do not establish recognition of "
+                f"{limits}\n\n"
+                f"Amber marks external input, {legend} and green marks "
+                f"neural input to the guest. Charts update with each completed observation pair."
+            )
         description = (
-            f"An isolated Debian terminal, 26 motor ports and {practice} "
-            f"This small NERVA circuit uses changes in screen "
-            f"brightness and a delayed copy of each active port. A fixed sensor centres and "
-            f"rescales the changes. Connections grow and adapt locally.\n\n"
-            f"During tests the experimenter shows one letter and erases it. The frozen network "
-            f"can respond with one keystroke or remain silent. The prompt label is reserved for "
-            f"evaluation. {' '.join(report)}\n\n"
-            f"Key matches measure immediate imitation. They do not establish recognition of "
-            f"{limits}\n\n"
-            f"Amber marks external input, {legend} and green marks "
-            f"neural input to the guest. Charts update with each completed observation pair. "
+            f"{experiment} "
             f"CPU and RAM describe the model process. GPU and VRAM describe the whole device.\n\n"
             f"Silent {factor:g}× playback with all {len(frames):,} camera frames in order. "
             f"Recording time follows the original camera clock. English captions supplied.\n\n"

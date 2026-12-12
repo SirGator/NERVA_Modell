@@ -4,8 +4,8 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from .cinema import ExplorationMark, Layout, Mark, actions_text, timeline
-from .cinema_text import chapters, editions, timestamp
+from .cinema import KEYS, ExplorationMark, Layout, Mark, actions_text, timeline, validate_transfer
+from .cinema_text import chapters, editions, timestamp, transfer_section
 
 
 class ClockTests(TestCase):
@@ -95,3 +95,64 @@ class SpontaneousTests(TestCase):
         self.assertIn("00:15 Practice from saved state", guide["description"])
         self.assertIn("1 of 26 keys", guide["description"])
         self.assertIn("Zoom gave 0 key matches", guide["description"])
+
+
+class TransferTests(TestCase):
+    def setUp(self):
+        self.meta = dict(seed=7311, parent_seed=7211, transfer=True, layout="normal")
+        self.rows, self.actions = [], []
+        for phase in ("chain", "cursor", "font"):
+            for port, letter in enumerate(KEYS.lower()):
+                i = len(self.rows)
+                start = 31_200_001 + i*50_000
+                choice = None if i == 26 else port
+                sent = None if choice is None else letter
+                net = dict(drive=[0.1 if j == choice else 0 for j in range(26)], choice=choice,
+                           edges=[1]*26, spikes=[], movement=0, start=start, end=start+49_999,
+                           neurons=1204, synapses=52, formed=0, removed=0, increase=0, decrease=0, active=[])
+                self.rows.append(dict(t=100+i*100, phase=phase, port=choice, sent=sent,
+                                      expected=letter, net=net, system={}))
+                if sent:
+                    for values in ([sent], []):
+                        self.actions.append(dict(type="keys", values=values, origin="neuronal"))
+
+    def test_setup_times_and_frozen_scores(self):
+        layout = Layout(0, self.meta, self.rows, self.actions)
+        self.assertEqual(layout.scores[25:27], [(26,26), (0,1)])
+        self.assertEqual(layout.scores[51:53], [(25,26), (1,1)])
+        self.assertEqual(transfer_section(self.rows, Mark(2650,25,-1,24)), "transfer_chain")
+        self.assertEqual(transfer_section(self.rows, Mark(2670,25,-1,25)), "setup_cursor")
+        self.assertEqual(transfer_section(self.rows, Mark(2700,25,-1,25)), "transfer_cursor")
+        self.assertEqual(transfer_section(self.rows, Mark(5250,51,-1,51)), "setup_font")
+        with patch("echo.cinema.label") as label:
+            layout.draw(layout.panel(-1), Mark(0,-1,-1,-1))
+            layout.draw(layout.panel(26), Mark(2750,26,-1,25))
+            labels = [str(call.args[3]) for call in label.call_args_list]
+        self.assertIn("31.2000 s", labels)
+        self.assertIn("Idle", labels)
+        self.assertNotIn("Practice", labels)
+
+    def test_transfer_titles_captions_and_mouse(self):
+        mouse = [dict(type="abs", values=[12,34]), dict(type="button", values=["left",True])]
+        self.assertEqual(actions_text(mouse), ["Pointer 12 34", "left down"])
+        frames = [Mark(i, i//100-1, -1, i//100-1) for i in range(100,7900,10)]
+        with TemporaryDirectory() as work:
+            folder = Path(work)
+            _, guide = editions(folder, frames, self.rows, self.meta, 10, 1.5)
+            srt = (folder/"Guide.en.srt").read_text().replace("\n", " ")
+        self.assertIn("New Typeface", guide["title"])
+        self.assertIn("7211", guide["description"])
+        self.assertIn("Cursor gave 25 key matches in 26 trials", guide["description"])
+        self.assertIn("I-beam", srt)
+        self.assertIn("Nimbus Mono PS Regular", srt)
+        self.assertNotIn("scheduled practice", guide["description"])
+
+    def test_rejects_learning_extra_keys_and_missing_answers(self):
+        validate_transfer(self.rows, self.actions)
+        with self.assertRaises(ValueError):
+            validate_transfer(self.rows, self.actions[:-2])
+        with self.assertRaises(ValueError):
+            validate_transfer(self.rows, self.actions+[dict(type="keys", values=["ret"], origin="extern")])
+        self.rows[0]["net"]["movement"] = 0.1
+        with self.assertRaises(ValueError):
+            validate_transfer(self.rows, self.actions)

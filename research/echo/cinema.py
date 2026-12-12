@@ -12,7 +12,7 @@ import tempfile
 
 from PIL import Image, ImageDraw, ImageFont
 
-from .cinema_text import editions
+from .cinema_text import editions, transfer_section
 
 SIZE = (1920, 1080)
 SCREEN = (32, 132, 1280, 800)
@@ -25,6 +25,14 @@ ORIGIN = {"exploration": ("PRACTICE", LILAC), "extern": ("EXTERNAL", GOLD),
           "spontaneous": ("SPONTANEOUS", LILAC), "neuronal": ("NEURAL", MINT)}
 PHASE = {"practice": "Externally driven practice", "shift": "New position",
          "zoom": "New size", "font": "New typeface", "chain": "Successive prompts"}
+TRANSFER = {
+    "loaded": "External setup    /    Saved network loaded",
+    "transfer_chain": "1    /    Monospace · Block cursor · Keep replies",
+    "setup_cursor": "External setup    /    Changing the cursor",
+    "transfer_cursor": "2    /    Monospace · I-beam cursor · Erase replies",
+    "setup_font": "External setup    /    Changing the typeface and cursor",
+    "transfer_font": "3    /    Nimbus Mono PS Regular · Block cursor · Erase replies",
+}
 
 
 def digest(path):
@@ -208,6 +216,7 @@ class Layout:
         self.moves = [n["movement"] for n in self.nets]
         self.max_drive = max(1, max(max(n["drive"]) for n in self.nets))
         self.spontaneous = meta.get("noise", False)
+        self.transfer = meta.get("transfer", False)
         if self.spontaneous:
             practice = [r for r in rows if r["phase"] == "practice"]
             self.max_noise = max(1, max(max(r["noise"]["drive"]) for r in practice))
@@ -221,7 +230,9 @@ class Layout:
         self.max_move = max(self.moves) or 1
         self.scores = []
         correct = total = 0
-        for row in rows:
+        for i, row in enumerate(rows):
+            if self.transfer and i and row["phase"] != rows[i-1]["phase"]:
+                correct = total = 0
             if row["expected"] is not None:
                 total += 1
                 correct += row["sent"] == row["expected"]
@@ -234,25 +245,37 @@ class Layout:
         d.line((34, 54, 34, 24, 64, 54, 64, 24), MINT, 7)
         label(d, 83, 39, "NERVA", 32, bold=True)
         title = "Learning from keystrokes"
-        if self.spontaneous:
+        if self.transfer:
+            title = "Frozen transfer test"
+        elif self.spontaneous:
             title = "Spontaneous key choices" if i < 0 or self.rows[i]["phase"] == "practice" else "Frozen visual responses"
         label(d, 231, 39, title, 27)
-        label(d, 660, 39, f"Seed {self.meta['seed']}   /   {self.meta['layout'].title()} layout", 21, MUTED)
+        seed = f"Seed {self.meta['seed']}   /   {self.meta['layout'].title()} layout"
+        if self.transfer:
+            seed = f"Parent {self.meta['parent_seed']}   /   {seed}"
+        label(d, 660, 39, seed, 21, MUTED)
         label(d, 1240, 39, "Recording", 19, MUTED)
         label(d, 1560, 39, "Sim. pair end" if self.spontaneous else "Simulation", 19, MUTED)
-        label(d, 1886, 39, "—" if i < 0 else f"{self.nets[i]['end']/1e6:.4f} s", 24, anchor="rm")
+        initial = f"{(self.nets[0]['start']-1)/1e6:.4f} s" if self.transfer else "—"
+        label(d, 1886, 39, initial if i < 0 else f"{self.nets[i]['end']/1e6:.4f} s", 24, anchor="rm")
         label(d, 32, 105, "DEBIAN 13    /    XFCE", 19, MUTED, bold=True)
-        if not self.spontaneous or i >= 0 and self.rows[i]["phase"] != "practice":
+        if not self.transfer and (not self.spontaneous or i >= 0 and self.rows[i]["phase"] != "practice"):
             label(d, 1312, 105, "External setup" if i < 0 else PHASE[self.rows[i]["phase"]],
                   22, GOLD if i < 0 else LILAC if self.rows[i]["phase"] == "practice" else MINT, anchor="rm", bold=True)
         d.rectangle((1336, 89, 1900, 1018), PANEL)
         if i < 0:
             label(d, 1352, 127, "Before the first observation", 26, bold=True)
-            for k, (title, text, color) in enumerate((
-                    ("External input", "The experimenter sets up the terminal.", GOLD),
-                    ("Practice", "Equal-rate Poisson input drives each motor cell." if self.spontaneous
-                     else "A shuffled key schedule drives the ports.", LILAC),
-                    ("Neural response", "The network can choose a key or stay idle.", MINT))):
+            intro = [
+                ("External input", "The experimenter sets up the terminal.", GOLD),
+                ("Practice", "Equal-rate Poisson input drives each motor cell." if self.spontaneous
+                 else "A shuffled key schedule drives the ports.", LILAC),
+                ("Neural response", "The network can choose a key or stay idle.", MINT)]
+            if self.transfer:
+                intro = [
+                    ("Saved state", "624 practice trials complete. Learning is frozen.", LILAC),
+                    ("External input", "The lab shows one letter and erases it.", GOLD),
+                    ("Neural response", "The network can choose a key or stay idle.", MINT)]
+            for k, (title, text, color) in enumerate(intro):
                 label(d, 1352, 230+124*k, title, 24, color, bold=True)
                 label(d, 1352, 268+124*k, text, 21, limit=520)
             y = 670 if self.spontaneous else 760
@@ -272,7 +295,8 @@ class Layout:
         if self.spontaneous:
             title = "Visual response · unsent" if row["phase"] == "practice" else "Visual response · test"
         bars(d, 348, title, net["drive"], self.max_drive, BLUE, net["choice"])
-        bars(d, 466, "Plastic inputs per motor port", net["edges"], self.max_edges, LILAC, None)
+        bars(d, 466, "Learned inputs per motor port" if self.transfer else "Plastic inputs per motor port",
+             net["edges"], self.max_edges, LILAC, None)
         d.line((1352, 587, 1880, 587), GRID)
         label(d, 1352, 611, f"Last {min(i+1, HISTORY)} pairs", 21, bold=True)
         label(d, 1880, 611, f"Weight updates   +{net['increase']}  /  −{net['decrease']}",
@@ -294,7 +318,10 @@ class Layout:
             result = "Idle" if response is None else "Match" if response == row["expected"] else "Mismatch"
             ink = MINT if result == "Match" else GOLD if result == "Idle" else RED
             label(d, 1352, 793, "Last frozen response", 21, MINT, bold=True)
-            label(d, 1880, 793, f"{correct} / {total} key matches", 20, WHITE, anchor="rm")
+            score = f"{correct} / {total} key matches"
+            if self.transfer:
+                score = f"{row['phase'].title()}    {correct} / {total} matches"
+            label(d, 1880, 793, score, 20, WHITE, anchor="rm", limit=274)
             for x, name, value in ((1352, "Prompt", row["expected"]), (1495, "Port", None if row["port"] is None
                                   else KEYS[row["port"]]), (1617, "Response", response)):
                 label(d, x, 837, name, 18, MUTED)
@@ -321,6 +348,10 @@ class Layout:
     def draw(self, image, mark):
         d = ImageDraw.Draw(image)
         stats = self.rows[mark.resource]["system"] if mark.resource >= 0 else {}
+        if self.transfer:
+            section = transfer_section(self.rows, mark)
+            label(d, 1312, 105, TRANSFER[section], 22, MINT if section.startswith("transfer_") else GOLD,
+                  anchor="rm", bold=True)
         if self.spontaneous and (mark.sample < 0 or self.rows[mark.sample]["phase"] == "practice"):
             self.exploration(d, mark.proposal)
             if mark.resource < self.meta["restart_at"] <= mark.proposal:
@@ -417,13 +448,37 @@ def thumbnail(source, folder, frames, layout):
     label(d, 52, 65, "NERVA    /    DEBIAN LAB", 32, MINT, bold=True)
     label(d, 42, 212, "Can it copy", 110, bold=True)
     label(d, 42, 341, "a letter?", 110, GOLD, bold=True)
-    label(d, 49, 454, "Spontaneous practice" if layout.spontaneous else "One keystroke at a time", 42, MUTED)
+    subtitle = "Spontaneous practice" if layout.spontaneous else "One keystroke at a time"
+    label(d, 49, 454, "New cursor, new typeface" if layout.transfer else subtitle, 42, MUTED)
     sensors = layout.panel(i).crop((1352, 144, 1655, 289))
     thumb.paste(sensors.resize((484, 232), Image.Resampling.NEAREST), (751, 174))
     label(d, 992, 454, "ON   /   OFF", 29, MUTED, anchor="mm", bold=True)
     thumb.paste(guest.resize((1280, 165), Image.Resampling.LANCZOS), (0, 555))
     thumb.save(folder / "Thumbnail.jpg", quality=94, subsampling=0)
     return dict(frame=frame, sample=i)
+
+
+def validate_transfer(rows, actions):
+    """Only show the E3 captions for the measured, frozen three-block protocol."""
+    for offset, phase in zip((0, 26, 52), ("chain", "cursor", "font")):
+        block = rows[offset:offset+26]
+        if (len(rows) != 78 or any(r["phase"] != phase for r in block)
+                or sorted(r["expected"] for r in block) != list(KEYS.lower())):
+            raise ValueError("Expected three transfer blocks of 26 single prompts")
+    for i, row in enumerate(rows):
+        net = row["net"]
+        if ("noise" in row or net["start"] != 31_200_001 + i*50_000 or
+                net["end"] != net["start"]+49_999 or net["choice"] != row["port"] or
+                any(net[k] for k in ("increase", "decrease", "movement", "formed", "removed")) or
+                any(1152 <= cell < 1178 for _, cell in net["spikes"])):
+            raise ValueError(f"Unexpected transfer observation at pair {i+1}")
+    if any(a["origin"] not in ("extern", "neuronal") or
+           a["type"] == "keys" and {"ret", "kp_enter"}.intersection(a["values"]) for a in actions):
+        raise ValueError("Unexpected device event in transfer experiment")
+    emitted = [(a["type"], a["values"]) for a in actions if a["origin"] == "neuronal"]
+    expected = [("keys", state) for row in rows if row["sent"] for state in ([row["sent"]], [])]
+    if emitted != expected:
+        raise ValueError("Transfer responses disagree with the device log")
 
 
 def export(run, speed):
@@ -451,6 +506,10 @@ def export(run, speed):
         for r in rows:
             if (r["phase"] == "practice") != ("noise" in r):
                 raise ValueError("Missing or unexpected spontaneous choice")
+    if meta.get("transfer"):
+        if digest(run/"trained.nvm") != meta["checkpoint"]:
+            raise ValueError("Changed transfer checkpoint")
+        validate_transfer(rows, actions)
     layout = Layout(meta["clock"], meta, rows, actions)
     with tempfile.TemporaryDirectory(prefix=".cinema-", dir=run) as temp:
         folder = Path(temp)
@@ -464,7 +523,11 @@ def export(run, speed):
         for name, info in videos.items():
             info.update(similarity(source, folder / (name+".mp4"), len(frames)))
         extra = {}
-        if layout.spontaneous:
+        if layout.transfer:
+            extra = dict(parent_seed=meta["parent_seed"], transfer=True,
+                         parent_journal=meta["parent_journal"], checkpoint=meta["checkpoint"],
+                         simulation_start_us=rows[0]["net"]["start"], scores="Reset at each block.")
+        elif layout.spontaneous:
             extra = dict(restart_after=meta["restart_at"], checkpoint=meta["checkpoint"],
                          proposal="Last spontaneous motor choice at host time proposed. "
                                   "The simulation time noise.at precedes the visual response.")
