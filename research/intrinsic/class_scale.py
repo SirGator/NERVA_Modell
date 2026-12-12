@@ -67,7 +67,7 @@ def guard_history(folder, meta, fork):
         rows = [r for r in map(json.loads, stream) if r["trial"] == fork.trial]
     if fork.task:
         if (meta["name"] != fork.parent or meta["teaching"] != fork.teaching or meta["task"] is not None
-                or meta["protocol"] != "H101" or not meta.get("completed")):
+                or meta["protocol"] not in ("H101", "H102") or not meta.get("completed")):
             raise ValueError("wrong classroom parent")
         old, count = folder / "model.nvm", 16
     else:
@@ -96,7 +96,7 @@ def room_config(fork, state, port):
     return args, classroom.configuration(args, state, {"keyboard": "ad"})
 
 
-def observations(fork, folder, path, camera, sample, device, query, previous, log):
+def observations(fork, folder, path, camera, sample, device, query, previous, log, *, attenuate=False):
     """No teaching text, task identifier or scoring function enters query()."""
     def capture():
         camera.check()
@@ -105,7 +105,12 @@ def observations(fork, folder, path, camera, sample, device, query, previous, lo
 
     for slot in range(fork.steps):
         t = capture()
-        net = query(path, previous)
+        model_input = path
+        if attenuate:
+            from .exposure import filter_frame
+            model_input = path.with_name("sensor.ppm")
+            filter_frame(path, model_input)
+        net = query(model_input, previous)
         decided = now()
         sent = net["keys"]
         start = (fork.tick + 4*slot)*10_000
@@ -118,6 +123,8 @@ def observations(fork, folder, path, camera, sample, device, query, previous, lo
         row = dict(i=slot, slot=slot, **fork._asdict(), cells=fork.cells, seed=SEED, t=t,
                    image=journal.save_frame(folder, path), decided=decided, released=released,
                    executed=previous, sent=sent, motor=net["motor"], net=net, system=sample.read())
+        if attenuate:
+            row["sensor"] = journal.save_frame(folder, model_input)
         previous = sent
         if slot+1 == fork.steps:
             # Final evidence is outside the sensory sequence. Leave time for the last reply.
@@ -167,7 +174,8 @@ def record(fork, folder, state, binary, old, meta, panel, reference, port):
                     instruction.present(device, text, path, preopened=True, fixed_clock=True,
                                         evidence=folder, match_panel=panel, match_start=reference)
                 meta["last_sent"] = observations(fork, folder, path, camera, Resources(info["pid"]),
-                                                 device, query, meta["previous"], log)
+                                                 device, query, meta["previous"], log,
+                                                 attenuate=meta.get("attenuate", False))
             finally:
                 device.release()
     files = ["actions.jsonl", "journal.jsonl", "guest.mp4", "clock.jsonl"]
@@ -193,7 +201,7 @@ def selection(stage, index):
     return CLASSES[len(done):]
 
 
-def run(stage, source, out, binary, state, port, panel):
+def run(stage, source, out, binary, state, port, panel, *, attenuate=False):
     os.umask(0o077)
     original = read(source/"meta.json")
     binary_hash = journal.fingerprint(binary)
@@ -208,9 +216,14 @@ def run(stage, source, out, binary, state, port, panel):
     modules = [Path(p) for p in (__file__, hundred.__file__, classroom.__file__, partner.__file__,
                                 instruction.__file__, journal.__file__)]
     modules += [Path(classroom.__file__).with_name(k) for k in ("rig.py", "monitor.py", "guest.sh")]
-    settings = dict(protocol="H101", seed=SEED, iso=iso, binary=binary_hash, dims=original["dims"],
+    protocol = "H102" if attenuate else "H101"
+    if attenuate:
+        modules.append(Path(__file__).with_name("exposure.py"))
+    settings = dict(protocol=protocol, seed=SEED, iso=iso, binary=binary_hash, dims=original["dims"],
                     parent=str(source), parent_hash=journal.fingerprint(source/"meta.json"),
                     plan=[f.name for f in PLAN], sources={p.name: journal.fingerprint(p) for p in modules})
+    if attenuate:
+        settings["attenuate"] = True
     if not index_path.is_file():
         if stage != "teach":
             raise ValueError("start with teach")
@@ -246,11 +259,13 @@ def run(stage, source, out, binary, state, port, panel):
         # for matching every subsequent setup of that same sentence.
         first = CLASSES[0]._replace(task=fork.task)
         reference = out/first.name/"start.png" if fork.task and first != fork else None
-        meta = dict(protocol="H101", name=fork.name, **fork._asdict(), seed=SEED, cells=fork.cells,
+        meta = dict(protocol=protocol, name=fork.name, **fork._asdict(), seed=SEED, cells=fork.cells,
                     iso=iso, binary=binary_hash, steps=fork.steps, delay=SPACING_US/1e6,
                     parent=str(parent), parent_hash=journal.fingerprint(parent/"meta.json"),
                     checkpoint=str(old), tick=fork.tick, previous=previous, isolated_test=bool(fork.task),
                     mode="tap", act_every=1, snapshot="desktop", plastic=True)
+        if attenuate:
+            meta["attenuate"] = True
         for attempt in range(1, 7):
             meta.update(created=time.time(), budget=hundred.budget(out, fork.cells, index["dims"], peak))
             print("starting", fork.name, attempt, flush=True)
@@ -289,6 +304,8 @@ if __name__ == "__main__":
         parser.add_argument(name, type=Path)
     parser.add_argument("--port", type=int, default=19872)
     parser.add_argument("--panel", type=Path)
+    parser.add_argument("--attenuate", action="store_true", help="H102, fixed RGB // 5 for every image")
     options = parser.parse_args()
     run(options.stage, options.source.resolve(), options.out.resolve(), options.binary.resolve(),
-        options.state.resolve(), options.port, options.panel.resolve() if options.panel else None)
+        options.state.resolve(), options.port, options.panel.resolve() if options.panel else None,
+        attenuate=options.attenuate)
