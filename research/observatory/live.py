@@ -1,7 +1,6 @@
 """Run one neural process across several applications in the controlled offline VM."""
 import argparse
 from hashlib import sha256
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -45,18 +44,29 @@ def apply(device, codes, origin, mode, delay):
         device.set_keys([], origin)
 
 
-def restore_model(parent, query):
+def restore_model(parent, query, header, config):
     """Resume the original model exactly, before taking a fresh observation."""
-    data = json.loads((parent / "meta.json").read_text())
+    data = journal.validated(parent)
     if data["binary"] != journal.fingerprint():
         raise ValueError("use the same model binary for exact restart")
-    if data["journal_sha256"] != journal.fingerprint(parent / "journal.jsonl"):
-        raise ValueError("input journal changed")
+    if data["config"] != config:
+        raise ValueError("model configuration changed in checkpoint chain")
     if data["parent"]:
-        restore_model(Path(data["parent"]), query)
+        ancestor = Path(data["parent"])
+        if "parent_hash" in data and journal.fingerprint(ancestor / "meta.json") != data["parent_hash"]:
+            raise ValueError("checkpoint chain changed")
+        restore_model(ancestor, query, header, config)
     last = []
+    seen = 0
     for _, observed in journal.replay(parent, query):
+        seen += 1
+        header["offset"] = header.get("offset", 0) + 1
+        if observed["structure"] is not None:
+            header["initial"] = observed["structure"]
+            header["structure_at"] = header["offset"]
         last = observed["keys"]
+    if seen != data["observations"]:
+        raise ValueError("incomplete checkpoint history")
     return last
 
 
@@ -69,7 +79,7 @@ def run(args):
         raise ValueError("expected an isolated guest created with guest.sh")
     parent = args.resume.resolve() if args.resume else None
     if parent:
-        old = json.loads((parent / "meta.json").read_text())
+        old = journal.validated(parent)
         config = old["config"]
         if not old.get("snapshot") or "completed" not in old:
             raise ValueError("resume requires a completed guest checkpoint")
@@ -79,16 +89,20 @@ def run(args):
         config = model_settings(args)
     if args.mode == "pointer" and config["keyboard"] != "navigation":
         raise ValueError("the pointer adapter requires seven navigation channels")
+    iso = (state / "iso.sha256").read_text().split()[0]
+    if parent and iso != old["iso"]:
+        raise ValueError("checkpoint belongs to another guest image")
     folder.mkdir(parents=True)
     (folder / "frames").mkdir()
     (folder / "windows").mkdir()
     meta = dict(schema=1, config=config, mode=args.mode, apps=args.apps, steps=args.steps,
                 delay=args.delay, revisions=versions(), binary=journal.fingerprint(),
-                iso=(state / "iso.sha256").read_text().split()[0], parent=str(parent) if parent else None,
+                iso=iso, parent=str(parent) if parent else None,
+                parent_hash=journal.fingerprint(parent / "meta.json") if parent else None,
                 created=time.time(), name=args.name, snapshot="run" + sha256(str(folder).encode()).hexdigest()[:16])
     journal.store(folder / "meta.json", meta)
     with journal.process(config) as (header, query, pid), tempfile.TemporaryDirectory() as temp:
-        executed = restore_model(parent, query) if parent else []
+        executed = restore_model(parent, query, header, config) if parent else []
         samples = Resources(pid)
         camera = Path(temp) / "camera.ppm"
         journal.store(folder / "header.json.gz", header)

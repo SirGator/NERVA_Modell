@@ -28,7 +28,7 @@ def compare(folder, target, settings, *, limit=None):
     if target.exists():
         raise FileExistsError(target)
     target.mkdir()
-    meta = json.loads((folder / "meta.json").read_text())
+    meta = journal.validated(folder)
     if meta["binary"] != journal.fingerprint() or meta["parent"]:
         raise ValueError("use the original binary and an initial journal")
     original = list(journal.entries(folder))[:limit]

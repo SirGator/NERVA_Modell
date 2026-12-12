@@ -145,7 +145,8 @@ class Recorder:
             command = ["ffmpeg", "-nostdin", "-loglevel", "error", "-n", "-f", "image2pipe",
                        "-framerate", str(self.fps), "-vcodec", "ppm", "-i", "pipe:0",
                        "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-crf", "16",
-                       "-pix_fmt", "yuv420p", "-movflags", "+faststart", self.folder / "guest.mp4"]
+                       "-pix_fmt", "yuv420p", "-g", str(2 * self.fps), "-flush_packets", "1",
+                       "-movflags", "+empty_moov+frag_keyframe+default_base_moof", self.folder / "guest.mp4"]
             with (self.folder / "clock.jsonl").open("x") as log, subprocess.Popen(
                     command, stdin=subprocess.PIPE) as encoder:
                 start = now()

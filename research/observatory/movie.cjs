@@ -90,7 +90,7 @@ async function render(folder, tmp, url, timing) {
 function video(folder,tmp,box,timing,speed) {
   const {fps,frames}=timing;
   const source=path.join(folder,'guest.mp4');
-  const n=Number(execFileSync('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=nb_frames','-of','csv=p=0',source]));
+  const n=Number(execFileSync('ffprobe',['-v','error','-select_streams','v:0','-count_frames','-show_entries','stream=nb_read_frames','-of','csv=p=0',source]));
   assert.equal(n,frames.length);
   const height=Math.floor(box.height/2)*2;
   const width=Math.floor(box.width/2)*2;

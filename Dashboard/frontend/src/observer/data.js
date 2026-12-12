@@ -43,9 +43,11 @@ async function load(i, status) {
   const history = [];
   for (let j = first; j <= i; ++j) history.push(indexCache.get(j));
   const period = base.groups.reduce((a,b) => a+b,0)>10000 ? 200 : 20;
-  const last = i - (i+1)%period;
+  const offset = base.offset ?? 0;
+  const last = i - (offset+i+1)%period;
   const structure = last < 0 ? base.initial : (await detail(last)).structure;
-  return {header:base, row:history.at(-1), history, windowData, structure, structureAt:last+1};
+  const structureAt = last < 0 ? (base.structure_at ?? 0) : offset+last+1;
+  return {header:base, row:history.at(-1), history, windowData, structure, structureAt};
 }
 
 export function useSession() {

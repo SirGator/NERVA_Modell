@@ -6,14 +6,13 @@ use nerva::{
     metrics::RegionWindow,
     runtime::ObservationEvent,
 };
-use nerva_qemu::{Result, capture::Frame, keyboard::Key};
-use nerva_vm::model::{
-    Architecture, KeyboardLayout, Model, ModelConfig, SensorConfig, SensorMode, Step, WINDOW_US,
-};
-use serde::Deserialize;
+use nerva_qemu::{Result, capture::Frame};
+use nerva_vm::model::{Model, Step, WINDOW_US};
+#[path = "observe/protocol.rs"]
+mod protocol;
+use protocol::{Input, Settings, feedback, octant};
 use serde_json::{Value, json};
 use std::io::{self, BufRead, Write};
-use std::path::PathBuf;
 use std::time::Instant;
 
 const GROUPS: usize = 11;
@@ -21,83 +20,6 @@ const BINS: usize = 10;
 const BIN_US: u64 = WINDOW_US / BINS as u64;
 const CELL_CAP: usize = 2048;
 const EVENT_CAP: usize = 32768;
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Settings {
-    seed: u64,
-    cells: usize,
-    resolution: usize,
-    rgb: bool,
-    coding: String,
-    keyboard: String,
-    plastic: bool,
-    feedback: bool,
-    fanout: usize,
-    architecture: String,
-    #[serde(default)]
-    verify: bool,
-    #[serde(default)]
-    bare: bool,
-}
-
-impl Settings {
-    fn build(&self) -> Result<Model> {
-        let config = ModelConfig {
-            seed: self.seed,
-            processing_neurons: self.cells,
-            core_fanout: self.fanout,
-            learning: self.plastic,
-            development: self.plastic,
-            homeostasis: self.plastic,
-            feedback: self.feedback,
-            keyboard: match self.keyboard.as_str() {
-                "navigation" => KeyboardLayout::Navigation,
-                "full" => KeyboardLayout::Full,
-                "ad" => KeyboardLayout::Ad,
-                "wasd" => KeyboardLayout::Wasd,
-                _ => return Err("unknown keyboard".into()),
-            },
-            architecture: match self.architecture.as_str() {
-                "cortical" => Architecture::Cortical,
-                "hippocampal" => Architecture::Hippocampal,
-                _ => return Err("unknown architecture".into()),
-            },
-            ..ModelConfig::default()
-        };
-        let sensor = SensorConfig {
-            resolution: self.resolution,
-            mode: if self.rgb {
-                SensorMode::Rgb
-            } else {
-                SensorMode::Pixels
-            },
-            coding: self.coding.parse()?,
-            ..SensorConfig::default()
-        };
-        Model::with_sensor(config, sensor)
-    }
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Input {
-    frame: PathBuf,
-    feedback: Vec<String>,
-}
-
-fn feedback(codes: &[String]) -> Result<Vec<Key>> {
-    codes
-        .iter()
-        .map(|code| {
-            Key::ALL
-                .iter()
-                .copied()
-                .find(|k| k.qcode() == code)
-                .ok_or_else(|| "invalid executed key".into())
-        })
-        .collect()
-}
 
 /// Populations are physical partitions, never inferred cognitive functions.
 /// Region 0 is vision, 1..8 the core octants, 9 motors and 10 action copies.
@@ -124,7 +46,7 @@ impl Measurement {
             groups[i] = if i < start {
                 0
             } else if i < end {
-                1 + u8::from(p.x >= 0.) + 2 * u8::from(p.y >= 0.) + 4 * u8::from(p.z >= 0.)
+                octant(p)
             } else if i < end + model.config().keyboard.keys().len() {
                 9
             } else {
@@ -335,6 +257,7 @@ fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nerva_qemu::keyboard::Key;
     #[test]
     fn passive_diagnostics_and_journal_restart_match_the_full_model() -> Result<()> {
         for seed in [42, 43] {

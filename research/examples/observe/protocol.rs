@@ -1,0 +1,88 @@
+//! Only the construction settings, full frames and motor copies are shared
+//! with the live model. No intervention is accepted on that channel.
+use nerva::math::Position3D;
+use nerva_qemu::{Result, keyboard::Key};
+use nerva_vm::model::{Architecture, KeyboardLayout, Model, ModelConfig, SensorConfig, SensorMode};
+use serde::Deserialize;
+use std::path::PathBuf;
+
+pub fn octant(p: Position3D) -> u8 {
+    1 + u8::from(p.x >= 0.) + 2 * u8::from(p.y >= 0.) + 4 * u8::from(p.z >= 0.)
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Settings {
+    pub seed: u64,
+    pub cells: usize,
+    pub resolution: usize,
+    pub rgb: bool,
+    pub coding: String,
+    pub keyboard: String,
+    pub plastic: bool,
+    pub feedback: bool,
+    pub fanout: usize,
+    pub architecture: String,
+    #[serde(default)]
+    pub verify: bool,
+    #[serde(default)]
+    pub bare: bool,
+}
+
+impl Settings {
+    pub fn build(&self) -> Result<Model> {
+        let config = ModelConfig {
+            seed: self.seed,
+            processing_neurons: self.cells,
+            core_fanout: self.fanout,
+            learning: self.plastic,
+            development: self.plastic,
+            homeostasis: self.plastic,
+            feedback: self.feedback,
+            keyboard: match self.keyboard.as_str() {
+                "navigation" => KeyboardLayout::Navigation,
+                "full" => KeyboardLayout::Full,
+                "ad" => KeyboardLayout::Ad,
+                "wasd" => KeyboardLayout::Wasd,
+                _ => return Err("unknown keyboard".into()),
+            },
+            architecture: match self.architecture.as_str() {
+                "cortical" => Architecture::Cortical,
+                "hippocampal" => Architecture::Hippocampal,
+                _ => return Err("unknown architecture".into()),
+            },
+            ..ModelConfig::default()
+        };
+        let sensor = SensorConfig {
+            resolution: self.resolution,
+            mode: if self.rgb {
+                SensorMode::Rgb
+            } else {
+                SensorMode::Pixels
+            },
+            coding: self.coding.parse()?,
+            ..SensorConfig::default()
+        };
+        Model::with_sensor(config, sensor)
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Input {
+    pub frame: PathBuf,
+    pub feedback: Vec<String>,
+}
+
+pub fn feedback(codes: &[String]) -> Result<Vec<Key>> {
+    codes
+        .iter()
+        .map(|code| {
+            Key::ALL
+                .iter()
+                .copied()
+                .find(|k| k.qcode() == code)
+                .ok_or_else(|| "invalid executed key".into())
+        })
+        .collect()
+}

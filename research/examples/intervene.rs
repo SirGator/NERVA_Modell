@@ -1,0 +1,209 @@
+//! Offline paired sensory contrasts. The live process accepts none of these commands.
+#[path = "observe/protocol.rs"]
+mod protocol;
+use nerva::core::{Polarity, SynapseId};
+use nerva_qemu::{Result, capture::Frame};
+use nerva_vm::model::{Model, Step};
+use protocol::{Input, Settings, feedback, octant};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+use std::io::{self, Write};
+use std::path::PathBuf;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Experiment {
+    settings: Settings,
+    history: Vec<Input>,
+    checkpoints: Vec<usize>,
+    stimuli: Vec<PathBuf>,
+    horizon: usize,
+    regions: bool,
+}
+
+#[derive(Default)]
+struct Edges {
+    visual: Vec<SynapseId>,
+    // For each target and presynaptic sign, split by source octant.
+    strata: BTreeMap<(u64, bool), Vec<(u8, SynapseId)>>,
+}
+
+impl Edges {
+    fn new(model: &Model) -> Self {
+        let start = model.sensor_config().channels() as u64;
+        let end = start + model.processing_ids().len() as u64;
+        let mut edges = Edges::default();
+        for e in model.network().synapses().filter(|s| s.is_enabled()) {
+            if e.pre().0 < start {
+                edges.visual.push(e.id());
+            } else if e.pre().0 < end {
+                let source = model.network().neuron(e.pre()).unwrap();
+                let key = (e.post().0, source.polarity() == Polarity::Inhibitory);
+                edges
+                    .strata
+                    .entry(key)
+                    .or_default()
+                    .push((octant(source.position()), e.id()));
+            }
+        }
+        edges
+    }
+
+    fn blocks(&self, group: u8) -> [Vec<SynapseId>; 3] {
+        let (mut full, mut paired, mut other) = (Vec::new(), Vec::new(), Vec::new());
+        for bucket in self.strata.values() {
+            let inside = bucket.iter().filter(|x| x.0 == group).map(|x| x.1);
+            let outside = bucket.iter().filter(|x| x.0 != group).map(|x| x.1);
+            full.extend(inside.clone());
+            for (a, b) in inside.zip(outside) {
+                paired.push(a);
+                other.push(b);
+            }
+        }
+        [full, paired, other]
+    }
+}
+
+fn read(model: &Model, step: &Step) -> Value {
+    let keys: Vec<_> = step.keys.iter().map(|k| k.qcode()).collect();
+    let motor: Vec<_> = model
+        .config()
+        .keyboard
+        .keys()
+        .iter()
+        .map(|k| step.motor_counts[k.channel() as usize])
+        .collect();
+    json!({"motor":motor,"keys":keys})
+}
+
+fn probe(
+    state: &Model,
+    stimuli: &[Frame],
+    horizon: usize,
+    block: Option<&[SynapseId]>,
+) -> Result<Value> {
+    let mut branch = state.diagnostic_fork()?;
+    let cancelled = match block {
+        Some(ids) => branch.diagnostic_block_synapses(ids)?,
+        None => 0,
+    };
+    let mut responses = Vec::new();
+    for frame in stimuli {
+        let mut fork = branch.diagnostic_fork()?;
+        let mut sequence = Vec::new();
+        for _ in 0..horizon {
+            fork.record_executed_keys(&[])?;
+            let step = fork.step(frame)?;
+            sequence.push(read(&fork, &step));
+        }
+        responses.push(sequence);
+    }
+    let ids: Vec<_> = block.unwrap_or_default().iter().map(|i| i.0).collect();
+    Ok(json!({"ids":ids,"cancelled":cancelled,"responses":responses}))
+}
+
+fn panel(model: &Model, stimuli: &[Frame], horizon: usize, regions: bool) -> Result<Value> {
+    let mut state = model.diagnostic_fork()?;
+    state.freeze()?;
+    let edges = Edges::new(&state);
+    let mut out = json!({
+        "initial_time":state.next_observation_us(),
+        "synapses":state.network().synapse_count(),
+        "intact":probe(&state,stimuli,horizon,None)?,
+        "sham":probe(&state,stimuli,horizon,Some(&[]))?,
+        "no_vision":probe(&state,stimuli,horizon,Some(&edges.visual))?,
+    });
+    if out["intact"] != out["sham"] {
+        return Err("sham diverged".into());
+    }
+    if regions {
+        for group in 1..=8 {
+            let [full, paired, other] = edges.blocks(group);
+            out[format!("group{group}")] = json!({
+                "full":probe(&state,stimuli,horizon,Some(&full))?,
+                "paired":probe(&state,stimuli,horizon,Some(&paired))?,
+                "other":probe(&state,stimuli,horizon,Some(&other))?,
+            });
+        }
+    }
+    Ok(out)
+}
+
+fn main() -> Result<()> {
+    let plan: Experiment = serde_json::from_reader(io::stdin().lock())?;
+    if plan.stimuli.len() < 2
+        || plan.horizon == 0
+        || plan.checkpoints.is_empty()
+        || plan.checkpoints.iter().any(|&i| i > plan.history.len())
+        || plan.checkpoints.windows(2).any(|p| p[0] >= p[1])
+        || plan.settings.verify
+        || plan.settings.bare
+    {
+        return Err("invalid offline trial".into());
+    }
+    let mut model = plan.settings.build()?;
+    let stimuli = plan
+        .stimuli
+        .iter()
+        .map(|p| Frame::read_ppm(p))
+        .collect::<Result<Vec<_>>>()?;
+    let mut trajectory = Vec::new();
+    let mut out = io::stdout().lock();
+    for (n, item) in plan.history.iter().map(Some).chain([None]).enumerate() {
+        if plan.checkpoints.contains(&n) {
+            let result = panel(&model, &stimuli, plan.horizon, plan.regions)?;
+            serde_json::to_writer(&mut out, &json!({"n":n,"panel":result,"prefix":trajectory}))?;
+            writeln!(out)?;
+            out.flush()?;
+            trajectory.clear();
+        }
+        let Some(input) = item else { break };
+        model.record_executed_keys(&feedback(&input.feedback)?)?;
+        let step = model.step(&Frame::read_ppm(&input.frame)?)?;
+        trajectory.push(read(&model, &step));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn paired_edges_and_frozen_forks() -> Result<()> {
+        let config: Settings = serde_json::from_value(json!({"seed":42,"cells":64,"resolution":8,
+            "coding":"poisson","rgb":true,"keyboard":"navigation","plastic":true,"feedback":true,
+            "fanout":4,"architecture":"cortical"}))?;
+        let mut model = config.build()?;
+        let a = Frame::new(8, 8, vec![255; 192])?;
+        let b = Frame::new(8, 8, vec![0; 192])?;
+        model.step(&a)?;
+        let before = model.diagnostic_fork()?;
+        let edges = Edges::new(&model);
+        let mut paired = 0;
+        for g in 1..=8 {
+            let [all, left, right] = edges.blocks(g);
+            assert_eq!(left.len(), right.len());
+            paired += left.len();
+            for (x, y) in left.iter().zip(&right) {
+                assert!(all.contains(x) && !all.contains(y));
+                let bucket = |id| {
+                    let s = model.network().synapse(id).unwrap();
+                    (
+                        s.post(),
+                        model.network().neuron(s.pre()).unwrap().polarity(),
+                    )
+                };
+                assert_eq!(bucket(*x), bucket(*y));
+            }
+        }
+        assert!(paired > 0);
+        let report = panel(&model, &[a, b], 2, true)?;
+        assert_eq!(
+            report["no_vision"]["responses"][0],
+            report["no_vision"]["responses"][1]
+        );
+        assert!(model.same_replay_state(&before));
+        Ok(())
+    }
+}

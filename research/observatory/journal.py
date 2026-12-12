@@ -3,13 +3,16 @@ from contextlib import contextmanager
 import gzip
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 
 from PIL import Image
 
-BINARY = Path(__file__).resolve().parents[1] / "target/release/examples/observe"
+BINARY = Path(os.environ.get("NERVA_OBSERVER_BINARY",
+                             Path(__file__).resolve().parents[1] / "target/release/examples/observe"))
 
 
 def fingerprint(file=BINARY):
@@ -45,9 +48,11 @@ def save_frame(folder, ppm):
 
 
 def restore_frame(folder, key, destination):
+    if not re.fullmatch(r"[a-f0-9]{64}", key):
+        raise ValueError("invalid frame key")
     with Image.open(folder / "frames" / (key + ".png")) as image:
         payload = image.tobytes()
-        if sha256(f"{image.width},{image.height}:".encode() + payload).hexdigest() != key:
+        if image.mode != "RGB" or sha256(f"{image.width},{image.height}:".encode() + payload).hexdigest() != key:
             raise ValueError("journal frame changed")
         destination.write_bytes(f"P6\n{image.width} {image.height}\n255\n".encode() + payload)
 
@@ -77,6 +82,15 @@ def entries(folder):
             if row["i"] != i:
                 raise ValueError("gap in journal")
             yield row
+
+
+def validated(folder):
+    data = json.loads((folder / "meta.json").read_text())
+    if not data.get("completed") or data.get("journal_sha256") != fingerprint(folder / "journal.jsonl"):
+        raise ValueError("incomplete or changed journal")
+    if data["steps"] * len(data["apps"]) != data["observations"]:
+        raise ValueError("incomplete experiment")
+    return data
 
 
 def replay(folder, query, *, limit=None, substitute=False):
