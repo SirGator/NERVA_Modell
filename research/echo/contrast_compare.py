@@ -20,33 +20,34 @@ GROUPS = dict(identity="ad",trained=("x "," x","xx"),new=stop_audit.FRESH,
               practice=audit.TRAIN,fresh=audit.FRESH)
 
 
-def assess(replies):
-    require(set(replies)==set(audit.probes(0)) and all(v in ("a","d",None) for v in replies.values()),
+def assess(replies,groups=GROUPS):
+    displays = {"x"," ","  "}.union(*groups.values())
+    require(set(replies)==displays and all(v in ("a","d",None) for v in replies.values()),
             "incomplete answers or invalid response")
-    scores = {k:sum(replies[c]==mixed_audit.expected(c) for c in cues) for k,cues in GROUPS.items()}
+    scores = {k:sum(replies[c]==mixed_audit.expected(c) for c in cues) for k,cues in groups.items()}
     return dict(replies=replies,silent=sum(v is None for v in replies.values()),**scores)
 
 
-def counts(result):
+def counts(result,groups=GROUPS):
     replies = result["replies"]
     stats = {k:v for k,v in result.items() if k!="replies"}
     for key in ("fresh","new","practice"):
         for bucket in ("single","double","mixed"):
             stats[key+"_"+bucket] = 0
-        for c in GROUPS[key]:
-            category = "single" if len(c.strip())==1 else "double" if c[0]==c[1] else "mixed"
+        for c in groups[key]:
+            category = "single" if len(c.strip())==1 else "double" if c[0]==c[-1] else "mixed"
             stats[key+"_"+category] += int(replies[c]==mixed_audit.expected(c))
     for k in ("a","d",None):
         stats["fresh_"+str(k)] = sum(replies[c]==k for c in audit.FRESH)
     return stats
 
 
-def evaluate(check,model,carry,rows,view,stats):
+def evaluate(check,model,carry,rows,view,stats,groups=GROUPS):
     require([r["cue"] for r in rows]==view,"incorrect blind sequence")
     for j,r in enumerate(rows):
         require(set(r)=={"net","sent","cue"},"unexpected blind packet")
         check.packet(r,model,"blind",model.end+1+j*WINDOW,carry if j==0 else [],r["sent"])
-    result = assess({r["cue"]:r["sent"] for r in rows})
+    result = assess({r["cue"]:r["sent"] for r in rows},groups)
     require(result==stats,"wrong score or response")
     return result
 
@@ -151,19 +152,19 @@ def result(case,arm,time):
     return case["baseline"] if arm=="B" else case["arms"][arm]["tests"][time]
 
 
-def pair(cases,control,time,group="fresh"):
-    """Gains and losses are always per image and wiring, in the direction control to A."""
+def pair(cases,control,time,group="fresh",*,treatment="A",groups=GROUPS):
+    """Gains and losses are always per image and wiring, in the direction control to treatment."""
     wins = ties = losses = 0
     cells = dict(gained=0,lost=0,both=0,neither=0)
     switches = 0
     for case in cases:
         other = result(case,control,time)
-        adaptive = result(case,"A",time)
+        adaptive = result(case,treatment,time)
         delta = adaptive[group]-other[group]
         wins += delta>0
         ties += delta==0
         losses += delta<0
-        for cue in GROUPS[group]:
+        for cue in groups[group]:
             before = other["replies"][cue]
             after = adaptive["replies"][cue]
             switches += before!=after
