@@ -17,6 +17,17 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H139 · Einmal nachtippen und aufhören](H139-results.md)
+prüft entgegengesetzte Aufträge am Debian-Terminal. Bei
+halbiertem Antrieb vom Kern zu den Motorzellen kopierte das
+Netz neun von 26 Vorlagen je einmal. Beim Auftrag zur Stille
+tippte es dieselben neun Buchstaben. Der Text beeinflusste
+die Kernaktivität, die Tastenfolgen blieben gleich.
+[H138](H138-results.md) prüft den Anfang der Folge,
+[die Schwellenrechnung](H139-bounds.md) erklärt alle 324
+freien Wahlen. Nach 320 ms zusätzlicher Wartezeit blieb in
+[H140](H140-results.md) keine passende Motorreaktion übrig.
+
 [H136 · Ein Zeichen nachtippen](H136-results.md) vergleicht
 108 Versuche am Debian-Terminal. Der gelernte Sehweg erhöhte
 die Zahl passender erster Anschläge von 2 auf 11 von 26.
