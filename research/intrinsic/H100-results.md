@@ -188,3 +188,22 @@ zur Erinnerung erforderlich. Ein höherer Durchsatz oder ein
 größerer Kern genügt nicht als Kriterium. Der [Folgeversuch](H101.md)
 verwendet die Endstände der ersten und letzten Größenstufe im
 Unterricht und bei gegensätzlichen schriftlichen Aufgaben.
+
+## Reproduktion der Eingabekontrollen
+
+Nach dem [vollständigen Audit](hundred_audit.py) aus research mit
+denselben lokalen Archiven und derselben Binärdatei starten. Das
+[Kontrollprogramm](hundred_controls.py) prüft vor der Ableitung
+temporärer Modellvarianten die genauen Quellen. Die große Serie
+erfordert eine Gruppe mit höchstens 8 GiB und deaktiviertem Swap.
+
+```bash
+python -m intrinsic.hundred_controls "$H100" "$BIN" --check-only --cpu-archive "$I01" --max-cells 100000000
+python -m intrinsic.hundred_controls "$H100" "$BIN" "$PRIVATE/controls" --cpu-archive "$I01" --max-cells 100000000
+```
+
+Der zweite Aufruf erzeugt ein neues lokales Ziel. Ohne Größenangabe
+bleibt die Kontrolle bei 100 000 Zellen. Ohne I01-Archiv wird auch
+für den CPU-Vergleich die erste H100-Folge benutzt. Die portable
+Fassung wurde gegen die ursprünglichen fünf 96-Fenster-Kontrollen
+bei 100 000 Zellen erneut geprüft.
