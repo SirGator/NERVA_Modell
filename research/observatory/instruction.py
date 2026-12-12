@@ -1,68 +1,90 @@
-"""Display a short assignment through Xfce's own visible panel settings.
+"""Offline facilitator. Create one ordinary assignment file using Xfce and Mousepad.
 
-Only the external facilitator uses this module. The model never gets the
-instruction string, setup device, or panel coordinates.
+The model is idle throughout. No paste, guest commands, shared files, or
+task-specific action helpers are available to the model. The only task
+representation in the guest is an ordinary document.
 """
 import re
 import time
+from pathlib import Path
+
+from PIL import Image
 
 from .rig import now, request
 
+DOCUMENT = "/home/user/Desktop/Aufgabe.txt"
+
 
 def validate(text):
-    if not re.fullmatch(r"[A-Z0-9]+(?: [A-Z0-9]+)*", text) or len(text) > 32:
-        raise ValueError("use at most 32 uppercase ASCII letters, digits and spaces")
+    if (not isinstance(text, str) or len(text) > 240
+            or not re.fullmatch(r"[A-Z][A-Za-z0-9]*(?: [A-Za-z0-9]+)*[.]?", text)):
+        raise ValueError("use a short single-line sentence in ASCII, without shortcuts or controls")
 
 
-def present(device, text, frame, *, handover=True):
+def keypresses(text):
+    for ch in text:
+        if ch in " ./":
+            yield [{" ": "spc", ".": "dot", "/": "slash"}[ch]]
+        elif ch.isascii() and ch.isalnum():
+            yield (["shift"] if ch.isupper() else []) + [ch.lower()]
+        else:
+            raise ValueError("unsupported physical key")
+
+
+def present(device, text, frame, *, handover=True, preopened=False, evidence=None):
+    """External setup only. Video and stage images allow later inspection."""
     validate(text)
-    request(device.stream, "screendump", filename=str(frame))
-    from PIL import Image
-    with Image.open(frame) as desktop:
-        if desktop.size != (1280, 800):
-            raise ValueError("the panel setup expects the 1280x800 Xfce live desktop")
     device.configure_pointer()
     if device.pointer is None:
-        raise ValueError("the panel setup requires an absolute mouse")
-    device.log(dict(t=now(), origin="extern", type="task", values=[text]))
+        raise ValueError("the file setup requires an absolute mouse")
 
-    def click(x, y, button="left"):
-        device.move(round(x*32767/1279), round(y*32767/799), "extern", True)
-        time.sleep(0.18)
-        device.click(button, "extern")
-        time.sleep(0.45)
+    def mark(kind, *values):
+        device.log(dict(t=now(), origin="extern", type=kind, values=list(values)))
 
-    def tap(*codes):
-        device.tap(codes)
-        time.sleep(0.16)
+    def camera(stage):
+        request(device.stream, "screendump", filename=str(frame))
+        with Image.open(frame) as desktop:
+            if desktop.size != (1280, 800):
+                raise ValueError("expected the isolated 1280x800 Xfce live desktop")
+            if evidence:
+                desktop.save(Path(evidence) / (stage+".png"))
 
-    # No app launcher. Use the existing clock's plain custom date field.
-    click(1132, 12, "right")
-    click(1178, 73)
-    time.sleep(0.45)
-    click(332, 423)
-    click(129, 487)
-    click(320, 527)
-    tap("end")
-    tap("ret")
-    click(215, 569)
-    tap("ctrl", "a")
-    for ch in text:
-        codes = ["shift", ch.lower()] if ch.isalpha() else ["spc" if ch == " " else ch]
-        device.tap(codes)
-        time.sleep(0.035)
-    click(212, 489)
-    time.sleep(0.35)
-    click(105, 303)
-    click(305, 581)
-    tap("ctrl", "a")
-    tap("1")
-    tap("5")
-    click(379, 619)
-    click(309, 673)
-    click(640, 400)
-    device.pointer = [16384, 16384]
-    device.release()
+    def write(value):
+        for codes in keypresses(value):
+            device.tap(codes)
+            time.sleep(.045)
+
+    def center():
+        device.move(16384, 16384, "extern", True)
+        device.pointer = [16384, 16384]
+        time.sleep(.3)
+        device.click("left", "extern")
+        time.sleep(.5)
+
+    camera("initial")
+    mark("document", "open" if preopened else "closed")
+    device.launch("mousepad")
+    time.sleep(.6)
+    mark("compose")
+    write(text)
+    time.sleep(.5)
+    camera("composed")
+    mark("save")
+    device.tap(["ctrl", "s"])
     time.sleep(1.0)
+    device.tap(["ctrl", "a"])
+    write(DOCUMENT)
+    time.sleep(.55)
+    camera("destination")
+    device.tap(["ret"])
+    time.sleep(1.6)
+    camera("saved")
+    if not preopened:
+        device.tap(["alt", "f4"])
+        time.sleep(.85)
+        center()
+    device.release()
+    time.sleep(.65)
+    camera("start")
     if handover:
-        device.log(dict(t=now(), origin="extern", type="handover", values=[]))
+        mark("handover")

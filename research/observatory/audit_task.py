@@ -2,16 +2,42 @@
 import argparse
 from collections import Counter
 import gzip
+from hashlib import sha256
 import json
 from pathlib import Path
 
-from . import journal
+from . import instruction, journal
 from .live import physical_channels
+
+
+def audit_document(meta, setup):
+    """Reconstruct facilitator keystrokes outside the neural process."""
+    doc = meta["document"]
+    stages = [a for a in setup if a["type"] not in ("keys", "button", "abs")]
+    if [a["type"] for a in stages] != ["document", "compose", "save", "handover"]:
+        raise ValueError("unexpected document setup")
+    if stages[0]["values"] != ["open" if doc["preopened"] else "closed"]:
+        raise ValueError("wrong starting condition")
+    def pressed(start, end):
+        return [a["values"] for a in setup[setup.index(start):setup.index(end)]
+                if a["type"] == "keys" and a["values"]]
+    codes = pressed(stages[1], stages[2])
+    sentence = "".join({"dot": ".", "spc": " "}.get(k[-1], k[-1].upper() if len(k)>1 else k[-1])
+                       for k in codes)
+    instruction.validate(sentence)
+    if codes != list(instruction.keypresses(sentence)) or sha256(sentence.encode()).hexdigest() != doc["sha256"]:
+        raise ValueError("task typing differs")
+    save = [["ctrl", "s"], ["ctrl", "a"], *instruction.keypresses(instruction.DOCUMENT), ["ret"]]
+    if not doc["preopened"]:
+        save.append(["alt", "f4"])
+    if pressed(stages[2], stages[3]) != save:
+        raise ValueError("unexpected document save or close")
+    return sentence
 
 
 def audit(folder):
     meta = journal.validated(folder)
-    if not meta.get("task") or meta["apps"] != ["continue"] or meta["parent"]:
+    if not (meta.get("task") or meta.get("document")) or meta["apps"] != ["continue"] or meta["parent"]:
         raise ValueError("expected an initial visible desktop task")
     with gzip.open(folder / "header.json.gz") as stream:
         layout = json.load(stream)["keys"]
@@ -19,8 +45,12 @@ def audit(folder):
         actions = list(map(json.loads, stream))
     handover, = [i for i, a in enumerate(actions) if a["type"] == "handover"]
     first = actions[0]
-    if first["type"] != "task" or first["values"] != [meta["task"]]:
+    if meta.get("document"):
+        task = audit_document(meta, actions[:handover+1])
+    elif first["type"] != "task" or first["values"] != [meta["task"]]:
         raise ValueError("missing external task presentation")
+    else:
+        task = meta["task"]
     if any(a["type"] == "open" or a["origin"] != "extern" for a in actions[:handover+1]):
         raise ValueError("unexpected setup action")
     if any(a["origin"] != "neuronal" for a in actions[handover+1:]):
@@ -78,7 +108,7 @@ def audit(folder):
         counts["twin_matches"] += row["identical"] is True
     if cursor != len(events):
         raise ValueError("unaccounted device events")
-    return dict(task=meta["task"], handover_seconds=(times[handover]-meta["clock"])/1e6,
+    return dict(task=task, handover_seconds=(times[handover]-meta["clock"])/1e6,
                 windows=len(rows), **counts)
 
 

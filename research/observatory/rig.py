@@ -140,7 +140,9 @@ class Recorder:
             self.ready.set()
 
     def record(self):
-        with session(self.socket) as stream, tempfile.TemporaryDirectory() as temp:
+        # A QEMU snapshot can block both QMP sockets while its stopped
+        # display stays unchanged. Use the same timeout as the controller.
+        with session(self.socket, timeout=900) as stream, tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "screen.ppm"
             command = ["ffmpeg", "-nostdin", "-loglevel", "error", "-n", "-f", "image2pipe",
                        "-framerate", str(self.fps), "-vcodec", "ppm", "-i", "pipe:0",

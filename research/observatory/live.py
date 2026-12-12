@@ -105,6 +105,10 @@ def restore_model(parent, query, header, config):
 
 
 def schedule(args, old):
+    if old and old.get("document"):
+        if args.task is not None or args.apps not in (None, ["continue"]):
+            raise ValueError("the saved guest already contains the assignment")
+        return None, ["continue"]
     task = old.get("task") if old else args.task
     if old and args.task is not None:
         raise ValueError("a restart inherits the original task")
@@ -136,9 +140,11 @@ def run(args):
     if args.glyph_session:
         if parent or args.apps or args.task or args.mode != "tap" or config["keyboard"] != "ad":
             raise ValueError("the glyph study needs a fresh two-key tap session without other tasks")
-        args.task = "EXPLORE LETTER KEYS"
+        args.task = "Explore the letter keys."
         args.checkpoint = True
     task, args.apps = schedule(args, old if parent else None)
+    if args.preopened and (not task or parent or args.glyph_session):
+        raise ValueError("preopening is for a fresh file-based development run only")
     if args.mode == "pointer" and config["keyboard"] != "navigation":
         raise ValueError("the pointer adapter requires seven navigation channels")
     if args.mode in ("desktop", "desktop-peak") and config["keyboard"] != "full":
@@ -154,8 +160,14 @@ def run(args):
                 iso=iso, parent=str(parent) if parent else None,
                 parent_hash=journal.fingerprint(parent / "meta.json") if parent else None,
                 created=time.time(), name=args.name, snapshot="run" + sha256(str(folder).encode()).hexdigest()[:16])
-    if task:
-        meta["task"] = task
+    if parent and old.get("document"):
+        meta["document"] = old["document"]
+    elif task and not parent:
+        meta["document"] = dict(
+            sha256=sha256(task.encode()).hexdigest(),
+            name="Aufgabe.txt", preopened=args.preopened, setup_sha256=journal.fingerprint(Path(instruction.__file__)))
+    elif task:
+        meta["task"] = task  # Legacy panel checkpoint
     if args.glyph_session:
         meta["protocol"] = "glyphs"
         meta["facilitator_sha256"] = journal.fingerprint(Path(glyph_session.__file__))
@@ -181,7 +193,8 @@ def run(args):
                     journal.store(folder / "meta.json", meta)
                     try:
                         if task and not parent:
-                            instruction.present(device, task, camera, handover=not args.glyph_session)
+                            instruction.present(device, task, camera, handover=not args.glyph_session,
+                                                preopened=args.preopened, evidence=folder)
                             if args.glyph_session:
                                 glyph_session.prepare(device)
                         elif task:
@@ -256,7 +269,8 @@ def main():
     parser.add_argument("--steps", type=int, default=100, help="steps per application")
     parser.add_argument("--delay", type=float, default=0.20, help="minimum seconds between camera requests")
     parser.add_argument("--apps", nargs="+")
-    parser.add_argument("--task", help="visible panel instruction, no external application launch")
+    parser.add_argument("--task", help="facilitator writes this assignment in Aufgabe.txt before handover")
+    parser.add_argument("--preopened", action="store_true", help="development only, leave Aufgabe.txt open")
     parser.add_argument("--glyph-session", action="store_true",
                         help="external terminal setup and post-checkpoint calibration, two keys only")
     parser.add_argument("--checkpoint", action="store_true")

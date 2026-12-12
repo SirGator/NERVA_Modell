@@ -22,7 +22,7 @@ class ObservationTests(unittest.TestCase):
         self.assertEqual(live.schedule(opts, None), ("OPEN HOME", ["continue"]))
         with self.assertRaises(ValueError):
             live.schedule(opts, dict(task="OTHER"))
-        for invalid in ("", "HOME\n", "%H", "foo", "A"*33):
+        for invalid in ("", "HOME\n", "%H", "foo", "A"*241):
             with self.assertRaises(ValueError):
                 live.schedule(argparse.Namespace(task=invalid, apps=None), None)
         with self.assertRaises(ValueError):
