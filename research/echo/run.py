@@ -69,9 +69,11 @@ def circuit(binary, arm="plastic", *, depression=0.04, noise_seed=None, noise_st
             raise RuntimeError("model failed")
 
 
-def run(state, folder, seed, layout, *, depression=0.04, noise=False, parent=None, binary=BINARY):
+def run(state, folder, seed, layout, *, depression=0.04, noise=False, parent=None, adapt=False, binary=BINARY):
     # All device codes, demonstration order and evaluation stay outside the model.
     table = KEYS if layout == "normal" else KEYS[::-1]
+    if adapt and not parent:
+        raise ValueError("adaptation needs an exploration archive")
     os.umask(0o077)
     if not (state / "machine.qcow2").is_file():
         raise ValueError("use the dedicated guest.sh lab")
@@ -85,18 +87,21 @@ def run(state, folder, seed, layout, *, depression=0.04, noise=False, parent=Non
         from . import transfer
         if noise:
             raise ValueError("transfer starts after exploration")
-        sources.extend([ROOT / "echo/transfer.py", ROOT / "echo/E3.md"])
+        sources.extend([ROOT / "echo/transfer.py", ROOT / ("echo/E4.md" if adapt else "echo/E3.md")])
     meta = dict(seed=seed, layout=layout, depression=depression, binary=journal.fingerprint(binary), revisions=versions(),
                 sources={str(p.relative_to(ROOT)): journal.fingerprint(p) for p in sources},
                 iso=(state / "iso.sha256").read_text().split()[0], created=time.time())
     if noise:
         meta.update(noise=True, restart_at=312)
-    model_file = folder / "midway.nvm"
+    if adapt:
+        meta.update(adapt=True, restart_at=208)
+    model_file = folder / ("adapted.nvm" if adapt else "midway.nvm")
+    initial = None
     trials = schedule(seed, noise)
     if parent:
-        model_file = folder / "trained.nvm"
-        transfer.prepare(binary, parent, model_file, meta)
-        trials = transfer.schedule(seed)
+        initial = folder / "trained.nvm"
+        transfer.prepare(binary, parent, initial, meta)
+        trials = transfer.schedule(seed, adapt)
     journal.store(folder / "meta.json", meta)
     with session(state / "qmp.sock", timeout=900) as stream, tempfile.TemporaryDirectory() as temp, \
             (folder / "actions.jsonl").open("x") as actions, (folder / "journal.jsonl").open("x") as log, \
@@ -122,21 +127,22 @@ def run(state, folder, seed, layout, *, depression=0.04, noise=False, parent=Non
             previous = None
             try:
                 for i, (phase, index) in enumerate(trials):
-                    if i == 0 or (noise and i == meta["restart_at"]):
+                    if i == 0 or i == meta.get("restart_at"):
                         processes.close()
                         if i:
                             meta["checkpoint"] = journal.fingerprint(model_file)
                         query, pid = processes.enter_context(circuit(
                             binary, depression=depression, noise_seed=seed if noise else None,
-                            save=model_file if noise and not i else None, resume=model_file if i or parent else None))
+                            save=model_file if (noise or adapt) and not i else None,
+                            save_at=832 if adapt else 312, resume=model_file if i else initial))
                         resources = Resources(pid)
                     if phase != previous:
                         if parent:
                             transfer.configure(device, phase)
-                        if phase == "shift":
+                        elif phase == "shift":
                             for _ in range(5):
                                 tap("spc")
-                        if phase == "zoom":
+                        elif phase == "zoom":
                             for _ in range(3):
                                 device.tap(["ctrl", "minus"])
                                 time.sleep(0.25)
@@ -196,7 +202,9 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--noise", action="store_true", help="spontaneous motor exploration with a process restart")
     mode.add_argument("--transfer-from", type=Path, help="trusted E2b recording for E3")
+    mode.add_argument("--adapt-from", type=Path, help="trusted E2b recording for E4 continued learning")
     parser.add_argument("--binary", type=Path, default=BINARY)
     args = parser.parse_args()
     run(args.state.resolve(), args.folder.resolve(), args.seed, args.layout, depression=args.depression,
-        noise=args.noise, parent=args.transfer_from, binary=args.binary.resolve())
+        noise=args.noise, parent=args.transfer_from or args.adapt_from, adapt=bool(args.adapt_from),
+        binary=args.binary.resolve())
