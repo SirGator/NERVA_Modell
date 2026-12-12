@@ -388,3 +388,54 @@ Anhalten herzustellen. Für einen Folgetest ist eine Umgebung sinnvoll,
 in der die Folgen einer Pause sichtbar sind. Im unabhängigen Test
 müssen zusätzliche Anschläge weiterhin möglich sein. Ein Abschneiden
 auf vier Zeichen würde die primäre Messung unbrauchbar machen.
+
+## Erneute Prüfung nach freier Übung
+
+Beide späteren Sitzungen begannen mit dem Zustand **vor** der
+jeweiligen Sofortprüfung. In der freien Sitzung nach K schrieb das Netz
+52 A und 44 D. Nach X waren es 57 A und 38 D, ein Fenster blieb still.
+Die ersten vier echten Eingabebilder der späteren Prüfung waren jeweils
+identisch mit denen der zugehörigen Sofortprüfung.
+
+| Zweig | Sofort | Nach 96 weiteren freien Fenstern | Erste vier ausgeglichen | Ganze Antwort korrekt |
+| --- | --- | --- | --- | --- |
+| K | ADDDAD | DAADDA | Nein, dann ja | Zweimal nein |
+| X | ADDAAD | DADDAD | Ja, dann nein | Zweimal nein |
+
+Insgesamt waren die ersten vier Zeichen dreimal bei acht Mengenprüfungen
+ausgeglichen, das vollständige Ergebnis keinmal. In jedem der 192
+Prüffenster erzeugte das Modell einen Tastenvorschlag. Die externe Uhr
+ließ 48 Anschläge durch. Bei 23 dieser Anschläge waren die Impulszahlen
+der beiden Motorzellen gleich. Die beiden Zustände K und X zeigten
+für die Teilaufgabe gegensätzliche Änderungen. In beiden änderte sich
+auch die ausstehende Aktionskopie. Der Wiederholungstest belegt weder
+dauerhafte Korrektur noch Erkennung einer unzuverlässigen Lehrperson.
+
+## Messumfang und Reproduzierbarkeit
+
+Die Reihe umfasst 13 vollständige Übungssitzungen und 16 vollständige
+Dateiprüfungen. Zusammen 1.632 Modellfenster, 1.316 tatsächlich gewählte
+und übertragene Einzelanschläge, 21.736 Kamerabilder bei 10 Hz ohne
+technische Bildwiederholung. In allen Fenstern stimmten die unabhängig
+mitgerechneten Beobachterzwillinge überein. Pro Sitzung wurde die
+gespeicherte Eingabefolge einmal am Stück und einmal mit einem
+[Neustart](native_check.py) nach 48 Übungsfenstern oder sieben
+Prüffenstern berechnet. Die Messwerte abgesehen von der Rechenzeit
+und die binären Endzustände waren jeweils gleich zum aufgezeichneten
+Lauf. Der Sprachpartner wurde beim Nachlauf nicht neu befragt. Diese
+Prüfung kontrolliert Reproduzierbarkeit und die Speicherung des
+Netzzustands. Sie misst keinen zusätzlichen Lernerfolg.
+
+Die neuronale Instanz entspricht dem archivierten Programm mit SHA-256
+`9404fa6aab31e721a02e1bacbbd68497e7cba6ef2e3a4536ab9d46791cfd817f`
+aus [NERVA_Modell b46ddfb](https://github.com/SirGator/NERVA_Modell/blob/b46ddfb0d0c712ab3df0ccd782f8188e89d04d38/research/examples/observe.rs)
+und [NERVA 6af3a0e](https://github.com/SirGator/NERVA/commit/6af3a0e22b7ce8eb354765ccd2e91cce8ea715cf).
+Der gemeinsame Unterricht begann mit dem Plan f6e3f0a. Die
+Korrekturbedingungen kamen mit 03af2e5 hinzu, die Bildprüfung mit
+4aad705 und die Korrektur der Phasengrenze mit 11a2211. Der während
+jeder Sitzung ausgecheckte Quellstand wird davon getrennt protokolliert.
+Alle Rohaufnahmen und Gesprächsprotokolle verbleiben lokal. Die
+Ergebnisse sind eine Entwicklungsstudie mit einem einzigen Startwert,
+zwei Buchstaben, kurzen Sitzungen und vorgeöffneten Aufträgen.
+Eigenständiges Finden der Datei, Lesen, Nachfragen und kritische
+Prüfung einer Aussage sind weiterhin offene Forschungsziele.
