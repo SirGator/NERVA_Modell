@@ -41,7 +41,7 @@ class RepeatTutor:
         key = "p" if correct!=(self.arm=="Q") else "q"
         return dict(source="environment",selection="rule",model=None,kind="marker",text=key)
 
-    def learn(self,count,perform):
+    def learn(self,count,perform,*,stop_after_first=None):
         require(type(count) is int and count>0,"invalid lesson budget")
         j,group = 0,0
         while j<count:
@@ -50,6 +50,8 @@ class RepeatTutor:
             group += 1
             reply = perform(j,cue)
             j += 1
+            if stop_after_first is not None and stop_after_first(cue,reply):
+                return j
             if reply==target:
                 self.dose[cue] = 1
                 continue
@@ -61,6 +63,7 @@ class RepeatTutor:
             reply = perform(j,cue,None,self.marker(cue,reply))
             j += 1
             self.dose[cue] = 1 if self.arm=="R" or reply==target else min(8,2*self.dose[cue])
+        return j
 
 
 def practice(arm,count,perform):

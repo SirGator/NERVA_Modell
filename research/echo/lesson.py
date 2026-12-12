@@ -312,7 +312,12 @@ def record(state,folder,binary,meta,schedule,practice,*,screen_type=Screen,probe
                             return visible
 
                         if phase == "lesson":
-                            practice(arm,count,perform)
+                            used = practice(arm,count,perform)
+                            block = meta["units"][-1]
+                            actual = i-block["start"]
+                            require(actual==(count if used is None else used) and 0<actual<=count,
+                                    "lesson length differs from observed activity")
+                            block["count"] = actual
                         elif phase == "blind":
                             for j,cue in enumerate(probes(seed)):
                                 perform(j,cue)
@@ -330,8 +335,10 @@ def record(state,folder,binary,meta,schedule,practice,*,screen_type=Screen,probe
             finally:
                 screen.device.release()
             time.sleep(.8)
-    meta.update(completed=time.time(),rows=i,hashes={f:journal.fingerprint(folder/f)
-        for f in ("actions.jsonl","journal.jsonl","clock.jsonl","guest.mp4")})
+    files = ("actions.jsonl","journal.jsonl","clock.jsonl","guest.mp4")
+    if meta.get("stop"):
+        files += ("stable.jsonl",)
+    meta.update(completed=time.time(),rows=i,hashes={f:journal.fingerprint(folder/f) for f in files})
     journal.store(folder/"meta.json",meta)
 
 
