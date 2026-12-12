@@ -1,0 +1,120 @@
+# Von einer Bildschirmänderung zur Taste
+
+**Entwicklungsstudie im echten Debian-Terminal.** Die kleine Schaltung
+verknüpft sichtbare Veränderungen mit einzelnen motorischen Kanälen.
+Das externe Labor stellt die Übungsbedingungen her. Kein Auftrag,
+kein Kommando, keine Ausführung der getippten Zeichen. Die Versuche mit
+der Aufgabenstellung in einer Datei sind in [F1](FILE_PAIR.md) getrennt
+beschrieben. Der dauerhafte Ausbau des gemeinsamen Desktopmodells bleibt
+eine eigene Forschungsfrage.
+
+## Befund E1
+
+[Vorabfestlegung](PLAN.md) · [Modell](../examples/echo.rs) ·
+[Sensor](../examples/echo/retina.rs) · [Kontrollen](audit.py)
+
+Je Feld stehen die Treffer bei verschobener Position und bei zusätzlicher
+Änderung der Schriftgröße. Beide Zahlen beziehen sich jeweils auf 26
+Reize. Im Prüfteil zeigte das Labor eine Taste und löschte das Zeichen.
+Die Ausgabe des eingefrorenen Netzes ging als einzelne physische Taste
+an den Gast. Eine Erkundungsfolge gab es nur während der Kalibrierung.
+
+| Reihenfolge | Kabelbelegung | Neuronal | Falsche Kopie | Feste Optik | Zufall | E2a auf denselben Bildern |
+|---|---|---|---|---|---|---|
+| 7101 Pilot | normal | 14 / 6 | 0 / 1 | 1 / 1 | 2 / 1 | 26 / 25 |
+| 7111 | normal | 10 / 7 | 1 / 1 | 1 / 1 | 2 / 1 | 26 / 25 |
+| 7111 | umgekehrt | 10 / 8 | 1 / 1 | 1 / 1 | 2 / 1 | 26 / 25 |
+| 7121 | normal | 12 / 9 | 1 / 1 | 1 / 1 | 1 / 2 | 25 / 25 |
+| 7121 | umgekehrt | 8 / 7 | 1 / 1 | 1 / 1 | 1 / 2 | 26 / 26 |
+
+**E1 verfehlte die Kriterien in allen vier Bestätigungsläufen.** Im
+Pilotlauf wurde nach dem Größenwechsel auf 14 von 26 Reize dieselbe
+Taste n ausgegeben. Die Gewichte und die Reihenfolge der Erfahrungen
+beeinflussen, welche Anschlüsse dominieren. Bei abgeschalteter
+Plastizität ab Start, fehlender Kopie, verspäteter Kopie oder Blockade
+aller gewachsenen Kanten blieb die Ausgabe in allen Prüfungen leer.
+Der Zufallsvergleich ist ein einzelner reproduzierbarer Verlauf pro
+Seed. Die Versuche teilen sich dasselbe Bildmaterial in anderer
+Reihenfolge. Sie sind keine unabhängige Stichprobe neuer Zeichenformen.
+
+Jeder der fünf Läufe umfasste 1.204 Zellen, 26 feste Kopiekanten und
+2.080 neu gebildete Verbindungen. In allen 1.040 Übungspaaren änderte
+sich der Bildschirm und kehrte nach der Rücktaste exakt zum Ausgangsbild
+zurück. Unter allen 260 Prüfungen stimmte der RGB-Inhalt des gesamten
+Bildschirms nach der neuronalen Eingabe genau dann mit dem des Beispiels
+überein, wenn die übertragenen Tasten übereinstimmten. Die Wiederholung
+mit dem archivierten Programm verglich die vollständigen Ausgaben der
+1.300 Schritte einschließlich jedes protokollierten Spikes und aller
+26 Motorpotenziale.
+
+[Die Folgeprüfung E2](E2.md) variiert die Stärke der Absenkung an
+unbestätigten Synapsen. **Die rechte Spalte ist eine nachträgliche
+Gegenprobe auf E1-Daten.** Es wurden dabei keine neuen Tasten gesendet.
+Der Vergleich von Sensoraktivitäten in [overlap.py](overlap.py) ist
+ein externer Prüfer. Die Auswertung kann keine neuronalen Entscheidungen
+beeinflussen.
+
+## Messaufbau
+
+Das [Debian-Labor](../observatory/README.md) mit einem neuen privaten
+Verzeichnis und ISO mit SHA-256
+`99e40aa5a1602454f28042a1199852e90c283182f29ba3736cb4f3f0fe174dae`
+starten. Die Versuchsleitung öffnet vom englischen Xfce-Desktop mit
+Strg+Alt+T ein Terminal, wechselt mit F11 ins Vollbild, bewegt den Zeiger
+ganz nach rechts unten und vergrößert die Schrift siebenmal mit
+Strg+Umschalt+=. Am leeren Prompt den Snapshot `large` anlegen. Die
+Aufnahmen beginnen nach Wiederherstellung dieses Snapshots.
+
+Der Sensor zentriert alle zeitlichen Helligkeitsänderungen nach ihrem
+gemeinsamen Schwerpunkt und setzt die Bildbreite auf den vierfachen
+quadratischen Mittelwert der Abstände. Bilineare Integration, Differenz
+zum Mittel der vier Nachbarn und zwei Polaritäten liefern maximal 80
+aktive von 1.152 Zellen. Diese Optik ist fest vorgegeben. Auch
+Cursorbewegungen, Popups und sonstige Änderungen können die Kodierung
+beeinflussen. Der Vergleich mit festem Sichtfeld verändert zugleich
+den Bildmaßstab und die Zentrierung. Ein einzelner isolierter Faktor
+lässt sich daraus nicht bestimmen.
+
+Ein aktiver Sensor emittiert einen Spike. Die Verzögerung bis zur
+Motorzelle beträgt 10 µs. Deren Membranpotenzial wird synchron zur
+Ankunft abgelesen. In Lernfenstern folgt 440 µs nach dem Sensorimpuls
+der Spike der Kopiezelle mit ebenfalls 10 µs Laufzeit. Bestätigtes
+Wachstum im NERVA-Kern startet mit Gewicht null. Eine spätere Ankunft
+verbucht die zuvor abgeschlossene Bestätigung oder Absenkung.
+Im Abruf ist die Lernregel gesperrt. Die 26 analogen Motorzellen
+bleiben unter der Spikeschwelle. Die Geräteschnittstelle wählt das
+eindeutige positive Maximum. Es gibt keine rekurrente Verarbeitung
+oder Homöostase in dieser diagnostischen Schaltung. Die Uhr des
+Kerns läuft pro Paar um 50 ms weiter. Die reale Zeit steht separat im Film.
+
+## Wiederholung
+
+Im Verzeichnis `NERVA_Modell/research` mit Rust, Python, Pillow,
+FFmpeg einschließlich libx264 und Fontconfig. Ein neues Ausgabeverzeichnis
+je Lauf. Für E1 steht der Stand 8143011 bereit. Die Auswertung archivierter
+Läufe benötigt deren originale Binärdatei, die Messreihen selbst lassen
+sich mit einem Neubau wiederholen.
+
+```bash
+cargo test --locked --release --example echo
+cargo build --locked --release --example echo
+python3 -m unittest echo.cinema_test
+python3 -m echo.run "$STATE" "$OUT/pilot" 7101 normal
+for seed in 7111 7121; do
+  for layout in normal reverse; do
+    python3 -m echo.run "$STATE" "$OUT/$seed-$layout" "$seed" "$layout"
+  done
+done
+python3 -m echo.audit "$OUT"/{pilot,7111-normal,7111-reverse,7121-normal,7121-reverse}
+python3 -m echo.overlap "$OUT"/{pilot,7111-normal,7111-reverse,7121-normal,7121-reverse}
+python3 -m echo.cinema "$OUT/pilot"
+```
+
+Die Läufe liegen lokal unter `Messungen/Symbolerwerb/01` mit
+`audit.jsonl`, archiviertem Programm `echo` und Rohdaten je Versuch.
+Das E1-Programm hatte SHA-256
+`711ee26d2d75d515924a553a01f51e05b035560301200f74bf97522e30e3a690`.
+Das Zeitprotokoll des Piloten hatte noch keinen eigenen Zeitstempel für
+die Hardwareabfrage. Dort erscheint der Wert erst beim nächsten Paar.
+Unter `cinema/` liegen je Messfilm und Kurzfilm mit englischen
+Begleitdaten zur privaten Sichtung. Keine Veröffentlichung.

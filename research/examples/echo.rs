@@ -33,6 +33,8 @@ enum Arm {
 struct Settings {
     ports: usize,
     arm: Arm,
+    #[serde(default = "original_depression")]
+    depression: f32,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -47,6 +49,10 @@ struct Circuit {
     cfg: Settings,
     testing: bool,
     start: u64,
+}
+
+fn original_depression() -> f32 {
+    0.04
 }
 
 const WINDOW: u64 = 50000;
@@ -113,7 +119,7 @@ impl Circuit {
                 window_us: 800,
                 candidates_per_delay: COPY,
                 potentiation: 0.16,
-                depression: 0.04,
+                depression: cfg.depression,
                 domains: vec![ConfirmedGrowthDomain {
                     sources: (0..motor).map(id).collect(),
                     observations: anchors,
@@ -278,7 +284,11 @@ mod tests {
             Arm::Late,
         ] {
             for target in [0, 2] {
-                let mut net = Circuit::new(Settings { ports: 3, arm })?;
+                let mut net = Circuit::new(Settings {
+                    ports: 3,
+                    arm,
+                    depression: original_depression(),
+                })?;
                 let pattern = [4, 41, 134, 808];
                 for _ in 0..6 {
                     net.step(&pattern, Some(target))?;

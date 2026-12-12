@@ -109,7 +109,7 @@ def audit(folder, binary=BINARY, arms=ARMS, settings=None):
 
         def replay(arm):
             outputs = []
-            with circuit(binary, "plastic" if arm == "swapped" else arm, **(settings or {})) as (query, _):
+            with circuit(binary, "plastic" if arm == "swapped" else arm, **(settings or {"depression":meta.get("depression", 0.04)})) as (query, _):
                 for r in rows:
                     copy = r["port"] if r["phase"] == "practice" else None
                     if arm == "swapped" and copy is not None:

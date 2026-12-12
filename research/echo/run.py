@@ -28,9 +28,12 @@ def schedule(seed):
 
 
 @contextmanager
-def circuit(binary, arm="plastic"):
+def circuit(binary, arm="plastic", *, depression=0.04):
     with subprocess.Popen([binary], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as proc:
-        print(journal.compact(dict(ports=len(KEYS), arm=arm)), file=proc.stdin, flush=True)
+        config = dict(ports=len(KEYS), arm=arm)
+        if depression != 0.04:
+            config["depression"] = depression
+        print(journal.compact(config), file=proc.stdin, flush=True)
 
         def query(before, after, port):
             data = dict(before=str(before), after=str(after), copy=port)
@@ -48,7 +51,7 @@ def circuit(binary, arm="plastic"):
             raise RuntimeError("model failed")
 
 
-def run(state, folder, seed, layout):
+def run(state, folder, seed, layout, *, depression=0.04):
     # All device codes, demonstration order and evaluation stay outside the model.
     table = KEYS if layout == "normal" else KEYS[::-1]
     os.umask(0o077)
@@ -58,13 +61,13 @@ def run(state, folder, seed, layout):
     (folder / "frames").mkdir()
     sources = [ROOT / "examples/echo.rs", ROOT / "examples/echo/retina.rs",
                ROOT / "echo/PLAN.md", Path(__file__), ROOT / "Cargo.lock"]
-    meta = dict(seed=seed, layout=layout, binary=journal.fingerprint(BINARY), revisions=versions(),
+    meta = dict(seed=seed, layout=layout, depression=depression, binary=journal.fingerprint(BINARY), revisions=versions(),
                 sources={str(p.relative_to(ROOT)): journal.fingerprint(p) for p in sources},
                 iso=(state / "iso.sha256").read_text().split()[0], created=time.time())
     journal.store(folder / "meta.json", meta)
     with session(state / "qmp.sock", timeout=900) as stream, tempfile.TemporaryDirectory() as temp, \
             (folder / "actions.jsonl").open("x") as actions, (folder / "journal.jsonl").open("x") as log, \
-            circuit(BINARY) as (query, pid):
+            circuit(BINARY, depression=depression) as (query, pid):
         snapshot(stream, name="large")
         resources = Resources(pid)
         camera = Recorder(state, folder)
@@ -137,5 +140,6 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("seed", type=int)
     parser.add_argument("layout", choices=["normal", "reverse"])
+    parser.add_argument("--depression", type=float, choices=(0.04, 0.0004), default=0.04)
     args = parser.parse_args()
-    run(args.state.resolve(), args.folder.resolve(), args.seed, args.layout)
+    run(args.state.resolve(), args.folder.resolve(), args.seed, args.layout, depression=args.depression)
