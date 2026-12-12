@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import numpy as np
 from observatory import journal
 from .audit import require
 from . import duration_study as lab, hundred, terminal_audit as k
@@ -12,6 +13,19 @@ from .long_audit import checked_lines
 from .hundred_audit import exact
 
 TOP = 27*1280*3
+SCROLL = frozenset(("209791d1a6f1bc1f42d956433035c25ab323243eb77731b6e810cc880d1710ba",
+                    "3ae5ffda46e5544e826266d8120149c83646771ace55aec55e20db8c467bf772"))
+
+
+def scrollbar(a,b,sensor):
+    """Post hoc check restricted to the two observed blank desktops of trial 94."""
+    x,y = (np.frombuffer(raw,np.uint8).reshape(800,1280,3) for raw in (a,b))
+    rows,cols = np.where((x!=y).any(2))
+    require(len(rows)==(3601 if sensor else 6412) and
+            (rows.min(),rows.max(),cols.min(),cols.max())==
+            ((266,717,1036,1043) if sensor else (263,720,1033,1046)),
+            "unexpected scrollbar difference")
+    return len(rows)
 
 
 def common(left,right):
@@ -38,14 +52,19 @@ def compare(root,study,run,seq,donor,tmp):
         for r,s in zip(seq[:size],donor[:size],strict=True):
             require(r["executed"]==feedback, "unexpected feedback")
             a,b = (k.pixels(folder,t["sensor"]) for t in (r,s))
-            require(a[TOP:]==b[TOP:],"changes below panel")
-            pixels = sum(a[i:i+3]!=b[i:i+3] for i in range(0,TOP,3))
+            scroll = {r["image"],s["image"]}==SCROLL
+            if scroll:
+                require(r["slot"]==0 and 94 in (r["trial"],s["trial"]),"unreviewed display")
+                pixels = scrollbar(a,b,True)
+            else:
+                require(a[TOP:]==b[TOP:],"changes below panel")
+                pixels = sum(a[i:i+3]!=b[i:i+3] for i in range(0,TOP,3))
             journal.restore_frame(folder,s["sensor"],tmp/"view.ppm")
             net = query(tmp/"view.ppm",feedback)
             feedback = net["keys"] if r["role"]=="own" else []
             ref = r["net"]
             p = k.PORTS.index(r["cue"][0])
-            output.append(dict(slot=r["slot"],pixels=pixels,original=r["sent"],new=feedback,
+            output.append(dict(slot=r["slot"],pixels=pixels,scrollbar=scroll,original=r["sent"],new=feedback,
                 proposal=net["keys"]!=ref["keys"],local=net["local"]["fired"]!=ref["local"]["fired"],
                 core=any(t["core"]!=u["core"] for t,u in zip(net["bins"],ref["bins"],strict=True)),
                 motor=any(t["motor"]!=u["motor"] for t,u in zip(net["bins"],ref["bins"],strict=True)),

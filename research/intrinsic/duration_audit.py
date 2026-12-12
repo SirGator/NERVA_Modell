@@ -13,6 +13,7 @@ from .cue_prepare import luma
 from .hundred import GIB
 from .hundred_audit import exact
 from .long_audit import checked_lines
+from .panel_history import SCROLL, scrollbar
 from .trace_audit import score_trial
 
 
@@ -51,11 +52,18 @@ def verify_run(folder,run,rows,c,i,study,parent,events,last,peak):
     return proc["finished"],max(peak,proc["peak"]),end
 
 
-def score(c,seq):
+def score(c,seq,folder=None):
     drive_audit.continuity(seq)
     blank,shown = seq[0],seq[c.preview]
+    cleared = seq[c.gate]
+    changed = blank["image"]!=cleared["image"]
+    if changed:
+        require(folder is not None and blank["trial"]==94 and c.task==31 and
+                {blank["image"],cleared["image"]}==SCROLL,"unexpected blank image")
+        for field in ("image","sensor"):
+            scrollbar(k.pixels(folder,blank[field]),k.pixels(folder,cleared[field]),field=="sensor")
     require(len(seq)==c.count and blank["image"]!=shown["image"] and
-            all(r["image"]==blank["image"] for r in seq[:c.preview]+[seq[c.gate]]) and
+            all(r["image"]==blank["image"] for r in seq[:c.preview]) and
             all(r["image"]==shown["image"] for r in seq[c.preview:c.gate]),"presentation")
     # Use the established scoring of the first preview, first visible letter and four free turns.
     result = score_trial([blank,shown]+seq[c.gate:])
@@ -70,7 +78,7 @@ def score(c,seq):
         second = {(56,56):11,(56,63):618,(63,56):557,(63,63):24279}
         expected = first if c.visible==1 else second[tuple(rates[c.preview:c.gate])]
         require(charge==expected,"residual charge")
-    return dict(result,charge=charge,rates=rates,fired=fired,spikes=spikes,single=single,
+    return dict(result,charge=charge,rates=rates,fired=fired,spikes=spikes,single=single,scrollbar=changed,
                 preview=c.preview,visible_frames=c.visible)
 
 
@@ -177,7 +185,7 @@ def audit(root,setup):
         last,peak,end = verify_run(folder,run,seq,c,i,study,parent,events,last,peak)
         first += len(seq)
         endpoints[run["save"]] = end
-        batches.append((score(c,seq),seq))
+        batches.append((score(c,seq,folder),seq))
         spans.append((c.task,seq[0]["t"],seq[-1]["captured"]))
     events.finish()
     require(first==len(rows)==720 and len(endpoints)==108 and
