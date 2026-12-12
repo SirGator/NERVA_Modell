@@ -18,7 +18,8 @@ TEST = ("start", "aligned8", "aligned16", "crossed8", "crossed16", "fixed8", "fi
         "fixed_cross8", "fixed_cross16")
 
 
-def verify_run(folder, run, start, end, rows, events, last, peak):
+def verify_run(folder, run, start, end, rows, events, last, peak, *,
+               lessons=16, questions=(8, 9, 10, 11)):
     test = folder.name == "tests"
     info, guard = run["info"], run["budget"]
     require(guard["previous_peak"] == peak and guard["raw_bytes"] == 46*N and
@@ -28,13 +29,13 @@ def verify_run(folder, run, start, end, rows, events, last, peak):
             "resources")
     require(info["header"] == dict(n=N, tick=start["tick"], seed=71) and last <= info["start"] <= info["ready"]
             and rows[-1]["captured"] <= info["saving"] <= info["finished"], "model clock")
-    fixed = run["binary"] == "fast/hold"
+    fixed = run["binary"].endswith("/hold")
     echo, core, ever, when = start["last_action"], start["core"], start["ever"], info["ready"]
     for local, r in enumerate(rows):
         i = run["first"]+local
         trial, slot = divmod(i, 17 if test else 16)
-        ep = trial % (4 if test else 16)
-        task = 8+ep if test else (8, 9, 9, 8)[ep % 4]
+        ep = trial % (len(questions) if test else lessons)
+        task = questions[ep] if test else (8, 9, 9, 8)[ep % 4]
         role = ("preview" if slot == 0 else "own") if test else ("observe" if slot < 6 else "own")
         demo = -1
         if role == "observe":
@@ -90,9 +91,10 @@ def report(folder, rows, refs, masks):
                **{field: sum(t[field] for t in trials) for field in
                   ("primary", "exact", "wrong_command", "first", "pauses", "backspaces", "enters")})
     if test:
-        out["pairs"] = [pair(folder, groups[i], groups[i+1], masks[8+i]) for i in (0, 2)]
+        out["pairs"] = [pair(folder, groups[i], groups[i+1], masks[groups[i][0]["task"]]) for i in (0, 2)]
     else:
-        out["halves"] = [stats([r for g in free[i:i+8] for r in g]) for i in (0, 8)]
+        half = len(free)//2
+        out["halves"] = [stats([r for g in free[i:i+half] for r in g]) for i in (0, half)]
     return out
 
 
