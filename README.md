@@ -1,5 +1,7 @@
 # Modell- und Versuchscode
 
+[Intrinsic Motivation · freie Exploration](research/intrinsic/README.md) ·
+[Dateiaufträge im Terminal](research/observatory/FILECHOICE.md) ·
 [Neuronale Netzbeobachtung in Debian 13](research/observatory/README.md) ·
 [Zeichen durch Tastendrücke lernen](research/echo/E2.md) ·
 [Aufgabe.txt im Desktopversuch](research/echo/FILE_PAIR.md) ·

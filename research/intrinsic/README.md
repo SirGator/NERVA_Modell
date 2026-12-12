@@ -1,0 +1,50 @@
+# Intrinsic Motivation
+
+Wie kann ein Netz aus eigener Erfahrung auswählen, was es als Nächstes
+untersucht? Für dieses Forschungsgebiet unterscheiden wir vier Fragen.
+
+| Beobachtung | Was wir messen wollen | Wodurch der Eindruck auch entstehen kann |
+| --- | --- | --- |
+| Neugier | Erkundet das Netz eine tatsächlich neue Möglichkeit? | Zufälliges Drücken, Wechsel nach jeder Taste |
+| Interesse | Kehrt es zu einer lernbaren Quelle zurück, solange sich eigene Vorhersagen verbessern? | Fester Ort, Helligkeit oder bevorzugte Bewegung |
+| Langeweile | Wechselt es nach wiederholten Erfahrungen, und reagiert es nach einer Pause wieder? | Verlust der motorischen Aktivität |
+| Aufmerksamkeit | Verändert ein bestimmter Inhalt die Verarbeitung und Wahl stärker als ein gleich starker Kontrollreiz? | Verschaltung oder Lage im Sensorfeld |
+
+Das sind überprüfbare Verhaltensfragen. Aussagen über subjektives Erleben
+lassen sich daraus nicht ableiten. Alle Bewertungen werden außerhalb
+des Lernstroms berechnet. Die Messung liefert weder Belohnung noch ein
+Steuersignal an das Netz.
+
+## Versuchsreihen
+
+[I01 · Zwei Lichtfolgen im Debian-Gast](I01.md) vergleicht freie
+Erkundung, bestehende lokale Lernregeln, eingefrorene Netze und externe
+Zufallstasten. Die Seiten werden vertauscht. Pro Tastendruck ändert
+sich gleich viel Bildfläche. Der Versuch misst die erste Voraussetzung,
+eine von der Regel abhängige Wahl. Er enthält keine Auslese einer
+eigenen Vorhersage des Netzes.
+
+Die [Mechanismen und weiteren Kontrollen](https://github.com/SirGator/NERVA/blob/dc79ce55b24316f8bbdcb7cd6123a24d98ae1eea/docs/intrinsic-motivation.md)
+und die [mathematischen Grenzen](https://github.com/SirGator/NERVA_Math/blob/06546a9df330d284ae0edaa47fa72e1a7e1c84f0/research/investigations/IntrinsicMotivation.md)
+sind getrennt dokumentiert. Ein nächster Test muss Vertrautheit,
+Lernbarkeit und pure Veränderung unabhängig voneinander variieren.
+Unbekannte Anordnungen und verzögerte Tests ohne Hilfen sind nötig,
+bevor eine beobachtete Regelwahl als Wissenserwerb gelten kann.
+
+## Prüfung privater Versuchsdaten
+
+Mit Python ab 3.11, Pillow, NumPy und genau dem in der Aufnahme
+protokollierten Beobachter im Verzeichnis `research` ausführen.
+
+```sh
+python -m unittest discover -s intrinsic -t .
+python -m intrinsic.score "$OUT/I01"
+python -m intrinsic.audit "$OUT/I01"
+```
+
+Die erste Auswertung zählt Entscheidungen. Die zweite prüft jedes
+Tastaturereignis, die sichtbaren Folgen auf beiden Feldern, das
+Kameraprotokoll und alle gespeicherten Zustände. Dazu wiederholt sie
+die neuronalen Schritte ohne Gast und vergleicht alle zurückgegebenen
+Messfelder bis auf die Laufzeit des Prozesses. Die Positionsmessung
+arbeitet nur nach dem Versuch mit archivierten Bildern.
