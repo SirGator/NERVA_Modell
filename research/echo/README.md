@@ -3,7 +3,7 @@
 **Entwicklungsstudie im echten Debian-Terminal.** Die kleine Schaltung
 verknüpft sichtbare Veränderungen mit einzelnen motorischen Kanälen.
 Das externe Labor stellt die Übungsbedingungen her. In E1 bis E6
-und E8 bleibt die Eingabe ohne Ausführung. In E7 sendet das Netz
+sowie E8 und E9 bleibt die Eingabe ohne Ausführung. In E7 sendet das Netz
 auch Enter. Die Versuche mit
 der Aufgabenstellung in einer Datei sind in [F1](FILE_PAIR.md) getrennt
 beschrieben. Der dauerhafte Ausbau des gemeinsamen Desktopmodells bleibt
@@ -33,6 +33,17 @@ eine eigene Forschungsfrage.
   das doppelte x gelangen anschließend auch bei gleicher Breite.
   Alle 24 Anzeigen waren nur in einem Zwischenstand je Verlauf
   richtig. Weitere Vorführungen verschlechterten den Transfer.
+* [E9a · Neue Zeichen und ungleiche Paare](E9a-results.md). Nach
+  fünf aufgefüllten Einzelzeichen gelangen 23/28 neue Aufgaben.
+  Nach zwölf blieben 12/28.
+* [E9b · 26 Netze mit bis zu 17.540 Neuronen](E9b-results.md).
+  Mit 4.096 und 16.384 Zusatzzellen stieg der späte Mittelwert auf
+  15,33/28. Die konstante Wahl d ergäbe bereits 16/28. Die größeren
+  Netze unterschieden sich darin, welche Aufgaben sie lösten.
+* [E9c · Rückmeldungen mit vertauschter Bedeutung](E9c-results.md).
+  Ein sichtbarer Buchstabe schwächte die Reaktion auf die folgende
+  Vorführung ab. Ein Tausch von p und q änderte in allen 128
+  Vergleichen die Motorwerte und in keinem die Tastenwahl.
 * [E7 · Terminalwirkung](E7.md). Aus einzeln geübten Übergängen
   entstanden nach einem vorgegebenen Anfangsbuchstaben 48 von 48
   vollständigen Tastenfolgen mit den erwarteten sichtbaren Folgen.
