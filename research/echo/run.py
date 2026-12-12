@@ -32,7 +32,7 @@ def schedule(seed, noise=False):
 
 @contextmanager
 def circuit(binary, arm="plastic", *, depression=0.04, noise_seed=None, noise_steps=624,
-            resume=None, save=None, save_at=312, width=None, asymmetric=False):
+            resume=None, save=None, save_at=312, width=None, asymmetric=False, ports=len(KEYS)):
     command = [binary]
     if asymmetric and width is None:
         raise ValueError("asymmetric inputs require a width")
@@ -47,7 +47,7 @@ def circuit(binary, arm="plastic", *, depression=0.04, noise_seed=None, noise_st
     if save:
         command.extend(["--save-at", str(save_at), save])
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as proc:
-        config = dict(ports=len(KEYS), arm=arm)
+        config = dict(ports=ports, arm=arm)
         if depression != 0.04:
             config["depression"] = depression
         if noise_seed is not None:
