@@ -1,0 +1,220 @@
+"""H114. Verify physical control and checkpoint continuity on a sealed archive.
+
+Read only trusted local recordings. No interaction with the lab. Pair indices
+refer to the first free decision as zero, excluding the preview.
+"""
+import argparse
+from collections import Counter
+from hashlib import sha256
+import os
+from pathlib import Path
+import struct
+
+import numpy as np
+
+from observatory import journal
+from .audit import require
+from . import hundred, long_audit as history, pool_build as build, terminal_audit as k
+from .terminal_audit import N, read
+
+TRAIN = ("light", "dim", "mixed", "frozen")
+TEST = ("light0", "dim0", "mixed0", *TRAIN)
+
+
+def state(root, path, digest, profile, tick, pending):
+    file = root/path
+    with file.open("rb") as stream:
+        magic, size = struct.unpack("<8sI", stream.read(12))
+        require(magic.decode() == build.MAGIC[profile] and size <= 32*2**20 and
+                file.stat().st_size == 20+size+44*N and journal.fingerprint(file) == digest, "state integrity")
+        stream.seek(12+size)
+        cells = np.frombuffer(stream.read(44*N), dtype="<u4").reshape(N, 11)
+    core = [int(np.count_nonzero(c[:, 4] == tick)) for c in np.split(cells, 8)]
+    return dict(sha256=digest, tick=tick, last_action=pending, core=core,
+                ever=int(np.count_nonzero(cells[:, 5])), weights=sha256(cells[:, 6:10].tobytes()).hexdigest())
+
+
+def check_net(row, tick, previous, ever, fixed):
+    net = row["net"]
+    require((net["neurons"], net["synapses"], net["start"], net["end"], len(net["bins"])) ==
+            (1_012_346, 52_011_136, tick*10000+1, (tick+32)*10000, 32), "dimensions")
+    hits, first, arrivals = [0]*29, [32]*29, [0]*29
+    for j, b in enumerate(net["bins"]):
+        matrix = b["traffic"]
+        require(b["copy"] == [j == 0 and row["executed"] == [p] for p in k.PORTS] and
+                len(matrix) == 64 and min(matrix) >= 0 and
+                [sum(matrix[i:i+8]) for i in range(0, 64, 8)] == [4*x for x in previous], "copy or traffic")
+        previous = b["core"]
+        require(len(previous) == 8 and min(previous) >= 0 and max(previous) <= N//8 and
+                ever <= b["ever"] <= N and sum(previous) <= b["integrated"] <= N and
+                len(b["motor"]) == len(b["motor_arrivals"]) == 29 and
+                sum(b["motor_arrivals"]) <= sum(previous), "core or motor counts")
+        ever = b["ever"]
+        require(min(b["increase"], b["decrease"], b["movement"]) >= 0 and
+                (not fixed or b["increase"] == b["decrease"] == b["movement"] == 0), "plasticity")
+        require(len(b["planes"]) == len(b["fan"]) == 3 and sum(b["planes"]) == b["visual"] and
+                sum(b["fan"]) == b["visual_arrivals"] and b["visual_arrivals"] <= N*480, "delivery")
+        for i, (hit, amount) in enumerate(zip(b["motor"], b["motor_arrivals"], strict=True)):
+            require(hit in (0, 1) and hit <= amount <= 256, "terminal motor")
+            arrivals[i] += amount
+            if hit:
+                hits[i] += 1
+                first[i] = min(first[i], j)
+    rank = [(n, -t, a) for n, t, a in zip(hits, first, arrivals)]
+    top = max(rank)
+    keys = [k.PORTS[rank.index(top)]] if top[0] and rank.count(top) == 1 else []
+    require(net["motor"] == hits and net["keys"] == keys, "external decoder")
+    return previous, ever
+
+
+def validate_run(root, folder, run, start, end, rows, events, last, peak):
+    test = folder.name == "tests"
+    info, guard = run["info"], run["budget"]
+    require(guard["previous_peak"] == peak and guard["raw_bytes"] == 46*N and
+            guard["reserve"] == max(46*N+hundred.GIB, peak+256*2**20) and
+            guard["available"] >= guard["reserve"]+6*hundred.GIB and guard["disk"] >= 88*N+4*hundred.GIB and
+            0 < info["peak"] < guard["reserve"] and info["bytes"] == (root/run["save"]).stat().st_size,
+            "resources")
+    require(info["header"] == dict(n=N, tick=start["tick"], seed=71) and last <= info["start"] <= info["ready"]
+            and rows[-1]["captured"] <= info["saving"] <= info["finished"], "model clock")
+    fixed = run["binary"].endswith("/hold")
+    echo, core, ever, when = start["last_action"], start["core"], start["ever"], info["ready"]
+    for local, r in enumerate(rows):
+        i = run["first"]+local
+        trial, slot = divmod(i, 9 if test else 16)
+        ep = trial % (6 if test else 8)
+        task = (2, 3, 6, 7, 6, 7)[ep] if test else (0, 1, 1, 0)[ep % 4]
+        role = ("preview" if slot == 0 else "own") if test else ("observe" if slot < 6 else "own")
+        shown = k.COMMANDS[task][slot:slot+1] if role == "observe" else []
+        require((r["arm"], r["i"], r["trial"], r["episode"], r["slot"], r["role"], r["task"]) ==
+                (run["arm"], i, trial, ep, slot, role, task), f"trial at {i}")
+        require(when <= r["t"] <= r["decided"] <= r["released"] <= r["captured"], "window clock")
+        if not slot or (test and ep >= 4 and slot == 1) or (not test and slot == 6):
+            target = -1 if test and ep >= 4 and slot == 0 else task
+            events.event("restore", [trial, slot, target], when, r["t"])
+            events.event("handover", [trial, slot, role], events.last+550000, r["t"])
+        require(r["executed"] == echo and r["external"] == shown and
+                r["sent"] == (r["net"]["keys"] if role == "own" else []), "gate or feedback")
+        core, ever = check_net(r, run["tick"]+32*local, core, ever, fixed)
+        keys = shown or r["sent"]
+        if keys:
+            events.tap(keys, r["decided"], r["released"], "demo" if shown else "neuronal")
+        require(r["captured"]-r["released"] >= (480000 if keys == ["ret"] else 200000), "observation delay")
+        echo, when = r["sent"], r["captured"]
+    require((echo, core, ever) == (end["last_action"], end["core"], end["ever"]) and
+            (not fixed or start["weights"] == end["weights"]), "end state")
+    return info["finished"], max(peak, info["peak"])
+
+
+def stats(rows):
+    out = k.totals(rows)
+    out.update(types=len(out["keys"]), top5=sum(sorted(out["keys"].values())[-5:]),
+               planes=[sum(b["planes"][p] for r in rows for b in r["net"]["bins"]) for p in range(3)],
+               fan=[sum(b["fan"][p] for r in rows for b in r["net"]["bins"]) for p in range(3)])
+    return out
+
+
+def population(folder, rows, refs, mask):
+    test = folder.name == "tests"
+    size = 9 if test else 16
+    groups = [rows[i:i+size] for i in range(0, len(rows), size)]
+    own = [g[1 if test else 6:] for g in groups]
+    trials = [history.submitted(g, k.score(g, folder, refs)) for g in own]
+    result = dict(trials=trials, all_windows=stats(rows), own=stats([r for g in own for r in g]),
+                  **{field: sum(t[field] for t in trials) for field in
+                     ("primary", "exact", "wrong_command", "first", "pauses", "backspaces", "enters")})
+    if test:
+        result["pairs"] = []
+        for i in (0, 2, 4):
+            left, right = own[i:i+2]
+            # An equal preview need not have contained the task.
+            pair = history.compare_pair(folder, left, right, mask)
+            pair.update(preview_equal=groups[i][0]["sensor"] == groups[i+1][0]["sensor"],
+                        first_planes=[stats(g[:1])["planes"] for g in (left, right)])
+            result["pairs"].append(pair)
+    return result
+
+
+def audit(root, phase, quick):
+    folder, source = root/phase, Path(__file__).parent
+    study, meta = read(root/"study.json"), read(folder/"meta.json")
+    test = phase == "tests"
+    iso, bands, mask, _ = history.setup(root.parent/"H108")
+    setups = [root.parent/k/"setup/meta.json" for k in ("H105", "H108")]
+    bands.append(k.pixels(setups[0].parent, read(setups[0])["entries"][0]["before"])[k.BAND])
+    require(len(set(bands)) == 9, "no distinct blank preview")
+    require(meta.get("completed") and (meta["protocol"], meta["role"], meta["iso"]) == ("H114", phase, iso)
+            and sorted(meta["devices"]) == k.DEVICES and meta["setup"] == [journal.fingerprint(p) for p in setups]
+            and meta["study"] == journal.fingerprint(root/"study.json")
+            and study["parent"] == journal.fingerprint(root.parent/"H108/start.nvm")
+            and study["gains"] == {k: list(v) for k, v in build.GAINS.items()}
+            and study["magic"] == build.MAGIC and study["plan"] == journal.fingerprint(source/"H114.md")
+            and study["builder"] == journal.fingerprint(source/"pool_build.py"), "provenance")
+    require(meta["sources"] == {p: journal.fingerprint(source/p) for p in ("pool_study.py", "H114.md",
+                                "pool_build.py", "exposure.py", "hundred.py", "long_desk.py", "terminal_study.py")}
+            and meta["hashes"] == {p: journal.fingerprint(folder/p) for p in
+                                   ("guest.mp4", "journal.jsonl", "clock.jsonl", "actions.jsonl")}, "sources")
+    rows = history.checked_lines(folder/"journal.jsonl", meta["hashes"]["journal.jsonl"])
+    require(len(rows) == (378 if test else 512), "wrong number of windows")
+    states = {}
+    for p in build.GAINS:
+        require(study["records"][p]["sources"] == build.hashes(build.generate(root, p)), "source identity")
+        for name in ("balanced", "hold", "start.nvm"):
+            path = p+"/"+name
+            require(study["artifacts"][path] == journal.fingerprint(root/path), "artifact identity")
+        states[path] = state(root, path, study["artifacts"][path], p, 48, [])
+    require(len({states[p]["weights"] for p in states}) == 1, "unequal start weights")
+    if test:
+        parent = read(root/"train/audit-quick.json")
+        require(parent["manifest_sha256"] == journal.fingerprint(root/"train/meta.json"), "training archive")
+        states.update(parent["endpoints"])
+        refs = [set(line) for line in parent["demo_line_hashes"]]
+    else:
+        refs = k.demos(folder, rows)
+    events = k.Events(folder, meta["clock"])
+    arms = TEST if test else TRAIN
+    last, peak = meta["clock"], 0
+    endpoints = {}
+    parts, count = (6, 9) if test else (2, 64)
+    require(len(meta["runs"]) == len(arms)*parts, "run count")
+    for j, run in enumerate(meta["runs"]):
+        arm, part = arms[j//parts], j % parts
+        profile = "mixed" if arm == "frozen" else arm.removesuffix("0")
+        binary = profile+("/hold" if test or arm == "frozen" else "/balanced")
+        old = profile+"/start.nvm" if (arm.endswith("0") or not test and part == 0) else (
+            f"train/states/{arm}-{1 if test else 0}.nvm")
+        save = f"{phase}/states/{arm}-{part}.nvm"
+        start = states[old]
+        require((run["first"], run["arm"], run["part"], run["binary"], run["count"], run["old"],
+                 run["before"], run["save"], run["tick"], run["previous"]) ==
+                (j*count, arm, part, binary, count, old, start["sha256"], save, start["tick"], start["last_action"]),
+                f"branch {j}")
+        end = state(root, save, run["after"], profile, run["tick"]+32*count, run["pending"])
+        last, peak = validate_run(root, folder, run, start, end, rows[j*count:(j+1)*count], events, last, peak)
+        states[save] = endpoints[save] = end
+    events.finish()
+    require(set(endpoints) == {str(p.relative_to(root)) for p in (folder/"states").iterdir()}, "unattached state")
+    views = [dict(r, task=8) if test and r["episode"] >= 4 and r["slot"] == 0 else r for r in rows]
+    screens = k.images(folder, views, bands)
+    require(screens["matching_task_band"] == len(rows), "document not visible throughout")
+    camera = k.camera(folder, meta["clock"], rows[0]["t"], rows[-1]["captured"], (r["decided"] for r in rows))
+    groups = {arm: population(folder, [r for r in rows if r["arm"] == arm], refs, mask) for arm in arms}
+    out = dict(protocol="H114", role=phase, manifest_sha256=journal.fingerprint(folder/"meta.json"),
+               endpoints=endpoints, peak_acquisition=peak, camera=camera, screens=screens, arms=groups,
+               demo_line_hashes=[sorted(v) for v in refs], windows=len(rows), trials=len(rows)//(9 if test else 16),
+               primary=sum(v["primary"] for v in groups.values()), replayed=False)
+    print("verified", phase, len(rows), out["primary"], "/", out["trials"], flush=True)
+    if not quick:
+        out["peak"] = k.replay(root, phase, study, meta, rows)
+        out["replayed"] = True
+    journal.store(folder/("audit-quick.json" if quick else "audit.json"), out)
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("archive", type=Path)
+    cli.add_argument("phase", choices=("train", "tests"))
+    cli.add_argument("--quick", action="store_true")
+    args = cli.parse_args()
+    os.umask(0o077)
+    audit(args.archive.resolve(), args.phase, args.quick)
