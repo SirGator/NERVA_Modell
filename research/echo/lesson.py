@@ -39,7 +39,7 @@ def verified_model(port):
 
 
 @contextmanager
-def process(binary, source, phase, save=None, *, lag=None):
+def process(binary, source, phase, save=None, *, lag=None, field=None):
     """Two request/response pairs per action. No host label or port can be sent."""
     if phase not in ("free","floor","lesson","blind") or (phase == "blind") != (save is None):
         raise ValueError("invalid checkpoint or mode")
@@ -47,6 +47,17 @@ def process(binary, source, phase, save=None, *, lag=None):
         raise ValueError("start with exploration")
     args = [binary,"--lesson","new" if type(source) is int else "resume",str(source),
             "learn" if phase == "lesson" else phase]
+    if field is not None:
+        count,wiring = field
+        if type(count) is not int or count not in (0,256,1024,4096,16384) or \
+                type(wiring) is not int or not 0<=wiring<2**64:
+            raise ValueError("invalid sensory projection")
+        if type(source) is int:
+            if phase!="free":
+                raise ValueError("start a new field in free exploration")
+            args[2:4] = ["field",str(source),str(count),str(wiring)]
+        else:
+            args[2] = "field-resume"
     if lag is not None:
         if phase!="lesson" or type(lag) is not int or lag not in (50,150,300,450,600):
             raise ValueError("invalid display interval")
@@ -274,7 +285,8 @@ def record(state,folder,binary,meta,schedule,practice,*,screen_type=Screen,probe
                         require(journal.fingerprint(initial)==meta["checkpoints"][parent],"parent changed")
                     save = folder/(child+".nvm") if child else None
                     lag = meta["lags"][arm] if phase=="lesson" and meta.get("spacing") else None
-                    with process(binary,initial,phase,save,lag=lag) as (decide,observe,pid):
+                    field = (meta["hidden"],meta["wiring"]) if meta.get("field") else None
+                    with process(binary,initial,phase,save,lag=lag,field=field) as (decide,observe,pid):
                         resources = Resources(pid)
                         meta["units"].append(dict(arm=arm,stage=stage,phase=phase,start=i,count=count,
                                                   parent=parent,child=child,pid=pid))

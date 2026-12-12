@@ -27,7 +27,7 @@ use nerva_qemu::{Result, capture::Frame};
 use nerva_vm::model::checkpoint;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::io::{self, BufRead, Write};
+use std::io::{self, BufRead, Read, Write};
 use std::path::PathBuf;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
@@ -95,10 +95,29 @@ impl Circuit {
         motor_tau: f32,
         asymmetric: bool,
     ) -> Result<Self> {
+        let projection = if asymmetric {
+            width::Projection::DirectedCopies
+        } else {
+            width::Projection::Copies
+        };
+        Self::with_projection(cfg, hidden, seed, motor_tau, projection)
+    }
+
+    fn with_projection(
+        cfg: Settings,
+        hidden: usize,
+        seed: u64,
+        motor_tau: f32,
+        projection: width::Projection,
+    ) -> Result<Self> {
         if !(2..=256).contains(&cfg.ports) {
             return Err("invalid number of ports".into());
         }
-        if (hidden > 0 && cfg.ports < 3) || hidden > width::CAP || !matches!(motor_tau, 50. | 300.)
+        let field = projection == width::Projection::Sensory;
+        if (field && (cfg.ports != 2 || !width::field_size(hidden) || motor_tau != 300.))
+            || (!field && hidden > 0 && cfg.ports < 3)
+            || hidden > width::CAP
+            || !matches!(motor_tau, 50. | 300.)
         {
             return Err("invalid population or membrane time".into());
         }
@@ -119,7 +138,7 @@ impl Circuit {
                 resting_potential: 0.,
                 reset_potential: 0.,
                 threshold: if output {
-                    if hidden > 0 { 65536. } else { 2048. }
+                    if field || hidden > 0 { 65536. } else { 2048. }
                 } else {
                     1.
                 },
@@ -149,7 +168,7 @@ impl Circuit {
                 false,
             )?)?;
         }
-        width::connect(&mut net, cfg.ports, hidden, seed, asymmetric)?;
+        width::connect(&mut net, cfg.ports, hidden, seed, projection)?;
         let rule = PairStdp::new(&LearningConfig {
             max_weight: 1.,
             a_plus: 0.,
@@ -242,7 +261,11 @@ impl Circuit {
     }
 
     fn load(path: PathBuf) -> Result<Self> {
-        let c: Self = checkpoint::load(path, *b"NERVA-E2", 1)?;
+        Self::load_format(path, *b"NERVA-E2")
+    }
+
+    fn load_format(path: PathBuf, magic: [u8; 8]) -> Result<Self> {
+        let c: Self = checkpoint::load(path, magic, 1)?;
         c.sim.validate_checkpoint()?;
         if !(2..=256).contains(&c.cfg.ports)
             || !(COPY + 2 * c.cfg.ports..=COPY + 2 * c.cfg.ports + width::CAP)
@@ -391,7 +414,14 @@ fn main() -> Result<()> {
         }
         // Read-only, separate process. No observations or device channel.
         Some(flag) if flag == "--inspect" => {
-            let state = Circuit::load(args.next().ok_or("missing checkpoint")?.into())?;
+            let path: PathBuf = args.next().ok_or("missing checkpoint")?.into();
+            let mut magic = [0; 8];
+            std::fs::File::open(&path)?.read_exact(&mut magic)?;
+            let state = if magic == lesson::FIELD_MAGIC {
+                Circuit::load_format(path, lesson::FIELD_MAGIC)?
+            } else {
+                Circuit::load(path)?
+            };
             if args.next().is_some() {
                 return Err("extra arguments".into());
             }

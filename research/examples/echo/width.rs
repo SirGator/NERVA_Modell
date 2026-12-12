@@ -1,7 +1,18 @@
-//! Nested sparse projections from action-copy cells. No key layout or trial data.
+//! Nested sparse projections from action copies or sensors. No key layout or trial data.
 use super::*;
 
 pub const CAP: usize = 32768;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Projection {
+    Copies,
+    DirectedCopies,
+    Sensory,
+}
+
+pub(super) fn field_size(count: usize) -> bool {
+    matches!(count, 0 | 256 | 1024 | 4096 | 16384)
+}
 
 // SplitMix64 followed by rejection of the incomplete residue class.
 fn sample(seed: &mut u64, n: usize) -> usize {
@@ -32,22 +43,31 @@ pub(super) fn triple(seed: &mut u64, ports: usize) -> [usize; 3] {
     inputs
 }
 
-pub fn connect(
+pub(super) fn connect(
     net: &mut Network,
     ports: usize,
     count: usize,
     mut seed: u64,
-    asymmetric: bool,
+    projection: Projection,
 ) -> Result<()> {
+    let (base, sources) = match projection {
+        Projection::Sensory => (0, COPY),
+        Projection::Copies | Projection::DirectedCopies => (COPY, ports),
+    };
     for cell in 0..count {
-        for (i, input) in triple(&mut seed, ports).into_iter().enumerate() {
-            net.add_synapse(Synapse::new(
-                SynapseId((ports + 3 * cell + i) as u64),
-                id(COPY + input),
-                id(COPY + 2 * ports + cell),
+        for (i, input) in triple(&mut seed, sources).into_iter().enumerate() {
+            let weight = match projection {
+                Projection::Sensory => 0.55,
                 // In E6d the first random input stays strong. A weaker input
                 // can precede it but cannot complete a pair at a 600 us gap.
-                Weight::new(if asymmetric && i > 0 { 0.84 } else { 0.92 })?,
+                Projection::DirectedCopies if i > 0 => 0.84,
+                _ => 0.92,
+            };
+            net.add_synapse(Synapse::new(
+                SynapseId((ports + 3 * cell + i) as u64),
+                id(base + input),
+                id(COPY + 2 * ports + cell),
+                Weight::new(weight)?,
                 10,
                 false,
             )?)?;

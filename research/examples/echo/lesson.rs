@@ -1,4 +1,4 @@
-//! E8. Only full images cross the input boundary. The circuit selects its
+//! E8 and E9b. Only full images cross the input boundary. The circuit selects its
 //! action before the host can supply a picture of that action's effect.
 use super::*;
 use std::ffi::OsString;
@@ -18,14 +18,54 @@ struct Effect {
     answer: PathBuf,
 }
 
-fn fresh(seed: u64) -> Result<Circuit> {
-    Circuit::new(Settings {
+// A distinct header protects even the zero-width control from being
+// interpreted under the E8 clock. The serialized Circuit layout is unchanged.
+pub(super) const FIELD_MAGIC: [u8; 8] = *b"NERVA-F9";
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Clock {
+    Original,
+    Field,
+}
+
+impl Clock {
+    fn magic(self) -> [u8; 8] {
+        match self {
+            Self::Original => *b"NERVA-E2",
+            Self::Field => FIELD_MAGIC,
+        }
+    }
+
+    fn readout(self) -> u64 {
+        match self {
+            Self::Original => 610,
+            Self::Field => 620,
+        }
+    }
+}
+
+fn settings(seed: u64) -> Settings {
+    Settings {
         ports: 2,
         arm: Arm::Plastic,
         depression: 0.0004,
         noise_seed: Some(seed),
         noise_steps: 32,
-    })
+    }
+}
+
+fn fresh(seed: u64) -> Result<Circuit> {
+    Circuit::new(settings(seed))
+}
+
+fn field(seed: u64, count: usize, wiring: u64) -> Result<Circuit> {
+    Circuit::with_projection(
+        settings(seed),
+        count,
+        wiring,
+        300.,
+        width::Projection::Sensory,
+    )
 }
 
 // Even an impulse right at the start of exploration contributes
@@ -46,6 +86,7 @@ fn choose(
     free: bool,
     floor: f32,
     spacing: Option<u64>,
+    clock: Clock,
 ) -> Result<Decision> {
     // The clock is fixed for the process. A spaced presentation is always
     // a pair of distinguishable visual changes without a preceding hint.
@@ -85,7 +126,9 @@ fn choose(
                 .schedule_external_input(SimTime(net.start + lag), id(i), 1.2)?;
         }
     }
-    let at = SimTime(net.start + 610);
+    // Both the direct and the two-hop sensory routes arrive by +620.
+    // E9b uses that time for its matched zero-width control as well.
+    let at = SimTime(net.start + clock.readout());
     net.sim.run_until(at)?;
     let (drive, peak) = net.readout(at)?;
     let choice = peak.filter(|&p| drive[p] > 0.25);
@@ -143,12 +186,36 @@ pub(super) fn run(
 ) -> Result<()> {
     let source = args.next().ok_or("missing source")?;
     let identifier = args.next().ok_or("missing seed or checkpoint")?;
-    let mut net = match source.to_str() {
-        Some("new") => fresh(identifier.to_str().ok_or("invalid seed")?.parse()?)?,
-        Some("resume") => Circuit::load(identifier.into())?,
+    let clock = match source.to_str() {
+        Some("field" | "field-resume") => Clock::Field,
+        Some("new" | "resume") => Clock::Original,
         _ => return Err("unknown source".into()),
     };
+    let resume = source == "resume" || source == "field-resume";
+    let mut net = match source.to_str() {
+        Some("new") => fresh(identifier.to_str().ok_or("invalid seed")?.parse()?)?,
+        Some("field") => {
+            let seed = identifier.to_str().ok_or("invalid seed")?.parse()?;
+            let count = args
+                .next()
+                .ok_or("missing field size")?
+                .to_str()
+                .ok_or("invalid field size")?
+                .parse()?;
+            let wiring = args
+                .next()
+                .ok_or("missing field wiring")?
+                .to_str()
+                .ok_or("invalid field wiring")?
+                .parse()?;
+            field(seed, count, wiring)?
+        }
+        _ => Circuit::load_format(identifier.into(), clock.magic())?,
+    };
+    let hidden = net.sim.network().neuron_count() - COPY - 2 * net.cfg.ports;
     if net.cfg.ports != 2
+        || (clock == Clock::Original && hidden != 0)
+        || (clock == Clock::Field && !width::field_size(hidden))
         || net.noise.is_none()
         || !matches!(net.cfg.arm, Arm::Plastic)
         || net.testing
@@ -157,9 +224,12 @@ pub(super) fn run(
         return Err("incompatible starting state".into());
     }
     let mode = args.next().ok_or("missing mode")?;
+    if source == "field" && mode != "free" {
+        return Err("start a sensory field with free exploration".into());
+    }
     let free = mode == "free" || mode == "floor";
     let floor = if mode == "floor" { FLOOR } else { 0. };
-    let spacing = if mode == "spaced" && source == "resume" {
+    let spacing = if mode == "spaced" && resume {
         let n = args.next().ok_or("missing display interval")?;
         let gap = n.to_str().ok_or("invalid interval")?.parse::<u64>()?;
         if !matches!(gap, 50 | 150 | 300 | 450 | 600) {
@@ -176,7 +246,7 @@ pub(super) fn run(
         Some("free" | "floor" | "learn") => Some(PathBuf::from(
             args.next().ok_or("missing checkpoint destination")?,
         )),
-        Some("blind") if source == "resume" => {
+        Some("blind") if resume => {
             net.freeze_pulses(None)?;
             None
         }
@@ -209,7 +279,7 @@ pub(super) fn run(
             retina::encode(&before, &cue, true)?,
             retina::encode(&cue, &example, true)?,
         ];
-        let decision = choose(&mut net, &views, free, floor, spacing)?;
+        let decision = choose(&mut net, &views, free, floor, spacing, clock)?;
         send(
             &mut out,
             &json!({"choice":decision.choice,"noise":decision.noise}),
@@ -220,7 +290,7 @@ pub(super) fn run(
         send(&mut out, &observe(&mut net, decision, &views, &effect)?)?;
     }
     if let Some(path) = save {
-        checkpoint::save(path, *b"NERVA-E2", 1, &net)?;
+        checkpoint::save(path, clock.magic(), 1, &net)?;
     }
     Ok(())
 }
@@ -228,39 +298,209 @@ pub(super) fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sensory_field_is_nested_and_has_no_fixed_motor_path() -> Result<()> {
+        let mut smaller = Vec::new();
+        for n in [0, 256, 1024, 4096, 16384] {
+            let net = field(7811, n, 91)?;
+            let graph = net.sim.network();
+            assert_eq!(graph.neuron_count(), COPY + 4 + n);
+            assert_eq!(graph.synapse_count(), 2 + 3 * n);
+            for i in COPY + 2..COPY + 4 {
+                assert_eq!(graph.neuron(id(i)).unwrap().threshold(), 65536.);
+            }
+            let mut wiring = 91;
+            let mut edges = Vec::new();
+            for i in 0..n {
+                let post = id(COPY + 4 + i);
+                let cell = graph.neuron(post).unwrap();
+                assert_eq!(cell.role(), Some(NeuronRole::Processing));
+                assert_eq!(cell.threshold(), 1.);
+                assert_eq!(cell.params().membrane_tau_us, 300.);
+                assert_eq!(cell.params().refractory_period_us, 1000);
+                let inputs = width::triple(&mut wiring, COPY);
+                for (j, pre) in inputs.into_iter().enumerate() {
+                    let edge = graph.synapse(SynapseId((2 + 3 * i + j) as u64)).unwrap();
+                    assert!(!inputs[..j].contains(&pre));
+                    assert_eq!((edge.pre(), edge.post()), (id(pre), post));
+                    assert_eq!((edge.delay_us(), edge.weight().get()), (10, 0.55));
+                    assert!(!edge.is_plastic() && edge.is_enabled());
+                    edges.push(edge.pre());
+                }
+            }
+            assert!(edges.starts_with(&smaller));
+            smaller = edges;
+        }
+        assert!(field(7811, 257, 91).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn coincidence_needs_two_inputs_of_the_same_volley() -> Result<()> {
+        let [a, b, c] = width::triple(&mut 91, COPY);
+        for gap in [300, 450] {
+            for joined in [false, true] {
+                let mut net = field(7811, 256, 91)?;
+                // A shared sensor is refractory. Use the other two sources
+                // together in the late volley for the positive case.
+                let views = [
+                    vec![],
+                    vec![a],
+                    if joined { vec![a, b, c] } else { vec![a, b] },
+                ];
+                let d = choose(&mut net, &views, false, 0., Some(gap), Clock::Field)?;
+                assert_eq!(d.choice, None);
+                let start = net.start;
+                let row = observe(&mut net, d, &views, &[])?;
+                let spikes = row["spikes"].as_array().unwrap();
+                assert_eq!(spikes.contains(&json!([start + 610, COPY + 4])), joined);
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn learned_motor_readout_includes_the_second_hop_at_the_deadline() -> Result<()> {
+        let [a, b, c] = width::triple(&mut 91, COPY);
+        let empty = [vec![], vec![], vec![]];
+        for count in [0, 256] {
+            let mut net = field(7811, count, 91)?;
+            for _ in 0..32 {
+                let d = choose(&mut net, &empty, true, 0., None, Clock::Field)?;
+                let feedback = if d.choice == Some(0) {
+                    vec![a, b]
+                } else {
+                    vec![]
+                };
+                observe(&mut net, d, &empty, &feedback)?;
+            }
+            for blind in [false, true] {
+                if blind {
+                    net.freeze_pulses(None)?;
+                }
+                let mut direct = 0.;
+                let mut extra = 0.;
+                for edge in net
+                    .sim
+                    .network()
+                    .synapses()
+                    .filter(|s| s.is_plastic() && s.post() == id(COPY + 2))
+                {
+                    if edge.pre().0 >= (COPY + 4) as u64 {
+                        extra += edge.weight().get();
+                    } else if [id(a), id(b)].contains(&edge.pre()) {
+                        direct += edge.weight().get();
+                    }
+                }
+                assert!(direct > 0.);
+                assert_eq!(extra > 0., count > 0);
+                let views = if blind {
+                    [vec![], vec![a, b], vec![]]
+                } else {
+                    [vec![], vec![c], vec![a, b]]
+                };
+                let d = choose(
+                    &mut net,
+                    &views,
+                    false,
+                    0.,
+                    (!blind).then_some(450),
+                    Clock::Field,
+                )?;
+                let lag: f32 = if blind { 300. } else { 0. };
+                let expected = direct * (-(lag + 10.) / 300.).exp() + extra * (-lag / 300.).exp();
+                assert!(
+                    (d.drive[0] - expected).abs() < 1e-5,
+                    "{:?} vs {expected}",
+                    d.drive
+                );
+                assert_eq!(d.choice, Some(0));
+                observe(&mut net, d, &views, &[])?;
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn even_an_empty_field_cannot_resume_on_the_old_clock() -> Result<()> {
+        let path = std::env::temp_dir().join(format!("nerva-field-{}.nvm", std::process::id()));
+        for count in [0, 256] {
+            let state = field(7811, count, 91)?;
+            checkpoint::save(&path, FIELD_MAGIC, 1, &state)?;
+            let load = |source: &str| {
+                run(
+                    [
+                        OsString::from(source),
+                        path.clone().into_os_string(),
+                        OsString::from("blind"),
+                    ]
+                    .into_iter(),
+                    std::iter::empty(),
+                )
+            };
+            assert!(load("resume").is_err());
+            load("field-resume")?;
+            std::fs::remove_file(&path)?;
+        }
+        Ok(())
+    }
+
     #[test]
     fn only_the_chosen_port_is_copied_after_the_decision() -> Result<()> {
         let empty = [vec![], vec![], vec![]];
         let mut net = fresh(7811)?;
         for _ in 0..32 {
-            let d = choose(&mut net, &empty, true, 0., None)?;
+            let d = choose(&mut net, &empty, true, 0., None, Clock::Original)?;
             let channels: Vec<_> = d.choice.into_iter().map(|p| p + 20).collect();
             observe(&mut net, d, &empty, &channels)?;
         }
         for p in [0, 1, 0, 1, 0, 1, 0, 1] {
             let cue = [vec![], vec![100 + p, 110 + p, 120 + p], vec![20 + p]];
-            let d = choose(&mut net, &cue, false, 0., None)?;
+            let d = choose(&mut net, &cue, false, 0., None, Clock::Original)?;
             assert_eq!(d.choice, Some(p));
             let start = net.start;
             let row = observe(&mut net, d, &cue, &[20 + p])?;
-            assert!(row["spikes"]
-                .as_array()
-                .unwrap()
-                .contains(&json!([start + 720, COPY + p])));
+            assert!(
+                row["spikes"]
+                    .as_array()
+                    .unwrap()
+                    .contains(&json!([start + 720, COPY + p]))
+            );
             assert!(row["increase"].as_u64().unwrap() > 0 || row["formed"].as_u64().unwrap() > 0);
         }
         net.freeze_pulses(None)?;
         for p in 0..2 {
             let cue = [vec![], vec![100 + p, 110 + p, 120 + p], vec![]];
             for _ in 0..2 {
-                let d = choose(&mut net, &cue, false, 0., None)?;
+                let d = choose(&mut net, &cue, false, 0., None, Clock::Original)?;
                 assert_eq!(d.choice, Some(p));
                 let row = observe(&mut net, d, &cue, &[])?;
                 assert_eq!(row["movement"], 0.);
             }
         }
-        assert!(choose(&mut net, &[vec![1], vec![2], vec![]], false, 0., None).is_err());
-        assert!(choose(&mut net, &[vec![], vec![1], vec![2]], false, 0., None).is_err());
+        assert!(
+            choose(
+                &mut net,
+                &[vec![1], vec![2], vec![]],
+                false,
+                0.,
+                None,
+                Clock::Original
+            )
+            .is_err()
+        );
+        assert!(
+            choose(
+                &mut net,
+                &[vec![], vec![1], vec![2]],
+                false,
+                0.,
+                None,
+                Clock::Original
+            )
+            .is_err()
+        );
         Ok(())
     }
 
@@ -270,7 +510,7 @@ mod tests {
         for lag in [50, 150, 300, 450, 600] {
             let mut net = fresh(7811)?;
             let t = net.start;
-            let decision = choose(&mut net, &views, false, 0., Some(lag))?;
+            let decision = choose(&mut net, &views, false, 0., Some(lag), Clock::Original)?;
             assert_eq!(decision.choice, None);
             let row = observe(&mut net, decision, &views, &[])?;
             let spikes = row["spikes"].as_array().unwrap();
@@ -281,13 +521,13 @@ mod tests {
         }
         let mut net = fresh(7811)?;
         for gap in [0, 200, 601] {
-            assert!(choose(&mut net, &views, false, 0., Some(gap)).is_err());
+            assert!(choose(&mut net, &views, false, 0., Some(gap), Clock::Original).is_err());
         }
         let hinted = [vec![2], vec![1], vec![3]];
-        assert!(choose(&mut net, &hinted, false, 0., Some(50)).is_err());
-        assert!(choose(&mut net, &views, true, 0., Some(50)).is_err());
+        assert!(choose(&mut net, &hinted, false, 0., Some(50), Clock::Original).is_err());
+        assert!(choose(&mut net, &views, true, 0., Some(50), Clock::Original).is_err());
         net.freeze_pulses(None)?;
-        assert!(choose(&mut net, &views, false, 0., Some(50)).is_err());
+        assert!(choose(&mut net, &views, false, 0., Some(50), Clock::Original).is_err());
         Ok(())
     }
 
@@ -297,7 +537,7 @@ mod tests {
         let mut net = fresh(7811)?;
         let mut rejected = 0;
         for _ in 0..128 {
-            let d = choose(&mut net, &empty, true, FLOOR, None)?;
+            let d = choose(&mut net, &empty, true, FLOOR, None, Clock::Original)?;
             let peak = d.drive.iter().copied().fold(0., f32::max);
             if d.noise.as_ref().unwrap()["arrivals"]
                 .as_array()
