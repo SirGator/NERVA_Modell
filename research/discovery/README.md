@@ -2,6 +2,10 @@
 
 [Direkt zu den ausführbaren Python-Modulen und Reparaturen](coding/README.md)
 
+[Abhängigkeiten und inkrementelle Builds](graphs/README.md) prüft
+die hybride Regelsuche an einem fehlerhaften Python-Programm und
+an den Importen einer eingefrorenen Lean-Bibliothek.
+
 Der Versuch trennt Beobachtung, Suche, synaptisches Gedächtnis und
 Transfer. Die Umgebung liefert zu einer Anfrage einen beobachtbaren
 Wert. Die Suche liest weder die Implementierung der Welt noch Testdaten

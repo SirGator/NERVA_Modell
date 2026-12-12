@@ -35,12 +35,15 @@ function timeline(folder) {
       external=action.origin==='extern' ? (action.type==='open' ? app :
         [app,action.values.join(' + ')].filter(Boolean).join(' · ') || 'Freigabe') : '';
     }
-    const label=external || (i<0 ? 'Vorbereitung' : '');
+    const next=rows[i+1];
+    const computing=next && next.decided-next.t>=1000000 && sample.captured>=next.t ? i+2 : 0;
+    const label=computing ? '' : external || (i<0 ? 'Vorbereitung' : '');
     if(i>=0)seen.add(i);
     const prev=frames.at(-1);
-    if(!prev || prev.i!==i || prev.external!==label || sample.captured-last>500000) {
+    if(!prev || prev.i!==i || prev.external!==label || prev.computing!==computing ||
+       (!computing && sample.captured-last>500000)) {
       last=sample.captured;
-      frames.push({i,id:sample.frame,external:label,elapsed:sample.captured-start});
+      frames.push({i,id:sample.frame,external:label,computing,elapsed:sample.captured-start});
     } else {
       frames.push(prev);
     }
@@ -61,6 +64,7 @@ async function render(folder, tmp, url, timing) {
     await page.waitForFunction(()=>typeof window.nervaFrame==='function');
     const remote=await page.evaluate(()=>fetch('/api/status').then(r=>r.json()));
     const meta=JSON.parse(fs.readFileSync(path.join(folder,'meta.json'),'utf8'));
+    assert(meta.completed,'the recorder is still running or stopped early');
     assert.equal(remote.clock,meta.clock);
     assert.equal(remote.count,timing.rows.length);
     let box;
@@ -102,7 +106,9 @@ function video(folder,tmp,box,timing,speed) {
   chain+=",drawtext=font=monospace:fontsize=19:fontcolor=0x172a43:x=w-tw-25:y=28:text='%{pts\\:hms} "+speed+"×'";
   if(speed!==1){
     const labels=[
-      'Das Netz erhält Bilddaten. Externe Eingaben der Versuchsleitung sind gesondert gekennzeichnet.',
+      timing.rows.some(r=>r.decided-r.t>=1000000)
+        ? 'Der Gast läuft weiter. Die Messwerte ändern sich erst nach Abschluss eines Rechenschritts.'
+        : 'Das Netz erhält Bilddaten. Externe Eingaben der Versuchsleitung sind gesondert gekennzeichnet.',
       'Die Punkte zeigen gemessene Spikes. Die Linien stehen für eingetroffene Signale zwischen Zellgruppen.',
       'Ruhe bedeutet, dass der Decoder keine Aktion ausgibt. Auch dann können Motorzellen feuern.',
       'Die Balken zeigen, wann welche Zellgruppe im letzten Messfenster aktiv war.',

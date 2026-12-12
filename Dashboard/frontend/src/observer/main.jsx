@@ -12,7 +12,8 @@ function Controls({session}) {
   const live = active && !status.completed;
   const state = !active ? 'Offline' : (live && mode==='follow') ? 'Live' : 'Archiv';
   if (film) return <div className="filmLabel">
-    <strong>{status.name}</strong> · {session.event?.external?'Externe Steuerung':'Neuronale Ausgabe'}
+    <strong>{status.name}</strong> · {session.event?.external?'Externe Steuerung':
+      session.event?.computing?'Berechnung '+session.event.computing+'/'+status.count:'Neuronale Ausgabe'}
     <span>Wiedergabe</span>
   </div>;
   return <div className="controls">
@@ -36,7 +37,8 @@ function Summary({data,status,event}) {
     Synapsen:num(row?.synapses), Aktiv:num(row?.active),
     'Spikes/s':row?num(hz(row.spikes,1,header)):'—',
     Simulation:seconds(row?.end),
-    Laufzeit:seconds(event?.elapsed??(row?row.decided-status.clock:null)),
+    [event?.computing?'Letzte Messung':'Laufzeit']:seconds(event?.computing?
+      (row?row.decided-status.clock:null):event?.elapsed??(row?row.decided-status.clock:null)),
     Seed:num(status.config?.seed),
   };
   return <section aria-label="Messwerte" className="summary">
@@ -46,12 +48,16 @@ function Summary({data,status,event}) {
 
 const labels = {up:'Hoch',down:'Runter',left:'Links',right:'Rechts',ret:'Enter',esc:'Esc',backspace:'Rücktaste',spc:'Leerzeichen'};
 const pointer = {up:'Maus ↑',down:'Maus ↓',left:'Maus ←',right:'Maus →',ret:'Linksklick',esc:'Rechtsklick',backspace:'Scrollen ↓'};
+const desktop = {...labels,kp_4:pointer.left,kp_6:pointer.right,kp_8:pointer.up,kp_2:pointer.down,
+  kp_5:pointer.ret,kp_decimal:pointer.esc,kp_7:'Scrollen ↑',kp_1:'Scrollen ↓'};
 function Camera({data,event,status}) {
   const row = data?.row;
-  const keys = event?.codes??row?.keys??[];
-  const mapping = status.mode==='pointer' ? pointer : labels;
+  const keys = event?.codes??row?.sent??row?.keys??[];
+  const mapping = status.mode==='pointer' ? pointer : status.mode?.startsWith('desktop') ? desktop : labels;
   const name = keys.map(k=>mapping[k]??k).join(' + ') || 'Ruhe';
-  const action = event?.external ? 'Extern · '+event.external : row?'Neuronal · '+name:'Aktion —';
+  const origin = status.mode==='desktop-peak'?'Neuronal mit Gerätefilter':'Neuronal';
+  const action = event?.external ? 'Extern · '+event.external :
+    event?.computing?(row?'Letzte Ausgabe · '+name:'Erste Messung läuft'):row?origin+' · '+name:'Aktion —';
   return <section className="camera">
     <div className="heading"><h2><Monitor/>Debian 13</h2><strong title={action}>{action}</strong></div>
     <div className="screen">
@@ -59,7 +65,7 @@ function Camera({data,event,status}) {
       {!film && !row && <div><Monitor/>Warte auf Messdaten</div>}
     </div>
     {row && <div className="caption">
-      <span>{event?.external?'Netz pausiert · letzter Messwert':row.app+' · '+(row.i+1)+'/'+status.count}</span>
+      <span>{event?.external?'Netz pausiert · letzter Messwert':(status.task??row.app)+' · '+(row.i+1)+'/'+status.count}</span>
       <span>{status.config.resolution}² {status.config.rgb?'RGB':'Grau'} · {status.mode} · {status.config.coding} · {status.config.plastic?'plastisch':'fixiert'}</span>
     </div>}
   </section>;

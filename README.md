@@ -1,5 +1,8 @@
 # Modell- und Versuchscode
 
+[Neuronale Netzbeobachtung in Debian 13](research/observatory/README.md) ·
+[Ergebnisse und Grenzen](research/observatory/RESULTS.md) ·
+[Softwareabhängigkeiten lernen](research/discovery/graphs/README.md) ·
 [Python-Code erzeugen und reparieren](research/discovery/coding/README.md) ·
 [Mengen, Logik und Programme](research/discovery/README.md) ·
 [Gelerntes Listenprogramm in Debian](research/discovery/results/debian/) ·

@@ -9,6 +9,11 @@ bereit. Neuronale Mechanismen stammen aus NERVA und dem laufenden Modell.
 [Protokolle und Methoden](dokumentation/README.md) ·
 [Ablage und Reproduktion](ARCHIVING.md) · [Modell und Versuche](../README.md)
 
+Die [Netzbeobachtung in Debian 13](observatory/README.md) verbindet
+ein durchgehend plastisches Modell mit einem isolierten Desktop.
+Die [Ergebnisübersicht](observatory/RESULTS.md) trennt neuronale
+Reaktionen, hybride Referenzen und externe Prüfungen.
+
 [Kleine Welten für die Regelentdeckung](discovery/README.md) untersuchen
 Mengen, logische Schlüsse, Listenprogramme und die Wiederverwendung des
 synaptischen Gedächtnisses. Der [Versuch mit zyklischen Programmen](discovery/cycles/README.md)
@@ -17,7 +22,8 @@ Operationsfolge zu entdecken, zu korrigieren und zu übertragen.
 
 [Python-Code erzeugen und reparieren](discovery/coding/README.md) zeigt
 die Programmierung aus Beobachtungen und die Anwendung der gelernten
-Bausteine auf vorhandene Quelldateien.
+Bausteine auf vorhandene Quelldateien. Die [Graphenversuche](discovery/graphs/README.md)
+übertragen Klauseln aus dem Objektlabor auf Softwareabhängigkeiten.
 
 ## Voraussetzungen und erster Lauf
 

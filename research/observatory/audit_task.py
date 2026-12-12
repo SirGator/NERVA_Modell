@@ -1,0 +1,89 @@
+"""Check a recorded desktop handover and the downstream physical inputs, offline."""
+import argparse
+from collections import Counter
+import gzip
+import json
+from pathlib import Path
+
+from . import journal
+from .live import physical_channels
+
+
+def audit(folder):
+    meta = journal.validated(folder)
+    if not meta.get("task") or meta["apps"] != ["continue"] or meta["parent"]:
+        raise ValueError("expected an initial visible desktop task")
+    with gzip.open(folder / "header.json.gz") as stream:
+        layout = json.load(stream)["keys"]
+    with (folder / "actions.jsonl").open() as stream:
+        actions = list(map(json.loads, stream))
+    handover, = [i for i, a in enumerate(actions) if a["type"] == "handover"]
+    first = actions[0]
+    if first["type"] != "task" or first["values"] != [meta["task"]]:
+        raise ValueError("missing external task presentation")
+    if any(a["type"] == "open" or a["origin"] != "extern" for a in actions[:handover+1]):
+        raise ValueError("unexpected setup action")
+    if any(a["origin"] != "neuronal" for a in actions[handover+1:]):
+        raise ValueError("external intervention after handover")
+    times = [a["t"] for a in actions]
+    if times != sorted(times):
+        raise ValueError("unordered device log")
+    events = actions[handover+1:]
+    rows = list(journal.entries(folder))
+    if len(rows) != meta["observations"] or rows[0]["t"] < times[handover]:
+        raise ValueError("invalid task boundary")
+    cursor, previous = 0, []
+    counts = Counter()
+    pointer = [16384, 16384]
+    for i, row in enumerate(rows):
+        if row["executed"] != previous:
+            raise ValueError(f"action copy differs at step {i}")
+        sent = physical_channels(meta["mode"], layout, row)
+        if sent != row.get("sent", row["keys"]):
+            raise ValueError(f"transmitted channels differ at step {i}")
+        previous = sent
+        until = rows[i+1]["t"] if i+1 < len(rows) else float("inf")
+        actual = []
+        while cursor < len(events) and events[cursor]["t"] < until:
+            item = events[cursor]
+            if item["t"] < row["decided"]:
+                raise ValueError("device event preceded the neural decision")
+            actual.append((item["type"], item["values"]))
+            cursor += 1
+        if meta["mode"] == "tap":
+            expected = [("keys", sent)]
+            if sent:
+                expected.append(("keys", []))
+        elif meta["mode"] in ("desktop", "desktop-peak"):
+            direction = dict(kp_4=(-1, 0), kp_6=(1, 0), kp_8=(0, -1), kp_2=(0, 1))
+            button = dict(kp_5="left", kp_decimal="right", kp_7="wheel-up", kp_1="wheel-down")
+            keys = [k for k in sent if k not in direction and k not in button]
+            expected = [("keys", keys)]
+            for key in sent:
+                if key in direction:
+                    pointer = [min(32767, max(0, p+1024*step))
+                               for p, step in zip(pointer, direction[key])]
+                    expected.append(("abs", pointer))
+                    counts["moves"] += 1
+                if key in button:
+                    expected.extend(("button", [button[key], state]) for state in [True, False])
+                    counts[button[key]] += 1
+            if keys:
+                expected.append(("keys", []))
+        else:
+            raise ValueError("unsupported physical device profile")
+        if actual != expected:
+            raise ValueError(f"device events differ at step {i}")
+        counts["active_outputs"] += bool(sent)
+        counts["twin_matches"] += row["identical"] is True
+    if cursor != len(events):
+        raise ValueError("unaccounted device events")
+    return dict(task=meta["task"], handover_seconds=(times[handover]-meta["clock"])/1e6,
+                windows=len(rows), **counts)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folders", type=Path, nargs="+")
+    for directory in parser.parse_args().folders:
+        print(directory.name, audit(directory))

@@ -1,4 +1,5 @@
 """Offline checks for the experiment boundary, reconstruction and external scoring."""
+import argparse
 import json
 from pathlib import Path
 import tempfile
@@ -8,6 +9,7 @@ from unittest.mock import patch
 from PIL import Image
 
 from . import journal, live
+from .gain import decisions, initial_contacts
 from .probes import score
 from .rig import Device
 from .scale import margins
@@ -15,6 +17,48 @@ from .serve import Log
 
 
 class ObservationTests(unittest.TestCase):
+    def test_instruction_cannot_request_application_launch_or_replace_restart(self):
+        opts = argparse.Namespace(task="OPEN HOME", apps=None)
+        self.assertEqual(live.schedule(opts, None), ("OPEN HOME", ["continue"]))
+        with self.assertRaises(ValueError):
+            live.schedule(opts, dict(task="OTHER"))
+        for invalid in ("", "HOME\n", "%H", "foo", "A"*33):
+            with self.assertRaises(ValueError):
+                live.schedule(argparse.Namespace(task=invalid, apps=None), None)
+        with self.assertRaises(ValueError):
+            live.schedule(argparse.Namespace(task="OPEN HOME", apps=["thunar"]), None)
+        self.assertEqual(live.schedule(argparse.Namespace(task=None, apps=None), dict(task="OPEN HOME")),
+                         ("OPEN HOME", ["continue"]))
+
+    def test_modifier_requires_sole_lead_on_external_profile(self):
+        layout = ["a", "shift", "ctrl"] + sorted(live.MODIFIERS - {"shift", "ctrl"}) + list(map(str, range(96)))
+        for leading, expected in [([5, 5, 5], ["a"]), ([4, 5, 5], ["a"]),
+                                  ([4, 5, 3], ["shift", "a"]), ([5, 3, 4], ["a"])]:
+            row = dict(keys=["shift", "ctrl", "a"], motor=leading+[0]*102)
+            self.assertEqual(live.physical_channels("desktop-peak", layout, row), expected)
+            self.assertEqual(live.physical_channels("desktop", layout, row), row["keys"])
+
+    def test_measured_distributed_contacts_and_ceiling(self):
+        routes = [[0, 0, 0.] for _ in range(121)]
+        header = dict(groups=[768] + [32]*8 + [7, 7], inhibitory=51,
+                      initial=dict(routes=routes))
+        routes[9][0] = 100  # Non-core sources cannot change the denominator.
+        routes[1 * 11 + 9][0] = 103
+        routes[8 * 11 + 9][0] = 100
+        self.assertEqual(initial_contacts(header), 29)
+        for invalid in [101, 149]:
+            routes[8 * 11 + 9][0] = invalid
+            with self.assertRaises(ValueError):
+                initial_contacts(header)
+        header.update(groups=[768] + [125000]*8 + [7, 7], inhibitory=200000)
+        self.assertEqual(initial_contacts(header), 36)
+        counts = decisions([dict(motor=[x]*7, keys=[]) for x in (2, 4, 5)] +
+                           [dict(motor=[3]+[2]*6, keys=["left"])])
+        self.assertEqual(counts, dict(weak=1, tied=2, at_ceiling=1, decided=1,
+                                      channels=1, actions={"left": 1}))
+        with self.assertRaises(ValueError):
+            decisions([dict(motor=[5]*7, keys=["left"])])
+
     def test_lossless_history_detects_corruption_and_truncation(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -75,6 +119,9 @@ class ObservationTests(unittest.TestCase):
         self.assertEqual(device.pointer, [0, 32767])
         live.apply(device, ["ret"], "neuronal", "pointer", 0.2)
         self.assertEqual([x["values"] for x in messages[-2:]], [["left", True], ["left", False]])
+        self.assertFalse(device.buttons)
+        live.apply(device, ["kp_5"], "neuronal", "desktop", 0.2)
+        self.assertEqual([x["values"] for x in messages[-3:]], [[], ["left", True], ["left", False]])
         self.assertFalse(device.buttons)
         request.return_value = [dict(absolute=False, current=True)]
         with self.assertRaises(RuntimeError):

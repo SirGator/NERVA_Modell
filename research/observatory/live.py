@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import time
 
-from . import journal
+from . import instruction, journal
 from .monitor import Resources
 from .rig import Device, Recorder, now, request, session, snapshot
 
@@ -26,8 +26,41 @@ def model_settings(args):
                 pair_stdp=args.pair_stdp, distributed=args.distributed, motor_scale=args.motor_scale)
 
 
+MODIFIERS = frozenset("shift shift_r ctrl ctrl_r alt alt_r meta_l meta_r".split())
+
+
+def physical_channels(mode, layout, result):
+    """Keep the original ordinary winner. Optionally require a unique modifier lead."""
+    codes = result["keys"]
+    if mode != "desktop-peak":
+        return codes
+    counts = dict(zip(layout, result["motor"], strict=True))
+    if len(counts) != 105 or not MODIFIERS <= counts.keys():
+        raise ValueError("expected the ISO keyboard")
+    peak = max(counts.values())
+    leaders = [k for k, v in counts.items() if v == peak and v > 0]
+    return [k for k in codes if k not in MODIFIERS or leaders == [k]]
+
+
 def apply(device, codes, origin, mode, delay):
-    if mode == "held":
+    if mode in ("desktop", "desktop-peak"):
+        moves = dict(kp_4=(-1, 0), kp_6=(1, 0), kp_8=(0, -1), kp_2=(0, 1))
+        buttons = dict(kp_5="left", kp_decimal="right", kp_7="wheel-up", kp_1="wheel-down")
+        # A numeric keypad used as mouse keys. No targets or app shortcuts.
+        keyboard = [k for k in codes if k not in moves and k not in buttons]
+        device.set_keys(keyboard, origin)
+        try:
+            for code in codes:
+                if code in moves:
+                    device.direction(*moves[code], origin)
+                elif code in buttons:
+                    device.click(buttons[code], origin)
+            if keyboard:
+                time.sleep(min(0.06, delay / 2))
+        finally:
+            if keyboard:
+                device.set_keys([], origin)
+    elif mode == "held":
         device.set_keys(codes, origin)
     elif mode == "pointer":
         moves = dict(left=(-1, 0), right=(1, 0), up=(0, -1), down=(0, 1))
@@ -65,16 +98,28 @@ def restore_model(parent, query, header, config):
         if observed["structure"] is not None:
             header["initial"] = observed["structure"]
             header["structure_at"] = header["offset"]
-        last = observed["keys"]
+        last = physical_channels(data.get("mode"), header.get("keys"), observed)
     if seen != data["observations"]:
         raise ValueError("incomplete checkpoint history")
     return last
 
 
+def schedule(args, old):
+    task = old.get("task") if old else args.task
+    if old and args.task is not None:
+        raise ValueError("a restart inherits the original task")
+    if task is not None:
+        instruction.validate(task)
+        if args.apps is not None and args.apps != ["continue"]:
+            raise ValueError("a desktop task excludes external app launches")
+        return task, ["continue"]
+    return None, args.apps if args.apps is not None else ["thunar", "mousepad", "thunar"]
+
+
 def run(args):
     os.umask(0o077)
     folder, state = args.output.resolve(), args.state.resolve()
-    if args.delay <= 0 or args.steps <= 0 or not args.apps:
+    if args.delay <= 0 or args.steps <= 0:
         raise ValueError("expected a positive interval and number of observations")
     if not (state / "machine.qcow2").is_file() or not (state / "iso.sha256").is_file():
         raise ValueError("expected an isolated guest created with guest.sh")
@@ -88,8 +133,11 @@ def run(args):
             raise ValueError("resume using the same motor mode")
     else:
         config = model_settings(args)
+    task, args.apps = schedule(args, old if parent else None)
     if args.mode == "pointer" and config["keyboard"] != "navigation":
         raise ValueError("the pointer adapter requires seven navigation channels")
+    if args.mode in ("desktop", "desktop-peak") and config["keyboard"] != "full":
+        raise ValueError("desktop mouse keys require the full keyboard")
     iso = (state / "iso.sha256").read_text().split()[0]
     if parent and iso != old["iso"]:
         raise ValueError("checkpoint belongs to another guest image")
@@ -101,6 +149,8 @@ def run(args):
                 iso=iso, parent=str(parent) if parent else None,
                 parent_hash=journal.fingerprint(parent / "meta.json") if parent else None,
                 created=time.time(), name=args.name, snapshot="run" + sha256(str(folder).encode()).hexdigest()[:16])
+    if task:
+        meta["task"] = task
     journal.store(folder / "meta.json", meta)
     with journal.process(config) as (header, query, pid), tempfile.TemporaryDirectory() as temp:
         executed = restore_model(parent, query, header, config) if parent else []
@@ -114,7 +164,7 @@ def run(args):
                     print(journal.compact(item), file=actions, flush=True)
 
                 device = Device(stream, action)
-                if args.mode == "pointer":
+                if args.mode in ("pointer", "desktop", "desktop-peak"):
                     device.configure_pointer(old.get("pointer") if parent else None)
                 recorder = Recorder(state, folder)
                 index = 0
@@ -122,6 +172,10 @@ def run(args):
                     meta["clock"] = recorder.start
                     journal.store(folder / "meta.json", meta)
                     try:
+                        if task and not parent:
+                            instruction.present(device, task, camera)
+                        elif task:
+                            action(dict(t=now(), origin="extern", type="handover", values=[]))
                         for phase, app in enumerate(args.apps):
                             if app != "continue":
                                 action(dict(t=now(), origin="extern", type="open", values=[app]))
@@ -132,11 +186,11 @@ def run(args):
                                 t = now()
                                 result = query(dict(frame=str(camera), feedback=executed))
                                 decided = now()
-                                keys = result["keys"]
+                                keys = physical_channels(args.mode, header["keys"], result)
                                 apply(device, keys, "neuronal", args.mode, args.delay)
                                 image = journal.save_frame(folder, camera)
                                 row = dict(i=index, t=t, decided=decided, phase=phase, app=app,
-                                           image=image, executed=executed, system=samples.read())
+                                           image=image, executed=executed, sent=keys, system=samples.read())
                                 for key in ("keys", "motor", "start", "end", "model_us", "spikes",
                                             "active", "synapses", "increase", "decrease", "movement",
                                             "inhibitory", "regions", "homeostasis", "copies", "feedback"):
@@ -184,10 +238,11 @@ def main():
     parser.add_argument("--motor-scale", type=float, help="multiplier on initial motor projection weights")
     parser.add_argument("--coding", choices=["poisson", "on_off", "deterministic"], default="poisson")
     parser.add_argument("--keyboard", choices=["navigation", "full", "ad", "wasd"], default="navigation")
-    parser.add_argument("--mode", choices=["tap", "held", "pointer"], default="tap")
+    parser.add_argument("--mode", choices=["tap", "held", "pointer", "desktop", "desktop-peak"], default="tap")
     parser.add_argument("--steps", type=int, default=100, help="steps per application")
     parser.add_argument("--delay", type=float, default=0.20, help="minimum seconds between camera requests")
-    parser.add_argument("--apps", nargs="+", default=["thunar", "mousepad", "thunar"])
+    parser.add_argument("--apps", nargs="+")
+    parser.add_argument("--task", help="visible panel instruction, no external application launch")
     parser.add_argument("--checkpoint", action="store_true")
     parser.add_argument("--resume", type=Path)
     run(parser.parse_args())

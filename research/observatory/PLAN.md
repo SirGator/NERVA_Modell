@@ -175,3 +175,34 @@ erhalten eine neue Entscheidungsregel.
 * Alle Erfahrungen bleiben innerhalb eines Laufs plastisch. Der
   Prüfzweig ist eingefroren. Für den Gastvergleich verwenden wir
   die vorab festgelegte Skala 8/36 auch bei einem negativen Ergebnis.
+
+## Halten und Loslassen in einer längeren Interaktion
+
+Nach der kurzen Skalenprobe bei 256 Zellen prüfen wir mit Seed 45 im
+Gast, ob die Skala 8/36 auch über drei Anwendungen hinweg den
+motorischen Gleichstand reduziert. Seed 45 kam in der Offline-Reihe
+bei 4.096 Zellen vor. Das ist keine unabhängige Bestätigung für beliebige
+Netze. Thunar, Mousepad und Ristretto werden von außen gestartet,
+je 180 Fenster im Modus `held`. Ausgewertet werden eindeutige
+Entscheidungen, Gleichstände und die tatsächlich gehaltenen Tasten
+je Phase. Ein Zwilling prüft die vollständige Zustandsgleichheit.
+Der Kontrolllauf mit ursprünglichem Gewicht erhält dieselben Bilder
+und ausgeführten Tasten, ohne den Gast zu steuern. Hinzu kommen
+ein statisches Modell und eines ohne motorische Rückkopplung.
+Die Abweichungen zwischen den Entscheidungen sind keine Erfolgsquote.
+
+## Korrektur nach Kontrolle der Eingangsanzahl
+
+Die pauschale Annahme von 36 Quellen pro Taste war für das kleine
+verteilte Netz falsch. Die 256 Kernzellen umfassen 51 hemmende Zellen.
+Das gemessene Netz hat 203 Kanten zur Motorik und daher 29 Quellen
+pro Taste. Bei einer Million sind es 252 Kanten und 36 Quellen.
+Der vorab gewählte Faktor 8/36, der Gastversuch und alle Originaldaten
+bleiben unverändert. Die Aussage über eine konstante erwartete
+Gewichtssumme gilt bei 256 Zellen für 8/29.
+
+Wir ergänzen die sechs Offline-Durchläufe bei derselben Exposition mit
+dem Faktor acht geteilt durch die Zahl der Quellen pro Ausgang, die
+wir aus den Strukturmessungen eines identischen Ausgangsmodells bestimmen.
+Beschriftung und Auswertung bleiben gleich. Die 4.096er Wiederholungen
+sollten bytegleich sein. Der Zusatz bei 256 Zellen ist explorativ.

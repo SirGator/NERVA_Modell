@@ -77,13 +77,13 @@ export function Timeline({data,group}) {
       c.fillText(num(change*i/intervals),x0+full+6,y+4);
       c.textAlign='right';
     }
-    const marks = Math.max(1,Math.min(Math.floor(full/90),6,len));
+    const marks = values.length===1 ? 0 : Math.max(1,Math.min(Math.floor(full/104),6,len));
     for(let i=0; i<=marks; ++i) {
-      const j = Math.min(values.length-1,Math.round(len*i/marks));
+      const j = Math.min(values.length-1,Math.round(len*i/Math.max(1,marks)));
       const xx=x(j);
       c.beginPath(); c.moveTo(xx,y0); c.lineTo(xx,bottom);c.stroke();
       c.fillStyle='#57687b';c.textAlign='center';
-      c.fillText(num(history[j].end/1e6)+' s',xx,h-5);
+      c.fillText((history[j].end/1e6).toFixed(2).replace('.',',')+' s',xx,h-5);
     }
     history.forEach((v,i)=>{
       if(i && v.phase!==history[i-1].phase) {

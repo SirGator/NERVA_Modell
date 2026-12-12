@@ -1,5 +1,10 @@
 # Lokales NERVA-Dashboard
 
+Für die **schreibgeschützte Netzbeobachtung** mit Debian-Livebild,
+regionalen Messungen und Wiedergabe gespeicherter Experimente gilt die
+[eigene Anleitung](../research/observatory/README.md). Dieser Betrachter
+läuft unabhängig von der nachfolgenden Modellsteuerung.
+
 [Projektstartseite](../../README.md) · [Installation](../../docs/Doku/EINSTIEG.md) ·
 [Entwicklungsablauf](../../docs/Doku/ENTWICKLUNG.md)
 

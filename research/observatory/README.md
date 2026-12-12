@@ -1,0 +1,217 @@
+# Netzbeobachtung in Debian 13
+
+NERVA läuft auf dem Host. QEMU liefert die ganze Gastanzeige und nimmt
+Tastatur- und Zeigerereignisse entgegen. Im Gast wird für diesen Versuch
+kein NERVA-Programm benötigt. Ein lokaler Betrachter liest die
+aufgezeichneten Messwerte. Die Modellverbindung akzeptiert nach der
+Konfiguration nur noch Bildpfade und die eigenen ausgeführten
+Motorkanäle. Kein zusätzlicher Kanal für Anwendungsnamen, Objekte, Ziele, Testwerte oder
+Beweise erreicht das Netz. Die Aufgabe ist im Bildschirmbild sichtbar.
+
+[Aufgaben ohne externen Programmstart](DESKTOP.md) · [Millionenversuch](MILLION.md) ·
+[Versuchsplan](PLAN.md) · [Ergebnisse und Wissensstand](RESULTS.md) ·
+[Messprogramm](../examples/observe.rs) · [Eingriffe](../examples/intervene.rs) ·
+[Formale Grundlagen](https://github.com/SirGator/NERVA_Math/blob/main/research/lean/Research/Model/Observation.lean)
+
+## Aufnahmen und Sichtung
+
+Filme, Rohdaten, VM und wiederherstellbare Verläufe bleiben lokal
+außerhalb der drei Git-Repositories. Jeder vollständige Film zeigt die
+gesamte Kamerazeit vom Start der Aufzeichnung bis zum Nachlauf. Auch
+externe App-Wechsel, erfolglose Aktionen und Rechenpausen sind enthalten.
+Boot, Modellaufbau, Wiederherstellung und abschließendes Speichern der
+VM liegen außerhalb der Kamerazeit. Die Offline-Gegenproben steuern
+keine zweite VM und werden in den Messprotokollen ausgewertet.
+
+| Datei im privaten Laufverzeichnis | Inhalt |
+|---|---|
+| `guest.mp4`, `clock.jsonl` | Fortlaufendes Gastbild, tatsächliche Aufnahmezeiten, etwaige Wiederholungen |
+| `frames/` | Verlustfreie, über RGB-Inhalt und Abmessungen adressierte Sensoreingaben |
+| `actions.jsonl` | Tatsächliche Geräteereignisse mit Zeit und Herkunft |
+| `meta.json`, `journal.jsonl` | Konfiguration, Quellstände, Programm- und ISO-Hash, Messwerte, Zeit, Aktionen |
+| `header.json.gz`, `windows/` | Zellpositionen, Anfangsstruktur, Stichprobe, Ereignisse und Strukturänderungen |
+| `Messfilm.mp4`, `Kurzfilm.mp4` | Gast und neuronale Messungen, normal und dreifach beschleunigt |
+| `render.json` | Zuordnung jedes Kamerabilds zum Messfenster und zur externen Steuerung |
+
+Die obere Filmzeit läuft in Wiedergabesekunden. Die Laufzeit beruht
+auf der monotonen Hostuhr ab Kamerastart. Im Film bleibt ein Wert bis
+zum nächsten Messpunkt stehen. Die Simulationszeit läuft nur während
+der Modellfenster, bei Fortsetzung ab dem alten Stand. Während einer
+langen Rechnung zeigt der Betrachter die letzte abgeschlossene Messung.
+Der Gast läuft weiter. Die Aufzeichnung nutzt ein zweites QMP-Socket
+mit zehn Bildern pro Sekunde. Eine überzogene Frist wird durch Wiederholung
+des letzten Bildes dokumentiert. Kein Zwischenbild wird erfunden.
+Die Kurzfassung enthält bei 30 Bildern pro Sekunde dieselbe Bildfolge.
+
+## Reproduktion
+
+Vorausgesetzt werden Linux mit KVM und Benutzerzugriff auf /dev/kvm,
+eine Debian-13-Live-ISO mit Xfce, QEMU, qemu-img, bsdtar, flock, FFmpeg
+mit libx264 und drawtext, ffprobe, Python mit Pillow, Rust und Node.js.
+Die im übergeordneten Projektordner vorhandenen QEMU-Werkzeuge werden
+bevorzugt. Alternativ wird der Suchpfad verwendet. Die Befehle beginnen
+in `NERVA_Modell/research`.
+
+```bash
+umask 077
+export STATE="$PWD/../../VM/debian13/beobachtung"
+export OUT="$PWD/../../Messungen/Beobachtung/versuch"
+mkdir -p "$OUT"
+cargo build --locked --release --example observe --example intervene
+(cd ../Dashboard/frontend && npm ci && npm run observer)
+bash observatory/guest.sh /pfad/zur/debian-live-xfce.iso "$STATE"
+```
+
+Den Gast im ersten Terminal laufen lassen. Die weiteren Befehle laufen
+mit denselben Pfaden in einem zweiten Terminal. Das Skript startet
+Debian mit vier virtuellen CPUs und 4 GiB, ohne Netzwerkkarte, Freigaben
+oder Zugangsdaten des Hosts. Für ein neues Labor zuerst das Startbild
+kontrollieren. Erst nach vollständigem Start des Desktops den
+Ausgangszustand einmalig anlegen. Ein vorhandener Snapshot wird bei
+neuen Läufen wiederverwendet.
+
+```bash
+python3 - <<'PY'
+from pathlib import Path
+import os
+from observatory.rig import session, request
+with session(Path(os.environ["STATE"]) / "qmp.sock") as stream:
+    request(stream, "screendump", filename=str(Path(os.environ["OUT"]) / "start.ppm"))
+    print(request(stream, "human-monitor-command", **{"command-line": "info snapshots"}))
+PY
+# Einmalig beim neuen, leeren Labor nach Sichtung von start.ppm
+python3 - <<'PY'
+from pathlib import Path
+import os
+from observatory.rig import session, snapshot
+with session(Path(os.environ["STATE"]) / "qmp.sock", timeout=900) as stream:
+    snapshot(stream, save=True, name="desktop")
+PY
+```
+
+Jeder Aufruf benötigt ein neues Laufverzeichnis. Pro Gast steuert ein
+Versuchsprozess die Eingaben. Der Betrachter kann gleichzeitig laufen.
+
+```bash
+python3 -m observatory.live "$STATE" "$OUT/transfer42" --seed 42 \
+  --steps 180 --rgb --verify --checkpoint --name Transfer42 \
+  --apps thunar mousepad thunar
+python3 -m observatory.live "$STATE" "$OUT/return42" --steps 102 \
+  --resume "$OUT/transfer42" --apps continue ristretto --name Wechsel42
+python3 -m observatory.live "$STATE" "$OUT/pointer43b" --steps 120 \
+  --seed 43 --rgb --verify --mode pointer --name Zeiger43 \
+  --apps ristretto mousepad thunar
+python3 -m observatory.serve "$OUT/transfer42" --port 8767
+```
+
+[Lokaler Betrachter](http://127.0.0.1:8767/) mit Archiv oder laufendem
+Verzeichnis. Das Gastbild im Browser ist die jeweils verwendete Eingabe.
+Pause und Zeitsprung bewegen nur den Betrachter. Ein Klick auf den
+Status wechselt bei einem laufenden Versuch zur neuesten Messung.
+Bei einem abgeschlossenen Lauf startet die Wiedergabe am Ende neu.
+Der Betrachter bindet ausschließlich an die lokale Loopback-Adresse.
+Die Auswertung und die Ansichten schreiben nichts ins Modell.
+
+**Fortsetzung.** Das Modell wird aus Startzustand, Seed, unveränderter
+ausführbarer Datei und der gesamten Kette aus Bildern und Aktionskopien
+rekonstruiert. Der Aufwand wächst mit der Historie. Ausgaben und Zeitgrenzen
+werden auf jedem Schritt verglichen. `--verify` führt zusätzlich einen
+unbeobachteten Zwilling mit vollständigem Zustandsvergleich mit.
+Den Original-Build für lange Läufe lokal aufheben. Über
+`NERVA_OBSERVER_BINARY` lässt er sich nach einem Neubau auswählen.
+Die Gastfortsetzung benötigt dasselbe Labor mit zugehörigem Snapshot.
+Der Zustand nach einem abgeschlossenen Lauf ist reproduzierbar. Bei einem
+Absturz mitten im Lauf fehlt der passende Gastzustand. Ein direktes
+portables binäres Modellabbild ist noch offen.
+
+**Steuerung.** `--keyboard navigation` hat sieben Ausgänge,
+`full` verwendet das ISO-Layout mit Modifikatoren. `--mode tap` tippt,
+`held` hält bis zur nächsten Änderung, `pointer` verwendet die sieben
+Ausgänge für Richtungen, Linksklick, Rechtsklick und Abwärtsscrollen.
+Bei absolutem Gerät wird eine normierte Position integriert und am
+Bildrand begrenzt. Die Kopie kodiert den an QEMU geschickten Kanal.
+Die tatsächliche Wirkung ist erst im nächsten Kamerabild zu sehen.
+Extern gestartete Programme werden vom Modell nicht als eigene Taste
+zurückgelesen. `continue` setzt ohne externen Start fort.
+
+## Messungen, Kontrollen und Filme
+
+```bash
+python3 -m observatory.compare "$OUT/transfer42" "$OUT/controls42"
+python3 -m observatory.probes "$OUT/transfer42" "$OUT/pointer43b" "$OUT/ablation"
+python3 -m observatory.scale "$OUT/transfer42" "$OUT/pointer43b" "$OUT/series"
+python3 -m observatory.scale "$OUT/transfer42" "$OUT/pointer43b" "$OUT/matched" --matched-rule
+python3 -m observatory.gain "$OUT/transfer42" "$OUT/pointer43b" "$OUT/gain"
+python3 -m observatory.gain "$OUT/transfer42" "$OUT/pointer43b" "$OUT/contacts" --by-contacts
+python3 -m observatory.live "$STATE" "$OUT/million42" --seed 42 --steps 12 \
+  --cells 1000000 --rgb --distributed --apps thunar --name Million42
+python3 -m observatory.mirror "$OUT/million42" "$OUT/baremillion42"
+```
+
+Für den kleinen Vergleich `--cells 256` und einen neuen Ordner verwenden.
+Die vorab gewählte Gewichtsskala wird mit `--motor-scale 0.2222222222222222`
+explizit eingestellt. Der unabhängige Prozess `mirror` kann schon beim
+Vorliegen der Metadaten parallel zum Versuch beginnen. Er benötigt bei
+der Million zusätzlichen Arbeitsspeicher für ein zweites Netz. Er erhält
+genau dieselben Eingaben. Gemessen wird die Gleichheit der Ausgaben.
+Die Zeit des Gastes und die Ressourcennutzung können sich bei
+gleichzeitigen Prozessen ändern.
+
+Die Filmproduktion benötigt ein fertig aufgezeichnetes Verzeichnis,
+den dazu passenden lokalen Betrachter und Chromium über Playwright.
+Für das Beispiel ist der Betrachter von `transfer42` auf Port 8767 aktiv.
+
+```bash
+npm install --prefix "$OUT/tools" playwright
+"$OUT/tools/node_modules/.bin/playwright" install chromium
+NODE_PATH="$OUT/tools/node_modules" node observatory/movie.cjs "$OUT/transfer42" 8767
+python3 -m unittest discover -s observatory -t .
+node --test observatory/test_movie.cjs
+cargo test --locked --release --example observe --example intervene
+```
+
+Der Export weist fehlende Kameraabdeckung ganzer Modellfenster zurück.
+Ein Drehbuch erzeugt keine neuronale Aktivität. Für den
+angezeigten Zeigerbefehl oder die Tastenbezeichnung maßgeblich sind die ausgegebenen
+Kanäle. Einzelne Tastenimpulse sind kürzer als das Kameraintervall.
+Die exakten Zeitpunkte stehen im Geräteprotokoll. Die visuelle Anzeige
+nennt die letzte Ausgabe.
+
+## Lesen der Diagramme
+
+* Direkte Aktivität. Zellen sind nach gemessener Position innerhalb
+  der Population projiziert. Acht Kernoktanten sind geometrische
+  Partitionen. Die vorhandenen Sensor-, Motor- und Kopiepopulationen
+  sind architektonisch vorgegeben. Ein Oktant ist kein Funktionsnachweis.
+* Raten. Spikes pro Zelle und Sekunde in jedem 50-ms-Fenster, ohne
+  Glättung. Erregende und hemmende Zellen sind eine zweite Aufteilung.
+  Die farbigen Balken zeigen zehn 5-ms-Intervalle, begrenzt auf volle
+  Deckkraft bei einem Spike pro Zelle und Intervall. Das Verfahren ist
+  MEG-inspiriert. Es simuliert weder Felder noch Blutfluss.
+* Spektrum. Einseitige Amplitude der mittleren Zellrate nach Abzug
+  des Mittelwerts, rechteckiges Fenster, bis zu 120 Messfenster mit
+  je zehn Abtastungen. Nyquist-Grenze 100 Hz. Kurze Abschnitte haben
+  entsprechend geringe Frequenzauflösung. Ein Maximum allein beweist
+  keine anhaltende Oszillation.
+* Struktur. Momentaufnahme alle 20 Fenster, oberhalb 10.000 Zellen
+  alle 200. Der angegebene Stand kann älter als die aktuelle Gesamtzahl
+  sein. Rund 2.048 Zellpositionen plus alle Motorausgänge und Kopien,
+  bis zu 1.800 Einzelkanten. Die systematische Stichprobe kann bei
+  regelmäßiger Anordnung sichtbare Streifen bilden. Zwischen großen
+  Gruppen werden deshalb die vollständigen Kantensummen verwendet.
+* Wege. Echte gerichtete Ankünfte im aktuellen Zeitfenster, einschließlich
+  Ankünften der Stärke null. Positive und negative Amplituden werden
+  getrennt addiert. Daneben stehen Struktur zum Snapshot-Zeitpunkt
+  und Pearson-Korrelation der regionalen Spikezahlen im sichtbaren
+  Verlauf. Bei konstanter Reihe fehlt der Korrelationswert.
+* Einzelereignisse. Bis 32.768 Spikes der ausgewählten Zellstichprobe
+  je Fenster. Die Anzahl weiterer ausschließlich aggregierter Spikes
+  steht in der Ansicht. Alle regionalen Summen umfassen das gesamte
+  Netz. Membranwerte sind Zustände am Fensterende.
+* Plastizität. Die gestrichelte Kurve summiert die Beträge der gemessenen
+  Gewichtsänderungen. Mehrere Änderungen derselben Kante zählen mehrfach.
+  Neubildung, Abbau und Homöostase sind separate Ereignisse.
+* Ressourcen. CPU in Prozent eines Kerns und residenter Speicher des
+  Modellprozesses. GPU und VRAM beziehen sich auf das ganze abgefragte
+  Gerät und werden etwa einmal pro Sekunde nachgeführt. Fehlende Werte
+  bleiben leer. Die Versuche rechnen neuronal auf der CPU.

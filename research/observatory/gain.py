@@ -14,6 +14,20 @@ from . import journal, probes, scale
 GAINS = {"original": 1.0, "half": 0.5, "normalized": 8 / 36, "eighth": 1 / 8}
 
 
+def initial_contacts(header):
+    """Count all core-to-motor edges, including those outside the display sample."""
+    groups = header["groups"]
+    routes = header["initial"]["routes"]
+    if len(groups) != 11 or groups[9] != 7 or len(routes) != len(groups)**2:
+        raise ValueError("expected eight core regions and seven navigation outputs")
+    total = sum(routes[i * len(groups) + 9][0] for i in range(1, 9))
+    per_key, extra = divmod(total, groups[9])
+    # Equal-sized, disjoint pools are tested independently in distributed_io.rs.
+    if extra or per_key == 0 or total > sum(groups[1:9]) - header["inhibitory"]:
+        raise ValueError("inconsistent distributed motor pool")
+    return per_key
+
+
 def decisions(rows):
     result = Counter()
     keys = Counter()
@@ -36,7 +50,7 @@ def decisions(rows):
     return dict(result, channels=len(keys), actions=keys)
 
 
-def run(folder, novel, target, jobs):
+def run(folder, novel, target, jobs, by_contacts=False):
     os.umask(0o077)
     target.mkdir()
     with tempfile.TemporaryDirectory() as temp:
@@ -44,14 +58,21 @@ def run(folder, novel, target, jobs):
         cfg = meta["config"]
         if cfg["keyboard"] != "navigation" or cfg["resolution"] != 16 or not cfg["rgb"]:
             raise ValueError("expected 16x16 RGB and navigation")
-        report = dict(binary=journal.fingerprint(probes.BINARY), journal=meta["journal_sha256"],
+        report = dict(binary=journal.fingerprint(probes.BINARY), observer=journal.fingerprint(),
+                      journal=meta["journal_sha256"],
                       stimuli=[Path(p).stem for p in req["stimuli"]], horizon=req["horizon"], runs={})
 
         def one(seed, profile):
             tag = f"{seed}-{profile}"
             settings = dict(cfg, seed=seed, cells=256 if seed <= 44 else 4096,
-                            distributed=True, verify=False, motor_scale=GAINS[profile])
+                            distributed=True, verify=False)
+            with journal.process(settings) as (header, _, _):
+                contacts = initial_contacts(header)
+            settings["motor_scale"] = 8 / contacts if by_contacts else GAINS[profile]
             details = probes.trial(target, tag, dict(req, settings=settings, regions=False), rows)
+            if details["summary"][0]["synapses"] != header["initial"]["synapses"]:
+                raise ValueError("observer and intervention disagree on initial size")
+            details.update(contacts=contacts, motor_scale=settings["motor_scale"])
             with gzip.open(target / (tag + ".json.gz")) as file:
                 records = json.load(file)
             details["readout"] = decisions(r for record in records for r in record["prefix"])
@@ -63,7 +84,8 @@ def run(folder, novel, target, jobs):
             return tag, details
 
         with ThreadPoolExecutor(max_workers=jobs) as pool:
-            tasks = [pool.submit(one, *params) for params in product(range(42, 48), GAINS)]
+            profiles = ["contacts"] if by_contacts else GAINS
+            tasks = [pool.submit(one, *params) for params in product(range(42, 48), profiles)]
             for future in as_completed(tasks):
                 key, trial = future.result()
                 report["runs"][key] = trial
@@ -77,5 +99,7 @@ if __name__ == "__main__":
     parser.add_argument("novel", type=Path)
     parser.add_argument("target", type=Path)
     parser.add_argument("--jobs", type=int, default=3)
+    parser.add_argument("--by-contacts", action="store_true",
+                        help="additional control with 8 divided by measured initial sources per key")
     args = parser.parse_args()
-    run(args.folder, args.novel, args.target, args.jobs)
+    run(args.folder, args.novel, args.target, args.jobs, args.by_contacts)
