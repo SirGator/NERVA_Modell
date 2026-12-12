@@ -272,6 +272,10 @@ fn support(spikes: &[Vec<usize>]) -> Result<Support> {
 #[derive(Deserialize)]
 #[serde(tag = "request", rename_all = "snake_case", deny_unknown_fields)]
 enum Request {
+    Panel {
+        values: Table,
+        offsets: [u8; ACTIONS],
+    },
     Rehearse {
         values: Table,
         frozen: bool,
@@ -303,6 +307,12 @@ fn main() -> Result<()> {
     let mut feedback = None;
     for line in io::stdin().lock().lines() {
         let answer = match serde_json::from_str::<Request>(&line?)? {
+            Request::Panel { values, offsets } => {
+                let w = rehearse(values, false)?;
+                let mut sim = projection(&w, false, false)?;
+                let candidates = (0..OPS).collect::<Vec<_>>();
+                serde_json::to_value(choose(&mut sim, &candidates, OPS, offsets)?)?
+            }
             Request::Rehearse { values, frozen } => {
                 serde_json::to_value(rehearse(values, frozen)?)?
             }
