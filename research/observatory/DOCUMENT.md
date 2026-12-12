@@ -155,3 +155,15 @@ Kopie der letzten Taste. Der Gast startet für die neue Dateiaufgabe neu.
 Der Satz lautet „List the entries of this folder in a terminal.“ Der
 Vergleich prüft die technische Fortsetzung und ob dieselbe Oberfläche
 anders bedient wird. Eine andere Eingabe allein belegt kein Lernen.
+
+### Korrektur vor Wiederholung F2
+
+Die externe Einrichtung in F zeigte auf dem Panel nur das Datum anstelle
+des vorgesehenen Strichs. Der Netzstart erfolgte tatsächlich ab Schritt
+141. Der Lauf bleibt ein technischer Fortsetzungsversuch mit ungleichem
+Startbild. Eine Wiederholung F2 verwendet dieselben 140 Schritte und
+denselben Modellstand aus D. Vor Übergabe prüfen wir pixelgenau den
+gesamten Startdesktop gegen D. Ein Einrichtungsfehler beendet den
+Versuch, bevor eine Modellentscheidung angefordert wird. Die Tastatur
+erhält beim Umstellen der Uhr mehr Zeit zwischen Auswahl und Ersatz.
+Kein Vergleichsbild und kein Prüfergebnis gelangt als Eingabe ans Modell.

@@ -50,8 +50,9 @@ def stationary_clock(device):
         time.sleep(.16)
     click(215, 569)
     device.tap(["ctrl", "a"])
+    time.sleep(.35)
     device.tap(["minus"])
-    time.sleep(.4)
+    time.sleep(.8)
     click(212, 489)
     click(379, 619)
     click(309, 673)
@@ -60,7 +61,16 @@ def stationary_clock(device):
     time.sleep(.6)
 
 
-def present(device, text, frame, *, handover=True, preopened=False, evidence=None, fixed_clock=False):
+def check_start(frame, reference):
+    """Reject an unmatched external setup before the first neural query."""
+    with Image.open(frame) as actual, Image.open(reference) as expected:
+        if (actual.size != expected.size or
+                actual.convert("RGB").tobytes() != expected.convert("RGB").tobytes()):
+            raise ValueError("unmatched starting desktop, no handover")
+
+
+def present(device, text, frame, *, handover=True, preopened=False, evidence=None, fixed_clock=False,
+            match_start=None):
     """External setup only. Video and stage images allow later inspection."""
     validate(text)
     device.configure_pointer()
@@ -118,5 +128,7 @@ def present(device, text, frame, *, handover=True, preopened=False, evidence=Non
     device.release()
     time.sleep(.65)
     camera("start")
+    if match_start is not None:
+        check_start(frame, match_start)
     if handover:
         mark("handover")

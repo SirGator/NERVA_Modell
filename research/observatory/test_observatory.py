@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from . import journal, live
+from . import instruction, journal, live
 from .gain import decisions, initial_contacts
 from .probes import score
 from .rig import Device
@@ -17,6 +17,18 @@ from .serve import Log
 
 
 class ObservationTests(unittest.TestCase):
+    def test_external_match_checks_pixels_not_file_encoding(self):
+        with tempfile.TemporaryDirectory() as temp:
+            frame, other = Path(temp)/"frame.ppm", Path(temp)/"setup.png"
+            sample = Image.new("RGB", (20, 10), (200, 190, 180))
+            sample.save(frame)
+            sample.save(other)
+            instruction.check_start(frame, other)
+            sample.putpixel((15, 5), (201, 190, 180))
+            sample.save(other)
+            with self.assertRaises(ValueError):
+                instruction.check_start(frame, other)
+
     def test_instruction_cannot_request_application_launch_or_replace_restart(self):
         opts = argparse.Namespace(task="OPEN HOME", apps=None)
         self.assertEqual(live.schedule(opts, None), ("OPEN HOME", ["continue"]))
