@@ -67,6 +67,8 @@ def frames(paths, rows, rect, end):
         if i == 0:
             still = still_bounds(pair)
         diff = delay_pixels.differences(*pair, rect)
+        # A following cell can contain more of the task, e.g. the 9 of a9.
+        diff["adjacent_column"] = diff.pop("caret_column")
         box = diff["outside_xyxy_exclusive"]
         # A geometric description only. This does not identify a cursor.
         column = bool(box and box[2]-box[0] == 1 and box[1] == y and box[3] == y+h

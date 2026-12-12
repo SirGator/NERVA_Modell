@@ -67,6 +67,8 @@ class GlyphContrastTests(unittest.TestCase):
             self.assertEqual(result["single_column_windows"], [2])
             self.assertEqual(result["non_glyph_windows"], [2])
             self.assertEqual(result["windows"][1]["outside_roi"], 18)
+            self.assertEqual(result["windows"][1]["adjacent_column"], 0)
+            self.assertNotIn("caret_column", result["windows"][1])
             self.assertEqual(result["windows"][1]["outside_xyxy_exclusive"], [332, 86, 333, 104])
             for n in ("32", "64", "128", "256"):
                 grid = result["still"]["grids"][n]
