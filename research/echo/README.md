@@ -3,7 +3,7 @@
 **Entwicklungsstudie im echten Debian-Terminal.** Die kleine Schaltung
 verknüpft sichtbare Veränderungen mit einzelnen motorischen Kanälen.
 Das externe Labor stellt die Übungsbedingungen her. In E1 bis E6
-sowie E8 bis E13 bleibt die Eingabe ohne Ausführung. In E7 sendet das Netz
+sowie E8 bis E14 bleibt die Eingabe ohne Ausführung. In E7 sendet das Netz
 auch Enter. Die Versuche mit
 der Aufgabenstellung in einer Datei sind in [F1](FILE_PAIR.md) getrennt
 beschrieben. Der dauerhafte Ausbau des gemeinsamen Desktopmodells bleibt
@@ -86,6 +86,16 @@ eine eigene Forschungsfrage.
   und nie die Taste. Die verlorene Reaktion auf die eigene Taste d
   kam nach zwei bis vier freien Fenstern mit sichtbarer Tastenwirkung
   zurück. Bei leerer Zeile blieb sie in allen 18 Schaltungen aus.
+* [E14 · Frühe Vorführung und bis zu 132.228 Neuronen](E14-results.md).
+  Mit sichtbarer Korrektur gelangen 122 von 132 zuvor falschen
+  Antworten. Ohne Hilfe blieb keine dieser Korrekturen erhalten.
+  Bei durchgehender Vorführung führten 300 und 600 µs Abstand
+  zu denselben späteren Tasten und gelernten Gewichten.
+* [E14a · Nach fünf und sechs Vorführungen](E14a-results.md).
+  In den zwei gefilmten Schaltungen fiel die Trefferzahl auf neuen
+  Anzeigen von 28 auf 14 von 36. Auch in allen 22 übrigen Schaltungen
+  sank die Trefferzahl nach der sechsten Vorführung. Die Zeitpunkte wurden
+  nachträglich anhand der Übungsantworten ausgewählt.
 * [E7 · Terminalwirkung](E7.md). Aus einzeln geübten Übergängen
   entstanden nach einem vorgegebenen Anfangsbuchstaben 48 von 48
   vollständigen Tastenfolgen mit den erwarteten sichtbaren Folgen.
