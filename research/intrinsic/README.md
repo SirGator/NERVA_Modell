@@ -17,6 +17,16 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H136 · Ein Zeichen nachtippen](H136-results.md) vergleicht
+108 Versuche am Debian-Terminal. Der gelernte Sehweg erhöhte
+die Zahl passender erster Anschläge von 2 auf 11 von 26.
+Lokale Hemmung senkte direkte Wiederholungen beim Kopierauftrag
+von 27 auf 0. Das Netz tippte trotzdem immer weiter.
+[H137 · Ortswechsel](H137-results.md) verschiebt Zeichen und
+Cursor im Nachlauf um acht Spalten. Die neun zusätzlichen
+Treffer blieben erhalten. Bei allen übrigen 17 Vorlagen änderte
+sich die Wahl.
+
 [H135 · Lokale Zuordnung und Wiederholungen](H135-results.md)
 prüft visuelle Kontakte, die nur aus den Folgen eigener Tasten
 lernen. Beim Zuschalten gab es 14 zusätzliche passende interne
