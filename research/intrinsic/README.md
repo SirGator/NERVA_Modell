@@ -17,6 +17,17 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H152 · Dieselben Sätze an einem anderen Ort](H152-results.md)
+prüft den Stand nach dem [Unterricht in H149](H149-results.md).
+Auf dem vertrauten Debian-Desktop gelangen vier von sechs
+gegensätzlichen Paaren. Nach einem Einzug von 198 Pixeln oder
+mit kleinerer Schrift gelang keines. [H153](H153-results.md)
+prüft die Häufigkeit kleiner Bildmuster als Alternative.
+[H154](H154-results.md) trennt die zeitliche Wirkung der lokalen
+Ströme. Bei allen sechs unterschiedlich beantworteten Paaren
+genügte im Nachlauf ein Tausch während der sichtbaren Vorlage
+zum Wechsel der ersten Wahl. [Prüfung](H152-reproduction.md)
+
 [H145 · Verzögertes Tippen](H145-results.md) prüft in Debian
 eine langsam abklingende Wirkung der gelernten visuellen
 Zuordnungen. Nach der Löschung tippte das Netz acht von 26
