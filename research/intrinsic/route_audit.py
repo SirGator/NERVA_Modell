@@ -103,10 +103,10 @@ def state(root, path, digest, profile, tick, pending):
                 ever=int(np.count_nonzero(cells[:, 5])), weights=sha256(cells[:, 6:10].tobytes()).hexdigest())
 
 
-def check_net(row, tick, previous, ever, fixed):
+def check_net(row, tick, previous, ever, fixed, *, shape=(1_012_346, 52_014_848), relay=False):
     net = row["net"]
     require((net["neurons"], net["synapses"], net["start"], net["end"], len(net["bins"])) ==
-            (1_012_346, 52_014_848, tick*10000+1, (tick+32)*10000, 32), "dimensions")
+            (*shape, tick*10000+1, (tick+32)*10000, 32), "dimensions")
     hits, first, arrivals = [0]*29, [32]*29, [0]*29
     for j, b in enumerate(net["bins"]):
         matrix = b["traffic"]
@@ -124,7 +124,8 @@ def check_net(row, tick, previous, ever, fixed):
         require(len(b["planes"]) == len(b["fan"]) == 3 and sum(b["planes"]) == b["visual"] and
                 sum(b["fan"]) == b["visual_arrivals"] and b["visual_arrivals"] <= N*480, "delivery")
         for i, (hit, amount) in enumerate(zip(b["motor"], b["motor_arrivals"], strict=True)):
-            require(hit in (0, 1) and hit <= amount <= 256, "terminal motor")
+            extra = b["relay"][i] if relay else 0
+            require(hit in (0, 1) and 0 <= amount <= 256 and hit <= amount+extra, "terminal motor")
             arrivals[i] += amount
             if hit:
                 hits[i] += 1

@@ -19,7 +19,7 @@ TEST = ("start", "aligned8", "aligned16", "crossed8", "crossed16", "fixed8", "fi
 
 
 def verify_run(folder, run, start, end, rows, events, last, peak, *,
-               lessons=16, questions=(8, 9, 10, 11)):
+               lessons=16, questions=(8, 9, 10, 11), check_net=ref.check_net):
     test = folder.name == "tests"
     info, guard = run["info"], run["budget"]
     require(guard["previous_peak"] == peak and guard["raw_bytes"] == 46*N and
@@ -49,7 +49,7 @@ def verify_run(folder, run, start, end, rows, events, last, peak, *,
             events.event("handover", [trial, slot, role], events.last+550000, r["t"])
         require(r["executed"] == echo and r["external"] == shown and
                 r["sent"] == (r["net"]["keys"] if role == "own" else []), "gate or feedback")
-        core, ever = ref.check_net(r, run["tick"]+32*local, core, ever, fixed)
+        core, ever = check_net(r, run["tick"]+32*local, core, ever, fixed)
         keys = shown or r["sent"]
         if keys:
             events.tap(keys, r["decided"], r["released"], "demo" if shown else "neuronal")
