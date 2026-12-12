@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' file:">
+<title>NERVA · Nach jeder Übung</title>
+<style>
+:root{color-scheme:dark;--text:#eaf1fa;--muted:#aabed2;--line:#35475a;--focus:#7ae7cd;--gain:#95f0cd;--loss:#ffd09e}
+*{box-sizing:border-box}body{margin:0;background:#0d1520;color:var(--text);font:16px/1.45 system-ui,sans-serif}
+main{width:min(1360px,96%);margin:2rem auto;padding:0 1rem}header,nav,.controls,.head,footer{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:clamp(1.6rem,3vw,2.4rem);font-weight:550;letter-spacing:-.03em}
+h2{font-size:1.04rem;font-weight:600}.tag{font:600 .8rem/1.8 ui-monospace,monospace;letter-spacing:.1em;color:var(--focus)}
+small,footer,p{color:var(--muted)}small,footer{font-size:.875rem}
+button,select{font:inherit;min-height:42px;padding:.4rem .8rem;background:#1a2939;color:var(--text);border:1px solid var(--line);border-radius:6px;max-width:100%;cursor:pointer}
+select{display:block;margin-top:.3rem}label{color:var(--muted);font-size:.92rem}button:disabled{opacity:.4;cursor:default}
+button:hover:enabled,select:hover{border-color:var(--focus)}a{color:var(--focus)}
+section{border-top:1px solid var(--line);padding-top:1.2rem;margin-top:1.2rem}
+#steps{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:4px;margin:.9rem 0}
+#steps button{padding:0;display:grid;gap:4px;grid-template-rows:5rem 1.6rem;align-items:end;border:0;background:none;color:var(--muted);font-size:.82rem}
+#steps span{display:flex;justify-content:center;align-items:flex-start;line-height:1.5;color:#09121d;border-radius:4px 4px 0 0;background:#87a9d2;font-weight:550}
+#steps button[aria-pressed=true]{color:var(--focus);font-weight:700;box-shadow:0 2px var(--focus)}
+#steps button[aria-pressed=true] span,#steps button:hover span{background:var(--focus)}
+#steps button:nth-child(13){border-left:2px solid var(--line);padding-left:3px}
+#view{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(325px,1fr);gap:1.6rem}
+video{display:block;background:black;aspect-ratio:16/9;width:100%;margin-bottom:.55rem;border-radius:6px}
+#detail{min-height:2em;font-size:1.15rem;display:block;margin:.7rem 0}
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem;margin-top:.65rem}
+#cards div{border-top:2px solid var(--line);padding:.5rem .3rem;background:#142130;display:grid;justify-items:center;gap:.15rem}
+#cards .gain{border-color:var(--gain);color:var(--gain)}#cards .loss{border-color:var(--loss);color:var(--loss)}
+code{letter-spacing:.09em;font-size:1.05rem}#cards span{font-size:.85rem}#cards b{font-weight:500;font-size:.8rem}
+footer{border-top:1px solid var(--line);margin-top:1.6rem;padding-top:1rem}
+@media(max-width:980px){#view{grid-template-columns:1fr}#steps{grid-template-columns:repeat(12,1fr);row-gap:12px}#steps button:nth-child(13){border:0;padding:0}}
+@media(max-width:560px){main{margin:1rem auto;padding:0 .45rem}#steps{grid-template-columns:repeat(6,1fr)}#steps button{grid-template-rows:3.2rem 1.2rem}#cards{grid-template-columns:repeat(2,1fr)}nav{display:grid;width:100%;grid-template-columns:1fr}select{width:100%}}
+</style>
+<main>
+<header>
+<div><div class="tag">NERVA &nbsp; / &nbsp; E14 &nbsp; / &nbsp; 66.692 NEURONEN</div>
+<h1>Nach jeder Übung</h1></div>
+<nav aria-label="Versuchsbedingungen">
+<label>Gast<select id="guest"><option value="0">7811 · normal</option><option value="1">7813 · umgekehrt</option></select></label>
+<label>Unterricht<select id="arm"><option value="D">D · Vorführung, 300 µs</option><option value="L">L · Vorführung, 600 µs</option><option value="H">H · Hilfe nach Fehlern</option><option value="N">N · Ohne Hilfe</option></select></label>
+</nav>
+</header>
+<section>
+<div class="head"><h2>Treffer ohne Hilfe auf zwölf geübten Anzeigen</h2><small id="start"></small></div>
+<div id="steps" role="group" aria-label="Schritte 1 bis 24"></div>
+<div class="controls"><div><button id="prev">Zurück</button> <button id="next">Weiter</button></div>
+<strong id="total" aria-live="polite"></strong><small>Schritte 1–12 und 13–24 zeigen dieselben Aufgaben.</small></div>
+</section>
+<section id="view">
+<div>
+<video id="film" controls muted playsinline preload="metadata" aria-label="Aufgezeichneter Unterricht"></video>
+<div class="head"><button id="jump">Zur Aufnahme der Aufgabe</button><a id="open" href="#">Film öffnen</a></div>
+<strong id="detail"></strong><p id="neural"></p>
+<small id="status"></small>
+</div>
+<div>
+<h2>Testkopie vor und nach dem Schritt</h2>
+<p>Die Kopie sieht nur die Aufgabe. Ein Punkt bezeichnet eine Leerstelle.</p>
+<div id="cards"></div>
+</div>
+</section>
+<footer>Der Film zeigt die echte Übung. Die zwölf Antworten stammen aus getrennten, eingefrorenen Nachläufen. Der Lernpartner sah diese Ergebnisse nie.
+<span id="clock"></span></footer>
+</main>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>
+const el = id => document.getElementById(id)
+const data = JSON.parse(el("data").textContent)
+const film = el("film")
+const glyph = s => s.replaceAll(" ","·")
+const key = k => k || "still"
+let step = 5, src, index
+function jump(){
+  film.pause()
+  if (film.readyState >= 1) film.currentTime = (index+.5)/10
+}
+film.addEventListener("loadedmetadata", jump)
+function select(n,seek=true){
+  step = n
+  const guest = data.guests[+el("guest").value]
+  const branch = guest.arms[el("arm").value]
+  const row = branch.items[n-1]
+  const before = branch.replies[n-1], after = branch.replies[n]
+  const hits = replies => data.cues.filter(c=>replies[c]===data.answers[c]).length
+  el("steps").replaceChildren(...branch.items.map(item=>{
+    const button = document.createElement("button")
+    const bar = document.createElement("span")
+    bar.textContent = item.total
+    bar.style.height = (100*item.total/12)+"%"
+    button.setAttribute("aria-label","Schritt "+item.step+", "+item.total+" von 12 richtig")
+    button.setAttribute("aria-pressed", String(n===item.step))
+    button.append(bar,String(item.step))
+    button.onclick = ()=>{select(item.step); el("steps").children[item.step-1].focus({preventScroll:true})}
+    return button
+  }))
+  el("start").textContent = "Vor der ersten Übung "+hits(branch.replies[0])+" / 12"
+  el("total").textContent = "Schritt "+n+" · "+hits(before)+" → "+hits(after)+" Treffer"
+  el("prev").disabled = n===1
+  el("next").disabled = n===24
+  el("detail").textContent = glyph(row.cue)+"   ·   "+(row.example?"Beispiel "+row.example:"ohne Beispiel")+"   ·   eigene Antwort "+key(row.sent)
+  el("neural").textContent = row.spikes.toLocaleString("de-DE")+" Impulse und "+row.formed.toLocaleString("de-DE")+" neue Verbindungen im Übungsfenster."
+  el("cards").replaceChildren(...data.cues.map(c=>{
+    const cell = document.createElement("div")
+    const title = document.createElement("code"), result = document.createElement("span"), status = document.createElement("b")
+    const initial = before[c]===data.answers[c], correct = after[c]===data.answers[c]
+    title.textContent = glyph(c)
+    result.textContent = key(before[c])+" → "+key(after[c])
+    status.textContent = initial===correct ? (correct?"richtig":"falsch") : (correct?"gewonnen":"verloren")
+    if (initial!==correct) cell.className = correct?"gain":"loss"
+    cell.append(title,result,status)
+    return cell
+  }))
+  index = row.frame
+  const target = guest.name+"/cinema/Full.mp4"
+  el("clock").textContent = "Journal "+row.i+" · Filmbild "+index+" · "+(index/10).toLocaleString("de-DE")+" s · Sensor bis Wahl "+row.ms.toLocaleString("de-DE")+" ms"
+  el("open").href = target+"#t="+index/10
+  if (src!==target){src = target; film.src = target}
+  if (seek) {
+    el("status").textContent = ""
+    jump()
+  }
+}
+function follow(){
+  if (film.seeking || film.readyState<2) return
+  const at = Math.floor(film.currentTime*10+1e-6)
+  const arms = data.guests[+el("guest").value].arms
+  for(const [name,branch] of Object.entries(arms)){
+    if (at<branch.items[0].frame || at>=branch.end) continue
+    const n = branch.items.filter(item=>item.frame<=at).length
+    if (el("arm").value!==name || step!==n) {
+      el("arm").value = name
+      select(n,false)
+    }
+    el("status").textContent = ""
+    return
+  }
+  el("status").textContent = "Film außerhalb der Übung. Die Testkopie zeigt den zuletzt gewählten Schritt."
+}
+film.addEventListener("timeupdate",follow)
+film.addEventListener("seeked",follow)
+el("prev").onclick = ()=>select(step-1)
+el("next").onclick = ()=>select(step+1)
+el("guest").onchange = el("arm").onchange = ()=>select(step)
+el("jump").onclick = jump
+select(step)
+</script>
+</html>
