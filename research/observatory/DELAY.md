@@ -300,3 +300,22 @@ Der Vergleich prüft die motorische Stabilität mit eigener Rückkopplung
 für eine Initialisierung. Er ist keine unabhängige Replikation über Seeds.
 Ein Neustart muss die lokalen Ratenschätzungen samt den sonstigen
 Zustandsdaten erhalten. Kein externer Gewichtseingriff im Gastlauf.
+
+### Weitere Übertragung, vor Ende der korrigierten Übung
+
+Wir wiederholen die vier schon bekannten Datei-Aufträge in derselben
+Reihenfolge, mit demselben Zeitfilter und demselben Erfolgskriterium
+für die erste freigegebene Taste. Alle vier starten aus demselben
+Endzustand der korrigierten Erkundung einschließlich der ausstehenden
+Rückmeldung. Die Dateien werden neu angelegt. Dieser Vergleich ist
+explorativ und verwendet keine unbekannten Testformulierungen.
+Getrennt zu berichten sind eine tatsächliche Taste in Fenster 8,
+die richtige Taste in Fenster 8 und genau eine korrekte Taste ohne
+weitere Zeichen über alle 24 Fenster. Auch wenn der Aktivitätstest
+scheitert, werden alle vier Versuche dokumentiert. Die vier
+Bildfolgen werden vor Auswertung der Antworten erneut auf Unterschiede
+außerhalb des Zielzeichens geprüft. Reiner Zufall erhält zusätzlich
+eine Referenz über alle 16 möglichen Folgen von vier unabhängigen,
+gleichverteilten A/D-Tasten im ersten Freigabefenster. Dies ist ein
+Vergleichsmodell ohne Stille. Die realen Versuche sind durch den
+gleichen Ausgangszustand abhängig.

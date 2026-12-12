@@ -10,21 +10,22 @@ from . import journal
 from .serve import Log
 
 
-def check(source, dest, timeout):
+def check(source, dest, timeout, split=None):
     os.umask(0o077)
     metadata = json.loads((source / "meta.json").read_text())
     if metadata["parent"] or metadata["binary"] != journal.fingerprint():
         raise ValueError("use a fresh recording and its original model binary")
-    dest.mkdir()
     settings = dict(metadata["config"], bare=True, verify=False)
     n = metadata["steps"] * len(metadata["apps"])
+    if split is not None and not 0 < split < n:
+        raise ValueError("the restart must occur inside the recording")
+    dest.mkdir()
     log = Log(source / "journal.jsonl")
     started = time.monotonic()
     results = []
-    with journal.process(settings) as (_, query, _), tempfile.TemporaryDirectory() as temp:
-        frame = Path(temp) / "mirror.ppm"
+    def replay(query, frame, first, end):
         previous = None
-        for i in range(n):
+        for i in range(first, end):
             deadline = time.monotonic() + timeout
             while log.count() <= i:
                 if time.monotonic() > deadline:
@@ -33,17 +34,28 @@ def check(source, dest, timeout):
             row, = json.loads(log.range(i, i))
             if row["i"] != i:
                 raise ValueError("gap in journal")
+            if split is not None and row["executed"] != (results[-1]["sent"] if i else []):
+                raise ValueError("feedback is not the last physical action")
             if previous != row["image"]:
                 journal.restore_frame(source, row["image"], frame)
                 previous = row["image"]
             observed = query(dict(frame=str(frame), feedback=row["executed"]))
             mismatch = [field for field in ("keys", "motor", "start", "end") if observed[field] != row[field]]
-            results.append(dict(i=i, input=row["image"], executed=row["executed"],
+            results.append(dict(i=i, input=row["image"], executed=row["executed"], sent=row.get("sent"),
                                 mismatch=mismatch, observed=observed))
             journal.store(dest / "checks.json.gz", results)
             print(i, observed["model_us"], mismatch, flush=True)
             if mismatch:
                 raise ValueError("unobserved replay changed")
+
+    mid, end = dest/"split.nvm", dest/"end.nvm"
+    with tempfile.TemporaryDirectory() as temp:
+        frame = Path(temp) / "mirror.ppm"
+        with journal.process(settings, save_model=mid if split else None) as (_, query, _):
+            replay(query, frame, 0, split or n)
+        if split:
+            with journal.process(settings, load_model=mid, save_model=end) as (_, query, _):
+                replay(query, frame, split, n)
     deadline = time.monotonic() + timeout
     while not json.loads((source / "meta.json").read_text()).get("completed"):
         if time.monotonic() > deadline:
@@ -54,10 +66,17 @@ def check(source, dest, timeout):
         raise ValueError("source changed")
     for row, check in zip(journal.entries(source), results, strict=True):
         if (row["image"] != check["input"] or row["executed"] != check["executed"]
+                or row.get("sent") != check["sent"]
                 or any(row[k] != check["observed"][k] for k in ("keys", "motor", "start", "end"))):
             raise ValueError("source changed")
-    journal.store(dest / "report.json", dict(checked=n, elapsed=time.monotonic()-started,
-                  journal=final["journal_sha256"], binary=final["binary"], settings=settings))
+    report = dict(checked=n, elapsed=time.monotonic()-started,
+                  journal=final["journal_sha256"], binary=final["binary"], settings=settings)
+    if split:
+        original = journal.native_input(source, final)
+        if journal.fingerprint(end) != journal.fingerprint(original):
+            raise ValueError("the restarted mirror and the live save differ")
+        report.update(split=split, intermediate=journal.fingerprint(mid), final=journal.fingerprint(end))
+    journal.store(dest / "report.json", report)
 
 
 if __name__ == "__main__":
@@ -65,5 +84,6 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("dest", type=Path)
     parser.add_argument("--timeout", type=float, default=900)
+    parser.add_argument("--split", type=int, help="restart after N steps and require an identical final save")
     args = parser.parse_args()
-    check(args.source, args.dest, args.timeout)
+    check(args.source, args.dest, args.timeout, args.split)

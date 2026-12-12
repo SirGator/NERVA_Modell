@@ -1,14 +1,50 @@
 """Check the continuation boundary without touching any guest."""
 import argparse
+from contextlib import redirect_stdout
+from io import StringIO
 import tempfile
 from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from . import journal, live
+from . import journal, live, mirror
 
 
 class NativeTests(unittest.TestCase):
+    @unittest.skipUnless(journal.BINARY.exists(), "build --release --example observe")
+    def test_unobserved_mirror_preserves_corrected_checkpoint(self):
+        config = dict(seed=61, cells=32, resolution=8, rgb=False, coding="poisson",
+                      keyboard="ad", plastic=True, feedback=True, fanout=4, architecture="cortical",
+                      distributed=True, motor_scale=.1, verify=True, rate_correction=True)
+        with tempfile.TemporaryDirectory() as work, redirect_stdout(StringIO()):
+            source = Path(work)
+            (source/"frames").mkdir()
+            ppm = source/"frame.ppm"
+            ppm.write_bytes(b"P6\n8 8\n255\n"+bytes([148,100,99])*64)
+            image = journal.save_frame(source, ppm)
+            model = source/"model.nvm"
+            log = source/"journal.jsonl"
+            previous = []
+            with journal.process(config, save_model=model) as (_, query, _), log.open("x") as stream:
+                for i in range(10):
+                    output = query(dict(frame=str(ppm), feedback=previous))
+                    sent = output["keys"] if i%2 else []
+                    row = {k: output[k] for k in ("keys", "motor", "start", "end")}
+                    print(journal.compact(dict(row, i=i, image=image, executed=previous, sent=sent)), file=stream)
+                    previous = sent
+            metadata = dict(config=config, parent=None, completed=1, observations=10, steps=10,
+                            apps=["continue"], binary=journal.fingerprint(),
+                            native=dict(offset=10, last_sent=previous, sha256=journal.fingerprint(model)),
+                            journal_sha256=journal.fingerprint(log))
+            journal.store(source/"meta.json", metadata)
+            mirror.check(source, source/"actual", 1, split=4)
+            self.assertEqual(model.read_bytes(), (source/"actual/end.nvm").read_bytes())
+            with self.assertRaises(ValueError):
+                mirror.check(source, source/"bad-split", 1, split=10)
+            model.write_bytes(b"invalid")
+            with self.assertRaisesRegex(ValueError, "changed"):
+                mirror.check(source, source/"invalid", 1, split=4)
+
     def test_parent_task_cannot_be_substituted(self):
         old = dict(document={"name":"Aufgabe.txt"})
         for task, apps in [("Task", None), (None, ["thunar"])]:
