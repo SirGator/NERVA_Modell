@@ -3,7 +3,7 @@ from copy import deepcopy
 from itertools import permutations
 import unittest
 
-from . import trace_audit, trace_readout as readout, trace_replay, trace_study as lab
+from . import trace_audit, trace_erase, trace_readout as readout, trace_replay, trace_study as lab
 
 
 def response(sequence, key="w", end="letter"):
@@ -71,3 +71,25 @@ class Trace(unittest.TestCase):
         flat = readout.paired([{}]*26, [{}]*26, [])
         self.assertEqual(flat["all"]["forward"]["tie"], 26)
         self.assertEqual(flat["all"]["forward"]["mean"], 0)
+
+    def test_second_pattern_controls_conduction_but_shared_contacts_strengthen(self):
+        for first in ([], [20], [20, 33]):
+            for last in ([], [20], [33, 47]):
+                weights = trace_erase.learn([first, last])
+                self.assertEqual(list(weights.nonzero()[0]), last)
+                self.assertEqual(list((weights == 2).nonzero()[0]), sorted(set(first) & set(last)))
+                self.assertEqual(trace_erase.probe(weights, last), dict(mismatch=0, drive=len(last)))
+                self.assertEqual(trace_erase.probe(weights, first)["drive"],
+                                 len(first)-16*len(set(first) ^ set(last)))
+
+    def test_late_difference_can_follow_an_equal_tick(self):
+        def trial(key):
+            row = dict(net=dict(bins=[dict(core=[2, 1]) for _ in range(32)]))
+            return [dict(cue=[key]), {}, {}]+[deepcopy(row) for _ in range(3)]
+        a, b = trial("a"), trial("b")
+        self.assertEqual(trace_erase.ticks([a, b], "core"), [])
+        for slot, pos in ((3, 0), (4, 14), (5, 31)):
+            b[slot]["net"]["bins"][pos]["core"][1] = 2
+        differences = trace_erase.ticks([a, b], "core")
+        self.assertEqual([r["ms"] for r in differences], [330, 790, 1280])
+        self.assertTrue(all(r["index"] == 1 and r["values"] == {"a": 1, "b": 2} for r in differences))
