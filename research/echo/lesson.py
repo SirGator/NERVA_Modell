@@ -41,9 +41,9 @@ def verified_model(port):
 @contextmanager
 def process(binary, source, phase, save=None):
     """Two request/response pairs per action. No host label or port can be sent."""
-    if phase not in ("free","lesson","blind") or (phase == "blind") != (save is None):
+    if phase not in ("free","floor","lesson","blind") or (phase == "blind") != (save is None):
         raise ValueError("invalid checkpoint or mode")
-    if type(source) is int and phase != "free":
+    if type(source) is int and phase not in ("free","floor"):
         raise ValueError("start with exploration")
     args = [binary,"--lesson","new" if type(source) is int else "resume",str(source),
             "learn" if phase == "lesson" else phase]

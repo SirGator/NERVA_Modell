@@ -208,6 +208,10 @@ impl Circuit {
     /// motor cells. Only their present potentials choose a port. No balancing
     /// by label, no sampling from an externally supplied action sequence.
     fn explore(&mut self) -> Result<Value> {
+        self.explore_above(0.)
+    }
+
+    fn explore_above(&mut self, floor: f32) -> Result<Value> {
         let start = self.start;
         let noise = self.noise.as_mut().ok_or("missing background source")?;
         let sample = SimTime(start + 10_000);
@@ -232,7 +236,8 @@ impl Circuit {
             arrivals.push((pulse.at.0, pulse.channel.0));
         }
         self.sim.run_until(sample)?;
-        let (drive, choice) = self.readout(sample)?;
+        let (drive, peak) = self.readout(sample)?;
+        let choice = peak.filter(|&p| drive[p] > floor);
         Ok(json!({"drive":drive,"choice":choice,"at":sample.0,"arrivals":arrivals}))
     }
 

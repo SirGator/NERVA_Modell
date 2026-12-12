@@ -28,6 +28,11 @@ fn fresh(seed: u64) -> Result<Circuit> {
     })
 }
 
+// Even an impulse right at the start of exploration contributes
+// exp(-10000/300) > 3e-15 at readout. Test a much smaller floor to
+// distinguish these events from charge left over from older windows.
+const FLOOR: f32 = 1e-18;
+
 struct Decision {
     drive: Vec<f32>,
     choice: Option<usize>,
@@ -35,13 +40,13 @@ struct Decision {
     noise: Option<Value>,
 }
 
-fn choose(net: &mut Circuit, views: &[Vec<usize>; 3], free: bool) -> Result<Decision> {
+fn choose(net: &mut Circuit, views: &[Vec<usize>; 3], free: bool, floor: f32) -> Result<Decision> {
     let prior_edges = net.sim.network().synapse_count();
     if free {
         if net.testing || views.iter().any(|v| !v.is_empty()) {
             return Err("unexpected stimulus during free exploration".into());
         }
-        let noise = net.explore()?;
+        let noise = net.explore_above(floor)?;
         return Ok(Decision {
             drive: serde_json::from_value(noise["drive"].clone())?,
             choice: serde_json::from_value(noise["choice"].clone())?,
@@ -130,9 +135,10 @@ pub(super) fn run(
         return Err("incompatible starting state".into());
     }
     let mode = args.next().ok_or("missing mode")?;
-    let free = mode == "free";
+    let free = mode == "free" || mode == "floor";
+    let floor = if mode == "floor" { FLOOR } else { 0. };
     let save = match mode.to_str() {
-        Some("free" | "learn") => Some(PathBuf::from(
+        Some("free" | "floor" | "learn") => Some(PathBuf::from(
             args.next().ok_or("missing checkpoint destination")?,
         )),
         Some("blind") if source == "resume" => {
@@ -165,7 +171,7 @@ pub(super) fn run(
             retina::encode(&before, &cue, true)?,
             retina::encode(&cue, &example, true)?,
         ];
-        let decision = choose(&mut net, &views, free)?;
+        let decision = choose(&mut net, &views, free, floor)?;
         send(
             &mut out,
             &json!({"choice":decision.choice,"noise":decision.noise}),
@@ -189,13 +195,13 @@ mod tests {
         let empty = [vec![], vec![], vec![]];
         let mut net = fresh(7811)?;
         for _ in 0..32 {
-            let d = choose(&mut net, &empty, true)?;
+            let d = choose(&mut net, &empty, true, 0.)?;
             let channels: Vec<_> = d.choice.into_iter().map(|p| p + 20).collect();
             observe(&mut net, d, &empty, &channels)?;
         }
         for p in [0, 1, 0, 1, 0, 1, 0, 1] {
             let cue = [vec![], vec![100 + p, 110 + p, 120 + p], vec![20 + p]];
-            let d = choose(&mut net, &cue, false)?;
+            let d = choose(&mut net, &cue, false, 0.)?;
             assert_eq!(d.choice, Some(p));
             let start = net.start;
             let row = observe(&mut net, d, &cue, &[20 + p])?;
@@ -211,14 +217,39 @@ mod tests {
         for p in 0..2 {
             let cue = [vec![], vec![100 + p, 110 + p, 120 + p], vec![]];
             for _ in 0..2 {
-                let d = choose(&mut net, &cue, false)?;
+                let d = choose(&mut net, &cue, false, 0.)?;
                 assert_eq!(d.choice, Some(p));
                 let row = observe(&mut net, d, &cue, &[])?;
                 assert_eq!(row["movement"], 0.);
             }
         }
-        assert!(choose(&mut net, &[vec![1], vec![2], vec![]], false).is_err());
-        assert!(choose(&mut net, &[vec![], vec![1], vec![2]], false).is_err());
+        assert!(choose(&mut net, &[vec![1], vec![2], vec![]], false, 0.).is_err());
+        assert!(choose(&mut net, &[vec![], vec![1], vec![2]], false, 0.).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn floor_preserves_current_impulses_and_excludes_residue() -> Result<()> {
+        let empty = [vec![], vec![], vec![]];
+        let mut net = fresh(7811)?;
+        let mut rejected = 0;
+        for _ in 0..128 {
+            let d = choose(&mut net, &empty, true, FLOOR)?;
+            let peak = d.drive.iter().copied().fold(0., f32::max);
+            if d.noise.as_ref().unwrap()["arrivals"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+            {
+                assert!(peak <= FLOOR && d.choice.is_none());
+                rejected += usize::from(peak > 0.);
+            } else {
+                assert!(peak > FLOOR);
+            }
+            let channels: Vec<_> = d.choice.into_iter().map(|p| p + 20).collect();
+            observe(&mut net, d, &empty, &channels)?;
+        }
+        assert!(rejected > 0);
         Ok(())
     }
 
