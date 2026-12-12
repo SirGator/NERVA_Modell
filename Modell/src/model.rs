@@ -26,6 +26,7 @@ pub mod area;
 #[cfg(test)]
 mod arrival_tape_tests;
 pub mod audit;
+pub mod checkpoint;
 pub mod config;
 mod development_audit;
 mod development_policy;
@@ -54,7 +55,7 @@ struct TopologyChanges {
     pruned: Vec<u64>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum KeyboardLayout {
     Full,
     Navigation,
@@ -119,6 +120,7 @@ pub enum LearningRule {
     ThreeFactorDepressingOnly,
 }
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct Model {
     simulation: Simulation<PairStdp>,
     sensory_root: SensoryRoot,
@@ -141,7 +143,9 @@ pub struct Model {
     next_synapse: u64,
     motor_neurons: Vec<NeuronId>,
     next_development_us: u64,
+    #[serde(skip)]
     audit: Option<audit::Collector>,
+    #[serde(skip)]
     development_audit: Option<development_audit::Collector>,
     development_policy: development_policy::PolicyState,
     dynamics_auditing_requested: bool,

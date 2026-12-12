@@ -2,13 +2,13 @@ use super::{Architecture, KeyboardLayout, MAX_STRUCTURAL_DRIVE, MIN_STRUCTURAL_D
 use crate::Result;
 use nerva_qemu::vision_encoder::Encoding;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ModelKind {
     Recurrent,
     Direct,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum HomeostasisScope {
     #[default]
     All,
@@ -39,7 +39,7 @@ impl std::str::FromStr for HomeostasisScope {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct ModelConfig {
     pub seed: u64,
     pub encoding: Encoding,

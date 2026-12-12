@@ -45,6 +45,57 @@ VM. `smoke` prüft den vollständigen Weg mit echten Pixeln und allen 105 Tasten
 Neue Laufprotokolle und Bildschirmaufnahmen werden unter `Messungen/Modell/` abgelegt.
 Die bisherigen Messläufe liegen unverändert unter `Messungen/Experimente/`.
 
+## Neuronalen Zustand direkt fortsetzen
+
+Nach einem erfolgreich abgeschlossenen Modellfenster kann der Host den
+Zustand mit der [Modell-API](src/model/checkpoint.rs) speichern. Im
+folgenden Beispiel wurde die letzte Geräteaktion bereits mit
+`record_executed_keys` erfasst.
+
+```rust
+use nerva_vm::model::Model;
+
+model.save_checkpoint("session-01.nvm")?;
+let mut continued = Model::load_checkpoint("session-01.nvm")?;
+assert!(model.same_replay_state(&continued));
+let next = continued.step(&next_frame)?;
+```
+
+Jeder Speicherstand erhält einen neuen Pfad. Das Modell schreibt in eine
+private temporäre Datei und verknüpft sie nach erfolgreichem Schreiben
+und Synchronisieren mit dem Ziel. Das lokale Dateisystem muss Hardlinks
+unterstützen. Die Eingabehistorie wird zum Laden nicht benötigt. Der
+Zustand umfasst auch die Ereigniswarteschlange, Lernspuren, chemische
+Felder, Entwicklungsregeln, Zufallsströme pro Kanal, das vorherige
+Sensorbild, den Motorpuffer und die ausstehende Aktionskopie. Der Host
+muss den passenden VM-Snapshot, den tatsächlichen Gerätezustand und
+die passiven Beobachter separat wiederherstellen.
+
+Format 1 beginnt mit `NERVA-VM`, Version (u32), Nutzdatenlänge (u64)
+und CRC32 (u32), jeweils Little Endian. Es folgen die binären
+Postcard-Daten. Die Prüfsumme dient der Erkennung von Speicherfehlern.
+Nur eigene vertrauenswürdige Dateien mit dem passenden Programm laden.
+Bei inkompatiblen Änderungen an Datenlayout, Kanalbelegung oder
+Dynamik muss die Versionsnummer erhöht werden.
+
+Für kleinere Versuchsschaltungen stehen `nerva_vm::model::checkpoint::save`
+und `load` mit eigener acht Byte langer Kennung und Versionsnummer zur
+Verfügung. Die Schaltung muss alle ihre fortsetzungsrelevanten Felder
+einschließlich der Simulation serialisieren. Nach dem Laden prüft der
+Versuch die Konfiguration und ruft `Simulation::validate_checkpoint()` auf.
+Ein separater Test speichert während einer laufenden Bestätigung einer
+neu gebildeten Synapse und vergleicht alle anschließenden Ereignisse.
+
+Der [Fortsetzungstest](tests/checkpoint_file.rs) übergibt den Stand
+zweimal an einen neuen Prozess und vergleicht ihn nach jeweils fünf
+weiteren Beobachtungen mit dem ununterbrochenen Lauf. Weitere Fälle
+prüfen unter anderem verschiedene Kodierungen, neuromoduliertes Lernen
+und beschädigte Dateien. Aus dem Projektordner ausführbar mit
+
+```bash
+cargo test --locked --release --manifest-path NERVA_Modell/Modell/Cargo.toml --test checkpoint_file
+```
+
 ## Gemeinsames Gewebe und lokale Neuromodulation
 
 Die Mechanismen wurden zuerst in [NERVA](../../NERVA/docs/neuromodulation.md)

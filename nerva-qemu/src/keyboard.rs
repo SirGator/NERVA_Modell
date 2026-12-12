@@ -14,6 +14,7 @@ macro_rules! define_keys {
     ($(($key:ident, $qcode:literal, $label:literal)),+ $(,)?) => {
         #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
         #[repr(usize)]
+        #[cfg_attr(feature = "checkpoint", derive(serde::Serialize, serde::Deserialize))]
         pub enum Key { $($key),+ }
 
         impl Key {

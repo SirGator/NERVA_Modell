@@ -3,12 +3,14 @@
 use crate::{Result, capture::Frame, signals::ChannelRate};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "checkpoint", derive(serde::Serialize, serde::Deserialize))]
 pub enum Encoding {
     Brightness,
     Change,
 }
 
 #[derive(Clone, Debug)]
+#[cfg_attr(feature = "checkpoint", derive(serde::Serialize, serde::Deserialize))]
 pub struct VisionEncoder {
     width: usize,
     height: usize,

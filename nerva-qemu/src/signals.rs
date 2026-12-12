@@ -9,6 +9,7 @@ pub struct ChannelRate {
 
 /// One motor pulse on an adapter channel, timestamped in microseconds.
 #[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "checkpoint", derive(serde::Serialize, serde::Deserialize))]
 pub struct MotorPulse {
     pub channel: u64,
     pub at_us: u64,

@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 pub const EXPLORATION_WINDOW_US: u64 = 100_000;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ExploratoryFormation {
     #[default]
     Off,
@@ -30,7 +30,7 @@ impl ExploratoryFormation {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct DevelopmentPolicy {
     pub formation: ExploratoryFormation,
     pub pruning: bool,
@@ -65,7 +65,7 @@ pub struct Exploration {
     pub recent_lagged: f64,
 }
 
-#[derive(Clone, Default, PartialEq)]
+#[derive(Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub(super) struct PolicyState {
     pub(super) settings: DevelopmentPolicy,
     pub(super) used: BTreeSet<NeuronId>,
@@ -92,7 +92,7 @@ const MAX_LEAD_US: u64 = 75_000;
 const SAMPLE_INTERVAL_US: u64 = 10_000;
 const EVIDENCE_TAU_US: f64 = 2_000_000.;
 
-#[derive(Clone, Default, PartialEq)]
+#[derive(Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 struct LeadEvidence {
     activated_us: u64,
     histories: BTreeMap<NeuronId, VecDeque<u64>>,
@@ -101,7 +101,7 @@ struct LeadEvidence {
     lagged: LeadScores,
 }
 
-#[derive(Clone, Default, PartialEq)]
+#[derive(Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 struct LeadScores(BTreeMap<(NeuronId, NeuronId), (f64, u64)>);
 
 impl LeadScores {

@@ -65,6 +65,7 @@ pub fn decode_ad(
 }
 
 #[derive(Clone, Debug)]
+#[cfg_attr(feature = "checkpoint", derive(serde::Serialize, serde::Deserialize))]
 pub struct MotorDecoder {
     window_us: u64,
     minimum_spikes: usize,

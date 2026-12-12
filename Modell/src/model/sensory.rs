@@ -14,14 +14,14 @@ use nerva_qemu::{
     vision_encoder::{Encoding, VisionEncoder, grayscale},
 };
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum SensorMode {
     Pixels,
     Rgb,
     Effect2Ch,
     Position7Ch,
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum SpikeCoding {
     Deterministic,
     Poisson,
@@ -56,7 +56,7 @@ impl std::str::FromStr for SpikeCoding {
         }
     }
 }
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct SensorConfig {
     pub mode: SensorMode,
     pub resolution: usize,
@@ -117,7 +117,7 @@ impl SensorConfig {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct SensorEncoder {
     config: SensorConfig,
     pixels: VisionEncoder,
@@ -212,7 +212,7 @@ impl SensorEncoder {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub(crate) enum SpikeSource {
     Rate(RateSensoryTransducer),
     Poisson(PoissonSensoryTransducer),
