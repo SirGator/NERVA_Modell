@@ -144,6 +144,26 @@ class LessonAuditTests(TestCase):
         with self.assertRaisesRegex(ValueError,"spike timing"):
             audit.check_spikes(row,views,[1])
 
+    def test_free_turn_can_select_an_action_without_current_noise(self):
+        # The previous action anchor arrived 17,550 us before this sample.
+        prior = dict(active=[],start=1,end=50000,spikes=[[42441,1152]])
+        row = dict(phase="free",noise=dict(arrivals=[]),net=dict(start=50001))
+        self.assertEqual(audit.independent_drive(row,[prior]),[3.924396188269928e-27,0.])
+        self.assertEqual(audit.independent_drive(row,[]),[0.,0.])
+        row["noise"]["arrivals"] = [[60001,1],[60001,1]]
+        self.assertEqual(audit.independent_drive(row,[prior]),[3.924396188269928e-27,2.])
+        # After a lesson the previous picture is too old for a binary32 residue.
+        self.assertEqual(audit.potential({8001:[80.]},60001),0.)
+
+    def test_blind_drive_from_input_weights_before_motor_and_effect(self):
+        net = dict(start=1,spikes=[[301,34],[301,37],[721,1153],[8001,34]])
+        row = dict(phase="blind",net=net)
+        frozen = {(34,0):.25,(37,0):.75,(37,1):.5}
+        self.assertEqual(audit.independent_drive(row,[],frozen),
+                         [0.3678794503211975,0.18393972516059875])
+        # An action selected after the readout cannot rescue a missing visual input.
+        self.assertEqual(audit.independent_drive(row,[],{}),[0.,0.])
+
     def test_replay_never_feeds_an_answer_before_the_choice(self):
         calls = []
         row = dict(i=0,port=1,before="blank",after="blank",stimulus="x",demonstration="x",

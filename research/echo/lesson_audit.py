@@ -1,6 +1,6 @@
 """E8/E8b. Audit archived RGB displays, device actions and neural state forks offline."""
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 import json
 import math
 from pathlib import Path
@@ -204,6 +204,50 @@ def check_spikes(row, views, result):
     require(sorted(map(tuple,net["spikes"])) == sorted(expected), issue+" or action spike timing")
 
 
+def potential(arrivals, sample):
+    """Sum coincident inputs and leak the analog motor voltage between arrivals."""
+    voltage, last = 0., 0
+    for t, weights in [*sorted(arrivals.items()), (sample,[])]:
+        if voltage:
+            voltage = f32(voltage * f32(math.exp(f32((last-t)/300))))
+        voltage = f32(voltage + f32(math.fsum(weights)))
+        last = t
+    return voltage
+
+
+def independent_drive(row, history, frozen=None):
+    """Predict both readouts from prior learning and impulses, without using this choice.
+
+    Only the immediately preceding free turn can leave a measurable residue.
+    Its effect and action arrive after 42 ms. Earlier events, including the
+    last effect of a guided turn at 8 ms, decay to zero in binary32 before
+    the next decision. Blind probes never enter the learning history.
+    """
+    net = row["net"]
+    free = row["phase"] == "free"
+    at = net["start"] + (10_000 if free else 610)
+    events = [defaultdict(list), defaultdict(list)]
+
+    def propagate(packet, graph):
+        for t, source in packet["spikes"]:
+            if t+10 <= at:
+                for port in (0,1):
+                    weight = f32(.1) if source == COPY+port else graph.get((source,port))
+                    if weight is not None:
+                        events[port][t+10].append(weight)
+
+    if history and not history[-1]["active"] and history[-1]["end"]+1 == net["start"]:
+        # A pulse travels at its pre-update weight. In the first free turn
+        # the only returning current is the fixed 0.1 action anchor.
+        propagate(history[-1],reconstruct(history[:-1]))
+    if free:
+        for t,p in row["noise"]["arrivals"]:
+            events[p][t].append(1.)
+    else:
+        propagate(net, frozen if frozen is not None else reconstruct(history))
+    return [potential(pulses,at) for pulses in events]
+
+
 def glyph_grid(texts, images):
     """Audit the fixed terminal outside the model. Include line wraps and the cursor.
 
@@ -301,15 +345,22 @@ def replay(binary, folder, work, meta, rows, images, answers, table):
     """Replay the entire fork tree in fresh processes from the initial seed."""
     chains = {None:[]}
     inspected, totals = {}, Counter()
+    empty = []
     for block in meta["units"]:
         parent,child,phase = (block[k] for k in ("parent","child","phase"))
         source = work/(parent+".nvm") if parent else meta["seed"]
         dest = work/(child+".nvm") if child else None
         ancestry = chains[parent].copy()
         previous = ancestry[-1] if ancestry else dict(edges=[0,0],synapses=2)
+        frozen = reconstruct(ancestry) if phase == "blind" else None
         with process(binary, source, phase, dest) as (decide,observe,_):
             for i in range(block["start"],block["start"]+block["count"]):
                 net = replay_turn(rows[i],images,answers,table,decide,observe)
+                drive = independent_drive(rows[i],ancestry,frozen)
+                require(drive == net["drive"],f"independent motor potential at {i}")
+                if phase == "free" and not rows[i]["noise"]["arrivals"]:
+                    empty.append(dict(row=i,arm=block["arm"],stage=block["stage"],drive=drive,
+                                      port=net["choice"],sent=rows[i]["sent"]))
                 require(net["neurons"] == COPY+4 and len(net["edges"]) == 2 and
                         net["synapses"] == 2+sum(net["edges"]) == previous["synapses"]+net["formed"]
                         and net["removed"] == 0, f"network size at {i}")
@@ -329,7 +380,7 @@ def replay(binary, folder, work, meta, rows, images, answers, table):
         if parent:
             require(journal.fingerprint(source) == meta["checkpoints"][parent], "modified parent")
     require(totals["blind"] == 16*BLIND and sum(totals.values()) == len(rows), "unreplayed trials")
-    return inspected,totals
+    return inspected,totals,dict(potentials=len(rows)*2,without_arrivals=empty)
 
 
 def audit(folder, binary=BINARY):
@@ -349,11 +400,11 @@ def audit(folder, binary=BINARY):
                  for r in rows]
         images = restore(folder,rows+extra,work/"frames")
         visual = pixels(meta,rows,images)
-        checkpoints,totals = replay(binary,folder,work,meta,rows,images,visual["displays"],table)
+        checkpoints,totals,motor = replay(binary,folder,work,meta,rows,images,visual["displays"],table)
     return dict(seed=meta["seed"],layout=meta["layout"],mislead=meta.get("mislead",4),
                 source=meta["source"],model=meta["model"],digest=meta["digest"],binary=build,
                 journal=meta["hashes"]["journal.jsonl"],units=meta["units"],checkpoints=checkpoints,
-                device=device,camera=clock,pixels=visual,replay=totals)
+                device=device,camera=clock,pixels=visual,replay=totals,motor=motor)
 
 
 if __name__ == "__main__":
