@@ -1,0 +1,709 @@
+{
+  "errors": 0,
+  "failures": 7,
+  "observations": [
+    {
+      "actual": [],
+      "expected": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "field": null,
+      "function": "rebuild",
+      "input": {
+        "edges": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "b",
+            "c"
+          ],
+          [
+            "c",
+            "d"
+          ]
+        ],
+        "left": [
+          "a"
+        ],
+        "nodes": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "right": [
+          "d"
+        ]
+      },
+      "module": "planner.py",
+      "test": "check_build.CheckBuild.test_incremental"
+    },
+    {
+      "actual": [
+        "a",
+        "b"
+      ],
+      "expected": [
+        "a",
+        "b"
+      ],
+      "field": null,
+      "function": "rebuild",
+      "input": {
+        "edges": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "b",
+            "c"
+          ],
+          [
+            "c",
+            "d"
+          ]
+        ],
+        "left": [
+          "a"
+        ],
+        "nodes": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "right": [
+          "b"
+        ]
+      },
+      "module": "planner.py",
+      "test": "check_build.CheckBuild.test_incremental"
+    },
+    {
+      "actual": [
+        "c"
+      ],
+      "expected": [
+        "b",
+        "c",
+        "d"
+      ],
+      "field": null,
+      "function": "rebuild",
+      "input": {
+        "edges": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "b",
+            "c"
+          ],
+          [
+            "c",
+            "d"
+          ]
+        ],
+        "left": [
+          "b"
+        ],
+        "nodes": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "right": [
+          "d"
+        ]
+      },
+      "module": "planner.py",
+      "test": "check_build.CheckBuild.test_incremental"
+    },
+    {
+      "actual": [],
+      "expected": [],
+      "field": null,
+      "function": "rebuild",
+      "input": {
+        "edges": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "b",
+            "c"
+          ],
+          [
+            "c",
+            "d"
+          ]
+        ],
+        "left": [
+          "c"
+        ],
+        "nodes": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "right": [
+          "a"
+        ]
+      },
+      "module": "planner.py",
+      "test": "check_build.CheckBuild.test_incremental"
+    },
+    {
+      "actual": [
+        "a",
+        "b"
+      ],
+      "expected": [
+        "a",
+        "b"
+      ],
+      "field": null,
+      "function": "rebuild",
+      "input": {
+        "edges": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "a",
+            "c"
+          ],
+          [
+            "b",
+            "d"
+          ],
+          [
+            "c",
+            "d"
+          ]
+        ],
+        "left": [
+          "a"
+        ],
+        "nodes": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "right": [
+          "b"
+        ]
+      },
+      "module": "planner.py",
+      "test": "check_build.CheckBuild.test_incremental"
+    },
+    {
+      "actual": [
+        "c"
+      ],
+      "expected": [
+        "a",
+        "c",
+        "e"
+      ],
+      "field": null,
+      "function": "rebuild",
+      "input": {
+        "edges": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "a",
+            "c"
+          ],
+          [
+            "b",
+            "d"
+          ],
+          [
+            "c",
+            "e"
+          ]
+        ],
+        "left": [
+          "a"
+        ],
+        "nodes": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e"
+        ],
+        "right": [
+          "e"
+        ]
+      },
+      "module": "planner.py",
+      "test": "check_build.CheckBuild.test_incremental"
+    },
+    {
+      "actual": [
+        "b",
+        "c"
+      ],
+      "expected": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e"
+      ],
+      "field": null,
+      "function": "rebuild",
+      "input": {
+        "edges": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "a",
+            "c"
+          ],
+          [
+            "b",
+            "d"
+          ],
+          [
+            "c",
+            "e"
+          ],
+          [
+            "f",
+            "e"
+          ]
+        ],
+        "left": [
+          "a"
+        ],
+        "nodes": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f"
+        ],
+        "right": [
+          "d",
+          "e"
+        ]
+      },
+      "module": "planner.py",
+      "test": "check_build.CheckBuild.test_incremental"
+    },
+    {
+      "actual": [
+        "e",
+        "f"
+      ],
+      "expected": [
+        "e",
+        "f"
+      ],
+      "field": null,
+      "function": "rebuild",
+      "input": {
+        "edges": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "a",
+            "c"
+          ],
+          [
+            "b",
+            "d"
+          ],
+          [
+            "c",
+            "e"
+          ],
+          [
+            "f",
+            "e"
+          ]
+        ],
+        "left": [
+          "b",
+          "f"
+        ],
+        "nodes": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f"
+        ],
+        "right": [
+          "e"
+        ]
+      },
+      "module": "planner.py",
+      "test": "check_build.CheckBuild.test_incremental"
+    },
+    {
+      "actual": [
+        "a",
+        "c"
+      ],
+      "expected": [
+        "a",
+        "b",
+        "c"
+      ],
+      "field": null,
+      "function": "rebuild",
+      "input": {
+        "edges": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "b",
+            "c"
+          ],
+          [
+            "c",
+            "a"
+          ],
+          [
+            "d",
+            "c"
+          ]
+        ],
+        "left": [
+          "c"
+        ],
+        "nodes": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "right": [
+          "a"
+        ]
+      },
+      "module": "planner.py",
+      "test": "check_build.CheckBuild.test_incremental"
+    },
+    {
+      "actual": [],
+      "expected": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "field": null,
+      "function": "rebuild",
+      "input": {
+        "edges": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "b",
+            "c"
+          ],
+          [
+            "c",
+            "a"
+          ],
+          [
+            "d",
+            "c"
+          ]
+        ],
+        "left": [
+          "d"
+        ],
+        "nodes": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "right": [
+          "b"
+        ]
+      },
+      "module": "planner.py",
+      "test": "check_build.CheckBuild.test_incremental"
+    },
+    {
+      "actual": [
+        "d"
+      ],
+      "expected": [
+        "d"
+      ],
+      "field": null,
+      "function": "rebuild",
+      "input": {
+        "edges": [
+          [
+            "a",
+            "a"
+          ],
+          [
+            "a",
+            "b"
+          ]
+        ],
+        "left": [
+          "b",
+          "d"
+        ],
+        "nodes": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "right": [
+          "a",
+          "d"
+        ]
+      },
+      "module": "planner.py",
+      "test": "check_build.CheckBuild.test_incremental"
+    },
+    {
+      "actual": [
+        "b"
+      ],
+      "expected": [
+        "b"
+      ],
+      "field": null,
+      "function": "rebuild",
+      "input": {
+        "edges": [],
+        "left": [
+          "a",
+          "b"
+        ],
+        "nodes": [
+          "a",
+          "b",
+          "c"
+        ],
+        "right": [
+          "b",
+          "c"
+        ]
+      },
+      "module": "planner.py",
+      "test": "check_build.CheckBuild.test_incremental"
+    },
+    {
+      "actual": [],
+      "expected": [],
+      "field": null,
+      "function": "rebuild",
+      "input": {
+        "edges": [
+          [
+            "a",
+            "b"
+          ]
+        ],
+        "left": [],
+        "nodes": [
+          "a",
+          "b"
+        ],
+        "right": [
+          "a"
+        ]
+      },
+      "module": "planner.py",
+      "test": "check_build.CheckBuild.test_incremental"
+    },
+    {
+      "actual": [],
+      "expected": [],
+      "field": null,
+      "function": "rebuild",
+      "input": {
+        "edges": [
+          [
+            "a",
+            "b"
+          ]
+        ],
+        "left": [
+          "a"
+        ],
+        "nodes": [
+          "a",
+          "b"
+        ],
+        "right": []
+      },
+      "module": "planner.py",
+      "test": "check_build.CheckBuild.test_incremental"
+    },
+    {
+      "actual": [],
+      "expected": [],
+      "field": null,
+      "function": "rebuild",
+      "input": {
+        "edges": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "b",
+            "c"
+          ],
+          [
+            "d",
+            "e"
+          ]
+        ],
+        "left": [
+          "a"
+        ],
+        "nodes": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e"
+        ],
+        "right": [
+          "e"
+        ]
+      },
+      "module": "planner.py",
+      "test": "check_build.CheckBuild.test_incremental"
+    },
+    {
+      "actual": [],
+      "expected": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g"
+      ],
+      "field": null,
+      "function": "rebuild",
+      "input": {
+        "edges": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "b",
+            "c"
+          ],
+          [
+            "c",
+            "d"
+          ],
+          [
+            "d",
+            "e"
+          ],
+          [
+            "e",
+            "f"
+          ],
+          [
+            "f",
+            "g"
+          ]
+        ],
+        "left": [
+          "a",
+          "b"
+        ],
+        "nodes": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f",
+          "g"
+        ],
+        "right": [
+          "f",
+          "g"
+        ]
+      },
+      "module": "planner.py",
+      "test": "check_build.CheckBuild.test_incremental"
+    },
+    {
+      "actual": [
+        "a"
+      ],
+      "expected": [
+        "a"
+      ],
+      "field": null,
+      "function": "roots",
+      "input": {
+        "edges": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "b",
+            "c"
+          ]
+        ],
+        "left": [
+          "a"
+        ],
+        "nodes": [
+          "a",
+          "b",
+          "c"
+        ],
+        "right": [
+          "c"
+        ]
+      },
+      "module": "planner.py",
+      "test": "check_build.CheckBuild.test_roots"
+    }
+  ],
+  "tests": 2
+}
