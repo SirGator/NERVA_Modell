@@ -17,6 +17,33 @@ def exact(value):
     return Fraction(struct.unpack("<f", struct.pack("<f", value))[0])
 
 
+def projection(graph):
+    weights = [{} for _ in KEYS]
+    anchors = []
+    for source, target, weight, plastic, delay in graph["edges"]:
+        require(delay == 10 and 0 <= target < len(KEYS), "unexpected projection")
+        if plastic:
+            require(0 <= source < 1152 and source not in weights[target], "invalid support")
+            weights[target][source] = exact(weight)
+        else:
+            require(source == 1152 + target, "invalid copy edge")
+            anchors.append(target)
+    require(sorted(anchors) == list(range(len(KEYS))), "missing anchors")
+    return weights
+
+
+def response(net, weights, noise):
+    active = set(net["active"])
+    require(len(active) <= 80 and net["edges"] == list(map(len, weights))
+            and not (net["movement"] or net["formed"] or net["removed"]), "invalid frozen volley")
+    require({cell for t, cell in net["spikes"]} == active and len(net["spikes"]) == len(active)
+            and all(t == net["start"]+(42000 if noise else 0) for t, _ in net["spikes"]),
+            "unexpected spike")
+    drive = [sum((p[i] for i in active.intersection(p)), Fraction()) for p in weights]
+    measured = [exact(v) for v in net["drive"]]
+    return active, drive, measured
+
+
 def inspect(folder, binary=BINARY):
     meta = json.loads((folder / "meta.json").read_text())
     require(meta.get("completed") and meta["hashes"]["journal.jsonl"] ==
@@ -44,17 +71,7 @@ def inspect(folder, binary=BINARY):
                 require(query(*pair, r["port"]) == r["net"], "different learning trajectory")
         graph = json.loads(subprocess.check_output([binary, "--inspect", state]))
     require(graph["next"] == probes[0]["net"]["start"], "wrong boundary")
-    weights = [{} for _ in KEYS]
-    anchors = []
-    for source, target, weight, plastic, delay in graph["edges"]:
-        require(delay == 10 and 0 <= target < len(KEYS), "unexpected projection")
-        if plastic:
-            require(0 <= source < 1152 and source not in weights[target], "invalid support")
-            weights[target][source] = exact(weight)
-        else:
-            require(source == 1152 + target, "invalid copy edge")
-            anchors.append(target)
-    require(sorted(anchors) == list(range(len(KEYS))), "missing anchors")
+    weights = projection(graph)
     trained = [set() for _ in KEYS]
     for r in history:
         if r["port"] is not None:
@@ -66,15 +83,8 @@ def inspect(folder, binary=BINARY):
     errors, worst, actual = [], [], []
     for r in probes:
         net = r["net"]
-        active = set(net["active"])
-        require(len(active) <= 80 and net["edges"] == list(map(len, weights))
-                and not (net["movement"] or net["formed"] or net["removed"]), "invalid frozen volley")
-        require({cell for t, cell in net["spikes"]} == active and len(net["spikes"]) == len(active)
-                and all(t == net["start"]+(42000 if noise else 0) for t, _ in net["spikes"]),
-                "unexpected spike")
+        active, drive, measured = response(net, weights, noise)
         counts = [len(active.intersection(p)) for p in weights]
-        drive = [sum((p[i] for i in active.intersection(p)), Fraction()) for p in weights]
-        measured = [exact(v) for v in net["drive"]]
         errors.extend(abs(x-y) for x, y in zip(drive, measured, strict=True))
         target = table.index(r["expected"])
         others = [p for p in range(len(KEYS)) if p != target]

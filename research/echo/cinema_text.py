@@ -97,22 +97,63 @@ GUIDE = {
         "Compare the prompt and the response. The lab still removes each answer.",
         "The two maps show contrast changes, including changes around the cursor.",
     ),
+    "setup_practice": (
+        "The lab replaces the block cursor with an I-beam.",
+    ),
+    "adapt_practice": (
+        "Can the network adapt to a new cursor and keep its earlier skill?",
+        "The network resumes after 624 earlier trials with a block cursor.",
+        "Learning continues for 208 more trials with the I-beam cursor.",
+        "The lab activates each motor port eight times in shuffled order.",
+        "Purple events are scheduled keys. Amber marks other external actions.",
+        "The lab erases each letter after recording its effect on the screen.",
+        "The sensor sees brightness changes from both the cursor and the letter.",
+        "Blue bars show the visual response. It stays inside the circuit in practice.",
+        "A delayed signal tells the circuit which motor port the lab activated.",
+        "Local weight changes can alter the response to the next example.",
+        "The bottom trace measures the total size of those changes per trial.",
+    ),
+    "setup_shift": (
+        "The lab moves the prompt five spaces to the right for the first test.",
+    ),
+    "adapt_shift": (
+        "A new process has loaded the adapted network. Learning is now frozen.",
+        "The I-beam moved five spaces right. Green events show neural replies.",
+        "The lab erases the example before each reply, then erases the reply.",
+    ),
+    "setup_zoom": (
+        "The lab reduces the text size by three zoom steps.",
+    ),
+    "adapt_zoom": (
+        "The I-beam stays in place. The letters are now three zoom steps smaller.",
+        "The score resets for each block. A missing reply counts as a miss.",
+        "The experimenter removes each response before the next prompt.",
+    ),
+    "setup_retention": (
+        "The lab restores the original text size and the block cursor.",
+    ),
+    "adapt_retention": (
+        "The block cursor and original text size return. The five spaces remain.",
+        "Can the same frozen network still reproduce letters in this setting?",
+        "Compare each prompt with the neural response and the resulting screen.",
+    ),
 }
 
 
-def transfer_section(rows, mark):
+def transfer_section(rows, mark, adapt=False):
     """Keep the live desktop phase separate from the last completed response."""
     i = mark.sample
     phase = rows[i]["phase"] if i >= 0 else None
+    prefix = "adapt_" if adapt else "transfer_"
     if i+1 < len(rows) and rows[i+1]["phase"] != phase:
         following = rows[i+1]
         if mark.captured >= following["t"]:
-            return "transfer_" + following["phase"]
+            return prefix + following["phase"]
         if i < 0:
-            return "loaded"
+            return "setup_practice" if adapt else "loaded"
         if mark.resource >= i:
             return "setup_" + following["phase"]
-    return "transfer_" + phase
+    return prefix + phase
 
 
 def timestamp(ms):
@@ -144,7 +185,11 @@ def chapters(stages, rate, count):
              "chain": "Successive prompts", "loaded": "Saved network",
              "transfer_chain": "Replies stay on screen", "setup_cursor": "Cursor setup",
              "transfer_cursor": "I-beam cursor", "setup_font": "Font setup",
-             "transfer_font": "Nimbus Mono PS Regular"}
+             "transfer_font": "Nimbus Mono PS Regular",
+             "setup_practice": "I-beam setup", "adapt_practice": "Scheduled practice",
+             "setup_shift": "Move five spaces", "adapt_shift": "Frozen test after restart",
+             "setup_zoom": "Reduce text size", "adapt_zoom": "Smaller text",
+             "setup_retention": "Restore display", "adapt_retention": "Block cursor retention"}
     # Keep short pilot sections in the text, even when chapter detection is unavailable.
     marks = []
     for frame, phase in stages:
@@ -161,10 +206,11 @@ def editions(folder, frames, rows, meta, fps, speed):
     results = defaultdict(list)
     spontaneous = meta.get("noise", False)
     transfer = meta.get("transfer", False)
+    adapt = meta.get("adapt", False)
     for frame, mark in enumerate(frames):
         phase = rows[mark.sample]["phase"] if mark.sample >= 0 else "setup"
-        if transfer:
-            phase = transfer_section(rows, mark)
+        if transfer or adapt:
+            phase = transfer_section(rows, mark, adapt)
         elif spontaneous:
             if phase in ("practice", "setup") and mark.proposal >= 0:
                 phase = "resumed" if mark.proposal >= meta["restart_at"] else "spontaneous"
@@ -186,7 +232,9 @@ def editions(folder, frames, rows, meta, fps, speed):
     practice = f"{len(results.get('practice', []))} externally driven practice trials."
     limits = "words, autonomous exploration or understanding of Linux commands."
     legend = "purple marks scheduled practice"
-    if transfer:
+    if adapt:
+        question = "Can a Network Adapt to a Different Cursor?"
+    elif transfer:
         question = "Can a Frozen Network Copy Letters in a New Typeface?"
     elif spontaneous:
         question = "Can Spontaneous Practice Teach a Network to Copy Letters?"
@@ -216,7 +264,23 @@ def editions(folder, frames, rows, meta, fps, speed):
         marks = chapters(stages, rate, len(frames))
         (folder / f"{edition}.chapters.txt").write_text(marks + "\n")
         title = f"{question} | NERVA • {meta['layout'].title()} • {meta['seed']} • {edition}"
-        if transfer:
+        if adapt:
+            experiment = (
+                f"The network resumes from run {meta['parent_seed']} at 31.2 seconds of simulation time. "
+                f"It previously tried keys spontaneously with a block cursor for 624 trials. "
+                f"The lab switches to an I-beam and drives each of the 26 motor ports eight times. "
+                f"Learning continues from full screen changes and a delayed copy of each active port.\n\n"
+                f"After 208 additional trials, a new process loads the saved state. Learning stays frozen "
+                f"for three tests. The lab moves five spaces right, then reduces the text size by three "
+                f"zoom steps. The retention test restores the original size and block cursor. "
+                f"All tests keep the five spaces. Each prompt is erased before the reply and the lab "
+                f"clears each reply before the next trial.\n\n"
+                f"{' '.join(report)} The score resets each block. Key matches measure immediate imitation. "
+                f"Command use and meaning remain untested.\n\n"
+                f"Purple marks scheduled practice, amber marks other external actions and green marks "
+                f"neural replies. Charts show the last completed screen pair."
+            )
+        elif transfer:
             experiment = (
                 f"The network loads the state from run {meta['parent_seed']} after 624 spontaneous practice trials. "
                 f"The simulation clock starts at 31.2 seconds. Learning stays frozen throughout.\n\n"

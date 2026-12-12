@@ -156,3 +156,62 @@ class TransferTests(TestCase):
         self.rows[0]["net"]["movement"] = 0.1
         with self.assertRaises(ValueError):
             validate_transfer(self.rows, self.actions)
+
+
+class AdaptationTests(TestCase):
+    def setUp(self):
+        self.meta = dict(seed=7411, parent_seed=7211, adapt=True, layout="normal")
+        self.rows, self.actions = [], []
+        for phase in ["practice"]*8 + ["shift", "zoom", "retention"]:
+            for port, letter in enumerate(KEYS.lower()):
+                i = len(self.rows)
+                practice = phase == "practice"
+                start = 31_200_001 + i*50_000
+                net = dict(drive=[0]*26 if practice else [int(j == port) for j in range(26)],
+                           choice=None if practice else port, edges=[1]*26,
+                           spikes=[[start+42440,1152+port]] if practice else [],
+                           movement=0.1 if practice else 0, start=start, end=start+49_999,
+                           neurons=1204, synapses=52, formed=0, removed=0,
+                           increase=int(practice), decrease=0, active=[])
+                self.rows.append(dict(t=100+i*100, phase=phase, port=port, sent=letter,
+                                      expected=None if practice else letter, net=net,
+                                      system={"cpu": 7}, pid=1 if practice else 2))
+                for values in ([letter], []):
+                    self.actions.append(dict(type="keys", values=values,
+                                             origin="exploration" if practice else "neuronal"))
+
+    def test_external_practice_restart_and_retention(self):
+        validate_transfer(self.rows, self.actions, adapt=True)
+        layout = Layout(0, self.meta, self.rows, self.actions)
+        self.assertEqual(layout.scores[207:209], [(0,0), (1,1)])
+        self.assertEqual(layout.scores[259:261], [(26,26), (1,1)])
+        self.assertEqual(transfer_section(self.rows, Mark(1,-1,-1,-1), True), "setup_practice")
+        self.assertEqual(transfer_section(self.rows, Mark(20850,207,-1,207), True), "setup_shift")
+        self.assertEqual(transfer_section(self.rows, Mark(26050,259,-1,259), True), "setup_retention")
+        with patch("echo.cinema.label") as label:
+            layout.draw(layout.panel(207), Mark(20850,207,-1,207))
+            labels = [call.args[3] for call in label.call_args_list]
+        self.assertIn("Visual response · unsent", labels)
+        self.assertIn("External practice    208 / 208", labels)
+        self.assertNotIn("7.0%", labels)
+
+    def test_practice_origin_and_process_check(self):
+        self.actions[0]["origin"] = "neuronal"
+        with self.assertRaises(ValueError):
+            validate_transfer(self.rows, self.actions, adapt=True)
+        self.actions[0]["origin"] = "exploration"
+        self.rows[208]["pid"] = 1
+        with self.assertRaises(ValueError):
+            validate_transfer(self.rows, self.actions, adapt=True)
+
+    def test_adaptation_captions(self):
+        frames = [Mark(i, i//100-1, -1, i//100-1) for i in range(100,28700,10)]
+        with TemporaryDirectory() as work:
+            folder = Path(work)
+            _, guide = editions(folder, frames, self.rows, self.meta, 10, 1.5)
+            srt = (folder/"Guide.en.srt").read_text().replace("\n", " ")
+        self.assertIn("eight times in shuffled order", srt)
+        self.assertIn("A new process has loaded", srt)
+        self.assertIn("Retention gave 26 key matches", guide["description"])
+        self.assertIn("7211", guide["description"])
+        self.assertNotIn("Nimbus", srt)
