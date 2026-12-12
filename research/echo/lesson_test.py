@@ -74,3 +74,11 @@ class BoundaryTests(unittest.TestCase):
                 with self.assertRaises((ValueError,AssertionError)):
                     m.Screen.turn(None,None,None,phase,None if phase=="free" else "x",
                                   example,feedback,False)
+
+    def test_long_exposure_changes_only_the_initial_dose(self):
+        default,long = list(m.units()),list(m.units(12))
+        self.assertEqual([(a,b) for a,b in zip(default,long,strict=True) if a!=b],
+                         [(("wrong","mislead","lesson",4,"base","wrong"),
+                           ("wrong","mislead","lesson",12,"base","wrong"))])
+        with self.assertRaises(ValueError):
+            list(m.units(8))

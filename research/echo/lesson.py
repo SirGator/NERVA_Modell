@@ -70,11 +70,12 @@ def process(binary, source, phase, save=None):
             raise RuntimeError("lesson failed")
 
 
-def units():
+def units(mislead=4):
     """Fork from named, immutable states. Blind branches never have a successor."""
+    require(type(mislead) is int and mislead in (4,12),"unregistered misinformation dose")
     yield "base","calibration","free",32,None,"base"
     yield "base","before","blind",12,"base",None
-    yield "wrong","mislead","lesson",4,"base","wrong"
+    yield "wrong","mislead","lesson",mislead,"base","wrong"
     yield "wrong","before","blind",12,"wrong",None
     for arm in ARMS:
         if arm in "MX":
@@ -216,8 +217,9 @@ class Screen:
         return record,visible
 
 
-def run(state, folder, seed, layout, *, source="ai", port=19873, binary=BINARY):
+def run(state, folder, seed, layout, *, source="ai", port=19873, binary=BINARY, mislead=4):
     os.umask(0o077)
+    schedule = list(units(mislead))
     require(layout in ("normal","reverse") and source in ("ai","environment","human"),
             "invalid wiring or teacher")
     require((state/"machine.qcow2").is_file() and not (state/"classroom.sha256").exists(),
@@ -227,7 +229,9 @@ def run(state, folder, seed, layout, *, source="ai", port=19873, binary=BINARY):
     sources = ("echo/E8.md","echo/lesson.py","echo/tutor.py","examples/echo.rs",
                "examples/echo/lesson.rs","examples/echo/retina.rs","examples/echo/pulses.rs",
                "observatory/rig.py","Cargo.lock")
-    meta = dict(seed=seed,layout=layout,lesson=True,source=source,model=MODEL if source=="ai" else None,
+    if mislead == 12:
+        sources += ("echo/E8b.md",)
+    meta = dict(seed=seed,layout=layout,lesson=True,mislead=mislead,source=source,model=MODEL if source=="ai" else None,
                 digest=verified_model(port) if source=="ai" else None,created=time.time(),
                 iso=(state/"iso.sha256").read_text().split()[0],binary=journal.fingerprint(binary),
                 revisions=versions(),sources={k:journal.fingerprint(ROOT/k) for k in sources},
@@ -245,7 +249,7 @@ def run(state, folder, seed, layout, *, source="ai", port=19873, binary=BINARY):
             meta["clock"] = camera.start
             time.sleep(.8)
             try:
-                for arm,stage,phase,count,parent,child in units():
+                for arm,stage,phase,count,parent,child in schedule:
                     initial = folder/(parent+".nvm") if parent else seed
                     if parent:
                         require(journal.fingerprint(initial)==meta["checkpoints"][parent],"parent changed")
@@ -300,7 +304,8 @@ if __name__=="__main__":
     parser.add_argument("layout",choices=("normal","reverse"))
     parser.add_argument("--source",choices=("ai","human","environment"),default="ai")
     parser.add_argument("--port",type=int,default=19873)
+    parser.add_argument("--mislead",type=int,choices=(4,12),default=4)
     parser.add_argument("--binary",type=Path,default=BINARY)
     args = parser.parse_args()
     run(args.state.resolve(),args.folder.resolve(),args.seed,args.layout,source=args.source,
-        port=args.port,binary=args.binary.resolve())
+        port=args.port,binary=args.binary.resolve(),mislead=args.mislead)
