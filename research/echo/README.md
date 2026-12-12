@@ -3,7 +3,7 @@
 **Entwicklungsstudie im echten Debian-Terminal.** Die kleine Schaltung
 verknüpft sichtbare Veränderungen mit einzelnen motorischen Kanälen.
 Das externe Labor stellt die Übungsbedingungen her. In E1 bis E6
-sowie E8 bis E10 bleibt die Eingabe ohne Ausführung. In E7 sendet das Netz
+sowie E8 bis E11 bleibt die Eingabe ohne Ausführung. In E7 sendet das Netz
 auch Enter. Die Versuche mit
 der Aufgabenstellung in einer Datei sind in [F1](FILE_PAIR.md) getrennt
 beschrieben. Der dauerhafte Ausbau des gemeinsamen Desktopmodells bleibt
@@ -68,6 +68,12 @@ eine eigene Forschungsfrage.
   36 Zuordnungen wieder richtig. Bei leerer Anzeige waren es null,
   mit gleich häufigen, zeitlich verschobenen Bildern elf. Der Verlust
   an Treffern auf neuen Zeichenpaaren blieb weitgehend bestehen.
+* [E11 · Transfer nach fehlerabhängiger Hilfe](E11-results.md).
+  Nach der ersten Übungsgruppe waren bereits alle zuvor richtigen
+  Antworten auf 216 ungleiche Paare mit neuen Buchstaben verloren.
+  Das erste Korrekturbeispiel folgte erst zwei Fenster später.
+  Üben mit und ohne Vorführung ergab dieselben 216/504 Treffer.
+  Freie Erkundung ab demselben Stand erreichte 360/504.
 * [E7 · Terminalwirkung](E7.md). Aus einzeln geübten Übergängen
   entstanden nach einem vorgegebenen Anfangsbuchstaben 48 von 48
   vollständigen Tastenfolgen mit den erwarteten sichtbaren Folgen.
