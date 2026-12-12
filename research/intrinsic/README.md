@@ -17,7 +17,7 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
-[H100 · Skalierung bis 100 Millionen](H100-results.md) vergleicht sieben Größen eines zusammenhängenden Netzes. [H101](H101.md) setzt zwei der gespeicherten Zustände im Unterricht und im Blindtest fort.
+[H100 · Skalierung bis 100 Millionen](H100-results.md) vergleicht sieben Größen eines zusammenhängenden Netzes. [H101](H101-results.md) setzt zwei der gespeicherten Zustände im Unterricht und im Blindtest fort.
 
 [Ergebnisse und Grenzen von I01](I01-results.md)
 
