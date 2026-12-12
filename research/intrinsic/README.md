@@ -17,6 +17,17 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H145 · Verzögertes Tippen](H145-results.md) prüft in Debian
+eine langsam abklingende Wirkung der gelernten visuellen
+Zuordnungen. Nach der Löschung tippte das Netz acht von 26
+Buchstaben genau einmal. Ohne lokale Unterbrechung durch die
+eigene Rückmeldung gelang das bei einem. Bei der Anweisung zur
+Stille waren die Tastenfolgen dieselben wie beim Kopierauftrag.
+[H144](H144-results.md) prüft Stärke und Dauer vorab.
+[H146](H146-results.md) trennt Erscheinen und Löschen der Vorlage.
+[H147](H147-results.md) untersucht einen späten Unterschied
+zwischen den Aufträgen bei verschobenem Text.
+
 [H141 · Was bleibt nach dem Löschen?](H141-results.md)
 verschiebt die erste freie Taste bis nach dem Entfernen der
 Vorlage. Kein Buchstabe wurde nachgetippt. Die einzige eigene
