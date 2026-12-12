@@ -87,12 +87,12 @@ def schedule(meta, rows):
     return table
 
 
-def check_impulses(r, views, result, outgoing):
-    """Three independent screen changes at 0, 300 and 600 us share one refractory period."""
+def check_impulses(r, views, result, outgoing, *, gap=300):
+    """Three screen changes at 0, 600-gap and 600 us share one refractory period."""
     net = r["net"]
     direct = [(t,s) for t,s in net["spikes"] if s<field.EXTRA]
     hidden = sorted((t,s) for t,s in net["spikes"] if s>=field.EXTRA)
-    lesson.check_spikes(dict(r,net=dict(net,spikes=direct)),views,result,gap=300)
+    lesson.check_spikes(dict(r,net=dict(net,spikes=direct)),views,result,gap=gap)
     sensory = [(t,s) for t,s in direct if s<field.COPY]
     require(hidden==field.field_spikes(outgoing,sensory),f"field spike timing at {r['i']}")
     return hidden

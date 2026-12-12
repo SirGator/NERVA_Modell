@@ -50,7 +50,7 @@ class Numerical:
             require(bool(self.changes[a,b])==(a!=b),"invisible change")
         return self.changes[a,b]
 
-    def packet(self,item,state,phase,start,carry,*,cue="",text="",example=""):
+    def packet(self,item,state,phase,start,carry,*,cue="",text="",example="",gap=300):
         net = item["net"]
         require((net["start"],net["end"])==(start,start+WINDOW-1),"wrong window")
         r = dict(item,i=start,phase=phase,port=net["choice"])
@@ -61,10 +61,10 @@ class Numerical:
                 "different marker, cue, example or action pixels")
         # A given tuple of RGB changes, phase and actual port has fixed spike times.
         # Derive it once, then compare every spike at its relative timestamp.
-        key = phase,text,cue,example,r["port"]
+        key = phase,text,cue,example,r["port"],gap
         spikes = [(t-start,c) for t,c in net["spikes"]]
         if key not in self.patterns:
-            marker.check_impulses(r,views,result,self.outgoing)
+            marker.check_impulses(r,views,result,self.outgoing,gap=gap)
             self.patterns[key] = spikes
         require(spikes==self.patterns[key],"different spike identities or timing")
         following = field.motor(r,state.edges,carry)
