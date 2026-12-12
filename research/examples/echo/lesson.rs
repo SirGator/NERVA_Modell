@@ -40,7 +40,26 @@ struct Decision {
     noise: Option<Value>,
 }
 
-fn choose(net: &mut Circuit, views: &[Vec<usize>; 3], free: bool, floor: f32) -> Result<Decision> {
+fn choose(
+    net: &mut Circuit,
+    views: &[Vec<usize>; 3],
+    free: bool,
+    floor: f32,
+    spacing: Option<u64>,
+) -> Result<Decision> {
+    // The clock is fixed for the process. A spaced presentation is always
+    // a pair of distinguishable visual changes without a preceding hint.
+    if let Some(gap) = spacing {
+        if free
+            || net.testing
+            || !matches!(gap, 50 | 150 | 300 | 450 | 600)
+            || !views[0].is_empty()
+            || views[1].is_empty()
+            || views[2].is_empty()
+        {
+            return Err("invalid demonstration or display interval".into());
+        }
+    }
     let prior_edges = net.sim.network().synapse_count();
     if free {
         if net.testing || views.iter().any(|v| !v.is_empty()) {
@@ -57,7 +76,10 @@ fn choose(net: &mut Circuit, views: &[Vec<usize>; 3], free: bool, floor: f32) ->
     if net.testing && (!views[0].is_empty() || !views[2].is_empty()) {
         return Err("additional display during blind test".into());
     }
-    for (lag, active) in [0, 300, 600].into_iter().zip(views) {
+    for (lag, active) in [0, 600 - spacing.unwrap_or(300), 600]
+        .into_iter()
+        .zip(views)
+    {
         for &i in active {
             net.sim
                 .schedule_external_input(SimTime(net.start + lag), id(i), 1.2)?;
@@ -137,7 +159,20 @@ pub(super) fn run(
     let mode = args.next().ok_or("missing mode")?;
     let free = mode == "free" || mode == "floor";
     let floor = if mode == "floor" { FLOOR } else { 0. };
+    let spacing = if mode == "spaced" && source == "resume" {
+        let n = args.next().ok_or("missing display interval")?;
+        let gap = n.to_str().ok_or("invalid interval")?.parse::<u64>()?;
+        if !matches!(gap, 50 | 150 | 300 | 450 | 600) {
+            return Err("unregistered display interval".into());
+        }
+        Some(gap)
+    } else {
+        None
+    };
     let save = match mode.to_str() {
+        Some("spaced") if spacing.is_some() => Some(PathBuf::from(
+            args.next().ok_or("missing checkpoint destination")?,
+        )),
         Some("free" | "floor" | "learn") => Some(PathBuf::from(
             args.next().ok_or("missing checkpoint destination")?,
         )),
@@ -159,6 +194,9 @@ pub(super) fn run(
         let example = Frame::read_ppm(&v.example)?;
         // Compare raw pixels too. In particular a difference outside the
         // strongest receptor responses cannot hide an extra blind input.
+        if spacing.is_some() && before.rgb() != after.rgb() {
+            return Err("unexpected hint".into());
+        }
         if (net.testing || free)
             && (before.rgb() != after.rgb()
                 || cue.rgb() != example.rgb()
@@ -171,7 +209,7 @@ pub(super) fn run(
             retina::encode(&before, &cue, true)?,
             retina::encode(&cue, &example, true)?,
         ];
-        let decision = choose(&mut net, &views, free, floor)?;
+        let decision = choose(&mut net, &views, free, floor, spacing)?;
         send(
             &mut out,
             &json!({"choice":decision.choice,"noise":decision.noise}),
@@ -195,36 +233,61 @@ mod tests {
         let empty = [vec![], vec![], vec![]];
         let mut net = fresh(7811)?;
         for _ in 0..32 {
-            let d = choose(&mut net, &empty, true, 0.)?;
+            let d = choose(&mut net, &empty, true, 0., None)?;
             let channels: Vec<_> = d.choice.into_iter().map(|p| p + 20).collect();
             observe(&mut net, d, &empty, &channels)?;
         }
         for p in [0, 1, 0, 1, 0, 1, 0, 1] {
             let cue = [vec![], vec![100 + p, 110 + p, 120 + p], vec![20 + p]];
-            let d = choose(&mut net, &cue, false, 0.)?;
+            let d = choose(&mut net, &cue, false, 0., None)?;
             assert_eq!(d.choice, Some(p));
             let start = net.start;
             let row = observe(&mut net, d, &cue, &[20 + p])?;
-            assert!(
-                row["spikes"]
-                    .as_array()
-                    .unwrap()
-                    .contains(&json!([start + 720, COPY + p]))
-            );
+            assert!(row["spikes"]
+                .as_array()
+                .unwrap()
+                .contains(&json!([start + 720, COPY + p])));
             assert!(row["increase"].as_u64().unwrap() > 0 || row["formed"].as_u64().unwrap() > 0);
         }
         net.freeze_pulses(None)?;
         for p in 0..2 {
             let cue = [vec![], vec![100 + p, 110 + p, 120 + p], vec![]];
             for _ in 0..2 {
-                let d = choose(&mut net, &cue, false, 0.)?;
+                let d = choose(&mut net, &cue, false, 0., None)?;
                 assert_eq!(d.choice, Some(p));
                 let row = observe(&mut net, d, &cue, &[])?;
                 assert_eq!(row["movement"], 0.);
             }
         }
-        assert!(choose(&mut net, &[vec![1], vec![2], vec![]], false, 0.).is_err());
-        assert!(choose(&mut net, &[vec![], vec![1], vec![2]], false, 0.).is_err());
+        assert!(choose(&mut net, &[vec![1], vec![2], vec![]], false, 0., None).is_err());
+        assert!(choose(&mut net, &[vec![], vec![1], vec![2]], false, 0., None).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn spacing_shifts_only_the_first_visible_volley() -> Result<()> {
+        let views = [vec![], vec![40, 41], vec![41, 42]];
+        for lag in [50, 150, 300, 450, 600] {
+            let mut net = fresh(7811)?;
+            let t = net.start;
+            let decision = choose(&mut net, &views, false, 0., Some(lag))?;
+            assert_eq!(decision.choice, None);
+            let row = observe(&mut net, decision, &views, &[])?;
+            let spikes = row["spikes"].as_array().unwrap();
+            assert_eq!(spikes.len(), 3);
+            for (dt, c) in [(600 - lag, 40), (600 - lag, 41), (600, 42)] {
+                assert!(spikes.contains(&json!([t + dt, c])));
+            }
+        }
+        let mut net = fresh(7811)?;
+        for gap in [0, 200, 601] {
+            assert!(choose(&mut net, &views, false, 0., Some(gap)).is_err());
+        }
+        let hinted = [vec![2], vec![1], vec![3]];
+        assert!(choose(&mut net, &hinted, false, 0., Some(50)).is_err());
+        assert!(choose(&mut net, &views, true, 0., Some(50)).is_err());
+        net.freeze_pulses(None)?;
+        assert!(choose(&mut net, &views, false, 0., Some(50)).is_err());
         Ok(())
     }
 
@@ -234,7 +297,7 @@ mod tests {
         let mut net = fresh(7811)?;
         let mut rejected = 0;
         for _ in 0..128 {
-            let d = choose(&mut net, &empty, true, FLOOR)?;
+            let d = choose(&mut net, &empty, true, FLOOR, None)?;
             let peak = d.drive.iter().copied().fold(0., f32::max);
             if d.noise.as_ref().unwrap()["arrivals"]
                 .as_array()
@@ -256,7 +319,8 @@ mod tests {
     #[test]
     fn reject_external_action_and_teaching_fields() {
         for key in [
-            "copy", "action", "port", "correct", "expected", "reward", "label", "answer",
+            "copy", "action", "port", "correct", "expected", "reward", "label", "answer", "lag",
+            "spacing",
         ] {
             let raw = format!(r#"{{"before":"b","after":"a","cue":"c","example":"e","{key}":1}}"#);
             assert!(serde_json::from_str::<View>(&raw).is_err());

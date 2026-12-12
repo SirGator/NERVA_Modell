@@ -36,9 +36,14 @@ def practice(arm,count,perform):
 
 
 def run(state,parent,folder,binary):
+    record_examples(state,parent,folder,binary,binary,units(),practice,
+                    ("echo/order.py","echo/E8c.md"),order=True)
+
+
+def record_examples(state,parent,folder,binary,original,schedule,present,sources,**protocol):
     os.umask(0o077)
     build = journal.fingerprint(binary)
-    start,rows = archive(parent,build)
+    start,rows = archive(parent,journal.fingerprint(original))
     require(start.get("lesson") and start.get("mislead")==12 and len(rows)==544
             and start["layout"] in ("normal","reverse") and set(start["templates"].values()) >= {"a","d"}
             and start["iso"]==(state/"iso.sha256").read_text().split()[0]
@@ -49,13 +54,13 @@ def run(state,parent,folder,binary):
     shutil.copyfile(parent/"wrong.nvm",folder/"wrong.nvm")
     wrong = journal.fingerprint(folder/"wrong.nvm")
     require(wrong==start["checkpoints"]["wrong"],"initial checkpoint changed")
-    files = ("echo/order.py","echo/E8c.md","echo/lesson.py","observatory/rig.py","Cargo.lock")
-    meta = dict(seed=start["seed"],layout=start["layout"],lesson=True,order=True,mislead=12,
+    files = (*sources,"echo/lesson.py","observatory/rig.py","Cargo.lock")
+    meta = dict(seed=start["seed"],layout=start["layout"],lesson=True,mislead=12,
                 source="demonstration",model=None,digest=None,created=time.time(),
                 iso=start["iso"],binary=build,parent_journal=start["hashes"]["journal.jsonl"],
                 revisions=versions(),sources={k:journal.fingerprint(ROOT/k) for k in files},
-                blank=start["blank"],templates=start["templates"],checkpoints={"wrong":wrong},units=[])
-    record(state,folder,binary,meta,units(),practice)
+                blank=start["blank"],templates=start["templates"],checkpoints={"wrong":wrong},units=[],**protocol)
+    record(state,folder,binary,meta,schedule,present)
 
 
 if __name__=="__main__":

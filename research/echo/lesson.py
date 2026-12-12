@@ -39,7 +39,7 @@ def verified_model(port):
 
 
 @contextmanager
-def process(binary, source, phase, save=None):
+def process(binary, source, phase, save=None, *, lag=None):
     """Two request/response pairs per action. No host label or port can be sent."""
     if phase not in ("free","floor","lesson","blind") or (phase == "blind") != (save is None):
         raise ValueError("invalid checkpoint or mode")
@@ -47,6 +47,10 @@ def process(binary, source, phase, save=None):
         raise ValueError("start with exploration")
     args = [binary,"--lesson","new" if type(source) is int else "resume",str(source),
             "learn" if phase == "lesson" else phase]
+    if lag is not None:
+        if phase!="lesson" or type(lag) is not int or lag not in (50,150,300,450,600):
+            raise ValueError("invalid display interval")
+        args[-1:] = ["spaced",str(lag)]
     if save is not None:
         args.append(save)
     with subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True) as proc:
@@ -159,7 +163,7 @@ class Screen:
             time.sleep(.12)
         raise ValueError("blank input display changed")
 
-    def turn(self, decide, observe, phase, cue, example, feedback, calibration):
+    def turn(self, decide, observe, phase, cue, example, feedback, calibration, lag=None):
         free = phase == "free"
         require(free == (cue is None), "invalid exercise")
         require(phase=="lesson" or (example is None and feedback is None),"teacher in probe")
@@ -181,6 +185,8 @@ class Screen:
         demo,shown_demo,d = prompt,shown,c
         if example:
             require(example in ("a","d"),"unexpected example")
+            if lag is not None:
+                time.sleep(lag/1000)
             self.write(example,"demonstration")
             demo,shown_demo,d = self.grab("example")
             require(d != c,"missing example")
@@ -263,7 +269,8 @@ def record(state,folder,binary,meta,schedule,practice):
                     if parent:
                         require(journal.fingerprint(initial)==meta["checkpoints"][parent],"parent changed")
                     save = folder/(child+".nvm") if child else None
-                    with process(binary,initial,phase,save) as (decide,observe,pid):
+                    lag = meta["lags"][arm] if phase=="lesson" and meta.get("spacing") else None
+                    with process(binary,initial,phase,save,lag=lag) as (decide,observe,pid):
                         resources = Resources(pid)
                         meta["units"].append(dict(arm=arm,stage=stage,phase=phase,start=i,count=count,
                                                   parent=parent,child=child,pid=pid))
@@ -271,7 +278,7 @@ def record(state,folder,binary,meta,schedule,practice):
                         def perform(j,cue=None,example=None,feedback=None):
                             nonlocal i
                             result,visible = screen.turn(decide,observe,phase,cue,example,feedback,
-                                                         stage=="calibration")
+                                                         stage=="calibration",lag)
                             row = dict(i=i,j=j,arm=arm,stage=stage,phase=phase,pid=pid,cue=cue,
                                        example=example,feedback=feedback,expected=TARGET.get(cue),
                                        misleading=arm in ("wrong","X","R") and phase=="lesson",
