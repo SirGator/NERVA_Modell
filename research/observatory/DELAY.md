@@ -319,3 +319,60 @@ eine Referenz über alle 16 möglichen Folgen von vier unabhängigen,
 gleichverteilten A/D-Tasten im ersten Freigabefenster. Dies ist ein
 Vergleichsmodell ohne Stille. Die realen Versuche sind durch den
 gleichen Ausgangszustand abhängig.
+
+## Gleiche Übung mit lokaler Ratenkorrektur
+
+**Bei eigener Rückkopplung blieb die Tastatur über 720 Schritte aktiv.**
+Der [Vergleich](rate_audit.py) prüft beide Übungsaufnahmen, die
+tatsächlichen Tastendrücke und die 18 Nachläufe. Bis einschließlich
+Schritt 17 waren alle 1.024.000 RGB-Pixel je Bild und die ausstehenden
+Aktionskopien in beiden Übungen identisch. Bei Schritt 16 unterschieden
+sich die Motorzählungen erstmals, beide Varianten drückten A. Bei
+Schritt 17 erzeugte die Referenz 4 und 4 Impulse und drückte A. Mit
+Korrektur ergaben 4 und 5 Impulse ein D. Ab Bild 18 weichen 70 Pixel
+im neu getippten Zeichen und die rückgemeldete Taste ab. Der korrigierte
+Nachlauf auf dem alten Film trifft alle 17 Entscheidungen samt Zählungen
+im gemeinsamen Anfang. Danach bekommt er andere Eingaben als das
+korrigierte Modell am Desktop.
+
+| Fenster | Tasten ohne Korrektur | A mit Korrektur | D mit Korrektur | Gleiche positive Impulszahl mit Korrektur | Gewichtssumme mit Korrektur am Blockende |
+|---|---:|---:|---:|---:|---:|
+| 1–180 | 180 | 88 | 91 | 79 | 14,179 |
+| 181–360 | 66 | 77 | 103 | 90 | 10,931 |
+| 361–540 | 1 | 96 | 84 | 120 | 7,654 |
+| 541–720 | 0 | 96 | 84 | 140 | 4,621 |
+
+Die Eingabe blieb einmal aus. In Fenster 115 hatten beide Motorzellen
+vier Impulse und die gleiche erste Ankunftszeit. Bei den übrigen 428
+positiven Gleichständen entschied die frühere Ankunft. Die 357 A und
+362 D erfüllen das technische Kriterium im letzten Block mit 180 von
+180 möglichen Tasten. Die Übung dauerte 36 simulierte Sekunden, die
+Aufnahme mit Einrichtung 395,6 Sekunden. Die Summe der 204
+Eingangsgewichte zur Motorik sinkt weiter. Damit ist offen, ob die
+Ratenkorrektur das Verstummen längerfristig verhindert oder verzögert.
+
+Die beobachtete und die intern mitlaufende Kontrollrechnung stimmten
+in allen 720 Fenstern überein. Ein [separater Prozess](mirror.py) las
+die tatsächlich gespeicherten Vollbilder und Rückmeldungen. Ohne
+Messinstrumentierung und ohne die interne Doppelrechnung reproduzierte
+er Motorzählungen, Vorschläge und Modellzeiten in allen 720 Fenstern.
+Nach Speichern und Neustart bei Schritt 240 war sein Endzustand
+bytegleich mit dem Original. Die letzte Taste A bleibt als ausstehende
+Rückmeldung für jede Fortsetzung erhalten.
+
+### Was die Grenze für das Sehen aussagt
+
+Der [Lean-Beweis für die visuelle Unterscheidbarkeit](https://github.com/SirGator/NERVA_Math/blob/bbd866c6815c4d1deba596d63a66f6d11eba5511/research/validation/CheckVisualAffinity.lean)
+behandelt zwei gleich wahrscheinliche Bilder und einen festen
+Entscheider. Aus den ungekürzten Poisson-Reihen folgt für jedes Paar
+von Raten a und b über dieselbe Zeit t der Beitrag
+`(√a − √b)² t`. Für bedingt unabhängige Kanäle und vorab festgelegte
+Zeitfenster addieren sich die Beiträge zu D. Die Trefferwahrscheinlichkeit
+beträgt dann höchstens `(1 + √(1 − exp(−D))) / 2`. Auch Stille zählt
+im Nenner. Eine zufällige Entscheidung ist zulässig, sofern ihre
+bedingte Verteilung bei gegebenen Zählwerten für beide Bilder gleich
+ist. Für zusätzlich genutzte Impulszeiten wäre diese Voraussetzung
+zu zeigen. Der Beweis behandelt weder konkrete Pseudozufallsfolgen
+noch die Rundung des Encoders oder frei rückgekoppelte Bildfolgen.
+Er rechtfertigt die idealisierte Vergleichsrechnung oben. Über das
+Lesevermögen dieses Netzes entscheidet der Versuch.
