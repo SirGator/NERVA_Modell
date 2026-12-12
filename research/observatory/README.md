@@ -11,6 +11,7 @@ Beweise erreicht das Netz. Die Versuchsleitung schreibt neue Aufträge ausschlie
 wenn die Datei sichtbar geöffnet ist. Voröffnungen sind als eigene
 Entwicklungsbedingung ausgewiesen.
 
+[Lernraum, lokaler Dialog und Transfer ohne Partner](SOCIAL.md) ·
 [Längere Übung und verzögerte Ausgabe](DELAY.md) ·
 [Kausale Sensorprüfung](CHANNELS.md) ·
 [Dateiaufträge und Uhrenkontrolle](DOCUMENT.md) · [Buchstaben im Terminal](GLYPHS.md) ·
