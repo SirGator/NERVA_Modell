@@ -27,3 +27,23 @@ class MixedTests(unittest.TestCase):
             self.assertEqual(early+later,counter.demonstrations(first+"1"))
         self.assertEqual([b[4] for b in steps[::2]],["x450-24","x5","y450-24","y5"])
         self.assertTrue(all(b[2]=="blind" and b[5] is None for b in steps[1::2]))
+
+
+class ScoreTests(unittest.TestCase):
+    def test_duplicates_do_not_count_as_mixed(self):
+        from .mixed_score import scores
+        table = {c:mixed.expected(c) for c in mixed.DISPLAYS}
+        self.assertEqual(scores(table)["hits"],dict(previous=24,single=12,double=4,mixed=12,own=2))
+        for c in mixed.MIXED:
+            table[c] = "a"
+        state = scores(table)
+        self.assertEqual((state["new"],state["hits"]["mixed"],state["complete"]),(16,0,False))
+        del table["  "]
+        with self.assertRaises(ValueError):
+            scores(table)
+
+    def test_fixed_width_and_silence_fail(self):
+        from .mixed_score import scores
+        state = scores({c:"a" if len(c)==1 else "d" for c in mixed.DISPLAYS})
+        self.assertEqual(state["new"],20)
+        self.assertEqual(scores(dict.fromkeys(mixed.DISPLAYS))["new"],0)
