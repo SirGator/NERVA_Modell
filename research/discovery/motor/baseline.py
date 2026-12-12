@@ -8,10 +8,13 @@ from ..cycles.operations import Operations
 from ..cycles.protocol import BACKEND, endpoint
 
 
-def run(directory):
+def run(directory, *, replication=False):
     ops = Operations()
+    command = [sys.executable, "-m", "discovery.motor.world"]
+    if replication:
+        command.append("--replication")
     with endpoint([BACKEND]) as circuit, \
-            endpoint([sys.executable, "-m", "discovery.motor.world"]) as measure, \
+            endpoint(command) as measure, \
             (directory / "planner.jsonl").open("x") as f:
         print(json.dumps(dict(library=ops.fingerprint)), file=f)
         for index in range(30):
@@ -22,4 +25,4 @@ def run(directory):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), replication=sys.argv[2:] == ["--replication"])
