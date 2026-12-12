@@ -17,6 +17,17 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H141 · Was bleibt nach dem Löschen?](H141-results.md)
+verschiebt die erste freie Taste bis nach dem Entfernen der
+Vorlage. Kein Buchstabe wurde nachgetippt. Die einzige eigene
+Taste nach H lässt sich auf zwei frühere Löschungen zurückführen.
+Bei den 25 Vorlagen ohne eigene Taste unterschieden sich die
+Ankünfte an Motorzellen zuletzt nach 560 ms Modellzeit und
+die regionalen Impulszahlen nach 790 ms.
+[H142](H142-results.md) prüft jede der eine Million Kernzellen
+im letzten Takt. [H143](H143-results.md) trennt im Nachlauf den
+Wechsel zu Schwarz von der Zeit ohne weitere Sehimpulse.
+
 [H139 · Einmal nachtippen und aufhören](H139-results.md)
 prüft entgegengesetzte Aufträge am Debian-Terminal. Bei
 halbiertem Antrieb vom Kern zu den Motorzellen kopierte das
