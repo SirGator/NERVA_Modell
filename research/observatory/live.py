@@ -184,6 +184,8 @@ def run(args):
         raise ValueError("clock control requires a fresh file assignment")
     if args.match_start and (not task or parent or args.glyph_session):
         raise ValueError("starting desktop matching requires a newly prepared file")
+    if args.match_panel and not args.fixed_clock:
+        raise ValueError("panel check requires clock setup")
     if args.mode == "pointer" and config["keyboard"] != "navigation":
         raise ValueError("the pointer adapter requires seven navigation channels")
     if args.mode in ("desktop", "desktop-peak") and config["keyboard"] != "full":
@@ -223,6 +225,8 @@ def run(args):
                     new_environment=True)
     if args.match_start:
         meta["start_reference"] = journal.fingerprint(args.match_start)
+    if args.match_panel:
+        meta["panel_reference"] = journal.fingerprint(args.match_panel)
     journal.store(folder / "meta.json", meta)
     save_model = folder / "model.nvm" if args.save_model or args.checkpoint or carry else None
     with journal.process(config, load_model=load_model, save_model=save_model) as (header, query, pid), \
@@ -254,7 +258,8 @@ def run(args):
                         if task and not parent:
                             instruction.present(device, task, camera, handover=not args.glyph_session,
                                                 preopened=args.preopened, evidence=folder,
-                                                fixed_clock=args.fixed_clock, match_start=args.match_start)
+                                                fixed_clock=args.fixed_clock, match_start=args.match_start,
+                                                match_panel=args.match_panel)
                             if args.glyph_session:
                                 glyph_session.prepare(device)
                         elif task:
@@ -350,6 +355,7 @@ def main():
     parser.add_argument("--preopened", action="store_true", help="development only, leave Aufgabe.txt open")
     parser.add_argument("--fixed-clock", action="store_true", help="external setup replaces the panel clock with a dash")
     parser.add_argument("--match-start", type=Path, help="lab-only full desktop reference before handover")
+    parser.add_argument("--match-panel", type=Path, help="verify the fixed Xfce clock before typing a new task")
     parser.add_argument("--glyph-session", action="store_true",
                         help="external terminal setup and post-checkpoint calibration, two keys only")
     parser.add_argument("--checkpoint", action="store_true")

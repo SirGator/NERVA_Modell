@@ -61,16 +61,24 @@ def stationary_clock(device):
     time.sleep(.6)
 
 
-def check_start(frame, reference):
+def check_start(frame, reference, *, panel_only=False):
     """Reject an unmatched external setup before the first neural query."""
     with Image.open(frame) as actual, Image.open(reference) as expected:
-        if (actual.size != expected.size or
-                actual.convert("RGB").tobytes() != expected.convert("RGB").tobytes()):
-            raise ValueError("unmatched starting desktop, no handover")
+        if panel_only:
+            if actual.size != (1280, 800) or expected.size != actual.size:
+                raise ValueError("unexpected desktop size")
+            return check_pixels(actual.crop((874, 0, 1165, 26)), expected.crop((874, 0, 1165, 26)))
+        check_pixels(actual, expected)
+
+
+def check_pixels(actual, expected):
+    if (actual.size != expected.size or
+            actual.convert("RGB").tobytes() != expected.convert("RGB").tobytes()):
+        raise ValueError("unmatched starting desktop, no handover")
 
 
 def present(device, text, frame, *, handover=True, preopened=False, evidence=None, fixed_clock=False,
-            match_start=None):
+            match_start=None, match_panel=None):
     """External setup only. Video and stage images allow later inspection."""
     validate(text)
     device.configure_pointer()
@@ -105,6 +113,8 @@ def present(device, text, frame, *, handover=True, preopened=False, evidence=Non
     if fixed_clock:
         stationary_clock(device)
         camera("clock")
+        if match_panel is not None:
+            check_start(frame, match_panel, panel_only=True)
     device.launch("mousepad")
     time.sleep(.6)
     mark("compose")
