@@ -22,7 +22,8 @@ def versions():
 def model_settings(args):
     return dict(seed=args.seed, cells=args.cells, resolution=args.resolution, coding=args.coding,
                 rgb=args.rgb, keyboard=args.keyboard, plastic=not args.frozen, feedback=not args.no_feedback,
-                fanout=args.fanout, architecture=args.architecture, verify=args.verify)
+                fanout=args.fanout, architecture=args.architecture, verify=args.verify,
+                pair_stdp=args.pair_stdp)
 
 
 def apply(device, codes, origin, mode, delay):
@@ -178,6 +179,7 @@ def main():
     parser.add_argument("--verify", action="store_true")
     parser.add_argument("--no-feedback", action="store_true")
     parser.add_argument("--architecture", choices=["cortical", "hippocampal"], default="cortical")
+    parser.add_argument("--pair-stdp", action="store_true", help="hold pair STDP fixed across architectures")
     parser.add_argument("--coding", choices=["poisson", "on_off", "deterministic"], default="poisson")
     parser.add_argument("--keyboard", choices=["navigation", "full", "ad", "wasd"], default="navigation")
     parser.add_argument("--mode", choices=["tap", "held", "pointer"], default="tap")

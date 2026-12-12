@@ -38,7 +38,7 @@ def configurations():
     yield 256, 16, 4, "hippocampal"
 
 
-def run(folder, novel, target, jobs):
+def run(folder, novel, target, jobs, matched_rule=False):
     os.umask(0o077)
     target.mkdir()
     with tempfile.TemporaryDirectory() as temp:
@@ -62,6 +62,8 @@ def run(folder, novel, target, jobs):
             tag = f"{cells}-{size}-{fanout}-{arch}-{seed}-{int(plastic)}"
             settings = dict(cfg, cells=cells, resolution=size, seed=seed, plastic=plastic,
                             fanout=fanout, architecture=arch, verify=False)
+            if matched_rule:
+                settings["pair_stdp"] = True
             plan = dict(req, settings=settings, regions=False)
             result = probes.trial(target, tag, plan, rows, reference=settings == dict(cfg, verify=False))
             with gzip.open(target / (tag + ".json.gz")) as file:
@@ -78,8 +80,9 @@ def run(folder, novel, target, jobs):
             return tag, result
 
         with ThreadPoolExecutor(max_workers=jobs) as pool:
+            shapes = [s for s in configurations() if not matched_rule or s[:3] == (256, 16, 4)]
             futures = [pool.submit(one, *params) for params in product(
-                configurations(), range(cfg["seed"], cfg["seed"]+3), [True, False])]
+                shapes, range(cfg["seed"], cfg["seed"]+3), [True, False])]
             for future in as_completed(futures):
                 tag, item = future.result()
                 report["runs"][tag] = item
@@ -93,5 +96,6 @@ if __name__ == "__main__":
     parser.add_argument("novel", type=Path)
     parser.add_argument("target", type=Path)
     parser.add_argument("--jobs", type=int, default=3)
+    parser.add_argument("--matched-rule", action="store_true", help="compare both profiles at fixed pair STDP")
     args = parser.parse_args()
-    run(args.folder, args.novel, args.target, args.jobs)
+    run(args.folder, args.novel, args.target, args.jobs, args.matched_rule)

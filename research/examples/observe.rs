@@ -272,6 +272,7 @@ mod tests {
                 feedback: true,
                 fanout: 4,
                 architecture: "cortical".into(),
+                pair_stdp: false,
                 verify: false,
                 bare: false,
             };

@@ -2,7 +2,9 @@
 //! with the live model. No intervention is accepted on that channel.
 use nerva::math::Position3D;
 use nerva_qemu::{Result, keyboard::Key};
-use nerva_vm::model::{Architecture, KeyboardLayout, Model, ModelConfig, SensorConfig, SensorMode};
+use nerva_vm::model::{
+    Architecture, KeyboardLayout, LearningRule, Model, ModelConfig, SensorConfig, SensorMode,
+};
 use serde::Deserialize;
 use std::path::PathBuf;
 
@@ -23,6 +25,8 @@ pub struct Settings {
     pub feedback: bool,
     pub fanout: usize,
     pub architecture: String,
+    #[serde(default)]
+    pub pair_stdp: bool,
     #[serde(default)]
     pub verify: bool,
     #[serde(default)]
@@ -63,7 +67,11 @@ impl Settings {
             coding: self.coding.parse()?,
             ..SensorConfig::default()
         };
-        Model::with_sensor(config, sensor)
+        if self.pair_stdp {
+            Model::with_sensor_and_learning(config, sensor, LearningRule::PairStdp)
+        } else {
+            Model::with_sensor(config, sensor)
+        }
     }
 }
 

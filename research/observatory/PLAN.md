@@ -107,3 +107,14 @@ die Bilder, alle übrigen Konfigurationen und die Messregeln bleiben
 unverändert. Für die gültigen Wiederholungen prüfen wir die Messprotokolle
 auf Übereinstimmung. Der Eingabeparser des Live-Laufs prüft die Grenze
 jetzt vor dem Erstellen des Aufnahmeordners.
+
+**Zusatzkontrolle nach der Laufzeitdiagnose.** Das Profil
+`hippocampal` aktiviert in der automatischen Einstellung neben der
+räumlichen Struktur auch die Drei-Faktor-Regel. Die chemische
+Modulation ist in beiden Profilen aus. Für einen getrennten
+Vergleich setzen wir bei 256 Zellen, 16×16 RGB und Ausgrad 4
+in beiden Profilen ausdrücklich Paar-STDP. Alle drei Seeds,
+beide Plastizitätszustände, Bildfolgen und Messpunkte bleiben gleich.
+Die ursprüngliche Serie wird separat geführt. Das Profil verändert
+auch elektrische Parameter, daher isoliert selbst der Zusatzvergleich
+keinen reinen Abstandseffekt.
