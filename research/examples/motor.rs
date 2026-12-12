@@ -11,6 +11,9 @@ use nerva::{
 use serde::{Deserialize, Serialize};
 use std::io::{self, BufRead, Write};
 
+#[path = "motor/recurrence.rs"]
+mod recurrence;
+
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 type Sim = Simulation<PairStdp>;
 const OPS: usize = 8;
@@ -276,6 +279,13 @@ enum Request {
     Load {
         weights: Vec<Vec<f32>>,
     },
+    Probe {
+        start: usize,
+        rows: Vec<Vec<usize>>,
+        capacity: usize,
+        offsets: [u8; ACTIONS],
+        connected: bool,
+    },
     Support {
         spikes: Vec<Vec<usize>>,
     },
@@ -290,6 +300,7 @@ enum Request {
 fn main() -> Result<()> {
     let mut output = io::stdout().lock();
     let mut banks: Vec<[Sim; 2]> = Vec::new();
+    let mut feedback = None;
     for line in io::stdin().lock().lines() {
         let answer = match serde_json::from_str::<Request>(&line?)? {
             Request::Rehearse { values, frozen } => {
@@ -299,6 +310,10 @@ fn main() -> Result<()> {
                 if weights.len() != VALUES {
                     return Err("expected all contexts".into());
                 }
+                feedback = Some([
+                    recurrence::build(&weights, false)?,
+                    recurrence::build(&weights, true)?,
+                ]);
                 banks.clear();
                 let mut tables = Vec::new();
                 for bank in weights {
@@ -317,6 +332,22 @@ fn main() -> Result<()> {
                     banks.push([sim, projection(&bank, false, true)?]);
                 }
                 serde_json::to_value(tables)?
+            }
+            Request::Probe {
+                start,
+                rows,
+                capacity,
+                offsets,
+                connected,
+            } => {
+                let sims = feedback.as_mut().ok_or("projection not loaded")?;
+                serde_json::to_value(recurrence::probe(
+                    &mut sims[usize::from(connected)],
+                    start,
+                    &rows,
+                    capacity,
+                    offsets,
+                )?)?
             }
             Request::Support { spikes } => serde_json::to_value(support(&spikes)?)?,
             Request::Choose {
