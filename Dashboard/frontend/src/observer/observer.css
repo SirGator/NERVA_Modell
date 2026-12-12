@@ -86,6 +86,19 @@ canvas {position:absolute;inset:0;width:100%;height:100%}
 .bins i {display:block;flex:1}
 .scroll {overflow:auto;min-height:0;flex:1;line-height:1.5;font-size:.95em}
 .scroll p {color:var(--muted);margin:0 0 .6em}
+.classroom nav button {padding-inline:.75vw}
+.dialogue {padding-right:.6vw;overflow-anchor:none}
+.dialogueInfo,.dialogue li {padding:.72em 0;border-bottom:1px solid #dae1eb}
+.dialogueInfo,.receipt {color:var(--muted);font-size:.94em}
+.dialogueInfo {background:#f2f5f9;padding-inline:.7em}
+.dialogue .speaker {display:flex;align-items:baseline;justify-content:space-between;gap:0 1em;flex-wrap:wrap}
+.dialogue .speaker b {color:var(--ink)}
+.dialogue .partner b {color:#3946ac}
+.dialogue .speaker span {color:var(--muted);font-size:.94em}
+.dialogue span.late {color:#924219;font-weight:600}
+.dialogue ol {list-style:none;padding:0;margin:0}
+.dialogue .utterance {white-space:pre-wrap;overflow-wrap:anywhere;font-size:1.08em}
+.dialogue .partner,.dialogue p {margin-top:.55em}
 table {border-collapse:collapse;font-size:.92em;white-space:nowrap;width:100%;text-align:right}
 th {position:sticky;top:0;background:#f2f5f9}
 td,th {border-bottom:1px solid #dae1eb;padding:.4em}
@@ -145,6 +158,7 @@ footer {gap:2.6vw;font-size:1.01em;white-space:nowrap;padding:0 .9vw}
   .camera .heading strong {font-size:13px}
   .network {height:490px}
   nav {width:100%;justify-content:space-between}
+  .classroom nav button {font-size:.96em;padding-inline:.4vw}
   .caption {font-size:10px}
   .filters {justify-content:flex-start}
   .legend {font-size:11px}

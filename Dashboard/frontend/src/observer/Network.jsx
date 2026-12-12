@@ -1,6 +1,7 @@
 import React, {useMemo, useRef, useState} from 'react';
 import {Blank, Canvas, Legend} from './Plots';
-import {colors, hz, num, populations, role} from './data';
+import {colors, film, hz, num, populations, role} from './data';
+import Dialogue from './Dialogue';
 
 const tabs = ['Aktivität','Struktur','Wege','Zelle'];
 const cuts = ['Alle Tiefen','Hinten','Mitte','Vorne'];
@@ -174,25 +175,29 @@ function Cell({data, selected, group, setCell}) {
   </div>;
 }
 
-export default function Network({data,group,setGroup}) {
+export default function Network({data,status,group,setGroup}) {
   const [tab,setTab]=useState(0);
   const [cut,setCut]=useState(0);
   const [cell,setCell]=useState(0);
+  const classroom = !film && status.social;
+  const views = classroom ? [...tabs, 'Dialog'] : tabs;
+  const dialog = classroom && tab===tabs.length;
   function pick(id) {setCell(id);setTab(3);}
-  return <section className="network">
-    <div className="heading"><h2>Netzwerk</h2>
-      <nav aria-label="Messansicht">{tabs.map((label,i)=><button type="button" className={tab===i?'current':''}
+  return <section className={classroom?'network classroom':'network'}>
+    <div className="heading"><h2>{dialog?'Lernraum':'Netzwerk'}</h2>
+      <nav aria-label="Messansicht">{views.map((label,i)=><button type="button" className={tab===i?'current':''}
         aria-pressed={tab===i} key={label} onClick={()=>setTab(i)}>{label}</button>)}</nav>
     </div>
-    <div className="filters">
+    {!dialog && <div className="filters">
       <select aria-label="Region" value={group} onChange={e=>setGroup(+e.target.value)}>
         <option value="-1">Alle Regionen</option>
         {populations.map((label,i)=><option value={i} key={label}>{label}</option>)}
       </select>
       {tab===1 ? <select aria-label="Tiefenschnitt" value={cut} onChange={e=>setCut(+e.target.value)}>
         {cuts.map((label,i)=><option key={label} value={i}>{label}</option>)}</select>:<Legend/>}
-    </div>
-    {!data?<Blank/>:tab<2?<SpatialMap data={data} structural={tab===1} group={group} cut={tab===1?cut:0} pick={pick}/>:
+    </div>}
+    {!data?<Blank/>:dialog?<Dialogue row={data.row} status={status}/>:
+      tab<2?<SpatialMap data={data} structural={tab===1} group={group} cut={tab===1?cut:0} pick={pick}/>:
       tab===2?<Routes data={data} group={group}/>:<Cell data={data} selected={cell} setCell={setCell} group={group}/>}
   </section>;
 }

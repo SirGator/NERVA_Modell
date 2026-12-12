@@ -1,6 +1,7 @@
 """Read-only, loopback-only browser for one live or completed recording."""
 import argparse
 import gzip
+from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -9,8 +10,11 @@ import threading
 from urllib.parse import urlsplit
 
 from .journal import compact
+from .partner import decode, visible
 
 DIST = Path(__file__).resolve().parents[2] / "Dashboard/observer-dist"
+MAX_DIALOGUE = 2 * 1024 * 1024
+MAX_TURNS = 50
 
 
 class Log:
@@ -40,6 +44,71 @@ class Log:
         with self.path.open("rb") as f:
             f.seek(self.offsets[first])
             return b"[" + b",".join(f.readline() for _ in range(first, last+1)) + b"]"
+
+
+def dialogue(root, log, i):
+    """Return only the recorded conversation up to the selected sensor frame.
+
+    The completed final frame also has a separately marked postscript. No
+    inference from key presses, and no contact with the VM or the partner.
+    """
+    meta = decode((root / "meta.json").read_bytes())
+    social = meta.get("social")
+    if not isinstance(social, dict) or social.get("arm") not in ("free", "static", "interactive", "mixed"):
+        raise ValueError("not a classroom recording")
+    row, = json.loads(log.range(i, i))
+    if not isinstance(row, dict):
+        raise ValueError("invalid camera record")
+    at = row.get("t")
+    if row.get("i") != i or type(at) is not int or not 0 <= at < 2**53:
+        raise ValueError("invalid camera timestamp")
+    end = bool(meta.get("completed")) and meta.get("observations") == i+1 == log.count()
+    result = dict(step=i, at=at, end=end, turns=[], truncated=False)
+    if social["arm"] in ("free", "static"):
+        return result
+    path = root / "dialogue.jsonl"
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("missing dialogue")
+    with path.open("rb") as stream:
+        raw = stream.read(MAX_DIALOGUE+1)
+    if len(raw) > MAX_DIALOGUE or raw.count(b"\n") > 8192:
+        raise ValueError("oversized dialogue")
+    if meta.get("completed") and (not raw.endswith(b"\n")
+                                  or sha256(raw).hexdigest() != meta.get("dialogue_sha256")):
+        raise ValueError("incomplete or modified dialogue")
+    turns = {}
+    previous = last_id = 0
+    # The writer flushes each newline. Never show a partial live event.
+    for line in raw.split(b"\n")[:-1]:
+        if len(line) > 4096:
+            raise ValueError("oversized event")
+        event = decode(line)
+        t, kind, n = event.get("t"), event.get("type"), event.get("id")
+        if type(t) is not int or not previous <= t < 2**53:
+            raise ValueError("invalid dialogue timestamp")
+        if t > at and not end:
+            break
+        previous = t
+        if kind not in ("request", "reply", "shown"):
+            continue
+        if type(n) is not int or not 0 < n < 2**53:
+            raise ValueError("invalid dialogue ID")
+        text, mode = event.get("text"), event.get("mode")
+        if kind != "shown" and (not visible(text) or mode not in ("external_ad_scaffold", "free_conversation")):
+            raise ValueError("invalid dialogue content")
+        item = dict(t=t, after=t > at)
+        turn = turns.get(n)
+        if kind == "request" and n > last_id:
+            turns[n] = dict(id=n, mode=mode, request=dict(item, text=text))
+            last_id = n
+        elif kind == "reply" and turn and "reply" not in turn and mode == turn["mode"]:
+            turn["reply"] = dict(item, text=text, fallback=event.get("fallback") is not None)
+        elif kind == "shown" and turn and "reply" in turn and "shown" not in turn:
+            turn["shown"] = item
+        else:
+            raise ValueError("unmatched dialogue event")
+    result.update(turns=list(turns.values())[-MAX_TURNS:], truncated=len(turns) > MAX_TURNS)
+    return result
 
 
 def handler(root):
@@ -75,6 +144,8 @@ def handler(root):
                     return self.respond(compact(data).encode())
                 if path == "/api/header":
                     return self.respond((root / "header.json.gz").read_bytes(), compressed=True)
+                if match := re.fullmatch(r"/api/dialogue/([0-9]{1,10})", path):
+                    return self.respond(compact(dialogue(root, log, int(match[1]))).encode())
                 if match := re.fullmatch(r"/api/range/(\d{1,10})/(\d{1,10})", path):
                     raw = log.range(*map(int, match.groups()))
                     return self.respond(gzip.compress(raw, 1), compressed=True)
@@ -91,7 +162,7 @@ def handler(root):
                 if match := re.fullmatch(r"/assets/([a-zA-Z0-9_-]+\.(js|css))", path):
                     mime = "text/javascript" if match[2] == "js" else "text/css"
                     return self.respond((DIST / "assets" / match[1]).read_bytes(), mime)
-            except (OSError, IndexError, ValueError):
+            except (OSError, IndexError, ValueError, RecursionError):
                 pass
             self.send_error(404)
     return Handler

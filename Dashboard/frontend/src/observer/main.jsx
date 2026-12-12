@@ -65,7 +65,7 @@ function Camera({data,event,status}) {
       {!film && !row && <div><Monitor/>Warte auf Messdaten</div>}
     </div>
     {row && <div className="caption">
-      <span>{event?.external?'Netz pausiert · letzter Messwert':(status.task??row.app)+' · '+(row.i+1)+'/'+status.count}</span>
+      <span>{event?.external?'Netz pausiert · letzter Messwert':(status.social&&!film?'Lernraum':status.task??row.app)+' · '+(row.i+1)+'/'+status.count}</span>
       <span>{status.config.resolution}² {status.config.rgb?'RGB':'Grau'} · {status.mode} · {status.config.coding} · {status.config.plastic?'plastisch':'fixiert'}</span>
     </div>}
   </section>;
@@ -100,7 +100,7 @@ function App() {
     <Summary {...s}/>
     <div className="mainGrid">
       <Camera {...s}/>
-      <Network data={s.data} group={group} setGroup={setGroup}/>
+      <Network data={s.data} status={s.status} group={group} setGroup={setGroup}/>
     </div>
     <Timeline data={s.data} group={group}/>
     <Footer {...s}/>
