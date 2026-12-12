@@ -144,6 +144,39 @@ mit den tatsächlich verwendeten Gleitkommawerten. Dasselbe
 Lean-Modul zeigt, dass eine bessere Trennung die Reihenfolge der
 nächsten Beispiele auch zum Nachteil des Beobachters umkehren kann.
 
+## Nach der Impulserzeugung blieb der Vorteil aus
+
+Das Ergebnis für die idealen Raten hat sich im anschließenden
+[Rezeptorvergleich](binding_resample.py) nicht bestätigt. Bei
+einem Viertel der Verstärkung gelangen acht anstelle von zehn
+Zuordnungen. Alle zehn ursprünglichen Treffer fielen weg, acht
+andere kamen hinzu. Für S waren es erneut sieben Treffer, für
+P einer und für W weiterhin keiner.
+
+| Eingabe des externen Vergleichs | Richtig | Falsch | Enthaltung |
+|---|---:|---:|---:|
+| Gemessene Impulszahlen | 10 | 129 | 21 |
+| Neu berechnete Impulszahlen bei einem Viertel der Verstärkung | 8 | 124 | 28 |
+
+Diese Gegenprobe wurde nach Auswertung der Raten festgelegt.
+Vom Start bei Takt 48 in H120 an liefen die Zufallsgeneratoren
+und Rezeptoren für 8.192 Änderungskanäle mit Startwert 71 durch
+H124 und in alle vier Fortsetzungen. Beide Varianten übernahmen
+jeweils ihren eigenen vollständigen Zustand bei Takt 8.240. Die
+Originalrechnung bestätigte bei 1.280 Fenstern alle 40.960
+Takte mit Impulszahlen je Kanal, alle zwölf gespeicherten
+Rezeptor- und Generatorzustände sowie sämtliche Zuordnungen.
+Über die einmal gezählte gemeinsame Vorgeschichte und alle
+Fortsetzungen sank die Impulszahl von 372.445 auf 193.718.
+
+Die Bildfolge blieb fest, auch nachdem sich die ersten Impulse
+unterschieden. Es gab in dieser Rechnung keinen motorischen
+Rückweg, keine erneute Netzwerkentwicklung und keinen neuen
+VM-Versuch. Die Zahlen erlauben bei einem Startwert und einem
+einfachen Abstandsmaß keine allgemeine Rangfolge der Einstellungen.
+Sie geben keinen Grund, die geringere Verstärkung allein wegen
+der verbesserten Ratenwerte in das Netz zu übernehmen.
+
 ## Nachrechnung
 
 Die Daten bleiben im privaten Archiv zu H128. Aus
@@ -155,4 +188,5 @@ umask 077
 python3 -B -m unittest intrinsic.test_binding_exposure intrinsic.test_binding_cap
 python3 -B -m intrinsic.binding_exposure "$DATA" "$OUT/exposure.json"
 python3 -B -m intrinsic.binding_cap "$DATA" "$OUT/exposure.json" "$OUT/cap.json"
+OPENBLAS_NUM_THREADS=1 python3 -B -m intrinsic.binding_resample "$DATA" "$OUT/exposure.json" "$OUT/resample.json"
 ```
