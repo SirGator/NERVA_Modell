@@ -17,6 +17,15 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H171 · Was bringt Wechsel im Unterricht?](H171-results.md)
+vergleicht vier gleich lange Lernverläufe in Debian 13.
+Bei neuen Formulierungen gelangen nach passendem Satzwechsel
+fünf von acht Einzelaufträgen, nach Wiederholung drei. In beiden
+Fällen gelang nur eines von vier Gegenpaaren.
+[H172](H172-results.md) trennt die Beiträge der beiden
+Unterrichtsblöcke und beweist mit Lean für zwei Zellen eine
+Grenze der Wiederholung identischer Beobachtungen.
+
 [H170 · Zwei sichtbare Kopien nach wiederholtem Unterricht](H170-results.md)
 bestätigt alle 16 ersten Wahlen der Vorhersage im Debian-Gast.
 Bei einer Satzstellung blieben w und x nach dem Löschen und
