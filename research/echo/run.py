@@ -1,4 +1,4 @@
-"""E1 and E2. A calibration and a blind reproduction test on a disposable Xfce desktop."""
+"""Visual motor association and transfer tests on a disposable Xfce desktop."""
 import argparse
 from contextlib import ExitStack, contextmanager
 import json
@@ -36,8 +36,10 @@ def circuit(binary, arm="plastic", *, depression=0.04, noise_seed=None, noise_st
     command = [binary]
     if resume:
         command.extend(["--resume", resume])
+    elif save:
+        command.append("--new")
     if save:
-        command.extend(["--new", "--save-at", str(save_at), save])
+        command.extend(["--save-at", str(save_at), save])
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as proc:
         config = dict(ports=len(KEYS), arm=arm)
         if depression != 0.04:
@@ -67,7 +69,7 @@ def circuit(binary, arm="plastic", *, depression=0.04, noise_seed=None, noise_st
             raise RuntimeError("model failed")
 
 
-def run(state, folder, seed, layout, *, depression=0.04, noise=False):
+def run(state, folder, seed, layout, *, depression=0.04, noise=False, parent=None, binary=BINARY):
     # All device codes, demonstration order and evaluation stay outside the model.
     table = KEYS if layout == "normal" else KEYS[::-1]
     os.umask(0o077)
@@ -77,13 +79,25 @@ def run(state, folder, seed, layout, *, depression=0.04, noise=False):
     (folder / "frames").mkdir()
     sources = [ROOT / "examples/echo.rs", ROOT / "examples/echo/retina.rs",
                ROOT / "echo/PLAN.md", Path(__file__), ROOT / "Cargo.lock"]
-    meta = dict(seed=seed, layout=layout, depression=depression, binary=journal.fingerprint(BINARY), revisions=versions(),
+    if noise:
+        sources.append(ROOT / "echo/E2.md")
+    if parent:
+        from . import transfer
+        if noise:
+            raise ValueError("transfer starts after exploration")
+        sources.extend([ROOT / "echo/transfer.py", ROOT / "echo/E3.md"])
+    meta = dict(seed=seed, layout=layout, depression=depression, binary=journal.fingerprint(binary), revisions=versions(),
                 sources={str(p.relative_to(ROOT)): journal.fingerprint(p) for p in sources},
                 iso=(state / "iso.sha256").read_text().split()[0], created=time.time())
     if noise:
         meta.update(noise=True, restart_at=312)
-    journal.store(folder / "meta.json", meta)
     model_file = folder / "midway.nvm"
+    trials = schedule(seed, noise)
+    if parent:
+        model_file = folder / "trained.nvm"
+        transfer.prepare(binary, parent, model_file, meta)
+        trials = transfer.schedule(seed)
+    journal.store(folder / "meta.json", meta)
     with session(state / "qmp.sock", timeout=900) as stream, tempfile.TemporaryDirectory() as temp, \
             (folder / "actions.jsonl").open("x") as actions, (folder / "journal.jsonl").open("x") as log, \
             ExitStack() as processes:
@@ -107,16 +121,18 @@ def run(state, folder, seed, layout, *, depression=0.04, noise=False):
             time.sleep(0.5)
             previous = None
             try:
-                for i, (phase, index) in enumerate(schedule(seed, noise)):
+                for i, (phase, index) in enumerate(trials):
                     if i == 0 or (noise and i == meta["restart_at"]):
                         processes.close()
                         if i:
                             meta["checkpoint"] = journal.fingerprint(model_file)
                         query, pid = processes.enter_context(circuit(
-                            BINARY, depression=depression, noise_seed=seed if noise else None,
-                            save=model_file if noise and not i else None, resume=model_file if i else None))
+                            binary, depression=depression, noise_seed=seed if noise else None,
+                            save=model_file if noise and not i else None, resume=model_file if i or parent else None))
                         resources = Resources(pid)
                     if phase != previous:
+                        if parent:
+                            transfer.configure(device, phase)
                         if phase == "shift":
                             for _ in range(5):
                                 tap("spc")
@@ -150,7 +166,7 @@ def run(state, folder, seed, layout, *, depression=0.04, noise=False):
                     if not practice and sent is not None:
                         tap(sent, "neuronal")
                     captured = take(answer)
-                    if not practice and sent is not None:
+                    if not practice and phase != "chain" and sent is not None:
                         tap("backspace")
                     if not stimulus:
                         time.sleep(0.31)
@@ -177,6 +193,10 @@ if __name__ == "__main__":
     parser.add_argument("seed", type=int)
     parser.add_argument("layout", choices=["normal", "reverse"])
     parser.add_argument("--depression", type=float, choices=(0.04, 0.0004), default=0.04)
-    parser.add_argument("--noise", action="store_true", help="spontaneous motor exploration with a process restart")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--noise", action="store_true", help="spontaneous motor exploration with a process restart")
+    mode.add_argument("--transfer-from", type=Path, help="trusted E2b recording for E3")
+    parser.add_argument("--binary", type=Path, default=BINARY)
     args = parser.parse_args()
-    run(args.state.resolve(), args.folder.resolve(), args.seed, args.layout, depression=args.depression, noise=args.noise)
+    run(args.state.resolve(), args.folder.resolve(), args.seed, args.layout, depression=args.depression,
+        noise=args.noise, parent=args.transfer_from, binary=args.binary.resolve())
