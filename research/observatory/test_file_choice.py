@@ -44,3 +44,39 @@ class FileChoiceTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             f.show(device, "Bad\nline")
         device.tap.assert_not_called()
+
+
+class AuditTest(unittest.TestCase):
+    def test_scoring(self):
+        from .file_choice_audit import score
+        task = f.TEMPLATES[0].format("contents")
+        self.assertFalse(score(task, [])["first"])
+        self.assertTrue(score(task, ["l", "s", "ret"])["exact"])
+        self.assertTrue(score(task, ["p", "w", "d", "ret"])["other"])
+        extra = score(task, ["l", "s", "ret", "ret"])
+        self.assertTrue(extra["first"])
+        self.assertFalse(extra["exact"])
+
+    def test_forbidden_extra_action(self):
+        from .file_choice_audit import actions
+        plan = [f.schedule()[0]]
+        events = []
+
+        def event(t, kind, values, origin="extern"):
+            events.append(dict(t=t, type=kind, origin=origin, values=values))
+
+        event(1, "snapshot", ["sentenceReady"])
+        for _ in range(2):
+            event(1, "keys", ["alt", "tab"])
+            event(1, "keys", [])
+        for keys in (["alt", "tab"], *f.instruction.keypresses(plan[0][2]), ["ctrl", "s"], ["alt", "tab"]):
+            event(3, "keys", keys)
+            event(4, "keys", [])
+        for i, e in enumerate(events[5:]):
+            e["t"] = i+3
+        event(200, "handover", [])
+        rows = [dict(input_start=2, input_end=190, decided=210, sampled=300, sent=None)]*6
+        actions(events, rows, plan)
+        event(220, "keys", ["ret"])
+        with self.assertRaises(ValueError):
+            actions(events, rows, plan)

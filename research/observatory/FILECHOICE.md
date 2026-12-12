@@ -81,3 +81,20 @@ python -m observatory.file_choice "$STATE" "$OUT/setup" --prepare
 python -m observatory.file_choice "$STATE" "$OUT/arrange" --arrange
 python -m observatory.file_choice "$STATE" "$OUT/D01" --archive "$E7"
 ```
+
+### Pilotkorrektur vor der ersten Messung
+
+Beim neutralen Satz „Describe your desktop.“ änderten sich außer den
+4.350 Textpixeln auch 202 Pixel in Zeile 26 des Xfce-Panels. Ein
+zusätzlicher Wechsel zum leeren Editor und zurück vor dem ersten Bild
+entfernte im Piloten alle 202 Störpixel. Die 4.350 Textpixel blieben
+erhalten. Dieser identische externe Schritt gilt für alle 16 Versuche.
+Die neutrale Fokusprobe mit einer Labortaste fand nur im eigenen
+Einrichtungslauf statt. Kein Netz war dabei aktiv.
+
+Die beiden Prüfungen laufen nach Abschluss offline.
+
+```sh
+python -m observatory.file_choice_audit "$OUT/D01" "$E7"
+python -m observatory.file_drive "$OUT/D01" --archive "$E7" --calibration "$E7/../02"
+```

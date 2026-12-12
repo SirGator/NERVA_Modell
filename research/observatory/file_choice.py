@@ -158,6 +158,10 @@ def run(state, archive, folder):
             if trial:
                 snapshot(device.stream, name="sentenceReady")
             time.sleep(.8)
+            # Equalise the Xfce panel underline before the blank baseline.
+            for _ in range(2):
+                device.tap(["alt", "tab"])
+                time.sleep(1)
             start = take(before)
             show(device, task)
             end = take(after)
