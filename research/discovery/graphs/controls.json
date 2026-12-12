@@ -1,0 +1,74 @@
+[
+  {
+    "frozen": {
+      "depth": 0,
+      "observations": 1,
+      "reason": "plasticity absent",
+      "survivors": null
+    },
+    "history": "frozen/task_000/memory.json",
+    "no_clause": {
+      "depth": 3,
+      "observations": 3,
+      "reason": "no consistent program within the grammar",
+      "survivors": 0
+    },
+    "no_loop": {
+      "depth": 2,
+      "observations": 3,
+      "reason": "no consistent program within the grammar",
+      "survivors": 0
+    }
+  },
+  {
+    "frozen": {
+      "depth": 0,
+      "observations": 1,
+      "reason": "plasticity absent",
+      "survivors": null
+    },
+    "history": "frozen/task_001/memory.json",
+    "no_programs": {
+      "depth": 2,
+      "observations": 4,
+      "reason": "no consistent program within the grammar",
+      "survivors": 0
+    }
+  },
+  {
+    "frozen": {
+      "depth": 0,
+      "observations": 1,
+      "reason": "plasticity absent",
+      "survivors": null
+    },
+    "history": "frozen/task_002/memory.json",
+    "no_programs": {
+      "depth": 2,
+      "observations": 6,
+      "reason": "no consistent program within the grammar",
+      "survivors": 0
+    }
+  },
+  {
+    "frozen": {
+      "depth": 0,
+      "observations": 1,
+      "reason": "plasticity absent",
+      "survivors": null
+    },
+    "history": "repaired/report/evidence/memory.json",
+    "no_programs": {
+      "depth": 2,
+      "observations": 2,
+      "reason": "no consistent program within the grammar",
+      "survivors": 0
+    },
+    "pairs_only": {
+      "depth": 2,
+      "observations": 2,
+      "reason": "no consistent program within the grammar",
+      "survivors": 0
+    }
+  }
+]
