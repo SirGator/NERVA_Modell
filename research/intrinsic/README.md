@@ -17,6 +17,13 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H126 · Sieben Netzgrößen mit lokaler Regelung](H126-results.md)
+wiederholt den Terminalversuch H106 bis 100 Millionen Kernzellen.
+Keine der 14 Aufgaben gelang. Das Netz mit fünf Millionen Zellen
+führte den unpassenden Befehl `w` aus. [H127](H127-results.md)
+zeigt im Nachlauf, dass seine Ausgabe die nächste Taste in diesem
+Fall änderte. Die Bedeutung der Ausgabe bleibt offen.
+
 [H124 · Lokale Motorregelung](H124-results.md) vergleicht drei
 Fortsetzungen desselben Netzes mit einer Million Kernzellen.
 In sechs von sechs Aufgabenpaaren nach aktiver Regelung änderte
