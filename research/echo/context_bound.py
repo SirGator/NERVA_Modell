@@ -26,20 +26,24 @@ BOUNDARY = (208 + 128)*WINDOW + 1
 SPANS = (WINDOW, 600, 600, 600, 600, WINDOW-2400)
 
 
-def sampled(width, seed=WIRING):
+def ordered_inputs(width, seed=WIRING):
     """Generate an independent width from the SplitMix64 specification in width.rs."""
     mask = (1 << 64) - 1
     cutoff = (1 << 64) % len(KEYS)
     for _ in range(width):
-        inputs = set()
+        inputs = []
         while len(inputs) < 3:
             seed = (seed + 0x9E3779B97F4A7C15) & mask
             z = ((seed ^ (seed >> 30)) * 0xBF58476D1CE4E5B9) & mask
             z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & mask
             z ^= z >> 31
-            if z >= cutoff:
-                inputs.add(z % len(KEYS))
-        yield inputs
+            if z >= cutoff and z % len(KEYS) not in inputs:
+                inputs.append(z % len(KEYS))
+        yield tuple(inputs)
+
+
+def sampled(width, seed=WIRING):
+    return map(set, ordered_inputs(width, seed))
 
 
 def projection(graph, boundary=BOUNDARY):
