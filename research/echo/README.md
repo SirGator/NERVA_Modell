@@ -3,7 +3,7 @@
 **Entwicklungsstudie im echten Debian-Terminal.** Die kleine Schaltung
 verknüpft sichtbare Veränderungen mit einzelnen motorischen Kanälen.
 Das externe Labor stellt die Übungsbedingungen her. In E1 bis E6
-sowie E8 bis E12 bleibt die Eingabe ohne Ausführung. In E7 sendet das Netz
+sowie E8 bis E13 bleibt die Eingabe ohne Ausführung. In E7 sendet das Netz
 auch Enter. Die Versuche mit
 der Aufgabenstellung in einer Datei sind in [F1](FILE_PAIR.md) getrennt
 beschrieben. Der dauerhafte Ausbau des gemeinsamen Desktopmodells bleibt
@@ -80,6 +80,12 @@ eine eigene Forschungsfrage.
   Lernpartner änderte in zwei von 18 Schaltungen die Reihenfolge.
   Beide wechselten dann regelmäßig die Taste, ohne in der
   unabhängigen Prüfung eine einzige Antwort zu verbessern.
+* [E13 · Alle Positionen bei gleicher Breite](E13-results.md).
+  Alle 19.584 Dreispaltenantworten lauteten a. Beim Tausch von
+  p und q änderten sich in allen 432 Einzelvergleichen die Motorwerte
+  und nie die Taste. Die verlorene Reaktion auf die eigene Taste d
+  kam nach zwei bis vier freien Fenstern mit sichtbarer Tastenwirkung
+  zurück. Bei leerer Zeile blieb sie in allen 18 Schaltungen aus.
 * [E7 · Terminalwirkung](E7.md). Aus einzeln geübten Übergängen
   entstanden nach einem vorgegebenen Anfangsbuchstaben 48 von 48
   vollständigen Tastenfolgen mit den erwarteten sichtbaren Folgen.
