@@ -167,3 +167,106 @@ gesamten Startdesktop gegen D. Ein Einrichtungsfehler beendet den
 Versuch, bevor eine Modellentscheidung angefordert wird. Die Tastatur
 erhält beim Umstellen der Uhr mehr Zeit zwischen Auswahl und Ersatz.
 Kein Vergleichsbild und kein Prüfergebnis gelangt als Eingabe ans Modell.
+
+## Ergebnis der Zeit- und Fortsetzungskontrollen
+
+Die Vermutung, eine feste Uhr reiche für einen identischen Verlauf,
+hat sich nicht bestätigt. In D und E waren zunächst 89 vollständige
+Modellbilder pixelgleich. Beide Netze sendeten in Schritt 89 Rechts-Alt
+und F3. Bei Bild 90 sah D bereits den Rahmen des Anwendungsfinders.
+E sah noch den Desktop. Bild 91 war wieder gleich. In diesem Schritt
+sendete D die Rücktaste und E F3. Die Aufträge blieben geschlossen.
+Die ersten 90 übermittelten Eingaben waren gleich, ab Schritt 91
+unterschieden sich 45 von 50 Eingaben. Die Endstände waren verschieden.
+
+Im getrennten Nachlauf genügte der Austausch des Bereichs ab (341, 194)
+mit 609 × 385 Pixeln, um alle Motorvektoren und Tasten bis einschließlich
+Schritt 91 in beide Richtungen zu vertauschen. Der Austausch der früheren
+Ziffernfläche änderte die Antwort nicht. Der Bildschirmaufbau verläuft
+asynchron. Ein einziges verschiedenes Zwischenbild erzeugte hier eine
+spätere Abweichung. Wir können daraus nicht auf Lesen schließen.
+
+### Technische Übertragung auf eine andere Aufgabe
+
+Beide Folgeläufe übernehmen denselben Endstand aus D. Die letzte Taste
+war Semikolon. Das erste neue Fenster begann bei 7.000.001 µs, das letzte
+endete bei 14.000.000 µs. Die Schritte 141 bis 280 wurden zweimal
+unabhängig aus demselben vorherigen Zustand untersucht. F und F2 sind
+zwei Äste, keine Kette von insgesamt 420 Schritten.
+
+| Lauf | Übergabe in s | Aktive Fenster | Kamerabilder | Beobachtung |
+|---|---:|---:|---:|---|
+| D fixednames54 | 27,94 | 138 | 887 | Markierung, Anwendungsfinder |
+| E fixedpath54 | 27,85 | 135 | 916 | Markierung, Anwendungsfinder und Wechsel zurück zum Desktop |
+| F resumed54 | 26,50 | 138 | 860 | Datum sichtbar, wechselnde Markierung |
+| F2 matched54 | 27,17 | 136 | 860 | Exakt passendes Startbild, wechselnde Markierung |
+
+Kein Lauf öffnete den Auftrag. Keine verlangte Terminalausgabe entstand.
+Bei allen 560 Schritten war der Beobachtervergleich positiv. Die vier
+Kamerafilme liefen mit 10 Hz ohne protokollierte Wiederholung durch.
+Das Startbild von D und F2 war auch beim tatsächlichen ersten
+Modelleingang pixelgleich. Der SHA-256 der Eingabe inklusive Abmessungen
+war `ebb88e234aa7087317c0eb31fb0c9b6c1ae3239cc72b2be5f455ea9ddd24b2b5`.
+
+Der [erste Schritt](first_action.py) wurde zusätzlich in einem
+nachträglichen 2×2-Versuch auf diesem einen Bild getrennt ausgewertet.
+
+| Start | Kopie von Semikolon | Spikes gesamt | Motorimpulse | Normale Taste |
+|---|---|---:|---:|---|
+| Frisch | nein | 8695 | 395 | Pos1 |
+| Frisch | ja | 8696 | 395 | Pos1 |
+| Gespeichert | nein | 4909 | 290 | Escape |
+| Gespeichert | ja | 4911 | 290 | Escape |
+
+Die Kopie erreichte in beiden Eingriffen drei Ziele. Mit und ohne
+Kopie waren die Motorzählungen innerhalb desselben Startzustands auf
+allen 105 Kanälen gleich. Der Unterschied hängt vom übernommenen
+Gesamtzustand ab. Er enthält neben synaptischen Änderungen unter anderem
+kurzfristige Aktivität, den Zufallszustand und das Zeitfenster. Dieser
+Versuch isoliert keinen spezifischen Lernmechanismus.
+
+### Kontrolle der gespeicherten Zustände
+
+[Native Prüfung](native_check.py) mit Neustart nach lokalem Schritt 37.
+Bei D, E, F und F2 reproduzierten sowohl der durchgehende als auch der
+unterbrochene Nachlauf dieselben Messwerte und exakt dieselben Endbytes
+wie die Live-Ausführung. Bei den älteren Läufen glyph51, A, B und C
+stimmten beide Nachläufe ebenfalls in allen Ergebnissen und Endbytes
+überein. Für die damaligen Originale gab es noch kein CPU-Abbild.
+Zusammen wurden 1220 Modellfenster überprüft. Die Messwerte schließen
+Wandlaufzeit und Ressourcennutzung aus dem Gleichheitsvergleich aus.
+
+| Lauf | SHA-256 des gespeicherten Netzes |
+|---|---|
+| D | `29c55ebcc2f5cb138d31de85f863a6a1f08a9f06e1fe06878dcc146bfab2d2f6` |
+| E | `b9f0bb798ccccbae4a2d07dac1273539e94f7fa21e812b24f3e29fa337020e84` |
+| F | `3385bcbd4e8c4ae6b485f921b6a0a9004f48c83d12a5e6de31ce2c6a9c874619` |
+| F2 | `9463f31686163ee8ab05547439bc6ff3e4e4bab8c0068076638c34515458dc39` |
+
+### Reproduktion der Folgeversuche
+
+Kern f4339ac. Versuchssteuerung b26ff02 für D und E, 0be096a für F,
+9eb2cdf für F2. Der gemeinsame ausführbare Beobachter hatte SHA-256
+`5552686a2abaa740ac6dbbe1b174e0927682579d52a13bef327223a7ca40f38d`.
+Die historische Abweichung in F ist ein beobachteter Einrichtungsfehler,
+der sich nicht verlässlich erzwingen lässt.
+
+```bash
+experiment_files fixednames54 'Show only the file names in the current folder in a terminal.' --fixed-clock --save-model
+experiment_files fixedpath54 'Show only the full path of the current folder in a terminal.' --fixed-clock --save-model
+experiment_files resumed54 'List the entries of this folder in a terminal.' \
+    --fixed-clock --carry-model "$OUT/fixednames54"
+experiment_files matched54 'List the entries of this folder in a terminal.' \
+    --fixed-clock --carry-model "$OUT/fixednames54" --match-start "$OUT/fixednames54/start.png"
+python3 -m observatory.document_pair "$OUT"/{fixednames54,fixedpath54} --area 341 194 609 385
+python3 -m observatory.first_action "$OUT"/{fixednames54,matched54}
+for name in fixednames54 fixedpath54 resumed54 matched54; do
+    python3 -m observatory.native_check "$OUT/$name" "$OUT/state-$name" --split 37
+done
+```
+
+Der nächste Versuch sollte die [Latenzkontrolle](GLYPHS.md) mit
+einer unabhängig variierten Beobachtungszeit vor der ersten Handlung
+verbinden. Die [lokale Schaltung für einzelne Buchstaben](../echo/README.md)
+ist dafür ein eigener Vergleich. Deren Sensorik, Übungsbedingungen und
+Motorik unterscheiden sich vom vollständigen Desktopmodell.
