@@ -303,7 +303,8 @@ def record(state,folder,binary,meta,schedule,practice,*,screen_type=Screen,probe
                                                          stage=="calibration",lag)
                             row = dict(i=i,j=j,arm=arm,stage=stage,phase=phase,pid=pid,cue=cue,
                                        example=example,feedback=feedback,expected=expected(cue),
-                                       misleading=arm in ("wrong","X","R") and phase=="lesson",
+                                       misleading=(phase=="lesson" and not meta.get("repeat")
+                                                   and arm in ("wrong","X","R")),
                                        reply_to=i-1 if feedback else None,system=resources.read(),
                                        sampled=now(),**result)
                             print(journal.compact(row),file=log,flush=True)
