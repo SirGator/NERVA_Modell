@@ -293,7 +293,7 @@ def run(args):
                                 journal.store(folder / "windows" / f"{index}.json.gz", result)
                                 print(journal.compact(row), file=log, flush=True)
                                 executed = keys
-                                if index % 20 == 0:
+                                if index % 20 == 0 and args.teaching != "human":
                                     print(index, app, row["spikes"], keys, flush=True)
                                 index += 1
                                 time.sleep(max(0, args.delay - (now() - t) / 1e6))

@@ -118,3 +118,121 @@ bis zur ersten ausgeglichenen Folge sowie nicht aufgelöste Fälle am
 Sitzungsende. In X vergleichen wir die Zeit vor und nach dem Wechsel.
 Richtiges Verhalten nach einer falschen Aussage ist für sich allein
 kein Beleg für die Entdeckung des Widerspruchs.
+
+## Betrieb
+
+Die [Laboranleitung](SOCIAL.md#reproduktion) beschreibt die beiden
+getrennten Debian-Gäste, die echten Desktop-Snapshots und das lokale
+Ollama. Für diese Reihe gilt derselbe Aufbau. Die vollständig lokale
+Modellkennung war `qwen2.5:0.5b`. Im Klassenraum hat nur die externe
+Textbrücke einen seriellen Kanal. Im Testgast fehlen Anwendung,
+Gerät und Kanal. Die Messsoftware verweigert Unterrichtsoptionen
+außerhalb des Klassenraums. Die Partnertexte werden in der GTK-App
+angezeigt. An die neuronale Instanz gehen die vollständigen Bilder
+und ausgeführten Motoraktionen. Gelegenheit zum Handeln bekommt sie
+auch nach einer bereits möglichen richtigen Antwort.
+
+### Selbst unterrichten
+
+Für menschliche Anleitung ein lokales Terminal mit Standardeingabe
+verwenden. Der Aufruf beginnt in `NERVA_Modell/research`. Vorher die
+absolute Variable CLASS für den gestarteten Klassenraum und OUT für
+einen eigenen lokalen Messordner festlegen.
+
+```bash
+umask 077
+python3 -m observatory.live "$CLASS" "$OUT/human01" --name human01 \
+  --social interactive --teaching human --mode tap --seed 71 --keyboard ad \
+  --resolution 64 --cells 256 --distributed --verify --rate-correction \
+  --motor-scale 0.0784313725490196 --steps 96 --delay 3
+```
+
+Der menschliche Partner sieht den eingereichten Text im Terminal und
+antwortet mit einer kurzen Zeile. Für die VM beginnt die Nachricht
+mit „Human teacher.“ Die feste Gastspalte trägt auch hier die allgemeine
+Bezeichnung „External AI“. Die menschliche Herkunft wird gesondert
+protokolliert. Das Sprachmodell wird dabei nicht aufgerufen. Die
+Lernzeit läuft während des Schreibens weiter. Ein verspäteter Text
+oder eine ausstehende Bestätigung ist keine beobachtete Antwort.
+Keine Lösungen und keine motorischen Anweisungen schreiben. Der
+einfache Wortfilter überprüft manche englische Anweisungen, er kann
+die Bedeutung freier Eingaben nicht garantieren. Dieser manuelle
+Kanal wurde mit kontrollierter Texteingabe technisch getestet.
+Es gibt in dieser Reihe keinen menschlichen Unterrichtsarm.
+
+Eine spätere Sitzung kann mit `--carry-model "$OUT/human01"` anstelle
+der Modellparameter das trainierte Netz übernehmen. Die sichtbaren
+Nachrichten der alten Sitzung werden dabei nicht übertragen.
+
+### Aufnahme und unabhängige Prüfung
+
+Für die Reproduktion in einem neuen OUT verweist PANEL auf ein
+geprüftes `clock.png` aus einer mit `--fixed-clock` vorbereiteten
+Sitzung. Es enthält an der Stelle der Xfce-Uhr einen Strich.
+Das Labor vergleicht vor der Übergabe die RGB-Werte in [874, 1165) ×
+[0, 26). Nach dem ersten gelungenen Aufbau je neuem Auftrag muss das
+vollständige Startbild in den weiteren Gruppen übereinstimmen.
+NERVA bekommt weiterhin den unbeschnittenen Bildschirm.
+
+```bash
+export PANEL="/absoluter/Pfad/zur/Referenz/clock.png"
+export PARTNER_PORT=19872
+bash observatory/paced.sh record
+# Nur aus vorhandenen lokalen Aufzeichnungen, ohne laufende Gäste
+bash observatory/paced.sh audit
+```
+
+Das [Laborskript](paced.sh) führt die Anwendungen nacheinander aus.
+Wir ließen den getrennten Prüfcomputer und die Auswertung bereits
+abgeschlossener Aufnahmen teilweise gleichzeitig laufen. Die
+Zufallszustände sind gespeichert, die Wandzeit des Gasts kann dennoch
+abweichen. Das Skript wärmt den lokalen Sprachdienst außerhalb der
+Lernsitzung mit einem getrennten Aufruf vor. Im Lauf selbst gilt nur
+der bestätigte Gesprächsverlauf. Die Partnerbrücke wartet bis mindestens
+1.200 ms nach Eingang. Dauert die Berechnung länger, wird der Text
+anschließend gesendet. Die Neuronen sehen keinen Zeitstempel.
+
+Die [Bildprüfung](reply_pixels.py) vergleicht die Farben und den Inhalt
+von Nachrichtenflächen ohne Texterkennung im 1280 × 800-Gast. Sie
+verlangt Textpixel und eine passende Abfolge der eigenen Zeile und
+Antwort. Wenn beide während der Pause erscheinen, muss der alte
+Verlauf anhand identischer Bildstreifen zugeordnet werden können.
+Die [Zeitprüfung](teaching_audit.py) wertet daneben die 100-ms-Grenze
+aus. In der [Dateiprüfung](paced_test.py) und der
+[Mengenprüfung](sensory_test.py) werden auch zusätzliche Tasten und
+unvollständige Antworten erfasst. Keine dieser Auswertungen sendet
+Informationen an das Netz.
+
+## Acht Buchstabentests ohne Hilfe
+
+| Zustand | Auftrag mit „aid“ | Auftrag mit „did“ | Erste Taste korrekt | Vollständig korrekt |
+| --- | --- | --- | ---: | ---: |
+| F | ADD | AAD | 1/2 | 0/2 |
+| S | DDD | DDA | 1/2 | 0/2 |
+| I | ADA | ADA | 1/2 | 0/2 |
+| M | DAA | DAD | 1/2 | 0/2 |
+
+Die Großbuchstaben bezeichnen physische Tasten. Die Anzeige im
+Editor verwendet Kleinbuchstaben. Über die vier Bedingungen waren
+alle acht Bilder bis zur ersten Freigabe je Aufgabe identisch. Innerhalb
+jedes Paares unterschieden sich jeweils genau 70 Pixel im Rechteck
+[287, 296) × [86, 104). In keinem Paar wechselte die erste Taste
+mit dem Buchstaben. Alle 24 Freigaben führten zu einem Anschlag.
+In 189 der 192 Fenster meldete das Netz eine Taste, davon wurden
+165 durch die externe Zeitsteuerung zurückgehalten. Bei 13 der
+24 freigegebenen Entscheidungen waren beide Impulszahlen gleich.
+Wir sehen eine starke Neigung zur wiederholten Ausgabe. Eine Ursache
+der fehlenden gezielten Beendigung ist damit nicht identifiziert.
+
+**Störungen.** Bei M mit „did“ brach die Prüfung den ersten Aufbau
+wegen der Panelabweichung vor dem ersten Modellbild ab. Bei F mit
+„aid“ brach ein Lauf nach 14 Fenstern durch ein externes Prozesssignal
+ab. Dieses erste Teilprotokoll enthielt eine einzige freigegebene Taste A.
+Es war zu kurz für die primäre Wertung. Im vollständigen Neustart mit
+demselben Ausgangszustand stimmten die ersten 14 Tastenentscheidungen
+überein. In Bild 12 und 13 unterschieden sich jeweils 18 Pixel in der
+Cursorspalte x = 323 bei y = 86 bis 103. Die Messungen in Fenster 12 bis
+14 wichen ab. Das Teilprotokoll und die unvollständige Aufnahme wurden
+separat gesichert. Die Tabelle zählt den vollständigen Neustart.
+Wertet man nur die sieben anderen vollständigen Erstversuche, bleiben
+null Erfolge bei sieben vollständigen Antworten und ein offener Fall.
