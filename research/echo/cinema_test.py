@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from . import cinema_sequence
+from . import cinema_command, cinema_sequence
 from .cinema import KEYS, ExplorationMark, Layout, Mark, actions_text, timeline, validate_transfer
 from .cinema_text import chapters, cues, editions, timestamp, transfer_section
 
@@ -400,3 +400,102 @@ class SequenceTests(TestCase):
         self.assertIn("Only during the frozen tests", guide["description"])
         self.assertIn("1/64", srt)
         self.assertIn("1/64", " ".join(line for _,_,line in cues([(0, "context_practice")], 30, 1150, True)))
+
+
+class CommandTests(TestCase):
+    def setUp(self):
+        self.meta = dict(command=True, context=True, seed=7713, parent_seed=7207, layout="reverse",
+                         restart_at=160, hidden=4096, threshold=0.25, motor_tau=300, wiring=91)
+        self.actions, self.rows = [], []
+        keys = (*KEYS.lower()[::-1], "ret")
+        words = ("ls", "pwd", "zq", "vjk")
+        pairs = [(a,b) for word in words for a,b in zip(word, (*word[1:],"ret"))]
+        start, t = 10_400_001, 0
+
+        def tap(*values, origin="extern"):
+            for keys_down in (list(values), []):
+                self.actions.append(dict(type="keys", values=keys_down, origin=origin, t=len(self.actions)))
+
+        for chord in (("alt","f2"), ("ctrl","a"), *[(k,) for k in "mousepad"], ("ret",)):
+            tap(*chord)
+        for phase in ("practice", "home", "usr", "var"):
+            practice = phase == "practice"
+            if not practice:
+                self.actions.append(dict(type="snapshot", values=[cinema_command.SNAPSHOTS[phase]],
+                                         origin="extern", t=len(self.actions)))
+            for trial, sequence in enumerate(pairs*8 if practice else words*2):
+                for slot, sent in enumerate(sequence if practice else (*sequence,"ret",*([None]*(5-len(sequence))))):
+                    t = len(self.actions)
+                    if practice:
+                        tap(sent, origin="demonstration")
+                    elif not slot:
+                        tap(sent)
+                        tap("backspace")
+                    if not practice and sent:
+                        tap(sent, origin="neuronal")
+                    if practice and slot:
+                        tap("ctrl","a")
+                        tap("backspace")
+                    if slot == 5:
+                        tap("ctrl","u")
+                        tap("ctrl","l")
+                    port = keys.index(sent) if sent else None
+                    copy = port if practice else self.rows[-1]["port"] if slot else None
+                    span = (600,49400)[slot] if practice else 50000
+                    spikes = [] if copy is None else [[start,1152+copy]]
+                    if practice and slot:
+                        spikes.extend([[start+10,1206],[start+10,5301]])
+                    net = dict(drive=[int(i == port and not practice) for i in range(27)],
+                               edges=[2]*27, choice=None if practice else port, active=[], spikes=spikes,
+                               start=start, end=start+span-1, increase=0, decrease=0, movement=0, formed=0,
+                               removed=0, neurons=5302, hidden=4096, synapses=12369, context_edges=0, routes=10)
+                    self.rows.append(dict(t=t, seen=t+1, port=port, copy=copy, sent=sent, trial=trial,
+                                          expected=None if practice else sent, pid=1 if practice else 2,
+                                          phase=phase, slot=slot, net=net, system={"cpu": 7}))
+                    start += span
+
+    def test_enter_and_last_added_cell(self):
+        cinema_command.validate(self.rows, self.actions, "reverse")
+        self.assertEqual(cinema_command.physical_keys("reverse")[-2:], ("a","ret"))
+        self.assertEqual(cinema_command.physical_keys("normal")[-2:], ("z","ret"))
+        layout = Layout(0,self.meta,self.rows,self.actions)
+        self.assertEqual(layout.copies[3], 1)
+        self.assertEqual(layout.added[:2], [0,2])
+        self.assertEqual(layout.scores[207:209], [(8,8),(0,0)])
+        with patch("echo.cinema.label") as label:
+            layout.panel(3)
+            layout.panel(163)
+            layout.draw(layout.panel(160), Mark(self.rows[160]["t"],160,self.rows[160]["t"]+1,159))
+            captions = [call.args[3] for call in label.call_args_list]
+        for name in ("↵", "Copy port   ↵", "Visual input after Enter", "LAB CUE", "LAB RESTORE"):
+            self.assertIn(name, captions)
+        self.assertNotIn("7.0%", captions)
+        self.assertIn("Down ENTER",layout.events)
+
+    def test_rejects_external_enter_and_wrong_snapshot(self):
+        enter = next(a for a in self.actions if a["origin"]=="neuronal" and a["values"]==["ret"])
+        enter["origin"] = "extern"
+        with self.assertRaises(ValueError):
+            cinema_command.validate(self.rows,self.actions,"reverse")
+        enter["origin"] = "neuronal"
+        next(a for a in self.actions if a["type"]=="snapshot")["values"] = ["eSevenVar"]
+        with self.assertRaises(ValueError):
+            cinema_command.validate(self.rows,self.actions,"reverse")
+
+    def test_sequence_accuracy_is_independent_of_shell_success(self):
+        self.rows[163]["net"]["spikes"].append([self.rows[163]["net"]["start"]+8000,7])
+        self.assertEqual(cinema_command.enter_feedback(self.rows),
+                         dict(submitted=24, windows=24, active=1, sensor_spikes=1))
+        self.rows[165]["sent"] = "x"
+        self.assertEqual(cinema_sequence.scores(self.rows)[165], (0,1))
+        frames = [Mark(r["t"],i,-1,i) for i,r in enumerate(self.rows) for _ in range(10)]
+        with TemporaryDirectory() as work:
+            folder = Path(work)
+            _, guide = editions(folder,frames,self.rows,self.meta,10,1.5)
+            srt = (folder/"Guide.en.srt").read_text().replace("\n"," ")
+        self.assertIn("Home 7/8, /usr 8/8, /var 8/8", guide["description"])
+        self.assertIn("ls 5/6, pwd 6/6, zq 6/6, vjk 6/6", guide["description"])
+        self.assertIn("Even a rejected command can match.", srt)
+        self.assertIn("Sensor cells fired in 1 of the 24 windows", guide["description"])
+        self.assertIn("Mousepad", guide["description"])
+        self.assertNotIn("16,384", guide["description"])

@@ -2,9 +2,10 @@
 from collections import defaultdict
 import textwrap
 
-from . import cinema_sequence
+from . import cinema_command, cinema_sequence
 
 GUIDE = {
+    **cinema_command.GUIDE,
     **cinema_sequence.GUIDE,
     "setup": ("Can a network learn to copy letters from screen changes alone?",
               "The terminal is already open in an offline Debian guest."),
@@ -143,19 +144,21 @@ GUIDE = {
 }
 
 
-def transfer_section(rows, mark, adapt=False, sequence=False, context=False):
+def transfer_section(rows, mark, adapt=False, sequence=False, context=False, command=False):
     """Keep the live desktop phase separate from the last completed response."""
     i = mark.sample
     phase = rows[i]["phase"] if i >= 0 else None
     prefix = "sequence_" if sequence else "adapt_" if adapt else "transfer_"
     if context:
         prefix = "context_"
+    if command:
+        prefix = "command_"
     if i+1 < len(rows) and rows[i+1]["phase"] != phase:
         following = rows[i+1]
         if mark.captured >= following["t"]:
             return prefix + following["phase"]
         if i < 0:
-            if sequence or context:
+            if sequence or context or command:
                 return prefix + "loaded"
             return "setup_practice" if adapt else "loaded"
         if mark.resource >= i:
@@ -178,6 +181,8 @@ def cues(stages, rate, count, normalize=False):
             ]
         if end == count and phase == "context_zoom":
             texts.append("Language comprehension and command use remain untested.")
+        elif end == count and phase == "command_var":
+            texts.append("Typing a practised sequence leaves command understanding untested.")
         elif end == count:
             texts.append("Copying a letter leaves command use and meaning untested.")
         slots = min(len(texts), (end-first)//(4*rate))
@@ -193,6 +198,7 @@ def cues(stages, rate, count, normalize=False):
 
 def chapters(stages, rate, count):
     names = {"setup": "External setup", "practice": "Shuffled key practice",
+             **cinema_command.CHAPTERS,
              **cinema_sequence.CHAPTERS,
              "spontaneous": "Spontaneous practice", "resumed": "Practice from saved state",
              "position_test": "Frozen test at a new position", "size_test": "Frozen test at a new size",
@@ -223,11 +229,12 @@ def editions(folder, frames, rows, meta, fps, speed):
     transfer = meta.get("transfer", False)
     adapt = meta.get("adapt", False)
     context = meta.get("context", False)
-    sequence = meta.get("sequence", False) or context
+    command = meta.get("command", False)
+    sequence = meta.get("sequence", False) or context or command
     for frame, mark in enumerate(frames):
         phase = rows[mark.sample]["phase"] if mark.sample >= 0 else "setup"
         if transfer or adapt or sequence:
-            phase = transfer_section(rows, mark, adapt, sequence, context)
+            phase = transfer_section(rows, mark, adapt, sequence, context, command)
         elif spontaneous:
             if phase in ("practice", "setup") and mark.proposal >= 0:
                 phase = "resumed" if mark.proposal >= meta["restart_at"] else "spontaneous"
@@ -249,7 +256,9 @@ def editions(folder, frames, rows, meta, fps, speed):
     practice = f"{len(results.get('practice', []))} externally driven practice trials."
     limits = "words, autonomous exploration or understanding of Linux commands."
     legend = "purple marks scheduled practice"
-    if context:
+    if command:
+        question = "Can a Network Type a Command After Practising Pairs of Keys?"
+    elif context:
         question = "Which Key Comes Third After a Shared Second Key?"
         if meta.get("normalize"):
             question = "Can Weaker Motor Inputs Help a Network Stop on Time?"
@@ -287,7 +296,9 @@ def editions(folder, frames, rows, meta, fps, speed):
         marks = chapters(stages, rate, len(frames))
         (folder / f"{edition}.chapters.txt").write_text(marks + "\n")
         title = f"{question} | NERVA • {meta['layout'].title()} • {meta['seed']} • {edition}"
-        if sequence:
+        if command:
+            experiment = cinema_command.description(meta, results)
+        elif sequence:
             experiment = cinema_sequence.description(meta, results)
         elif adapt:
             experiment = (
