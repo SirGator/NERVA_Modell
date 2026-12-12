@@ -245,3 +245,58 @@ kann Unterschiede vollständig löschen. Die Sätze über den isolierten
 Schwellenübertritt setzen unter anderem eine geeignete Restschwelle und
 einen nicht blockierten Gewinner voraus. Die rekurrente Simulation mit
 zeitlich veränderlichen Eingängen ist ein eigenes Experiment.
+
+## Unabhängige Nachläufe auf demselben Film
+
+Die 18 Kombinationen aus sechs Bedingungen und drei Seeds wurden
+vollständig ausgewertet. Das unveränderte Modell mit Seed 61 reproduzierte
+sämtliche Motorzählungen und Entscheidungen der 720 Fenster. Alle
+Scheineingriffe blieben wirkungslos. Eine Sperre der visuellen Projektionen
+ließ für denselben Zustand identische Antworten auf die vier Bilder übrig.
+Bei der ersten Auswertung verglich der Prüfer eine Liste mit einem Tupel
+und verwarf die korrekten Messzeitpunkte. Wir haben die Darstellung
+vereinheitlicht, einen Regressionstest über 720 Fenster angelegt und
+die Kontrollrechnungen vollständig wiederholt.
+
+In der Tabelle stehen die drei Seeds in der Reihenfolge 61, 62, 63.
+Gezählt werden die Ausgaben auf dem Film von 61. Nur in der ursprünglichen
+Aufnahme stammten die nächsten Beobachtungen aus den Folgen der jeweils
+eigenen Handlung. Die alternativen Ausgaben wurden nicht gesendet.
+
+| Variante | Aktive Ausgaben in den letzten 180 Fenstern | Davon A | Davon D | Beide Motoren bei 5 | Treffer von 4 im achten Fenster nach 720 |
+|---|---|---|---|---|---|
+| Unverändert | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Von Beginn an eingefroren | 180 / 179 / 178 | 85 / 100 / 114 | 95 / 79 / 64 | 61 / 74 / 88 | 2 / 2 / 3 |
+| Aktionskopien vertauscht | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Ohne Aktionskopien | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Doppeltes Anfangsgewicht | 7 / 5 / 5 | 2 / 2 / 3 | 5 / 3 / 2 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Lokale Ratenkorrektur | 179 / 180 / 180 | 92 / 79 / 92 | 87 / 101 / 88 | 1 / 1 / 1 | 2 / 2 / 2 |
+
+Die lokale Ratenkorrektur erfüllt das technische Aktivitätskriterium
+auf diesem Film. Die Verdoppelung der Anfangsgewichte verschiebt das
+Verstummen lediglich nach hinten. Der Aktivitätsgewinn durch die
+Ratenkorrektur führte zu keinem positiven Signal für Zeichenerwerb.
+Bei Seed 61 lauteten die Antworten mit Ratenkorrektur D A A D, bei
+62 und 63 jeweils A A A A. Zwei der vier Buchstaben waren bei jeder
+Initialisierung falsch.
+
+Beim unveränderten Seed 61 betrugen die Treffer in den Fenstern 1, 4
+und 8 vor dem Training sowie nach 60 und 240 Schritten jeweils 2 von 4.
+Nach 720 waren sie in allen drei Fenstern null. Nur nach 60 Schritten
+war eine nichtleere Kopie ausstehend, nämlich D. Der Verzicht darauf
+änderte dort den Vektor A A A A im achten Fenster nicht. Weitere
+Einzelergebnisse liegen zusammen mit den Eingriffsprotokollen lokal.
+
+## Vor der Live-Prüfung der Korrektur
+
+Gleiche Aufgabe, gleicher Seed 61 und dieselben 720 Fenster wie in
+der Erkundung. Lediglich die lokale Korrektur wird ab Start aktiviert.
+Diesmal wirken sich ihre eigenen Tasten tatsächlich auf Mousepad und
+auf die nächste rückgemeldete Taste aus. Wir vergleichen die ersten
+Modellbilder pixelgenau und die ersten 180 mit den letzten 180 Fenstern.
+Wieder gilt die Bedingung von mindestens 90 aktiven Eingaben, mindestens
+zehn je Taste und mehr als im letzten Block der ursprünglichen Erkundung.
+Der Vergleich prüft die motorische Stabilität mit eigener Rückkopplung
+für eine Initialisierung. Er ist keine unabhängige Replikation über Seeds.
+Ein Neustart muss die lokalen Ratenschätzungen samt den sonstigen
+Zustandsdaten erhalten. Kein externer Gewichtseingriff im Gastlauf.

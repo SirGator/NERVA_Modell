@@ -293,6 +293,8 @@ fn check_settings(model: &Model, settings: &Settings) -> Result<()> {
     if model.config() != &expected
         || model.sensor_config() != sensor
         || rule.three_factor_config() != three_factor
+        || rule.rate_correction_tau_us()
+            != settings.rate_correction.then_some(protocol::RATE_TAU_US)
         || rule.weight_update_mode() != WeightUpdateMode::DirectF32
     {
         return Err("checkpoint does not match model settings".into());
@@ -432,6 +434,7 @@ mod tests {
             ("architecture", json!("hippocampal")),
             ("distributed", json!(false)),
             ("motor_scale", json!(1.0)),
+            ("rate_correction", json!(true)),
         ] {
             let mut input = settings();
             input[field] = value;
@@ -449,6 +452,28 @@ mod tests {
         alternative.pair_stdp = true;
         assert!(check_settings(&hippocampus, &alternative).is_err());
         check_settings(&alternative.build()?, &alternative)?;
+        Ok(())
+    }
+
+    #[test]
+    fn corrected_checkpoint_preserves_local_estimates_and_rejects_plain_restart() -> Result<()> {
+        let mut params: Settings = serde_json::from_value(settings())?;
+        params.rate_correction = true;
+        let mut original = params.build()?;
+        let frame = Frame::new(8, 8, [120, 115, 128].repeat(64))?;
+        for _ in 0..7 {
+            original.step(&frame)?;
+        }
+        let path = std::env::temp_dir().join(format!("nerva-rate-{}.state", std::process::id()));
+        original.save_checkpoint(&path)?;
+        let (mut restored, _, _) = start(&params, Some(&path))?;
+        params.rate_correction = false;
+        let incompatible = start(&params, Some(&path));
+        std::fs::remove_file(path)?;
+        assert!(incompatible.is_err());
+        original.step(&frame)?;
+        restored.step(&frame)?;
+        assert!(original.same_replay_state(&restored));
         Ok(())
     }
 
@@ -503,6 +528,7 @@ mod tests {
                 fanout: 4,
                 architecture: "cortical".into(),
                 pair_stdp: false,
+                rate_correction: false,
                 distributed: false,
                 motor_scale: None,
                 verify: false,

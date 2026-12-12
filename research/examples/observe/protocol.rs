@@ -8,6 +8,9 @@ use nerva_vm::model::{
 use serde::Deserialize;
 use std::path::PathBuf;
 
+// Same local time constant as scenarios/hippocampal/contingency/live_rate.
+pub const RATE_TAU_US: f32 = 2_000_000.;
+
 pub fn octant(p: Position3D) -> u8 {
     1 + u8::from(p.x >= 0.) + 2 * u8::from(p.y >= 0.) + 4 * u8::from(p.z >= 0.)
 }
@@ -27,6 +30,8 @@ pub struct Settings {
     pub architecture: String,
     #[serde(default)]
     pub pair_stdp: bool,
+    #[serde(default)]
+    pub rate_correction: bool,
     #[serde(default)]
     pub distributed: bool,
     #[serde(default)]
@@ -75,11 +80,25 @@ impl Settings {
             coding: self.coding.parse()?,
             ..SensorConfig::default()
         };
-        if self.pair_stdp {
+        let mut model = if self.pair_stdp {
             Model::with_sensor_and_learning(config, sensor, LearningRule::PairStdp)
         } else {
             Model::with_sensor(config, sensor)
+        }?;
+        if self.rate_correction {
+            if model
+                .diagnostic_learning_rule()
+                .three_factor_config()
+                .is_some()
+            {
+                return Err("local pair correction requires pair STDP".into());
+            }
+            let enabled = model.plasticity();
+            model.freeze()?;
+            model.diagnostic_pair_rate_correction(Some(RATE_TAU_US))?;
+            model.set_plasticity(enabled)?;
         }
+        Ok(model)
     }
 }
 

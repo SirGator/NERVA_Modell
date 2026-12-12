@@ -160,21 +160,14 @@ fn main() -> Result<()> {
     {
         return Err("invalid offline trial".into());
     }
-    let mut model = plan.settings.build()?;
-    if plan.rate_correction {
-        let enabled = model.plasticity();
-        if !enabled.learning
-            || model
-                .diagnostic_learning_rule()
-                .three_factor_config()
-                .is_some()
-        {
-            return Err("this comparison needs active pair STDP".into());
-        }
-        model.freeze()?;
-        model.diagnostic_pair_rate_correction(Some(2_000_000.))?;
-        model.set_plasticity(enabled)?;
+    if plan.rate_correction && (!plan.settings.plastic || plan.settings.rate_correction) {
+        return Err(
+            "this comparison needs active pair STDP and a single correction setting".into(),
+        );
     }
+    let mut settings = plan.settings;
+    settings.rate_correction |= plan.rate_correction;
+    let mut model = settings.build()?;
     let stimuli = plan
         .stimuli
         .iter()

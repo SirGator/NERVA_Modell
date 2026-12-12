@@ -31,6 +31,8 @@ struct Contact {
 fn pools(state: &Model, fresh: &Model) -> Result<Vec<Vec<Contact>>> {
     if state.config() != fresh.config()
         || state.sensor_config() != fresh.sensor_config()
+        || state.diagnostic_learning_rule().rate_correction_tau_us()
+            != fresh.diagnostic_learning_rule().rate_correction_tau_us()
         || state.diagnostic_learning_rule().three_factor_config()
             != fresh.diagnostic_learning_rule().three_factor_config()
     {

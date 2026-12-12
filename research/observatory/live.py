@@ -23,7 +23,8 @@ def model_settings(args):
     return dict(seed=args.seed, cells=args.cells, resolution=args.resolution, coding=args.coding,
                 rgb=args.rgb, keyboard=args.keyboard, plastic=not args.frozen, feedback=not args.no_feedback,
                 fanout=args.fanout, architecture=args.architecture, verify=args.verify,
-                pair_stdp=args.pair_stdp, distributed=args.distributed, motor_scale=args.motor_scale)
+                pair_stdp=args.pair_stdp, distributed=args.distributed, motor_scale=args.motor_scale,
+                **({"rate_correction": True} if args.rate_correction else {}))
 
 
 MODIFIERS = frozenset("shift shift_r ctrl ctrl_r alt alt_r meta_l meta_r".split())
@@ -155,6 +156,8 @@ def run(args):
             load_model = journal.native_input(source, old)
         if args.mode != old["mode"]:
             raise ValueError("continue using the same motor mode")
+        if args.rate_correction and not old["config"].get("rate_correction"):
+            raise ValueError("cannot add rate correction to an existing checkpoint")
     if parent:
         config = old["config"]
         if not old.get("snapshot") or "completed" not in old:
@@ -311,6 +314,8 @@ def main():
     parser.add_argument("--no-feedback", action="store_true")
     parser.add_argument("--architecture", choices=["cortical", "hippocampal"], default="cortical")
     parser.add_argument("--pair-stdp", action="store_true", help="hold pair STDP fixed across architectures")
+    parser.add_argument("--rate-correction", action="store_true",
+                        help="use the existing local pair rate estimator with a two-second time constant")
     parser.add_argument("--distributed", action="store_true", help="cover all core cells and balance motor pool sizes")
     parser.add_argument("--motor-scale", type=float, help="multiplier on initial motor projection weights")
     parser.add_argument("--coding", choices=["poisson", "on_off", "deterministic"], default="poisson")
