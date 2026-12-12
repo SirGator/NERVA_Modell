@@ -1,0 +1,415 @@
+"""Offline video export. Run python3 -B -m echo.cinema RUN from research/."""
+import argparse
+from bisect import bisect_right
+from dataclasses import asdict, dataclass
+from fractions import Fraction
+from functools import cache
+from hashlib import file_digest
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+
+from PIL import Image, ImageDraw, ImageFont
+
+from .cinema_text import editions
+
+SIZE = (1920, 1080)
+SCREEN = (32, 132, 1280, 800)
+HISTORY = 52
+KEYS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+BG, PANEL, GRID = "#0a131c", "#12212e", "#304251"
+WHITE, MUTED = "#f3f8ff", "#a8bed2"
+MINT, GOLD, LILAC, BLUE, RED = "#58e7c1", "#ffcb81", "#ccb2ff", "#70befb", "#ff897f"
+ORIGIN = {"exploration": ("PRACTICE", LILAC), "extern": ("EXTERNAL", GOLD),
+          "neuronal": ("NEURAL", MINT)}
+PHASE = {"practice": "Externally driven practice", "shift": "New position",
+         "zoom": "New size", "font": "New typeface", "chain": "Successive prompts"}
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return file_digest(stream, "sha256").hexdigest()
+
+
+def write(path, data):
+    path.write_text(json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2) + "\n")
+
+
+def lines(source, field):
+    data = [json.loads(row) for row in source.read_text().splitlines()]
+    times = [r[field] for r in data]
+    if not times or not all(type(t) is int for t in times) or times != sorted(times):
+        raise ValueError(f"Missing or unordered {field} in {source}")
+    return data
+
+
+@dataclass(frozen=True)
+class Mark:
+    captured: int
+    sample: int
+    action: int
+    resource: int
+
+
+def timeline(clock, rows, actions):
+    """Align the last complete observation and device event at each exposure.
+
+    A missed exposure repeats the entire prior image. Indices start at zero,
+    with -1 before the first measurement. No future measurements are shown.
+    """
+    base = clock[0]["start"]
+    fps = clock[0]["fps"]
+    if fps != 10 or clock[0]["captured"] < base:
+        raise ValueError("Expected the 10 Hz camera clock")
+    for i, row in enumerate(rows):
+        if row["i"] != i or not base <= row["t"] <= row["decided"]:
+            raise ValueError("Invalid sample order or time")
+    observed = [r["decided"] for r in rows]
+    sent = [r["t"] for r in actions]
+    if sent[0] < base:
+        raise ValueError("Device log begins before recording")
+    frames = []
+    # The first pilot lacks resource timestamps. Its next frame pair supplies
+    # a conservative upper bound for completion of the preceding measurement.
+    readings = [r.get("sampled", rows[i+1]["t"] if i+1 < len(rows) else clock[-1]["captured"])
+                for i, r in enumerate(rows)]
+    previous = Mark(base, -1, -1, -1)
+    for entry in clock:
+        repeats = entry["repeated"]
+        if (entry["start"] != base or entry["fps"] != fps or repeats < 0
+                or entry["frame"] != len(frames) + repeats or repeats and not frames):
+            raise ValueError("Discontinuous camera clock")
+        t = entry["captured"]
+        mark = Mark(t, bisect_right(observed, t) - 1, bisect_right(sent, t) - 1,
+                    bisect_right(readings, t) - 1)
+        if mark.sample - previous.sample > 1 or mark.action - previous.action > 5:
+            raise ValueError("An observation or device event would be absent from the film")
+        frames.extend([previous] * repeats)
+        frames.append(mark)
+        previous = mark
+    if previous.sample != len(rows) - 1 or previous.action != len(actions) - 1:
+        raise ValueError("Camera ended before the last observation or action")
+    return frames
+
+
+@cache
+def face(size, bold):
+    # Resolve font collections with the correct face, including on Debian.
+    name = "Inter:style=" + ("Bold" if bold else "Regular")
+    result = subprocess.check_output(["fc-match", name, "-f", "%{file}\n%{index}"], text=True)
+    file, index = result.splitlines()
+    return ImageFont.truetype(file, size=size, index=int(index))
+
+
+def label(draw, x, y, value, size=20, color=WHITE, *, anchor="lm", bold=False, limit=None):
+    text = str(value)
+    font = face(size, bold)
+    if limit:
+        while font.getlength(text) > limit and size > 13:
+            size -= 1
+            font = face(size, bold)
+        if font.getlength(text) > limit:
+            raise ValueError(f"Label exceeds allotted space: {text!r}")
+    draw.text((x, y), text, fill=color, font=font, anchor=anchor)
+
+
+def seconds(us):
+    tenth = us // 100_000
+    return f"{tenth//600:02}:{tenth//10%60:02}.{tenth%10}"
+
+
+def actions_text(actions):
+    held = []
+    labels = []
+    for action in actions:
+        kind, values = action["type"], action["values"]
+        if kind == "keys":
+            pressed = [key for key in values if key not in held]
+            released = [key for key in held if key not in values]
+            parts = []
+            for prefix, keys in (("Up ", released), ("Down ", pressed)):
+                if keys:
+                    parts.append(prefix + "+".join(key.upper() for key in keys))
+            text = "  ".join(parts) or ("Hold " + "+".join(values) if values else "Rest")
+            held = values
+        elif kind == "button":
+            text = f"{values[0]} {'down' if values[1] else 'up'}"
+        else:
+            text = " ".join([{"abs": "Pointer", "rel": "Move"}.get(kind, kind), *map(str, values)])
+        labels.append(text)
+    return labels
+
+
+def bars(draw, y, title, values, maximum, color, winner):
+    label(draw, 1352, y, title, 21, bold=True)
+    label(draw, 1880, y, f"0 – {maximum:g}", 17, MUTED, anchor="rm")
+    floor = y + 75
+    draw.line((1352, floor, 1880, floor), GRID)
+    for i, (letter, value) in enumerate(zip(KEYS, values, strict=True)):
+        cx = 1366 + i * 20
+        ink = MINT if i == winner else color
+        if value:
+            height = round(48 * value / maximum)
+            draw.rectangle((cx-6, floor-max(1, height), cx+6, floor-1), ink)
+        label(draw, cx, floor+15, letter, 16, ink if i == winner else MUTED, anchor="mm", bold=True)
+
+
+def trace(draw, y, title, data, maximum, color, digits=0):
+    label(draw, 1352, y, title, 18, MUTED)
+    label(draw, 1880, y, f"{data[-1]:,.{digits}f}", 20, color, anchor="rm", bold=True)
+    draw.line((1515, y+13, 1775, y+13), GRID)
+    for offset, value in enumerate(reversed(data)):
+        x = 1771 - 5 * offset
+        if value:
+            draw.rectangle((x, y+13-max(1, round(26 * value / maximum)), x+3, y+12), color)
+
+
+def thermal(draw, x, y, active, sign, color):
+    draw.rectangle((x, y, x+144, y+144), BG)
+    for i in range(0, 145, 36):
+        draw.line((x+i, y, x+i, y+144), GRID)
+        draw.line((x, y+i, x+144, y+i), GRID)
+    rows = [i % 576 for i in active if i // 576 == sign]
+    for i in rows:
+        px, py = x+6*(i % 24), y+6*(i // 24)
+        draw.rectangle((px, py, px+5, py+5), fill=color)
+    label(draw, x+72, y+21+144, f"{'OFF' if sign else 'ON'}  {len(rows)}", 19, color,
+          anchor="mm", bold=True)
+
+
+class Layout:
+    """One view per sample. Vertical scales are fixed for the entire recording."""
+    def __init__(self, base, meta, rows, actions):
+        self.base, self.meta, self.rows = base, meta, rows
+        self.actions, self.events = actions, actions_text(actions)
+        self.nets = [r["net"] for r in rows]
+        self.counts = [sum(k < 1152 for _, k in n["spikes"]) for n in self.nets]
+        self.copies = [sum(1152 <= k < 1178 for _, k in n["spikes"]) for n in self.nets]
+        self.moves = [n["movement"] for n in self.nets]
+        self.max_drive = max(1, max(max(n["drive"]) for n in self.nets))
+        self.max_edges = max(1, max(max(n["edges"]) for n in self.nets))
+        self.max_spikes = max(1, max(self.counts))
+        self.max_move = max(self.moves) or 1
+        self.scores = []
+        correct = total = 0
+        for row in rows:
+            if row["expected"] is not None:
+                total += 1
+                correct += row["sent"] == row["expected"]
+            self.scores.append((correct, total))
+
+    def panel(self, i):
+        image = Image.new("RGB", SIZE, BG)
+        d = ImageDraw.Draw(image)
+        d.rectangle((0, 0, 1919, 77), PANEL)
+        d.line((34, 54, 34, 24, 64, 54, 64, 24), MINT, 7)
+        label(d, 83, 39, "NERVA", 32, bold=True)
+        label(d, 231, 39, "Learning from keystrokes", 27)
+        label(d, 660, 39, f"Seed {self.meta['seed']}   /   {self.meta['layout'].title()} layout", 21, MUTED)
+        label(d, 1240, 39, "Recording", 19, MUTED)
+        label(d, 1560, 39, "Simulation", 19, MUTED)
+        label(d, 1886, 39, "—" if i < 0 else f"{self.nets[i]['end']/1e6:.4f} s", 24, anchor="rm")
+        label(d, 32, 105, "DEBIAN 13    /    XFCE", 19, MUTED, bold=True)
+        label(d, 1312, 105, "External setup" if i < 0 else PHASE[self.rows[i]["phase"]],
+              22, GOLD if i < 0 else LILAC if self.rows[i]["phase"] == "practice" else MINT, anchor="rm", bold=True)
+        d.rectangle((1336, 89, 1900, 1018), PANEL)
+        if i < 0:
+            label(d, 1352, 127, "Before the first observation", 26, bold=True)
+            for k, (title, text, color) in enumerate((
+                    ("External input", "The experimenter sets up the terminal.", GOLD),
+                    ("Practice", "A shuffled key schedule drives the ports.", LILAC),
+                    ("Neural response", "The network can choose a key or stay idle.", MINT))):
+                label(d, 1352, 230+124*k, title, 24, color, bold=True)
+                label(d, 1352, 268+124*k, text, 21, limit=520)
+            label(d, 1352, 760, "Can the network reproduce one letter", 24)
+            label(d, 1352, 795, "after seeing its effect on the screen?", 24)
+            return image
+        net, row = self.nets[i], self.rows[i]
+        label(d, 1352, 115, "Visual change", 23, bold=True)
+        label(d, 1880, 115, f"Last pair   {i+1} / {len(self.rows)}", 19, MUTED, anchor="rm")
+        thermal(d, 1352, 144, net["active"], 0, MINT)
+        thermal(d, 1510, 144, net["active"], 1, GOLD)
+        for k, (name, value) in enumerate((("Neurons", net["neurons"]), ("Synapses", net["synapses"]),
+                                           ("New / removed", f"{net['formed']} / {net['removed']}"))):
+            label(d, 1680, 151+61*k, name, 17, MUTED)
+            label(d, 1680, 178+61*k, format(value, ",") if isinstance(value, int) else value, 23)
+        bars(d, 348, "Motor potential", net["drive"], self.max_drive, BLUE, net["choice"])
+        bars(d, 466, "Plastic inputs per motor port", net["edges"], self.max_edges, LILAC, None)
+        d.line((1352, 587, 1880, 587), GRID)
+        label(d, 1352, 611, f"Last {min(i+1, HISTORY)} pairs", 21, bold=True)
+        label(d, 1880, 611, f"Weight updates   +{net['increase']}  /  −{net['decrease']}",
+              17, MUTED, anchor="rm")
+        recent = slice(max(0, i-HISTORY+1), i+1)
+        trace(d, 650, "Sensor spikes", self.counts[recent], self.max_spikes, BLUE)
+        trace(d, 690, "Copy spikes", self.copies[recent], 1, LILAC)
+        trace(d, 730, "Total |Δw|", self.moves[recent], self.max_move, MINT, 3)
+        d.line((1352, 762, 1880, 762), GRID)
+        if row["phase"] == "practice":
+            label(d, 1352, 793, "Last practice input", 21, LILAC, bold=True)
+            label(d, 1352, 844, f"Port {KEYS[row['port']]}    →    Key {row['sent'].upper()}", 33, bold=True)
+            label(d, 1352, 892, "The network observes the result of this key.", 20, MUTED, limit=525)
+        else:
+            correct, total = self.scores[i]
+            response = row["sent"]
+            result = "Idle" if response is None else "Match" if response == row["expected"] else "Mismatch"
+            ink = MINT if result == "Match" else GOLD if result == "Idle" else RED
+            label(d, 1352, 793, "Last frozen response", 21, MINT, bold=True)
+            label(d, 1880, 793, f"{correct} / {total} key matches", 20, WHITE, anchor="rm")
+            for x, name, value in ((1352, "Prompt", row["expected"]), (1495, "Port", None if row["port"] is None
+                                  else KEYS[row["port"]]), (1617, "Response", response)):
+                label(d, x, 837, name, 18, MUTED)
+                label(d, x, 878, value.upper() if value else "—", 32, bold=True)
+            label(d, 1880, 878, result, 25, ink, anchor="rm", bold=True)
+        d.line((1352, 921, 1880, 921), GRID)
+        return image
+
+    def draw(self, image, mark):
+        d = ImageDraw.Draw(image)
+        stats = self.rows[mark.resource]["system"] if mark.resource >= 0 else {}
+        for x, key, title, unit in ((1352, "cpu", "CPU", "%"), (1477, "ram", "RAM", " MiB"),
+                                    (1620, "gpu", "GPU", "%"), (1740, "vram", "VRAM", " MiB")):
+            label(d, x, 951, title, 17, MUTED)
+            val = stats.get(key)
+            label(d, x, 982, f"{val:.1f}{unit}" if val is not None else "—", 20, limit=140)
+        label(d, 1480, 39, seconds(mark.captured-self.base), 24, anchor="rm")
+        for slot, i in enumerate(range(max(0, mark.action-4), mark.action+1)):
+            a = self.actions[i]
+            name, color = ORIGIN[a["origin"]]
+            x = 32 + 257 * slot
+            d.rectangle((x, 943, x+250, 1018), PANEL)
+            d.rectangle((x, 943, x+3, 1018), color)
+            label(d, x+13, 964, name, 16, color, bold=True)
+            label(d, x+237, 964, seconds(a["t"]-self.base), 16, MUTED, anchor="rm")
+            label(d, x+13, 994, self.events[i], 20, bold=True, limit=228)
+        return image
+
+
+def probe(file, frames, rate, size):
+    info, = json.loads(subprocess.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "v:0", "-count_frames",
+        "-show_entries", "stream=width,height,avg_frame_rate,nb_read_frames,codec_name,pix_fmt",
+        "-of", "json", file]))["streams"]
+    if ((info["width"], info["height"]) != size or int(info["nb_read_frames"]) != frames
+            or Fraction(info["avg_frame_rate"]) != rate):
+        raise ValueError(f"{file} does not match the capture clock: {info}")
+    return dict(info, sha256=digest(file))
+
+
+def similarity(source, edition, frames):
+    # A duplicate at the head and a dropped tail can still pass a length check.
+    scores = subprocess.check_output([
+        "ffmpeg", "-nostdin", "-v", "error", "-i", source, "-i", edition, "-filter_complex",
+        "[0:v]settb=1/10,setpts=N[s];[1:v]crop=1280:800:32:132,settb=1/10,setpts=N[t];"
+        "[s][t]ssim=stats_file=-", "-f", "null", "-"], text=True)
+    values = [float(line.split("All:")[1].split()[0]) for line in scores.splitlines()]
+    if len(values) != frames or min(values) < 0.999:
+        raise ValueError(f"Check frame alignment and guest fidelity for {edition.name}")
+    return dict(ssim_min=min(values), ssim_mean=sum(values)/frames)
+
+
+def encode(source, folder, frames, fps, speed, layout):
+    # Work in frame numbers. The MP4 from the recorder can have a nonzero PTS origin.
+    rate = int(fps * speed)
+    align = f"settb=1/{fps},setpts=N"
+    filters = (f"[0:v]{align},format=yuv420p[panel];[1:v]{align}[guest];"
+               f"[panel][guest]overlay={SCREEN[0]}:{SCREEN[1]}:shortest=1,split[study][fast];"
+               "[study]drawtext=font=sans:fontcolor=0xb3cde0:fontsize=22:"
+               "text='1×   /   Last completed pair     •     Device events in recording order"
+               "     •     CPU and RAM per process     •     GPU and VRAM per device':"
+               "x=(w-text_w)/2:y=1040[full];"
+               f"[fast]settb=1/{rate},setpts=N,fps={rate},"
+               "subtitles=Guide-overlay.srt:force_style='FontName=Inter,FontSize=8,MarginV=4,"
+               "Outline=0,Shadow=0,PrimaryColour=&H00F3F8FF',"
+               f"drawtext=font=sans:fontsize=23:fontcolor=0x58e7c1:text='{speed:g}× guide':x=32:y=1040[guide]")
+    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-n", "-f", "rawvideo", "-pix_fmt", "rgb24",
+           "-video_size", "1920x1080", "-framerate", str(fps), "-i", "pipe:0", "-i", source,
+           "-filter_complex_threads", "3", "-filter_complex", filters]
+    for name, hz in (("Full", fps), ("Guide", rate)):
+        cmd.extend(["-map", f"[{name.lower()}]", "-c:v", "libx264", "-threads", "4", "-preset", "veryfast",
+                    "-crf", "16", "-pix_fmt", "yuv420p", "-enc_time_base", f"1:{hz}",
+                    "-fps_mode", "passthrough", "-frames:v", str(len(frames)), "-movflags", "+faststart", name+".mp4"])
+    with subprocess.Popen(cmd, cwd=folder, stdin=subprocess.PIPE) as encoder:
+        previous = None
+        for mark in frames:
+            if previous is None or mark.sample != previous.sample:
+                image = layout.panel(mark.sample)
+            if mark != previous:
+                data = layout.draw(image.copy(), mark).tobytes()
+            encoder.stdin.write(data)
+            previous = mark
+        encoder.stdin.close()
+        if encoder.wait():
+            raise RuntimeError("Video export failed")
+
+
+def thumbnail(source, folder, frames, layout):
+    # Use the first test prompt irrespective of whether its answer was correct.
+    i = next((i for i, row in enumerate(layout.rows) if row["expected"] is not None), 0)
+    frame = bisect_right([mark.captured for mark in frames], layout.rows[i]["seen"]) - 1
+    if frame < 0:
+        raise ValueError("No recorded image at first prompt")
+    raw = subprocess.check_output([
+        "ffmpeg", "-nostdin", "-v", "error", "-i", source, "-vf",
+        f"select=eq(n\\,{frame}),crop=960:124:0:0", "-frames:v", "1",
+        "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"])
+    guest = Image.frombytes("RGB", (960, 124), raw)
+    thumb = Image.new("RGB", (1280, 720), BG)
+    d = ImageDraw.Draw(thumb)
+    label(d, 52, 65, "NERVA    /    DEBIAN LAB", 32, MINT, bold=True)
+    label(d, 42, 212, "Can it copy", 110, bold=True)
+    label(d, 42, 341, "a letter?", 110, GOLD, bold=True)
+    label(d, 49, 454, "One keystroke at a time", 42, MUTED)
+    sensors = layout.panel(i).crop((1352, 144, 1655, 289))
+    thumb.paste(sensors.resize((484, 232), Image.Resampling.NEAREST), (751, 174))
+    label(d, 992, 454, "ON   /   OFF", 29, MUTED, anchor="mm", bold=True)
+    thumb.paste(guest.resize((1280, 165), Image.Resampling.LANCZOS), (0, 555))
+    thumb.save(folder / "Thumbnail.jpg", quality=94, subsampling=0)
+    return dict(frame=frame, sample=i)
+
+
+def export(run, speed):
+    target = run / "cinema"
+    if target.exists():
+        raise FileExistsError(target)
+    meta = json.loads((run / "meta.json").read_text())
+    if not meta.get("completed"):
+        raise ValueError("Finish the recording first")
+    source = run / "guest.mp4"
+    rows = lines(run / "journal.jsonl", "decided")
+    clock = lines(run / "clock.jsonl", "captured")
+    actions = lines(run / "actions.jsonl", "t")
+    if meta["clock"] != clock[0]["start"]:
+        raise ValueError("Metadata and capture clock disagree")
+    frames, fps = timeline(clock, rows, actions), clock[0]["fps"]
+    captured = probe(source, len(frames), fps, SCREEN[2:])
+    for name in ("clock.jsonl", "actions.jsonl", "journal.jsonl", "guest.mp4"):
+        if meta["hashes"][name] != digest(run/name):
+            raise ValueError(f"Changed recording file: {name}")
+    layout = Layout(meta["clock"], meta, rows, actions)
+    with tempfile.TemporaryDirectory(prefix=".cinema-", dir=run) as temp:
+        folder = Path(temp)
+        write(folder / "Metadata.json", editions(folder, frames, rows, meta, fps, speed))
+        write(folder / "Frames.json", [asdict(m) for m in frames])
+        preview = thumbnail(source, folder, frames, layout)
+        encode(source, folder, frames, fps, speed, layout)
+        (folder / "Guide-overlay.srt").unlink()
+        videos = {edition: probe(folder/(edition+".mp4"), len(frames), int(fps*factor), SIZE)
+                  for edition, factor in (("Full", 1), ("Guide", speed))}
+        for name, info in videos.items():
+            info.update(similarity(source, folder / (name+".mp4"), len(frames)))
+        write(folder / "Provenance.json", dict(
+            input=captured, journal=meta["hashes"], binary=meta["binary"], iso=meta["iso"],
+            recorder=meta["sources"], renderer={p.name: digest(p) for p in Path(__file__).parent.glob("cinema*.py")},
+            guest_box_xywh=SCREEN, frames="Zero based. Sample and action are inclusive. -1 means none.",
+            thumbnail=preview, files=videos, sha256={p.name: digest(p) for p in sorted(folder.iterdir())}))
+        folder.rename(target)
+    print(f"{target} • {len(frames)} frames • {len(rows)} pairs • {len(actions)} device events")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run", type=Path)
+    parser.add_argument("--speed", type=float, choices=[1.5, 2, 3], default=1.5)
+    args = parser.parse_args()
+    export(args.run.resolve(), args.speed)
