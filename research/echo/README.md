@@ -8,6 +8,23 @@ der Aufgabenstellung in einer Datei sind in [F1](FILE_PAIR.md) getrennt
 beschrieben. Der dauerhafte Ausbau des gemeinsamen Desktopmodells bleibt
 eine eigene Forschungsfrage.
 
+## Netzgröße und Übertragung
+
+* [E5 · Ganze Folgen aus einzeln geübten Übergängen](E5.md). Nach
+  einem sichtbaren Anfang gelangen 103 von 104 Verläufen.
+* [E6 · Zwei Fortsetzungen nach derselben Zwischentaste](E6.md).
+  Mit 16.384 Zusatzzellen und externer Gewichtsskalierung gelangen im
+  Gast 32 von 32 Verläufen. Schon ab 1.024 Zusatzzellen gelangen in
+  dieser Bedingung 96 von 96 Nachläufen auf den zwei neuen Aufnahmen.
+* [E6d · Reihenfolge bei gleicher Neuronenzahl](E6d.md). Verschiedene
+  Eingangsstärken trennten zwei Reihenfolgen. Ab 4.096 Zusatzzellen
+  waren für jede Richtung eigene Zellen aktiv. Die umgekehrten
+  Tastenpaare hatten keine vorgegebene Bedeutung.
+* [Rekurrenter Desktopvergleich](DESKTOP_SCALE.md). Der größere
+  Kern erreichte auf vier bereits geöffneten Aufgabenbildern acht
+  statt fünf Treffer in zwölf Proben. Keine Größe bestand die
+  vorab festgelegte Prüfung über alle Startwerte.
+
 ## Befund E1
 
 [Vorabfestlegung](PLAN.md) · [Modell](../examples/echo.rs) ·
