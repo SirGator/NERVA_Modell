@@ -17,9 +17,9 @@ def request(stream, command, **arguments):
 
 
 @contextmanager
-def session(path):
+def session(path, *, timeout=10):
     with socket.socket(socket.AF_UNIX) as connection:
-        connection.settimeout(10)
+        connection.settimeout(timeout)
         connection.connect(str(path))
         with connection.makefile("rwb") as stream:
             if "QMP" not in json.loads(stream.readline()):

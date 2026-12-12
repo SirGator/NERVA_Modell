@@ -92,7 +92,7 @@ def run(args):
         samples = Resources(pid)
         camera = Path(temp) / "camera.ppm"
         journal.store(folder / "header.json.gz", header)
-        with session(state / "qmp.sock") as stream:
+        with session(state / "qmp.sock", timeout=900) as stream:
             snapshot(stream, name=old["snapshot"] if parent else "desktop")
             with (folder / "actions.jsonl").open("x") as actions, (folder / "journal.jsonl").open("x") as log:
                 def action(item):
