@@ -11,16 +11,29 @@ def wire(obj):
     return (p.encode(obj)+"\n").encode()
 
 
-def exchange(chunks):
+def exchange(chunks, min_reply_ms=0):
     channel = Mock()
     channel.recv.side_effect = [*chunks, b""]
     log = []
-    p.serve(channel, lambda event, **data: log.append(dict(type=event, **data)), p.MODEL, 19872)
+    p.serve(channel, lambda event, **data: log.append(dict(type=event, **data)), p.MODEL, 19872,
+            min_reply_ms)
     replies = [p.decode(c.args[0]) for c in channel.sendall.call_args_list]
     return replies, log
 
 
 class PartnerTests(unittest.TestCase):
+    @patch.object(p, "respond", side_effect=[("Hello", None), (p.REFUSAL, "timeout")])
+    @patch("time.sleep")
+    @patch("time.monotonic_ns", side_effect=[5_000_000, 205_000_000, 3_000_000_000, 4_301_000_000])
+    def test_minimum_reply_delay_never_transmits_timing_fields(self, clock, sleep, reply):
+        replies, events = exchange([wire(dict(id=i, text="Hi")) for i in (1, 2)], 1200)
+        self.assertEqual(replies, [dict(id=1, text="Hello"), dict(id=2, text=p.REFUSAL)])
+        self.assertEqual(events[0]["received"], 5000)
+        self.assertEqual(events[1]["ready"], 205000)
+        self.assertEqual(events[1]["due"], 1205000)
+        self.assertGreater(events[3]["ready"], events[3]["due"])
+        sleep.assert_called_once_with(1)
+
     def test_scaffold_boundary_and_visible_counts(self):
         for text in ("", "a?", "D D", "d"*13, "How many?", "A\n"):
             self.assertEqual(p.scaffold(text), [])

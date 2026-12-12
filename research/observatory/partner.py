@@ -152,7 +152,7 @@ def lines(channel, log):
             buf, dropping = b"", True
 
 
-def serve(channel, log, model, port):
+def serve(channel, log, model, port, min_reply_ms=0):
     last = 0
     history = deque(maxlen=HISTORY)
     for raw in lines(channel, log):
@@ -181,20 +181,28 @@ def serve(channel, log, model, port):
         text = obj["text"]
         choices = scaffold(text)
         mode = "external_ad_scaffold" if choices else "free_conversation"
-        log("request", id=n, text=text, mode=mode, choices=choices)
+        received = time.monotonic_ns() // 1000
+        log("request", id=n, text=text, mode=mode, choices=choices, received=received)
         messages = [dict(role="system", content=SYSTEM)]
         for t in history:
             if t["shown"]:
                 messages.extend(t["messages"])
         user = dict(role="user", content=text)
         reply, reason = respond(model, port, [*messages, user])
+        ready = time.monotonic_ns() // 1000
+        # Wall clock only. The bridge has no access to the observation loop.
+        due = received + min_reply_ms * 1000
+        if ready < due:
+            time.sleep((due - ready) / 1e6)
         outgoing = dict(id=n, text=reply)
         channel.sendall((encode(outgoing)+"\n").encode())
-        log("reply", **outgoing, mode=mode, fallback=reason)
+        log("reply", **outgoing, mode=mode, fallback=reason, ready=ready, due=due)
         history.append(dict(id=n, shown=False, messages=[user, dict(role="assistant", content=reply)]))
 
 
-def run(path, destination, model=MODEL, port=11434):
+def run(path, destination, model=MODEL, port=11434, min_reply_ms=0):
+    if type(min_reply_ms) is not int or not 0 <= min_reply_ms <= 2000:
+        raise ValueError("expected a reply delay of 0 to 2000 ms")
     if (not 1 <= port <= 65535 or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}", model)
             or "cloud" in model.lower()):
         raise ValueError("expected a local model name and loopback port")
@@ -203,12 +211,13 @@ def run(path, destination, model=MODEL, port=11434):
         def log(event, **fields):
             print(encode(dict(t=time.monotonic_ns()//1000, type=event, **fields)), file=stream)
 
-        log("start", model=model, port=port, seed=SEED, num_gpu=0, history=HISTORY)
+        log("start", model=model, port=port, seed=SEED, num_gpu=0, history=HISTORY,
+            min_reply_ms=min_reply_ms)
         try:
             with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as channel:
                 channel.settimeout(TIMEOUT)
                 channel.connect(str(path))
-                serve(channel, log, model, port)
+                serve(channel, log, model, port, min_reply_ms)
         finally:
             log("stop")
 
@@ -223,6 +232,7 @@ if __name__ == "__main__":
     parser.add_argument("log", type=Path)
     parser.add_argument("--model", default=MODEL)
     parser.add_argument("--port", type=int, default=11434)
+    parser.add_argument("--min-reply-ms", type=int, default=0)
     args = parser.parse_args()
     signal.signal(signal.SIGTERM, stop)
-    run(args.socket, args.log, args.model, args.port)
+    run(args.socket, args.log, args.model, args.port, args.min_reply_ms)

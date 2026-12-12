@@ -138,6 +138,9 @@ def schedule(args, old):
 def run(args):
     os.umask(0o077)
     folder, state = args.output.resolve(), args.state.resolve()
+    if args.min_reply_ms and (args.social not in ("interactive", "mixed")
+                              or not 0 < args.min_reply_ms <= 2000):
+        raise ValueError("a reply delay of 1 to 2000 ms requires a live partner")
     if args.delay <= 0 or args.steps <= 0:
         raise ValueError("expected a positive interval and number of observations")
     if not 1 <= args.act_every <= args.steps:
@@ -340,6 +343,8 @@ def main():
     parser.add_argument("--social", choices=tuple(classroom.KEYS),
                         help="external classroom condition for task-free exploration")
     parser.add_argument("--partner-port", type=int, default=11434)
+    parser.add_argument("--min-reply-ms", type=int, default=0,
+                        help="external partner minimum processing time, 0 to 2000 ms")
     parser.add_argument("--partner-model", default=classroom.partner.MODEL)
     parser.add_argument("--task", help="facilitator writes this assignment in Aufgabe.txt before handover")
     parser.add_argument("--preopened", action="store_true", help="development only, leave Aufgabe.txt open")

@@ -31,6 +31,7 @@ def configuration(args, state, config):
     args.apps = ['continue']
     args.save_model = True
     return dict(arm=args.social, image=files, auto_send=auto_send, midpoint=args.steps//2,
+                min_reply_ms=getattr(args, 'min_reply_ms', 0),
                 controller=journal.fingerprint(Path(__file__)),
                 bridge=journal.fingerprint(Path(partner.__file__)),
                 model=args.partner_model if KEYS[args.social]=='f3' else None)
@@ -89,7 +90,8 @@ class Classroom:
             self.child = subprocess.Popen(
                 [sys.executable, '-I', str(Path(partner.__file__).resolve()),
                  str(self.state/'partner.sock'), str(self.log), '--model', self.args.partner_model,
-                 '--port', str(self.args.partner_port)], env={'LANG':'C.UTF-8'},
+                 '--port', str(self.args.partner_port), '--min-reply-ms', str(self.args.min_reply_ms)],
+                env={'LANG':'C.UTF-8'},
                 stdin=subprocess.DEVNULL, close_fds=True, cwd='/')
         time.sleep(1.0)
         if self.child is not None and (self.child.poll() is not None or not self.log.exists()):
