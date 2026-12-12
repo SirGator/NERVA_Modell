@@ -24,17 +24,26 @@ def configuration(args, state, config):
         auto_send = None
     else:
         raise ValueError("choose two-key tap practice or a full physical keyboard")
+    teaching = getattr(args, "teaching", "dialogue")
+    if teaching != "dialogue":
+        if (teaching not in partner.TEACHING or KEYS[args.social] != 'f3'
+                or teaching != 'human' and (not auto_send or
+                                            (teaching == 'combined') != (args.social == 'mixed'))):
+            raise ValueError("lessons need the interactive two-key room, combined needs mixed")
+        if teaching == "human" and not sys.stdin.isatty():
+            raise ValueError("start the human partner from a local terminal")
     app = Path(__file__).parent / 'social'
     files = {f: journal.fingerprint(app/f) for f in ('build.sh', 'guest.py')}
     if (state/'classroom.sha256').read_text() != ''.join(f'{v}  {k}\n' for k,v in files.items()):
         raise ValueError("classroom snapshot uses another version")
     args.apps = ['continue']
     args.save_model = True
-    return dict(arm=args.social, image=files, auto_send=auto_send, midpoint=args.steps//2,
+    teacher = dict(human='human-teacher', demo='illustrated-examples').get(teaching, args.partner_model)
+    return dict(arm=args.social, image=files, auto_send=auto_send, midpoint=args.steps//2, teaching=teaching,
                 min_reply_ms=getattr(args, 'min_reply_ms', 0),
                 controller=journal.fingerprint(Path(__file__)),
                 bridge=journal.fingerprint(Path(partner.__file__)),
-                model=args.partner_model if KEYS[args.social]=='f3' else None)
+                model=teacher if KEYS[args.social]=='f3' else None)
 
 
 def check_device(stream, state, *, training):
@@ -50,6 +59,8 @@ class Classroom:
     def __init__(self, state, folder, device, args, setup):
         self.state, self.folder, self.device, self.args = state, folder, device, args
         self.auto_send = setup['auto_send']
+        self.teacher = setup['model']
+        self.teaching = setup['teaching']
         self.log = folder/'dialogue.jsonl'
         self.child = None
 
@@ -89,10 +100,11 @@ class Classroom:
             # inherited descriptors to QMP or the neural model.
             self.child = subprocess.Popen(
                 [sys.executable, '-I', str(Path(partner.__file__).resolve()),
-                 str(self.state/'partner.sock'), str(self.log), '--model', self.args.partner_model,
-                 '--port', str(self.args.partner_port), '--min-reply-ms', str(self.args.min_reply_ms)],
+                 str(self.state/'partner.sock'), str(self.log), '--model', self.teacher,
+                 '--port', str(self.args.partner_port), '--min-reply-ms', str(self.args.min_reply_ms),
+                 '--teaching', self.teaching],
                 env={'LANG':'C.UTF-8'},
-                stdin=subprocess.DEVNULL, close_fds=True, cwd='/')
+                stdin=None if self.teaching == 'human' else subprocess.DEVNULL, close_fds=True, cwd='/')
         time.sleep(1.0)
         if self.child is not None and (self.child.poll() is not None or not self.log.exists()):
             raise RuntimeError("local bridge did not start")

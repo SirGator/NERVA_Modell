@@ -15,9 +15,11 @@ from pathlib import Path
 import re
 import signal
 import socket
+import sys
 import time
 
 MODEL = "qwen2.5:0.5b"
+TEACHING = ("dialogue", "demo", "correct", "combined", "conflict", "human")
 SEED = 61
 HISTORY = 4
 MAX_LINE = 4096
@@ -73,11 +75,68 @@ def scaffold(text):
     ]
 
 
-def respond(model, port, messages):
+def lesson(teaching, text, acknowledged, index):
+    """Public posts only. Return a description for the observer and visible options.
+
+    The non-contingent examples depend only on the number of submitted posts.
+    Never infer a score or pass a teacher action to the neural process.
+    """
+    if teaching == "human":
+        return "human", []
+    if teaching == "dialogue" or not re.fullmatch("[adAD]{4}", text):
+        return "dialogue", scaffold(text)
+    if teaching == "demo" or teaching == "combined" and index <= 4:
+        examples = (
+            "Example. A ●  D ▲. One of each. Equal.",
+            "Example. A ●●  D ▲. More A. Unequal.",
+            "Example. A ●  D ▲▲. More D. Unequal.",
+            "Example. A ●●●  D ▲▲▲. Three of each. Equal.",
+        )
+        example = examples[(index-1) % len(examples)]
+        return "demo", [example] if teaching == "demo" else [example, example+" Compare."]
+
+    a = text.lower().count("a")
+    picture = f"A {'●'*a or '0'}  D {'▲'*(4-a) or '0'}."
+    # False label, intact counts and original post. A separate experimental
+    # arm switches back to truthful observations after eight submissions.
+    inverse = teaching == "conflict" and index <= 8
+    equal = (a == 2) != inverse
+    label = "Equal." if equal else "Unequal."
+    previous = [s.lower().count("a") for s in acknowledged[-2:]]
+    if inverse:
+        stage, question = "contradiction", "Do you agree?"
+    elif teaching == "conflict" and index == 9:
+        stage, question = "revision", "Check my earlier claims."
+    elif equal and previous and previous[-1] == 2:
+        stage, question = "vary", "Another order with equal groups?"
+    elif not equal and previous and previous[-1] != 2:
+        stage = "repeat"
+        question = ("More A." if a > 2 else "More D.") + " Compare with ● = ▲."
+    else:
+        stage, question = "compare", "Can both groups be equal again?" if equal else "Can both groups be equal?"
+    return stage, [f"{picture} {label} {question}", f"{label} {picture} {question}"]
+
+
+def human_reply(text):
+    """A local instructor sees only the submitted characters on their terminal."""
+    print(f"Visible post {text!r}. Give a short explanation, no commands or solutions.",
+          file=sys.stderr, flush=True)
+    while True:
+        value = sys.stdin.readline()
+        if not value:
+            return REFUSAL, "teacher_offline"
+        value = value.strip()
+        if visible(value) and len(value) <= 221 and not re.search(
+                r"\b(?:press|type|execute|click|enter|run|command|solution)\b", value, re.I):
+            return "Human teacher. "+value, None
+        print("Use up to 221 printable characters, no motor instructions.", file=sys.stderr, flush=True)
+
+
+def respond(model, port, messages, *, options=None):
     payload = dict(model=model, messages=messages, stream=False,
                    options=dict(seed=SEED, num_gpu=0, temperature=0, num_predict=64,
                                 num_ctx=2048, num_thread=2))
-    choices = scaffold(messages[-1]["content"]) if messages else []
+    choices = options if options is not None else (scaffold(messages[-1]["content"]) if messages else [])
     if choices:
         prompt = (SYSTEM + "\nSelect one of these observations as a JSON string. "
                   "Try a different aspect from recent replies.\n" + encode(choices))
@@ -152,8 +211,9 @@ def lines(channel, log):
             buf, dropping = b"", True
 
 
-def serve(channel, log, model, port, min_reply_ms=0):
+def serve(channel, log, model, port, min_reply_ms=0, teaching="dialogue"):
     last = 0
+    index = 0
     history = deque(maxlen=HISTORY)
     for raw in lines(channel, log):
         try:
@@ -178,17 +238,24 @@ def serve(channel, log, model, port, min_reply_ms=0):
             log("invalid", reason="request", id=n)
             continue
         last = n
+        index += 1
         text = obj["text"]
-        choices = scaffold(text)
+        prior = [t["messages"][0]["content"] for t in history if t["shown"]]
+        stage, choices = lesson(teaching, text, prior, index)
         mode = "external_ad_scaffold" if choices else "free_conversation"
         received = time.monotonic_ns() // 1000
-        log("request", id=n, text=text, mode=mode, choices=choices, received=received)
+        log("request", id=n, text=text, mode=mode, choices=choices, received=received, stage=stage)
         messages = [dict(role="system", content=SYSTEM)]
         for t in history:
             if t["shown"]:
                 messages.extend(t["messages"])
         user = dict(role="user", content=text)
-        reply, reason = respond(model, port, [*messages, user])
+        if teaching == "demo":
+            reply, reason = (choices[0], None) if stage == "demo" else (REFUSAL, "unexpected_post")
+        elif teaching == "human":
+            reply, reason = human_reply(text)
+        else:
+            reply, reason = respond(model, port, [*messages, user], options=choices)
         ready = time.monotonic_ns() // 1000
         # Wall clock only. The bridge has no access to the observation loop.
         due = received + min_reply_ms * 1000
@@ -200,7 +267,9 @@ def serve(channel, log, model, port, min_reply_ms=0):
         history.append(dict(id=n, shown=False, messages=[user, dict(role="assistant", content=reply)]))
 
 
-def run(path, destination, model=MODEL, port=11434, min_reply_ms=0):
+def run(path, destination, model=MODEL, port=11434, min_reply_ms=0, teaching="dialogue"):
+    if teaching not in TEACHING or teaching == "human" and not sys.stdin.isatty():
+        raise ValueError("use a supported teaching mode and a local terminal for human replies")
     if type(min_reply_ms) is not int or not 0 <= min_reply_ms <= 2000:
         raise ValueError("expected a reply delay of 0 to 2000 ms")
     if (not 1 <= port <= 65535 or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}", model)
@@ -212,12 +281,12 @@ def run(path, destination, model=MODEL, port=11434, min_reply_ms=0):
             print(encode(dict(t=time.monotonic_ns()//1000, type=event, **fields)), file=stream)
 
         log("start", model=model, port=port, seed=SEED, num_gpu=0, history=HISTORY,
-            min_reply_ms=min_reply_ms)
+            min_reply_ms=min_reply_ms, teaching=teaching)
         try:
             with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as channel:
                 channel.settimeout(TIMEOUT)
                 channel.connect(str(path))
-                serve(channel, log, model, port, min_reply_ms)
+                serve(channel, log, model, port, min_reply_ms, teaching)
         finally:
             log("stop")
 
@@ -233,6 +302,7 @@ if __name__ == "__main__":
     parser.add_argument("--model", default=MODEL)
     parser.add_argument("--port", type=int, default=11434)
     parser.add_argument("--min-reply-ms", type=int, default=0)
+    parser.add_argument("--teaching", choices=TEACHING, default="dialogue")
     args = parser.parse_args()
     signal.signal(signal.SIGTERM, stop)
-    run(args.socket, args.log, args.model, args.port, args.min_reply_ms)
+    run(args.socket, args.log, args.model, args.port, args.min_reply_ms, args.teaching)

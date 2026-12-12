@@ -138,6 +138,8 @@ def schedule(args, old):
 def run(args):
     os.umask(0o077)
     folder, state = args.output.resolve(), args.state.resolve()
+    if not args.social and args.teaching != "dialogue":
+        raise ValueError("teaching is unavailable outside the dedicated classroom")
     if args.min_reply_ms and (args.social not in ("interactive", "mixed")
                               or not 0 < args.min_reply_ms <= 2000):
         raise ValueError("a reply delay of 1 to 2000 ms requires a live partner")
@@ -351,6 +353,8 @@ def main():
     parser.add_argument("--min-reply-ms", type=int, default=0,
                         help="external partner minimum processing time, 0 to 2000 ms")
     parser.add_argument("--partner-model", default=classroom.partner.MODEL)
+    parser.add_argument("--teaching", choices=classroom.partner.TEACHING, default="dialogue",
+                        help="external partner role in the classroom, conflict starts with false labels")
     parser.add_argument("--task", help="facilitator writes this assignment in Aufgabe.txt before handover")
     parser.add_argument("--preopened", action="store_true", help="development only, leave Aufgabe.txt open")
     parser.add_argument("--fixed-clock", action="store_true", help="external setup replaces the panel clock with a dash")
