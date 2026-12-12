@@ -2,8 +2,8 @@
 # Disposable, offline live Linux. A separate qcow2 disk holds machine snapshots.
 set -euo pipefail
 umask 077
-if [[ $# != 2 && ( $# != 3 || ${3-} != --social ) ]]; then
-    echo "Usage: $0 DEBIAN_LIVE_ISO NEW_OR_EXISTING_LAB [--social]" >&2
+if [[ $# != 2 && ( $# != 3 || ${3-} != --social && ${3-} != --explore ) ]]; then
+    echo "Usage: $0 DEBIAN_LIVE_ISO NEW_OR_EXISTING_LAB [--social|--explore]" >&2
     exit 2
 fi
 iso=$(realpath -- "$1")
@@ -23,7 +23,15 @@ mkdir -p "$state"
 cd "$state"
 exec 9>machine.lock
 flock -n 9 || { echo "Guest already running" >&2; exit 1; }
-if [[ ${3-} == --social ]]; then
+if [[ ${3-} == --explore ]]; then
+    if [[ -f machine.qcow2 && ! -f explore.sha256 ]]; then
+        echo 'Use a separate lab directory for free exploration' >&2
+        exit 1
+    fi
+elif [[ -f explore.sha256 ]]; then
+    echo 'Pattern room requires --explore' >&2
+    exit 1
+elif [[ ${3-} == --social ]]; then
     if [[ -f machine.qcow2 && ! -f classroom.sha256 ]]; then
         echo 'Use a separate lab directory for dialogue experiments' >&2
         exit 1
@@ -51,7 +59,11 @@ fi
 rm -f -- qmp.sock record.sock
 boot=initrd
 channel=()
-if [[ ${3-} == --social ]]; then
+if [[ ${3-} == --explore ]]; then
+    bash "$root/NERVA_Modell/research/intrinsic/build.sh"
+    cat initrd explore.cpio > initrd.explore
+    boot=initrd.explore
+elif [[ ${3-} == --social ]]; then
     rm -f -- partner.sock
     boot=initrd.social
     cat initrd classroom.cpio > "$boot"
