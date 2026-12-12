@@ -65,6 +65,11 @@ def audit(folder):
     rows = list(journal.entries(folder))
     if len(rows) != meta["observations"] or rows[0]["t"] < times[handover]:
         raise ValueError("invalid task boundary")
+    period = meta.get("act_every", 1)
+    if (type(period) is not int or not 1 <= period <= len(rows)
+            or (period > 1 and (meta["mode"] != "tap"
+                or not meta.get("document", {}).get("preopened")))):
+        raise ValueError("invalid release clock")
     cursor, previous = 0, []
     if fresh_file:
         parent = Path(meta["parent"])
@@ -77,6 +82,11 @@ def audit(folder):
         if row["executed"] != previous:
             raise ValueError(f"action copy differs at step {i}")
         sent = physical_channels(meta["mode"], layout, row)
+        if (i + 1) % period:
+            sent = []
+            counts["withheld"] += bool(row["keys"])
+        else:
+            counts["opportunities"] += 1
         if sent != row.get("sent", row["keys"]):
             raise ValueError(f"transmitted channels differ at step {i}")
         previous = sent

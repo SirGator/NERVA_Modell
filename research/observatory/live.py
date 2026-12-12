@@ -42,6 +42,17 @@ def physical_channels(mode, layout, result):
     return [k for k in codes if k not in MODIFIERS or leaders == [k]]
 
 
+def transmitted(mode, layout, result, index, period):
+    """External tap clock. Index zero is the first observation of this session."""
+    if type(period) is not int or period < 1 or index < 0:
+        raise ValueError("invalid keyboard period or index")
+    if period > 1 and mode != "tap":
+        raise ValueError("periodic release requires momentary keys")
+    if (index + 1) % period:
+        return []
+    return physical_channels(mode, layout, result)
+
+
 def apply(device, codes, origin, mode, delay):
     if mode in ("desktop", "desktop-peak"):
         moves = dict(kp_4=(-1, 0), kp_6=(1, 0), kp_8=(0, -1), kp_2=(0, 1))
@@ -92,13 +103,16 @@ def restore_model(parent, query, header, config):
         restore_model(ancestor, query, header, config)
     last = []
     seen = 0
-    for _, observed in journal.replay(parent, query):
+    for row, observed in journal.replay(parent, query):
         seen += 1
         header["offset"] = header.get("offset", 0) + 1
         if observed["structure"] is not None:
             header["initial"] = observed["structure"]
             header["structure_at"] = header["offset"]
-        last = physical_channels(data.get("mode"), header.get("keys"), observed)
+        last = transmitted(data.get("mode"), header.get("keys"), observed,
+                           row.get("i", seen - 1), data.get("act_every", 1))
+        if last != row.get("sent", last):
+            raise ValueError("restored key differs from recorded device")
     if seen != data["observations"]:
         raise ValueError("incomplete checkpoint history")
     return last
@@ -125,6 +139,10 @@ def run(args):
     folder, state = args.output.resolve(), args.state.resolve()
     if args.delay <= 0 or args.steps <= 0:
         raise ValueError("expected a positive interval and number of observations")
+    if not 1 <= args.act_every <= args.steps:
+        raise ValueError("a session must include at least one release opportunity")
+    if args.act_every > 1 and (args.mode != "tap" or not args.preopened):
+        raise ValueError("periodic actuation is a preopened tap-only development condition")
     if not (state / "machine.qcow2").is_file() or not (state / "iso.sha256").is_file():
         raise ValueError("expected an isolated guest created with guest.sh")
     parent = args.resume.resolve() if args.resume else None
@@ -170,6 +188,7 @@ def run(args):
     (folder / "frames").mkdir()
     (folder / "windows").mkdir()
     meta = dict(schema=1, config=config, mode=args.mode, apps=args.apps, steps=args.steps,
+                act_every=args.act_every,
                 delay=args.delay, revisions=versions(), binary=journal.fingerprint(),
                 iso=iso, parent=str(parent) if parent else None,
                 parent_hash=journal.fingerprint(parent / "meta.json") if parent else None,
@@ -237,7 +256,7 @@ def run(args):
                                 t = now()
                                 result = query(dict(frame=str(camera), feedback=executed))
                                 decided = now()
-                                keys = physical_channels(args.mode, header["keys"], result)
+                                keys = transmitted(args.mode, header["keys"], result, index, args.act_every)
                                 apply(device, keys, "neuronal", args.mode, args.delay)
                                 image = journal.save_frame(folder, camera)
                                 row = dict(i=index, t=t, decided=decided, phase=phase, app=app,
@@ -298,6 +317,8 @@ def main():
     parser.add_argument("--keyboard", choices=["navigation", "full", "ad", "wasd"], default="navigation")
     parser.add_argument("--mode", choices=["tap", "held", "pointer", "desktop", "desktop-peak"], default="tap")
     parser.add_argument("--steps", type=int, default=100, help="steps per application")
+    parser.add_argument("--act-every", type=int, default=1,
+                        help="external tap clock for preopened trials, release every Nth decision")
     parser.add_argument("--delay", type=float, default=0.20, help="minimum seconds between camera requests")
     parser.add_argument("--apps", nargs="+")
     parser.add_argument("--task", help="facilitator writes this assignment in Aufgabe.txt before handover")
