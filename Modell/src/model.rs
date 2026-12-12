@@ -1294,6 +1294,17 @@ impl Model {
     /// A bounded observation interval, retaining all dynamics and pending events.
     /// Motor decoding retains its 50-ms lookback; shorter phases use Core state.
     pub fn step_for(&mut self, frame: &Frame, duration_us: u64) -> Result<Step> {
+        self.step_observed(frame, duration_us, |_| {})
+    }
+
+    /// The listener sees immutable events after the runtime has finished a
+    /// complete interval. It has no return value and cannot mutate this model.
+    pub fn step_observed(
+        &mut self,
+        frame: &Frame,
+        duration_us: u64,
+        mut observe: impl FnMut(&ObservationEvent),
+    ) -> Result<Step> {
         if duration_us == 0 || duration_us > WINDOW_US {
             return Err("observation interval must be 1..=50000 us".into());
         }
@@ -1389,6 +1400,7 @@ impl Model {
         let mut action_copy_arrivals = 0;
         let mut homeostasis_changes = 0;
         for event in self.simulation.drain_event_log().into_events() {
+            observe(&event);
             self.observe_lead_evidence(&event);
             if collect_evidence
                 && !self.dynamics_auditing_requested

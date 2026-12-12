@@ -17,6 +17,7 @@ use nerva_qemu::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SensorMode {
     Pixels,
+    Rgb,
     Effect2Ch,
     Position7Ch,
 }
@@ -32,10 +33,11 @@ impl std::str::FromStr for SensorMode {
     fn from_str(value: &str) -> std::result::Result<Self, Self::Err> {
         match value {
             "pixels" => Ok(Self::Pixels),
+            "rgb" => Ok(Self::Rgb),
             "effect_2ch" => Ok(Self::Effect2Ch),
             "position_7ch" => Ok(Self::Position7Ch),
             _ => Err(format!(
-                "unknown sensor {value:?}; expected pixels, effect_2ch or position_7ch"
+                "unknown sensor {value:?}; expected pixels, rgb, effect_2ch or position_7ch"
             )),
         }
     }
@@ -84,6 +86,7 @@ impl SensorConfig {
     pub fn base_channels(&self) -> usize {
         match self.mode {
             SensorMode::Pixels => self.resolution * self.resolution,
+            SensorMode::Rgb => 3 * self.resolution * self.resolution,
             SensorMode::Effect2Ch => 2,
             SensorMode::Position7Ch => 7,
         }
@@ -99,9 +102,10 @@ impl SensorConfig {
     pub(crate) fn position(&self, id: u64) -> Position3D {
         let index = id as usize % self.base_channels();
         match self.mode {
-            SensorMode::Pixels => Position3D::new(
+            SensorMode::Pixels | SensorMode::Rgb => Position3D::new(
                 (index % self.resolution) as f32 / (self.resolution - 1) as f32 - 0.5,
-                (index / self.resolution) as f32 / (self.resolution - 1) as f32 - 0.5,
+                (index / self.resolution % self.resolution) as f32 / (self.resolution - 1) as f32
+                    - 0.5,
                 -1.5,
             ),
             _ => Position3D::new(
@@ -144,6 +148,9 @@ impl SensorEncoder {
     /// unchanged start frame. No executed key or future label is accepted here.
     pub fn features(&self, frame: &Frame) -> Result<Vec<f32>> {
         let n = self.config.resolution;
+        if self.config.mode == SensorMode::Rgb {
+            return rgb_planes(frame, n);
+        }
         let gray = grayscale(frame, n, n)?;
         if self.config.mode == SensorMode::Pixels {
             return Ok(gray);
@@ -173,7 +180,7 @@ impl SensorEncoder {
                 result[coordinate.round().clamp(0.0, 6.0) as usize] = 1.0;
                 Ok(result)
             }
-            SensorMode::Pixels => unreachable!(),
+            SensorMode::Pixels | SensorMode::Rgb => unreachable!(),
         }
     }
     pub fn encode(&mut self, frame: &Frame) -> Result<Vec<ChannelRate>> {
@@ -232,4 +239,69 @@ impl SpikeSource {
         };
         Ok(())
     }
+}
+
+/// Non-overlapping spatial bins, with separate red, green and blue planes.
+fn rgb_planes(frame: &Frame, n: usize) -> Result<Vec<f32>> {
+    if n == 0 || n > frame.width().min(frame.height()) {
+        return Err("RGB target must fit the input image".into());
+    }
+    let mut out = vec![0.0; 3 * n * n];
+    for y in 0..n {
+        for x in 0..n {
+            let (x0, x1) = (x * frame.width() / n, (x + 1) * frame.width() / n);
+            let (y0, y1) = (y * frame.height() / n, (y + 1) * frame.height() / n);
+            let mut sum = [0u64; 3];
+            for v in y0..y1 {
+                let row = v * frame.width();
+                for pixel in frame.rgb()[3 * (row + x0)..3 * (row + x1)].chunks_exact(3) {
+                    for channel in 0..3 {
+                        sum[channel] += u64::from(pixel[channel]);
+                    }
+                }
+            }
+            for channel in 0..3 {
+                out[channel * n * n + y * n + x] =
+                    sum[channel] as f32 / (255.0 * ((x1 - x0) * (y1 - y0)) as f32);
+            }
+        }
+    }
+    Ok(out)
+}
+
+#[test]
+fn rgb_planes_change_independently_on_uneven_rectangles() {
+    let mut encoder = SensorEncoder::new(SensorConfig {
+        mode: SensorMode::Rgb,
+        resolution: 8,
+        coding: SpikeCoding::OnOff,
+        max_rate_hz: 100.0,
+    })
+    .unwrap();
+    let red = Frame::new(13, 9, [255, 0, 0].repeat(13 * 9)).unwrap();
+    let blue = Frame::new(13, 9, [0, 0, 255].repeat(13 * 9)).unwrap();
+    assert!(
+        encoder
+            .encode(&red)
+            .unwrap()
+            .iter()
+            .all(|r| r.rate_hz == 0.)
+    );
+    let signals = encoder.encode(&blue).unwrap();
+    assert_eq!(signals.len(), 384);
+    for rate in signals {
+        let expected = if (128..256).contains(&rate.channel) {
+            100.
+        } else {
+            0.
+        };
+        assert_eq!(rate.rate_hz, expected);
+    }
+    assert!(
+        encoder
+            .encode(&blue)
+            .unwrap()
+            .iter()
+            .all(|r| r.rate_hz == 0.)
+    );
 }
