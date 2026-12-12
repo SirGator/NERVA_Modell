@@ -1,0 +1,96 @@
+"""Lossless model input journal. Supports restart without reading the guest."""
+from contextlib import contextmanager
+import gzip
+from hashlib import sha256
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+
+from PIL import Image
+
+BINARY = Path(__file__).resolve().parents[1] / "target/release/examples/observe"
+
+
+def fingerprint(file=BINARY):
+    checksum = sha256()
+    with file.open("rb") as stream:
+        while chunk := stream.read(1024 * 1024):
+            checksum.update(chunk)
+    return checksum.hexdigest()
+
+
+def compact(data):
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
+def store(path, data):
+    raw = compact(data).encode()
+    temporary = path.with_suffix(".tmp")
+    temporary.write_bytes(gzip.compress(raw, compresslevel=1, mtime=0) if path.suffix == ".gz" else raw)
+    temporary.replace(path)
+
+
+def save_frame(folder, ppm):
+    with Image.open(ppm) as image:
+        if image.mode != "RGB":
+            raise ValueError("RGB camera required")
+        key = sha256(f"{image.width},{image.height}:".encode()+image.tobytes()).hexdigest()
+        file = folder / "frames" / (key + ".png")
+        if not file.exists():
+            temporary = file.with_suffix(".tmp")
+            image.save(temporary, format="PNG", compress_level=1)
+            temporary.replace(file)
+    return key
+
+
+def restore_frame(folder, key, destination):
+    with Image.open(folder / "frames" / (key + ".png")) as image:
+        payload = image.tobytes()
+        if sha256(f"{image.width},{image.height}:".encode() + payload).hexdigest() != key:
+            raise ValueError("journal frame changed")
+        destination.write_bytes(f"P6\n{image.width} {image.height}\n255\n".encode() + payload)
+
+
+@contextmanager
+def process(config):
+    with subprocess.Popen([BINARY], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as proc:
+        def query(data):
+            print(compact(data), file=proc.stdin, flush=True)
+            line = proc.stdout.readline()
+            if not line:
+                raise RuntimeError("model process stopped unexpectedly")
+            return json.loads(line)
+
+        try:
+            yield query(config), query, proc.pid
+        finally:
+            proc.stdin.close()
+        if proc.wait():
+            raise RuntimeError("model exited unsuccessfully")
+
+
+def entries(folder):
+    with (folder / "journal.jsonl").open() as log:
+        for i, line in enumerate(log):
+            row = json.loads(line)
+            if row["i"] != i:
+                raise ValueError("gap in journal")
+            yield row
+
+
+def replay(folder, query, *, limit=None, substitute=False):
+    """For controls substitute observations, never use old labels to drive predictions."""
+    with tempfile.TemporaryDirectory() as temp:
+        path = Path(temp) / "input.ppm"
+        previous = None
+        for row in entries(folder):
+            if limit is not None and row["i"] >= limit:
+                break
+            if previous != row["image"]:
+                restore_frame(folder, row["image"], path)
+                previous = row["image"]
+            observed = query(dict(frame=str(path), feedback=row["executed"]))
+            if not substitute and any(observed[key] != row[key] for key in ("keys", "motor", "start", "end")):
+                raise RuntimeError(f"replay diverged at {row['i']}")
+            yield row, observed

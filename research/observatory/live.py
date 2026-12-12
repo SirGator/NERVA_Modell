@@ -1,0 +1,176 @@
+"""Run one neural process across several applications in the controlled offline VM."""
+import argparse
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+
+from . import journal
+from .monitor import Resources
+from .rig import Device, Recorder, now, request, session, snapshot
+
+
+def versions():
+    root = Path(__file__).resolve().parents[3]
+    return {name: subprocess.check_output(["git", "-C", root / name, "rev-parse", "HEAD"],
+                                           text=True).strip()
+            for name in ("NERVA", "NERVA_Modell", "NERVA_Math") if (root / name / ".git").exists()}
+
+
+def model_settings(args):
+    return dict(seed=args.seed, cells=args.cells, resolution=args.resolution, coding=args.coding,
+                rgb=args.rgb, keyboard=args.keyboard, plastic=not args.frozen, feedback=not args.no_feedback,
+                fanout=args.fanout, architecture=args.architecture, verify=args.verify)
+
+
+def apply(device, codes, origin, mode, delay):
+    if mode == "held":
+        device.set_keys(codes, origin)
+    elif mode == "pointer":
+        moves = dict(left=(-30, 0), right=(30, 0), up=(0, -30), down=(0, 30))
+        buttons = {"ret": "left", "esc": "right", "backspace": "wheel-down"}
+        if not codes:
+            device.set_keys([], origin)
+        for code in codes:
+            if code in moves:
+                device.move(*moves[code], origin)
+            else:
+                device.click(buttons[code], origin)
+    elif codes:
+        device.tap(codes, origin, min(0.06, delay / 2))
+    else:
+        device.set_keys([], origin)
+
+
+def restore_model(parent, query):
+    """Resume the original model exactly, before taking a fresh observation."""
+    data = json.loads((parent / "meta.json").read_text())
+    if data["binary"] != journal.fingerprint():
+        raise ValueError("use the same model binary for exact restart")
+    if data["journal_sha256"] != journal.fingerprint(parent / "journal.jsonl"):
+        raise ValueError("input journal changed")
+    if data["parent"]:
+        restore_model(Path(data["parent"]), query)
+    last = []
+    for _, observed in journal.replay(parent, query):
+        last = observed["keys"]
+    return last
+
+
+def run(args):
+    os.umask(0o077)
+    folder, state = args.output.resolve(), args.state.resolve()
+    if args.delay <= 0 or args.steps <= 0 or not args.apps:
+        raise ValueError("expected a positive interval and number of observations")
+    if not (state / "machine.qcow2").is_file() or not (state / "iso.sha256").is_file():
+        raise ValueError("expected an isolated guest created with guest.sh")
+    parent = args.resume.resolve() if args.resume else None
+    if parent:
+        old = json.loads((parent / "meta.json").read_text())
+        config = old["config"]
+        if not old.get("snapshot") or "completed" not in old:
+            raise ValueError("resume requires a completed guest checkpoint")
+        if args.mode != old["mode"]:
+            raise ValueError("resume using the same motor mode")
+    else:
+        config = model_settings(args)
+    if args.mode == "pointer" and config["keyboard"] != "navigation":
+        raise ValueError("the pointer adapter requires seven navigation channels")
+    folder.mkdir(parents=True)
+    (folder / "frames").mkdir()
+    (folder / "windows").mkdir()
+    meta = dict(schema=1, config=config, mode=args.mode, apps=args.apps, steps=args.steps,
+                delay=args.delay, revisions=versions(), binary=journal.fingerprint(),
+                iso=(state / "iso.sha256").read_text().split()[0], parent=str(parent) if parent else None,
+                created=time.time(), name=args.name, snapshot="run" + sha256(str(folder).encode()).hexdigest()[:16])
+    journal.store(folder / "meta.json", meta)
+    with journal.process(config) as (header, query, pid), tempfile.TemporaryDirectory() as temp:
+        executed = restore_model(parent, query) if parent else []
+        samples = Resources(pid)
+        camera = Path(temp) / "camera.ppm"
+        journal.store(folder / "header.json.gz", header)
+        with session(state / "qmp.sock") as stream:
+            snapshot(stream, name=old["snapshot"] if parent else "desktop")
+            with (folder / "actions.jsonl").open("x") as actions, (folder / "journal.jsonl").open("x") as log:
+                def action(item):
+                    print(journal.compact(item), file=actions, flush=True)
+
+                device = Device(stream, action)
+                recorder = Recorder(state, folder)
+                index = 0
+                with recorder.capture():
+                    meta["clock"] = recorder.start
+                    journal.store(folder / "meta.json", meta)
+                    try:
+                        for phase, app in enumerate(args.apps):
+                            if app != "continue":
+                                action(dict(t=now(), origin="extern", type="open", values=[app]))
+                                device.launch(app)
+                            for _ in range(args.steps):
+                                recorder.check()
+                                request(stream, "screendump", filename=str(camera))
+                                t = now()
+                                result = query(dict(frame=str(camera), feedback=executed))
+                                decided = now()
+                                keys = result["keys"]
+                                apply(device, keys, "neuronal", args.mode, args.delay)
+                                image = journal.save_frame(folder, camera)
+                                row = dict(i=index, t=t, decided=decided, phase=phase, app=app,
+                                           image=image, executed=executed, system=samples.read())
+                                for key in ("keys", "motor", "start", "end", "model_us", "spikes",
+                                            "active", "synapses", "increase", "decrease", "movement",
+                                            "inhibitory", "regions", "homeostasis", "copies", "feedback"):
+                                    row[key] = result.pop(key)
+                                row.update(formed=len(result["growth"]), removed=len(result["pruned"]),
+                                           structure=result["structure"] is not None,
+                                           identical=result.pop("identical", None))
+                                journal.store(folder / "windows" / f"{index}.json.gz", result)
+                                print(journal.compact(row), file=log, flush=True)
+                                executed = keys
+                                if index % 20 == 0:
+                                    print(index, app, row["spikes"], keys, flush=True)
+                                index += 1
+                                time.sleep(max(0, args.delay - (now() - t) / 1e6))
+                            device.release()
+                        time.sleep(1)
+                    finally:
+                        device.release()
+            if args.checkpoint:
+                snapshot(stream, True, meta["snapshot"])
+            else:
+                meta["snapshot"] = None
+    meta.update(completed=time.time(), observations=index,
+                journal_sha256=journal.fingerprint(folder / "journal.jsonl"))
+    journal.store(folder / "meta.json", meta)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("state", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--name", default="Desktop")
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--cells", type=int, default=256)
+    parser.add_argument("--fanout", type=int, default=4)
+    parser.add_argument("--resolution", type=int, choices=[8, 16, 64], default=16)
+    parser.add_argument("--rgb", action="store_true")
+    parser.add_argument("--frozen", action="store_true")
+    parser.add_argument("--verify", action="store_true")
+    parser.add_argument("--no-feedback", action="store_true")
+    parser.add_argument("--architecture", choices=["cortical", "hippocampal"], default="cortical")
+    parser.add_argument("--coding", choices=["poisson", "on_off", "deterministic"], default="poisson")
+    parser.add_argument("--keyboard", choices=["navigation", "full", "ad", "wasd"], default="navigation")
+    parser.add_argument("--mode", choices=["tap", "held", "pointer"], default="tap")
+    parser.add_argument("--steps", type=int, default=100, help="steps per application")
+    parser.add_argument("--delay", type=float, default=0.20, help="minimum seconds between camera requests")
+    parser.add_argument("--apps", nargs="+", default=["thunar", "mousepad", "thunar"])
+    parser.add_argument("--checkpoint", action="store_true")
+    parser.add_argument("--resume", type=Path)
+    run(parser.parse_args())
+
+
+if __name__ == "__main__":
+    main()
