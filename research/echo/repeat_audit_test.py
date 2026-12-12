@@ -1,7 +1,11 @@
 """E9e. Exercise observation-only role recovery, timing and truncation without a guest."""
 from collections import Counter
+import json
+from pathlib import Path
 import random
+from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
 
 from . import repeat, repeat_audit as audit
 
@@ -40,6 +44,25 @@ def sequence(replies,arm="P"):
 
 
 class RepeatAuditTests(TestCase):
+    @patch("echo.repeat_audit.journal.restore_frame")
+    def test_intermediate_paints_are_separate_from_the_observed_frames(self,restore):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            meta = dict(settled=True,clock=1)
+            rows = [dict(t=20,shown=40,sampled=60,stimulus="complete")]
+            def read():
+                return audit.rejected_frames(folder,folder,meta,rows,{"x":"complete"})
+            self.assertEqual(read()["count"],0)
+            record = dict(field="cue",t=30,frame="partial",expected="complete")
+            path = folder/"incomplete.jsonl"
+            path.write_text(json.dumps(record))
+            self.assertEqual(read()["count"],1)
+            restore.assert_called_once_with(folder,"partial",folder/"rejected.ppm")
+            for change in (dict(t=41),dict(frame="complete"),dict(expected="missing")):
+                path.write_text(json.dumps(dict(record,**change)))
+                with self.assertRaises(ValueError):
+                    read()
+
     def test_population_geometry_is_local_to_each_replay(self):
         sizes = [(0,0),(256,91),(256,92),(1024,93),(4096,91),(16384,91)]
         checks = [audit.Numerical("ad","echo",{}, {},n,w) for n,w in sizes]

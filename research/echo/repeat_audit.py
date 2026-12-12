@@ -130,6 +130,29 @@ def device(events,rows,clock):
     return dict(**data,spaces=spaces,marker_windows=windows)
 
 
+def rejected_frames(folder,work,meta,rows,texts):
+    """Account for intermediate desktop paints kept outside the decision stream."""
+    require(meta.get("settled") is True,"initial recording requires the separate discrepancy report")
+    path = folder/"incomplete.jsonl"
+    records = list(map(json.loads,path.read_text().splitlines())) if path.exists() else []
+    previous_time = meta["clock"]
+    for item in records:
+        at,key,expected = item["t"],item["frame"],item["expected"]
+        require(previous_time<at<rows[-1]["sampled"] and key!=expected and expected in texts.values(),
+                "inconsistent rejected exposure")
+        previous_time = at
+        if item["field"]=="before":
+            require(expected==texts[""],"incorrect blank during clear")
+        else:
+            frame,timestamp = {"after":("after","input_end"),"cue":("stimulus","shown"),
+                               "example":("demonstration","shown_demo"),"answer":("answer","captured")}[item["field"]]
+            require(any(r["t"]<at<r[timestamp] and r[frame]==expected for r in rows),
+                    "unmatched rejected exposure")
+        journal.restore_frame(folder,key,work/"rejected.ppm")
+    return dict(count=len(records),fields=Counter(r["field"] for r in records),
+                sha256=journal.fingerprint(path) if path.exists() else None)
+
+
 def ancestry(root,name,folder,meta):
     parent = root/"delay"/name
     old,rows = archive(parent,meta["binary"])
@@ -212,6 +235,7 @@ def audit(lab,name):
     history,texts = ancestry(root,name,folder,meta)
     with TemporaryDirectory() as temp:
         work = Path(temp)
+        rejected = rejected_frames(folder,work,meta,rows,texts)
         extra = [dict(i=r["i"],before=r["stimulus"],after=r["demonstration"],answer=r["answer"])
                  for r in rows]
         images = restore(folder,rows+extra,work/"frames")
@@ -232,6 +256,7 @@ def audit(lab,name):
                 parent_journal=meta["parent_journal"],reference_journal=meta["reference_journal"],
                 journal=meta["hashes"]["journal.jsonl"],units=meta["units"],hidden=meta["hidden"],
                 wiring=meta["wiring"],checkpoints=states,device=actions,camera=clock,pixels=visual,
+                rejected_frames=rejected,
                 markers={a:Counter(r["feedback"]["text"] for r in rows if r["arm"]==a and r["feedback"])
                          for a in ARMS},
                 demonstrations=Counter(r["arm"] for r in rows if r["example"]),

@@ -50,3 +50,37 @@ class RepeatTest(TestCase):
             self.assertEqual([r["cue"] for r in rows],list(repeat.CYCLE)*12)
             self.assertTrue(all(r["feedback"] is None and r["example"] is None for r in rows))
         self.assertEqual(sum(block[3] for block in repeat.units()),416)
+
+
+class CompletedImageTest(TestCase):
+    def screen(self,folder):
+        from pathlib import Path
+        screen = object.__new__(repeat.SettledScreen)
+        screen.folder = Path(folder)
+        screen.references = {"x ":"complete","x":"partial"}
+        screen.display = "x "
+        return screen
+
+    def test_wait_for_space_and_record_partial_frame(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        import json
+        with TemporaryDirectory() as name,patch.object(repeat.mixed.MixedScreen,"grab") as read, \
+                patch.object(repeat.time,"sleep") as pause:
+            screen = self.screen(name)
+            read.side_effect = [("a",101,"partial"),("b",110,"complete")]
+            self.assertEqual(screen.grab("cue"),("b",110,"complete"))
+            pause.assert_called_once_with(.075)
+            rejected = json.loads((screen.folder/"incomplete.jsonl").read_text())
+            self.assertEqual(rejected,dict(field="cue",t=101,frame="partial",expected="complete"))
+
+    def test_no_fallback_to_stale_screen(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        with TemporaryDirectory() as name,patch.object(repeat.mixed.MixedScreen,"grab") as read, \
+                patch.object(repeat.time,"sleep"):
+            screen = self.screen(name)
+            read.return_value = ("path",101,"partial")
+            with self.assertRaises(ValueError):
+                screen.grab("cue")
+            self.assertEqual(read.call_count,12)
