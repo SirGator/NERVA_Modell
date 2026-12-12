@@ -236,6 +236,14 @@ def run(state, folder, seed, layout, *, source="ai", port=19873, binary=BINARY, 
                 iso=(state/"iso.sha256").read_text().split()[0],binary=journal.fingerprint(binary),
                 revisions=versions(),sources={k:journal.fingerprint(ROOT/k) for k in sources},
                 checkpoints={},units=[])
+    def practice(arm,count,perform):
+        teach(arm,count,int(layout=="reverse"),source,port,perform)
+    record(state,folder,binary,meta,schedule,practice)
+
+
+def record(state,folder,binary,meta,schedule,practice):
+    """Reuse the same isolated screen, release times and blind process boundary."""
+    layout,seed = meta["layout"],meta["seed"]
     journal.store(folder/"meta.json",meta)
     with session(state/"qmp.sock",timeout=900) as stream, tempfile.TemporaryDirectory() as work, \
             (folder/"actions.jsonl").open("x") as actions, (folder/"journal.jsonl").open("x") as log:
@@ -243,7 +251,8 @@ def run(state, folder, seed, layout, *, source="ai", port=19873, binary=BINARY, 
         camera = Recorder(state,folder)
         screen = Screen(stream,camera,folder,Path(work),actions)
         screen.table = "ad" if layout=="normal" else "da"
-        offset = int(layout=="reverse")
+        screen.blank = meta.get("blank")
+        screen.templates = dict(meta.get("templates",{}))
         i = 0
         with camera.capture():
             meta["clock"] = camera.start
@@ -273,7 +282,7 @@ def run(state, folder, seed, layout, *, source="ai", port=19873, binary=BINARY, 
                             return visible
 
                         if phase == "lesson":
-                            teach(arm,count,offset,source,port,perform)
+                            practice(arm,count,perform)
                         elif phase == "blind":
                             for j,cue in enumerate(blind(seed)):
                                 perform(j,cue)
