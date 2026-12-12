@@ -1,0 +1,5 @@
+arm,at_12,at_24,at_48,at_96,at_144,exact,wrong,abstained,median,measurements,symbols,attempts,informative,available,maximal,empty
+motor8,2,25,27,27,27,27,0,3,16.0,531,3508,1704,531,531,1704,57
+motor2,2,25,27,27,27,27,0,3,16.5,547,3555,1572,547,547,1404,50
+motor0,2,26,26,26,26,26,0,4,16.0,507,3264,1932,507,703,1574,64
+planner,29,30,30,30,30,30,0,0,9.0,269,996,,,,,
