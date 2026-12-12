@@ -90,3 +90,30 @@ bleiben am Verzweigungspunkt erhalten. Kein veränderter Zustand steuert
 die VM. Wir zählen ausgegebene Tasten über alle 32 Fenster und bewerten
 die Tasten im achten Fenster anhand derselben Vierergruppe. Eine wieder
 aktive Motorik allein erfüllt das Kriterium für die Assoziation nicht.
+
+## Vor der zusätzlichen Kontrolle der Lernregel
+
+Im Lauf 61 gab es in den letzten 420 Fenstern einen einzigen Tastendruck.
+Bei Wiederherstellung der Eingangssumme an eingefrorenen Kopien kehrte
+die Motorik in 32 von 32 Fenstern zurück, bei nur zwei von vier richtigen
+Antworten in Fenster acht. Wir untersuchen deshalb als Folgetest mit
+demselben Film zwei getrennte Änderungen ab Start, ohne spätere Reparatur
+der Gewichte. Eine Variante verdoppelt nur den Anfangsfaktor auf 16/102.
+Die andere aktiviert nur die vorhandene lokale Ratenkorrektur der Paarregel
+mit der [bereits verwendeten Zeitkonstante von zwei Sekunden](../src/scenarios/hippocampal/contingency/live_rate.rs).
+Sie zieht einen Schätzwert für den Beitrag unabhängiger Spikezeiten ab.
+Weder die Bilder noch die Gewichte werden durch einen Sollwert für
+eine bestimmte Aufgabe korrigiert.
+
+Unveränderte Referenz, höheres Anfangsgewicht und Ratenkorrektur
+jeweils bei Seed 61, 62 und 63. Alle erhalten in einem getrennten
+Nachlauf die tatsächlich aufgenommenen Bilder und ausgeführten
+Tastenkopien von Lauf 61. Die eigenen alternativen Tasten erreichen die
+VM nie. Unser technisches Kriterium für anhaltende motorische Aktivität
+ist in den letzten 180 Fenstern je Seed mindestens 90 aktive Ausgaben,
+mindestens zehn je Taste, mehr aktive Ausgaben als in der unbehandelten
+Variante. Wir zählen auch Gleichstände bei der maximalen Impulszahl
+und prüfen die vier Standbilder weiter im vorab festgelegten achten
+Fenster. Das technische Kriterium allein reicht für Zeichenerwerb
+nicht aus. Bei einem Signal ist die Rückkopplung mit eigenen Erfahrungen
+in neuen VM-Läufen separat zu bestätigen.
