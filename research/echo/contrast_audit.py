@@ -60,7 +60,7 @@ def schedule(meta,rows):
     return schedule_from_v64(meta,rows,"contrast",probes(meta["seed"]),list(blocks()),examples)
 
 
-def schedule_from_v64(meta,rows,flag,view,plan,verify_examples):
+def schedule_from_v64(meta,rows,flag,view,plan,verify_examples,*,markers=False):
     """Common time, image, teacher isolation and fork checks for exercises starting at V64."""
     seed = meta["seed"]
     require(all(meta.get(k) is True for k in (flag,"field","lesson","settled"))
@@ -87,7 +87,10 @@ def schedule_from_v64(meta,rows,flag,view,plan,verify_examples):
                     (index,j,arm,stage,phase,pid),f"block boundary at {index}")
             cue = view[j] if phase=="blind" else r["cue"] if phase=="lesson" else None
             expected = mixed_audit.expected(cue) if cue else None
-            require((r["cue"],r["expected"],r["feedback"],r["reply_to"])==(cue,expected,None,None)
+            # Only an independently checked lesson may have a response to the preceding trial.
+            feedback = r["feedback"] if markers and phase=="lesson" else None
+            reply_to = index-1 if feedback is not None else None
+            require((r["cue"],r["expected"],r["feedback"],r["reply_to"])==(cue,expected,feedback,reply_to)
                     and r["misleading"] is False and "observed" not in r and "observed_at" not in r
                     and (phase=="lesson" or r["example"] is None),"unexpected lesson or intervention")
             require(meta["templates"].get(r["answer"])==r["sent"]
@@ -95,7 +98,7 @@ def schedule_from_v64(meta,rows,flag,view,plan,verify_examples):
             net = r["net"]
             require((net["start"],net["end"])==(end+1,end+WINDOW),f"model time at {index}")
             lesson.verify_motor(r,table)
-            require(not net["views"][0] and bool(net["views"][2])==bool(r["example"])
+            require(bool(net["views"][0])==(feedback is not None) and bool(net["views"][2])==bool(r["example"])
                     and bool(net["views"][1])==bool(cue),"additional or missing prompt")
             if phase=="blind":
                 require(all(net[k]==0 for k in FROZEN),"plasticity during testing")
@@ -156,16 +159,19 @@ def ancestry(lab,name,meta):
     return model,carry,reference
 
 
-def confirm(samples,rows,texts):
+def confirm(samples,rows,texts,*,markers=False):
     """Every first appearance needs three concordant full captures before its decision."""
     known = dict(texts)
     index = 0
     for r in rows:
         cue = r["cue"] or ""
         example = cue+(r["example"] or "")
-        require(r["before"]==r["after"]==known[""] and r["answer"]==known[r["sent"] or ""],
+        require(r["before"]==known[""] and r["answer"]==known[r["sent"] or ""],
                 "different initial screen or physical response")
-        for text,field,lo,hi in ((cue,"stimulus","t","shown"),(example,"demonstration","shown","shown_demo")):
+        hint = r["feedback"]["text"] if markers and r["feedback"] else ""
+        for text,field,lo,hi in ((hint,"after","t","input_end"),
+                                 (cue,"stimulus","input_end" if markers else "t","shown"),
+                                 (example,"demonstration","shown","shown_demo")):
             key = r[field]
             if text not in known:
                 require(index<len(samples) and key not in known.values(),"missing or ambiguous new image")
@@ -194,10 +200,13 @@ def stable(folder,meta,rows,texts):
 
 
 class Numerical(marker_compare.Numerical):
+    markers = False
+
     def packet(self,item,state,phase,start,carry,shown):
         require(item["sent"]==shown,"not the observed action")
+        text = item["feedback"]["text"] if self.markers and item.get("feedback") else ""
         result = super().packet(item,state,phase,start,carry,cue=item.get("cue") or "",
-                                example=item.get("example") or "")
+                                text=text,example=item.get("example") or "")
         self.totals["field_spikes"] += sum(cell>=field.EXTRA for _,cell in item["net"]["spikes"])
         return result
 
@@ -206,12 +215,13 @@ def audit(lab,name):
     return check_recording(lab,name,"11",schedule,ancestry,stable)
 
 
-def check_recording(lab,name,series,validate,origin,confirm_images):
+def check_recording(lab,name,series,validate,origin,confirm_images,*,validator=Numerical,
+                    device=lesson.verify_actions,check_video=None):
     folder,binary = lab/series/name,lab/"09/echo-stop"
     meta,rows = archive(folder,journal.fingerprint(binary))
     table = validate(meta,rows)
     events = list(map(json.loads,(folder/"actions.jsonl").read_text().splitlines()))
-    actions = lesson.verify_actions(events,rows,meta["clock"])
+    actions = device(events,rows,meta["clock"])
     timing = camera(folder,meta,rows)
     state,carry,reference = origin(lab,name,meta)
     texts = confirm_images(folder,meta,rows,reference)
@@ -223,9 +233,11 @@ def check_recording(lab,name,series,validate,origin,confirm_images):
         images = restore(folder,rows+extra,work/"frames")
         require(set(images)==set(texts.values()),"missing RGB images")
         grid = cursor_audit.cursor_grid(texts,images)
-        check = Numerical(table,binary,images,texts,width=GUEST[0],wiring=GUEST[1])
+        if check_video:
+            check_video(folder,actions,images,dict(displays=texts,grid=grid),timing)
+        check = validator(table,binary,images,texts,width=GUEST[0],wiring=GUEST[1])
         graphs = revision_audit.replay(check,folder,work,meta,rows,state,
-                                       origin="V64",residual=carry,lesson_lag=None)
+                                       origin="V64",residual=carry,lesson_lag=None,markers=check.markers)
     return dict(seed=meta["seed"],layout=meta["layout"],binary=meta["binary"],checkpoints=graphs,
                 journal=meta["hashes"]["journal.jsonl"],units=meta["units"],rejected_frames=rejected,
                 device=actions,camera=timing,pixels=dict(displays=texts,grid=grid),motor=check.totals,

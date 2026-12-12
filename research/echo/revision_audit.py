@@ -167,7 +167,7 @@ class Numerical(marker_compare.Numerical):
         return following
 
 
-def replay(check,folder,work,meta,rows,initial,*,origin="K",residual=(),lesson_lag=600):
+def replay(check,folder,work,meta,rows,initial,*,origin="K",residual=(),lesson_lag=600,markers=False):
     """Replay the physical forks. A free parent may have nonzero residual current."""
     states = {origin:(initial,residual)}
     hashes = meta["checkpoints"]
@@ -186,7 +186,8 @@ def replay(check,folder,work,meta,rows,initial,*,origin="K",residual=(),lesson_l
                 r = rows[unit["start"]+j]
                 cue = r["cue"] or ""
                 shown = None if delayed else r["sent"]
-                for key,text in (("before",""),("after",""),("stimulus",cue),
+                hint = r["feedback"]["text"] if markers and r["feedback"] else ""
+                for key,text in (("before",""),("after",hint),("stimulus",cue),
                                  ("demonstration",cue+(r["example"] or "")),("answer",r["sent"] or "")):
                     require(check.texts[text]==r[key],f"changed {key} image at {r['i']}")
                 choice = decide(*(check.images[r[k]] for k in ("before","after","stimulus","demonstration")))
