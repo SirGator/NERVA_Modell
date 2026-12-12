@@ -57,7 +57,14 @@ def setup(root):
     mask[80:135] = (a != b).reshape(55, 1280, 3).any(axis=2)
     dx = int(np.where(mask)[1].min()) - int(np.where(prior_word)[1].min())
     require(-100 < dx < 0 and np.array_equal(mask, np.roll(prior_word, dx, axis=1)), "changed word mask")
-    camera = k.camera(folder, meta["clock"], meta["entries"][0]["start"], last)
+    # "stored" is the control socket acknowledgement after a stopped
+    # guest snapshot. Require a real capture after the last visible action
+    # and coverage of the acknowledgement by the final 10 Hz frame.
+    camera = k.camera(folder, meta["clock"], meta["entries"][0]["start"], meta["entries"][-1]["end"])
+    final = history.h.lines(folder/"clock.jsonl")[-1]
+    require(last < meta["clock"]+camera["frames"]*100_000 and
+            last < final["captured"]+100_000, "snapshot outside last video frame")
+    camera["ack_after_last_capture_us"] = last-final["captured"]
     return iso, bands, {6: prior_word, 8: mask}, camera
 
 
