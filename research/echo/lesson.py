@@ -353,7 +353,7 @@ def record(state,folder,binary,meta,schedule,practice,*,screen_type=Screen,probe
                 screen.device.release()
             time.sleep(.8)
     files = ("actions.jsonl","journal.jsonl","clock.jsonl","guest.mp4")
-    if meta.get("stop") or meta.get("contrast") or meta.get("weave") or meta.get("grid") or meta.get("span"):
+    if any(meta.get(k) for k in ("stop","contrast","weave","grid","span","fork")):
         files += ("stable.jsonl",)
     meta.update(completed=time.time(),rows=i,hashes={f:journal.fingerprint(folder/f) for f in files})
     journal.store(folder/"meta.json",meta)

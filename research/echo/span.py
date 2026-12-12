@@ -58,8 +58,11 @@ def practice(arm,count,perform):
 
 
 class Screen(grid.Screen):
+    displays = DISPLAYS
+    fresh = FRESH
+
     def write_cue(self,cue):
-        require(cue in DISPLAYS,"unregistered task")
+        require(cue in self.displays,"unregistered task")
         for ch in cue:
             self.device.tap(["spc" if ch==" " else ch],"extern",.025)
         time.sleep(.105)
@@ -68,7 +71,7 @@ class Screen(grid.Screen):
     def grab(self,field):
         if self.display in self.references:
             return super().grab(field)
-        require(field=="cue" and self.display in FRESH,"unregistered new screen")
+        require(field=="cue" and self.display in self.fresh,"unregistered new screen")
         samples = []
         for i in range(3):
             if i:
