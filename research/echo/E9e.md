@@ -61,3 +61,19 @@ von den zwei eigenen Tasteneffekten ausgewertet. Leerzeichen bleiben
 unbewertet. Die beiden Gäste und alle Verläufe teilen sich Teile
 der Vorgeschichte. Die Zahl der Besuche und der Demonstrationen kann
 sich je nach bisherigem Erfolg unterscheiden.
+
+## Technischer Nachtrag vor der vollständigen Wiederholung
+
+Beim ersten Aufnahmeversuch erfasste der Gast in drei Blindfenstern
+von Q die zweite Taste während des Bildschirmaufbaus. In 7811 zeigte
+die Zeile 378 ein x ohne die angeforderte Leerstelle und die Wahl fiel
+auf d. Die ersten Aufnahmen bleiben mit beiden Journalen unter
+`09/repeat/initial` erhalten und werden separat ausgewertet. Für
+den Bildvergleich wiederholen wir alle vier Zweige beider Gäste ab
+x0. Der Gastgeber wartet vor jeder Übergabe auf das vollständige
+Bild der bereits getippten Tasten aus den früheren Kalibrierungen.
+Er liest bis zu zwölfmal mit 75 ms Pause. Unvollständige Aufnahmen
+werden mit Zeit und Prüfsumme gespeichert. Es wird keine Taste erneut
+gesendet und kein Bild ersetzt. Die Prüfung der eigenen Tasteneffekte
+erfolgt erst nach der Wahl und richtet sich ausschließlich nach ihr.
+Die Bildprüfung kennt keine Lösung einer Blindaufgabe.

@@ -1,5 +1,7 @@
 """E9e. An external tutor repeats demonstrations until the learner can respond without one."""
 import argparse
+from functools import partial
+import json
 import os
 from pathlib import Path
 import shutil
@@ -66,6 +68,51 @@ def practice(arm,count,perform):
     RepeatTutor(arm).learn(count,perform)
 
 
+class SettledScreen(mixed.MixedScreen):
+    """Wait for the guest to finish painting the keys already typed, before exposing a frame."""
+    def __init__(self,*args,references):
+        super().__init__(*args)
+        self.references = references
+        self.display = ""
+
+    def clear(self):
+        super().clear()
+        self.display = ""
+
+    def write_cue(self,cue):
+        super().write_cue(cue)
+        self.display = cue
+
+    def write(self,text,origin):
+        super().write(text,origin)
+        self.display += text
+
+    def grab(self,field):
+        # The host can check only the display it has just produced. The
+        # action check is downstream of the learner's completed decision.
+        for _ in range(12):
+            path,at,key = super().grab(field)
+            if key==self.references[self.display]:
+                return path,at,key
+            with (self.folder/"incomplete.jsonl").open("a") as log:
+                print(journal.compact(dict(field=field,t=at,frame=key,
+                                           expected=self.references[self.display])),file=log)
+            time.sleep(.075)
+        raise ValueError(f"unfinished guest display at {field}")
+
+
+def references(lab,meta):
+    images = {}
+    for kind,key in (("delay","reference_journal"),("field","parent_journal")):
+        report = json.loads((lab/"09"/kind/f'audit-{meta["seed"]}.json').read_text())
+        require(report["journal"]==meta[key],"different source for display checks")
+        for text,sha in report["pixels"]["displays"].items():
+            require(images.setdefault(text,sha)==sha,"different images for same display")
+    require(images[""]==meta["blank"] and all(images[v]==k for k,v in meta["templates"].items() if v),
+            "different input line or typed effects")
+    return images
+
+
 def run(state,lab,name):
     os.umask(0o077)
     binary = lab/"09/echo-delay"
@@ -86,11 +133,13 @@ def run(state,lab,name):
                 created=time.time(),reference_journal=old["hashes"]["journal.jsonl"],
                 revisions=versions(),sources={k:journal.fingerprint(ROOT/k) for k in files},
                 units=[],checkpoints={"x0":initial})
+    meta["settled"] = True
+    screen = partial(SettledScreen,references=references(lab,meta))
     folder = lab/"09/repeat"/name
     folder.mkdir(parents=True)
     (folder/"frames").mkdir()
     shutil.copyfile(parent/"x0.nvm",folder/"x0.nvm")
-    record(state,folder,binary,meta,units(),practice,screen_type=mixed.MixedScreen,
+    record(state,folder,binary,meta,units(),practice,screen_type=screen,
            probes=mixed.probes,expected=mixed.expected)
 
 
