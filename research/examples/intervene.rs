@@ -2,7 +2,7 @@
 #[path = "observe/protocol.rs"]
 mod protocol;
 use nerva::core::{Polarity, SynapseId};
-use nerva_qemu::{Result, capture::Frame};
+use nerva_qemu::{Result, capture::Frame, keyboard::Key};
 use nerva_vm::model::{Model, Step};
 use protocol::{Input, Settings, feedback, octant};
 use serde::Deserialize;
@@ -20,6 +20,10 @@ struct Experiment {
     stimuli: Vec<PathBuf>,
     horizon: usize,
     regions: bool,
+    /// Optional last physical action at each split, shared by every
+    /// stimulus and intervention. Never inferred from a replay's prediction.
+    #[serde(default)]
+    pending: Option<Vec<Vec<String>>>,
 }
 
 #[derive(Default)]
@@ -82,6 +86,7 @@ fn probe(
     stimuli: &[Frame],
     horizon: usize,
     block: Option<&[SynapseId]>,
+    pending: &[Key],
 ) -> Result<Value> {
     let mut branch = state.diagnostic_fork()?;
     let cancelled = match block {
@@ -92,8 +97,8 @@ fn probe(
     for frame in stimuli {
         let mut fork = branch.diagnostic_fork()?;
         let mut sequence = Vec::new();
-        for _ in 0..horizon {
-            fork.record_executed_keys(&[])?;
+        for i in 0..horizon {
+            fork.record_executed_keys(if i == 0 { pending } else { &[] })?;
             let step = fork.step(frame)?;
             sequence.push(read(&fork, &step));
         }
@@ -103,16 +108,22 @@ fn probe(
     Ok(json!({"ids":ids,"cancelled":cancelled,"responses":responses}))
 }
 
-fn panel(model: &Model, stimuli: &[Frame], horizon: usize, regions: bool) -> Result<Value> {
+fn panel(
+    model: &Model,
+    stimuli: &[Frame],
+    horizon: usize,
+    regions: bool,
+    pending: &[Key],
+) -> Result<Value> {
     let mut state = model.diagnostic_fork()?;
     state.freeze()?;
     let edges = Edges::new(&state);
     let mut out = json!({
         "initial_time":state.next_observation_us(),
         "synapses":state.network().synapse_count(),
-        "intact":probe(&state,stimuli,horizon,None)?,
-        "sham":probe(&state,stimuli,horizon,Some(&[]))?,
-        "no_vision":probe(&state,stimuli,horizon,Some(&edges.visual))?,
+        "intact":probe(&state,stimuli,horizon,None,pending)?,
+        "sham":probe(&state,stimuli,horizon,Some(&[]),pending)?,
+        "no_vision":probe(&state,stimuli,horizon,Some(&edges.visual),pending)?,
     });
     if out["intact"] != out["sham"] {
         return Err("sham diverged".into());
@@ -121,9 +132,9 @@ fn panel(model: &Model, stimuli: &[Frame], horizon: usize, regions: bool) -> Res
         for group in 1..=8 {
             let [full, paired, other] = edges.blocks(group);
             out[format!("group{group}")] = json!({
-                "full":probe(&state,stimuli,horizon,Some(&full))?,
-                "paired":probe(&state,stimuli,horizon,Some(&paired))?,
-                "other":probe(&state,stimuli,horizon,Some(&other))?,
+                "full":probe(&state,stimuli,horizon,Some(&full),pending)?,
+                "paired":probe(&state,stimuli,horizon,Some(&paired),pending)?,
+                "other":probe(&state,stimuli,horizon,Some(&other),pending)?,
             });
         }
     }
@@ -137,6 +148,10 @@ fn main() -> Result<()> {
         || plan.checkpoints.is_empty()
         || plan.checkpoints.iter().any(|&i| i > plan.history.len())
         || plan.checkpoints.windows(2).any(|p| p[0] >= p[1])
+        || plan
+            .pending
+            .as_ref()
+            .is_some_and(|p| p.len() != plan.checkpoints.len())
         || plan.settings.verify
         || plan.settings.bare
     {
@@ -151,9 +166,19 @@ fn main() -> Result<()> {
     let mut trajectory = Vec::new();
     let mut out = io::stdout().lock();
     for (n, item) in plan.history.iter().map(Some).chain([None]).enumerate() {
-        if plan.checkpoints.contains(&n) {
-            let result = panel(&model, &stimuli, plan.horizon, plan.regions)?;
-            serde_json::to_writer(&mut out, &json!({"n":n,"panel":result,"prefix":trajectory}))?;
+        if let Ok(index) = plan.checkpoints.binary_search(&n) {
+            let result = panel(&model, &stimuli, plan.horizon, plan.regions, &[])?;
+            let mut item = json!({"n":n,"panel":result,"prefix":trajectory});
+            if let Some(copies) = &plan.pending {
+                let keys = feedback(&copies[index])?;
+                item["pending"] = json!(copies[index]);
+                item["with_copy"] = if keys.is_empty() {
+                    item["panel"].clone()
+                } else {
+                    panel(&model, &stimuli, plan.horizon, plan.regions, &keys)?
+                };
+            }
+            serde_json::to_writer(&mut out, &item)?;
             writeln!(out)?;
             out.flush()?;
             trajectory.clear();
@@ -198,11 +223,21 @@ mod tests {
             }
         }
         assert!(paired > 0);
-        let report = panel(&model, &[a, b], 2, true)?;
+        let report = panel(&model, &[a.clone(), b], 2, true, &[])?;
         assert_eq!(
             report["no_vision"]["responses"][0],
             report["no_vision"]["responses"][1]
         );
+        assert!(model.same_replay_state(&before));
+        let keys = [Key::Left];
+        let copied = panel(&model, std::slice::from_ref(&a), 3, false, &keys)?;
+        let mut reference = model.diagnostic_fork()?;
+        reference.freeze()?;
+        for i in 0..3 {
+            reference.record_executed_keys(if i == 0 { &keys } else { &[] })?;
+            let step = reference.step(&a)?;
+            assert_eq!(copied["intact"]["responses"][0][i], read(&reference, &step));
+        }
         assert!(model.same_replay_state(&before));
         Ok(())
     }
