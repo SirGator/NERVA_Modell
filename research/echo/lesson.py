@@ -149,6 +149,10 @@ class Screen:
             self.device.tap(["spc" if letter==" " else letter],origin,.025)
         time.sleep(.105)
 
+    def write_cue(self, cue):
+        require(cue in CUES,"unexpected stimulus")
+        self.write(cue,"extern")
+
     def clear(self):
         self.device.tap(["ctrl","u"],"extern",.035)
         time.sleep(.095)
@@ -178,8 +182,7 @@ class Screen:
             self.empty()
         prompt,shown,c = before,t,b
         if cue:
-            require(cue in CUES,"unexpected stimulus")
-            self.write(cue,"extern")
+            self.write_cue(cue)
             prompt,shown,c = self.grab("cue")
             require(c != b,"missing cue")
         demo,shown_demo,d = prompt,shown,c
@@ -247,7 +250,8 @@ def run(state, folder, seed, layout, *, source="ai", port=19873, binary=BINARY, 
     record(state,folder,binary,meta,schedule,practice)
 
 
-def record(state,folder,binary,meta,schedule,practice):
+def record(state,folder,binary,meta,schedule,practice,*,screen_type=Screen,probes=blind,
+           expected=TARGET.get):
     """Reuse the same isolated screen, release times and blind process boundary."""
     layout,seed = meta["layout"],meta["seed"]
     journal.store(folder/"meta.json",meta)
@@ -255,7 +259,7 @@ def record(state,folder,binary,meta,schedule,practice):
             (folder/"actions.jsonl").open("x") as actions, (folder/"journal.jsonl").open("x") as log:
         snapshot(stream,name="large")
         camera = Recorder(state,folder)
-        screen = Screen(stream,camera,folder,Path(work),actions)
+        screen = screen_type(stream,camera,folder,Path(work),actions)
         screen.table = "ad" if layout=="normal" else "da"
         screen.blank = meta.get("blank")
         screen.templates = dict(meta.get("templates",{}))
@@ -280,7 +284,7 @@ def record(state,folder,binary,meta,schedule,practice):
                             result,visible = screen.turn(decide,observe,phase,cue,example,feedback,
                                                          stage=="calibration",lag)
                             row = dict(i=i,j=j,arm=arm,stage=stage,phase=phase,pid=pid,cue=cue,
-                                       example=example,feedback=feedback,expected=TARGET.get(cue),
+                                       example=example,feedback=feedback,expected=expected(cue),
                                        misleading=arm in ("wrong","X","R") and phase=="lesson",
                                        reply_to=i-1 if feedback else None,system=resources.read(),
                                        sampled=now(),**result)
@@ -291,7 +295,7 @@ def record(state,folder,binary,meta,schedule,practice):
                         if phase == "lesson":
                             practice(arm,count,perform)
                         elif phase == "blind":
-                            for j,cue in enumerate(blind(seed)):
+                            for j,cue in enumerate(probes(seed)):
                                 perform(j,cue)
                         else:
                             for j in range(count):
