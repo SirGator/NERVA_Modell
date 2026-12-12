@@ -31,13 +31,20 @@ class Numerical(delay.Numerical):
 
 def roles(arm,rows):
     """Infer the entire plan from just the 48 observed replies. Each stage belongs to one cue."""
-    require(arm in ARMS and len(rows)==TRAIN and all(r["sent"] in (None,"a","d") for r in rows),
+    require(len(rows)==TRAIN,"invalid repetition branch or response")
+    return plan_prefix(arm,rows,TRAIN)
+
+
+def plan_prefix(arm,rows,budget):
+    """Keep the original budget when checking a prefix that ended at a group boundary."""
+    require(arm in ARMS and 0<len(rows)<=budget and all(r["sent"] in (None,"a","d") for r in rows),
             "invalid repetition branch or response")
     levels = dict.fromkeys(CYCLE,1)
     group,plan = 0,[]
 
     def add(role,step,count):
         j = len(plan)
+        require(j<len(rows),"incomplete demonstration group")
         feedback = None
         if step and arm!="N":
             right = rows[j-1]["sent"]==expected
@@ -47,15 +54,15 @@ def roles(arm,rows):
                          feedback=feedback,example=expected if role=="example" else None,expected=expected))
         return rows[j]["sent"]==expected
 
-    while len(plan)<TRAIN:
+    while len(plan)<len(rows):
         cue = CYCLE[group%len(CYCLE)]
         expected = "d" if cue=="xx" else "a"
         stage = levels[cue]
         if add("first",0,0):
             levels[cue] = 1
-        elif len(plan)<TRAIN:
+        elif len(plan)<budget:
             # Leave exactly one opportunity for a retry, even when no example still fits.
-            count = min(stage,TRAIN-len(plan)-1)
+            count = min(stage,budget-len(plan)-1)
             for step in range(1,count+1):
                 add("example",step,count)
             passed = add("retry",count+1,count)
@@ -72,19 +79,24 @@ def schedule(meta,rows):
             and (meta["seed"],meta["layout"]) in ((7811,"normal"),(7813,"reverse")),
             "unexpected E9e configuration")
     require(meta["rows"]==len(rows)==len(ARMS)*(TRAIN+mixed.N),"incomplete E9e recording")
+    return verify_blocks(meta,rows,dict.fromkeys(ARMS,TRAIN),roles,mixed.probes)
+
+
+def verify_blocks(meta,rows,lengths,infer,probes):
+    """Reconstruct each process, its visible training replies and its frozen fork."""
     table = "ad" if meta["layout"]=="normal" else "da"
     blocks,pids,index = [],set(),0
-    for arm in ARMS:
+    for arm,count in lengths.items():
         end = 68*WINDOW
         physical = []
-        for r in rows[index:index+TRAIN]:
+        for r in rows[index:index+count]:
             reply = meta["templates"].get(r["answer"])
             require(reply==r["sent"] and (reply is not None or r["answer"]==meta["blank"]),
                     f"unverified physical answer at {r['i']}")
             physical.append(dict(sent=reply))
-        training = roles(arm,physical)
+        training = infer(arm,physical)
         blind = [dict(cue=cue,example=None,expected=mixed.expected(cue),feedback=None)
-                 for cue in mixed.probes(meta["seed"])]
+                 for cue in probes(meta["seed"])]
         for phase,items in (("lesson",training),("blind",blind)):
             learn = phase=="lesson"
             stage = "training" if learn else "immediate"
@@ -108,7 +120,8 @@ def schedule(meta,rows):
                 lesson.verify_motor(r,table)
                 index += 1
                 end += WINDOW
-    require(meta["units"]==blocks and set(meta["checkpoints"])=={"x0",*ARMS},"incorrect ancestry")
+    require(index==len(rows) and meta["units"]==blocks and set(meta["checkpoints"])=={"x0",*lengths},
+            "incorrect ancestry")
     return table
 
 
@@ -170,7 +183,7 @@ def ancestry(root,name,folder,meta):
     return history,texts
 
 
-def pixels(check,rows):
+def pixels(check,rows,probes=mixed.probes):
     """Match all five full exposures to the reference grid. Numerical.packet verifies their impulses."""
     texts,active,blocks = {},set(),defaultdict(Counter)
     for r in rows:
@@ -189,7 +202,7 @@ def pixels(check,rows):
     require(set(check.images)==set(texts.values()) and len(check.images)==len(texts),"missing or ambiguous frame")
     grid = mixed.cursor.cursor_grid(texts,check.images)
     grid["cursor_x"] = [grid["origin"][0]+j*grid["width"] for j in range(4)]
-    cues = {s:check.sensors("",s) for s in mixed.probes(0)}
+    cues = {s:check.sensors("",s) for s in probes(0)}
     marks = {s:check.sensors("",s) for s in "pq" if s in texts}
     totals = sum(blocks.values(),Counter())
     return dict(displays=texts,grid=grid,cue_channels=cues,distinct_maps=len(set(map(tuple,cues.values()))),
@@ -197,10 +210,10 @@ def pixels(check,rows):
                 field=dict(cells=len(active),spikes=sum(totals.values()),by_block=blocks,**totals))
 
 
-def replay(check,folder,work,meta,rows,history):
+def replay(check,folder,work,meta,rows,history,arms=ARMS):
     parent = folder/"x0.nvm"
     graphs = {"x0":check.inspect(parent,meta["checkpoints"]["x0"],history)}
-    for arm in ARMS:
+    for arm in arms:
         state = previous.copy_state(history)
         target = work/(arm+".nvm")
         for phase in ("lesson","blind"):
