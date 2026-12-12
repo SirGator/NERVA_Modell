@@ -1,0 +1,165 @@
+{
+  "fingerprint": "eb16fdbacf697923255d882dc0eb0a2b2589668aad85860c84f89d7e4db26889",
+  "tasks": [
+    {
+      "id": 0,
+      "frozen": "no response",
+      "replay": [
+        {
+          "programs": 6,
+          "fitting": 0
+        },
+        {
+          "programs": 330,
+          "fitting": 0
+        },
+        {
+          "programs": 5250,
+          "fitting": 4
+        }
+      ],
+      "without_new_modules": [
+        {
+          "programs": 6,
+          "fitting": 0
+        },
+        {
+          "programs": 330,
+          "fitting": 0
+        },
+        {
+          "programs": 5250,
+          "fitting": 4
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "frozen": "no response",
+      "replay": [
+        {
+          "programs": 7,
+          "fitting": 0
+        },
+        {
+          "programs": 395,
+          "fitting": 0
+        },
+        {
+          "programs": 5250,
+          "fitting": 4
+        }
+      ],
+      "without_new_modules": [
+        {
+          "programs": 6,
+          "fitting": 0
+        },
+        {
+          "programs": 330,
+          "fitting": 0
+        },
+        {
+          "programs": 5250,
+          "fitting": 4
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "frozen": "no response",
+      "replay": [
+        {
+          "programs": 8,
+          "fitting": 0
+        },
+        {
+          "programs": 470,
+          "fitting": 1
+        },
+        {
+          "programs": 5250,
+          "fitting": 0
+        }
+      ],
+      "without_new_modules": [
+        {
+          "programs": 6,
+          "fitting": 0
+        },
+        {
+          "programs": 330,
+          "fitting": 0
+        },
+        {
+          "programs": 5250,
+          "fitting": 0
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "frozen": "no response",
+      "replay": [
+        {
+          "programs": 9,
+          "fitting": 0
+        },
+        {
+          "programs": 555,
+          "fitting": 1
+        },
+        {
+          "programs": 5250,
+          "fitting": 0
+        }
+      ],
+      "without_new_modules": [
+        {
+          "programs": 6,
+          "fitting": 0
+        },
+        {
+          "programs": 330,
+          "fitting": 0
+        },
+        {
+          "programs": 5250,
+          "fitting": 0
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "frozen": "no response",
+      "replay": [
+        {
+          "programs": 10,
+          "fitting": 0
+        },
+        {
+          "programs": 650,
+          "fitting": 1
+        },
+        {
+          "programs": 5250,
+          "fitting": 0
+        }
+      ],
+      "without_new_modules": [
+        {
+          "programs": 6,
+          "fitting": 0
+        },
+        {
+          "programs": 330,
+          "fitting": 0
+        },
+        {
+          "programs": 5250,
+          "fitting": 0
+        }
+      ]
+    }
+  ]
+}
