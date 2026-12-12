@@ -86,14 +86,15 @@ def _human_choice(cue, response, choices):
     return entry, "manual"
 
 
-def _explanations(kind, cue, following):
-    key = ANSWERS[cue]
+def _explanations(kind, cue, following, answers):
+    key = answers[cue]
     directions = cue in LESSONS[-1]
     description = ("left" if cue == "<" else "right") if directions else (
-        "one mark" if key == "a" else "two marks")
+        "one mark" if len(cue) == 1 else "two marks")
     match = "match" if description == "two marks" else "matches"
     rule = f"{description} {match} {key}"
-    contrast = "a for left d for right" if directions else "a for one d for two"
+    contrast = (f"{answers['<']} for left {answers['>']} for right" if directions
+                else f"{answers['x']} for one {answers['xx']} for two")
     hint = f"try {key} for {description}"
     if kind == "correction":
         return [rule, f"look again {description}", hint]
@@ -113,11 +114,14 @@ def _explanations(kind, cue, following):
 class Tutor:
     """One external teacher per practice session. No state is shared between sessions."""
 
-    def __init__(self, source="environment", port=None, *, advance=False):
+    def __init__(self, source="environment", port=None, *, advance=False, misleading=False):
         if source not in ("environment", "human", "ai") or type(advance) is not bool:
             raise ValueError("Unknown teacher or invalid progression option")
         if source == "ai" and (type(port) is not int or not 1 <= port <= 65535):
             raise ValueError("Specify the dedicated local Ollama port")
+        if type(misleading) is not bool:
+            raise ValueError("Invalid control condition")
+        self.answers = {k: ("d" if v == "a" else "a") if misleading else v for k,v in ANSWERS.items()}
         self.source = source
         self.port = port
         self.advance = advance
@@ -127,8 +131,8 @@ class Tutor:
     def _plan(self, cue, response):
         level = next(i for i, pair in enumerate(LESSONS) if cue in pair)
         other = next(k for k in LESSONS[level] if k != cue)
-        missed = cue in self._last and self._last[cue] != ANSWERS[cue]
-        if response != ANSWERS[cue]:
+        missed = cue in self._last and self._last[cue] != self.answers[cue]
+        if response != self.answers[cue]:
             if missed:
                 return "repeat", cue
             if response and self._last.get(other) == response:
@@ -136,7 +140,7 @@ class Tutor:
             return "correction", cue
         if missed:
             return "improvement", other
-        if self.advance and self._last.get(other) == ANSWERS[other] and level+1 < len(LESSONS):
+        if self.advance and self._last.get(other) == self.answers[other] and level+1 < len(LESSONS):
             return "challenge", LESSONS[level+1][0]
         return "confirm", other
 
@@ -144,7 +148,7 @@ class Tutor:
         if not isinstance(cue, str) or cue not in ANSWERS or response not in ("a", "d", None):
             raise ValueError("Expected a visible exercise and a, d or silence")
         kind, following = self._plan(cue, response)
-        choices = _explanations(kind, cue, following)
+        choices = _explanations(kind, cue, following, self.answers)
         if not all(map(safe_text, choices)):
             raise TutorError("Invalid exercise text")
         turn = dict(cue=cue, response=response)
@@ -159,4 +163,4 @@ class Tutor:
         self._recent.append(turn)
         return dict(text=text, kind=kind, source=self.source, choices=choices, selection=selection,
                     model=MODEL if self.source == "ai" else None,
-                    retry=cue if response != ANSWERS[cue] else None, next_cue=following)
+                    retry=cue if response != self.answers[cue] else None, next_cue=following)

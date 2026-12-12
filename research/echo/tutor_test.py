@@ -128,3 +128,11 @@ class LocalTeacherTests(unittest.TestCase):
         with self.assertRaises(t.TutorError):
             self.teacher.review("x",None)
         self.assertEqual(self.conn.close.call_count,2)
+
+class MisleadingTests(unittest.TestCase):
+    def test_change_the_claim_only_in_the_control_session(self):
+        false = t.Tutor(misleading=True)
+        self.assertEqual(false.review("x","a")["text"], "one mark matches d")
+        self.assertIn("d for one a for two", false.review("x","a")["choices"])
+        self.assertEqual(false.review("xx","d")["text"], "two marks match a")
+        self.assertEqual(t.Tutor().review("x","a")["kind"], "confirm")

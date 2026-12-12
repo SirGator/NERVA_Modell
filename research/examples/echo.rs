@@ -4,6 +4,8 @@
 //! pair starts irreversible frozen testing. Timed input uses explicit freezing.
 #[path = "echo/effect.rs"]
 mod effect;
+#[path = "echo/lesson.rs"]
+mod lesson;
 #[path = "echo/pulses.rs"]
 mod pulses;
 #[path = "echo/retina.rs"]
@@ -350,6 +352,7 @@ fn main() -> Result<()> {
     let mut args = std::env::args_os().skip(1);
     // Paths are local operator options. They do not enter the sensory stream.
     let mut circuit = match args.next() {
+        Some(flag) if flag == "--lesson" => return lesson::run(args, lines),
         Some(flag) if flag == "--effect" => return effect::run(args, lines),
         Some(flag) if flag == "--pulses" || flag == "--context" => {
             return pulses::run(args, lines, flag == "--context");
