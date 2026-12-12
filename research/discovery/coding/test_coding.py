@@ -9,7 +9,7 @@ import unittest
 
 from ..engine import Inconclusive
 from ..lab.learner import read, decode
-from . import agent, check_patch, compiler, controls, verify
+from . import agent, check_level, check_patch, compiler, controls, verify
 from .program import Space, comparisons
 from .repair import RepairSpace, install, repair, replace_function, suite
 
@@ -90,6 +90,22 @@ class Coding(unittest.TestCase):
         scores = check_patch.evaluate(ROOT)
         self.assertEqual(scores, json.loads((ROOT / "patch_scores.json").read_text()))
         self.assertEqual(scores["before"]["public"]["correct"], 6)
+        for group in scores["after"].values():
+            self.assertEqual(group["correct"], group["total"])
+
+    def test_other_project_reuses_unchanged_repair_agent(self):
+        with tempfile.TemporaryDirectory() as out:
+            copy = Path(out)
+            project = copy / "project"
+            shutil.copytree(ROOT / "level/fixture", project,
+                            ignore=shutil.ignore_patterns("__pycache__"))
+            result = repair(project / "gauge.py", "loss", project / "cases.json",
+                            copy / "evidence", check="check_gauge.py", apply=True)
+            self.assertEqual((result["before"], result["after"]), (False, True))
+            compare_files(self, copy, ROOT / "level/repaired")
+        scores = check_level.evaluate(ROOT)
+        self.assertEqual(scores, json.loads((ROOT / "level/scores.json").read_text()))
+        self.assertEqual(scores["before"]["public"]["correct"], 15)
         for group in scores["after"].values():
             self.assertEqual(group["correct"], group["total"])
 

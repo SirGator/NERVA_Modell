@@ -65,8 +65,23 @@ def emit(root):
     lines += ["-- SHA-256 of installed repair manifest " + fingerprint,
               "def patch : List Int → Option Int", "  | [] => none",
               f"  | first :: xs => solve{programs.index(patch[2])} ((first :: xs).map fun item => {expr})",
-              "", "end Research.Generated", ""]
-    return "\n".join(lines)
+              ""]
+    fingerprint, gauge = recover(root.parent / "level", "gauge.py", root)
+    if gauge[0] != "pipe" or gauge[1][0] != "join" or gauge[1][3] != ("scan", 0, "item"):
+        raise ValueError("unsupported time-dependent repair")
+    _, op, left, _ = gauge[1]
+    right = gauge[2]
+    if left[:2] != ("scan", "first") or left != right:
+        raise ValueError("expected two occurrences of the same fold")
+    reducer = render(left[2], space.tests)
+    difference = render((op, "state", "item"), space.tests)
+    lines += ["-- SHA-256 of gauge repair manifest " + fingerprint,
+              f"def levelStep (state item : Int) : Int := {reducer}",
+              f"def gap (state item : Int) : Int := {difference}",
+              "def gauge : List Int → Option Int", "  | [] => none",
+              "  | first :: xs => reduce levelStep (List.zipWith gap",
+              "      (trace levelStep first (first :: xs)) (first :: xs))", ""]
+    return "\n".join(lines + ["end Research.Generated", ""])
 
 
 if __name__ == "__main__":

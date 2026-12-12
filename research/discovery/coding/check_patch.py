@@ -12,7 +12,7 @@ from .repair import RepairSpace, replace_function
 from .verify import examples, reference
 
 
-def recover(root):
+def recover(root, module="telemetry.py", project=None):
     folder = root / "repaired"
     files = [*sorted((folder / "project").glob("*")), *sorted((folder / "evidence").glob("*"))]
     text = "".join(hashlib.sha256(f.read_bytes()).hexdigest() + "  " + str(f.relative_to(folder)) + "\n"
@@ -22,11 +22,11 @@ def recover(root):
     for path in (root / "fixture").iterdir():
         if not path.is_file():
             continue
-        copy = folder / ("evidence/original.py" if path.name == "telemetry.py" else "project/" + path.name)
+        copy = folder / ("evidence/original.py" if path.name == module else "project/" + path.name)
         if path.read_bytes() != copy.read_bytes():
             raise ValueError("other project files changed")
     result = json.loads((folder / "evidence/report.json").read_text())
-    knowledge, parent = load(root / "frozen")
+    knowledge, parent = load(root / "frozen" if project is None else project)
     space = RepairSpace(knowledge.tests, knowledge.known)
     memory = result["memory"]
     if memory["parent"] != parent:
@@ -34,7 +34,7 @@ def recover(root):
     program = recall(space, memory)
     old = (folder / "evidence/original.py").read_bytes()
     candidate = replace_function(old, result["function"], source(program, knowledge.tests))
-    if (candidate != (folder / "project/telemetry.py").read_bytes() or
+    if (candidate != (folder / "project" / module).read_bytes() or
             candidate != (folder / "evidence/candidate.py").read_bytes()):
         raise ValueError("installed module differs from recalled program")
     return hashlib.sha256(text.encode()).hexdigest(), program

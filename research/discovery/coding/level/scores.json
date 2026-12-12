@@ -1,0 +1,39 @@
+{
+  "fingerprint": "7bba31e45c216ed7a0a0c581dc9b7a8f1d7eaf89bb10505343874679d6a5e8b0",
+  "before": {
+    "boundaries": {
+      "correct": 9,
+      "total": 12
+    },
+    "exhaustive": {
+      "correct": 2715,
+      "total": 3279
+    },
+    "unseen": {
+      "correct": 259,
+      "total": 512
+    },
+    "public": {
+      "correct": 15,
+      "total": 24
+    }
+  },
+  "after": {
+    "boundaries": {
+      "correct": 12,
+      "total": 12
+    },
+    "exhaustive": {
+      "correct": 3279,
+      "total": 3279
+    },
+    "unseen": {
+      "correct": 512,
+      "total": 512
+    },
+    "public": {
+      "correct": 24,
+      "total": 24
+    }
+  }
+}
