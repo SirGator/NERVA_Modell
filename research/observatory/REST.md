@@ -61,3 +61,15 @@ Kürzeln. Daneben zählen wir die erste Taste, den ersten Unterschied
 zwischen den beiden Eingabefolgen, zusätzliche Tasten und die Länge
 der letzten Pause. Eine zufällige Übereinstimmung oder weniger Tasten
 allein belegt kein gelerntes Anhalten.
+
+## Ergänzung vor dem ersten eingefrorenen Versuch
+
+Nach Sichtung der Referenz und des Anfangs der neuen freien Übung
+ergänzen wir Z. Diese weitere Kontrolle beginnt wie F, aber mit
+abgeschaltetem Lernen, Strukturentwicklung und Homöostase. Der Zustand
+der Zellen und die sichtbaren Folgen ihrer Handlungen können sich
+weiter verändern. Z erhält dasselbe Prüfungspaar. Wir vergleichen die
+Aktionsvielfalt und die Aufgabenleistung mit F. Bereits bei Z auftretende
+Pausen wären ohne plastischen Erwerb möglich. Ein Unterschied zwischen F
+und Z schließt veränderte Folgeerfahrungen ein. Dieser Zusatz ist eine
+explorative Kontrolle und bleibt getrennt vom ursprünglichen Vergleich.
