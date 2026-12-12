@@ -2,7 +2,10 @@
 from collections import defaultdict
 import textwrap
 
+from . import cinema_sequence
+
 GUIDE = {
+    **cinema_sequence.GUIDE,
     "setup": ("Can a network learn to copy letters from screen changes alone?",
               "The terminal is already open in an offline Debian guest."),
     "practice": (
@@ -140,16 +143,18 @@ GUIDE = {
 }
 
 
-def transfer_section(rows, mark, adapt=False):
+def transfer_section(rows, mark, adapt=False, sequence=False):
     """Keep the live desktop phase separate from the last completed response."""
     i = mark.sample
     phase = rows[i]["phase"] if i >= 0 else None
-    prefix = "adapt_" if adapt else "transfer_"
+    prefix = "sequence_" if sequence else "adapt_" if adapt else "transfer_"
     if i+1 < len(rows) and rows[i+1]["phase"] != phase:
         following = rows[i+1]
         if mark.captured >= following["t"]:
             return prefix + following["phase"]
         if i < 0:
+            if sequence:
+                return "sequence_loaded"
             return "setup_practice" if adapt else "loaded"
         if mark.resource >= i:
             return "setup_" + following["phase"]
@@ -179,6 +184,7 @@ def cues(stages, rate, count):
 
 def chapters(stages, rate, count):
     names = {"setup": "External setup", "practice": "Shuffled key practice",
+             **cinema_sequence.CHAPTERS,
              "spontaneous": "Spontaneous practice", "resumed": "Practice from saved state",
              "position_test": "Frozen test at a new position", "size_test": "Frozen test at a new size",
              "shift": "New position", "zoom": "New size", "font": "New typeface",
@@ -207,10 +213,11 @@ def editions(folder, frames, rows, meta, fps, speed):
     spontaneous = meta.get("noise", False)
     transfer = meta.get("transfer", False)
     adapt = meta.get("adapt", False)
+    sequence = meta.get("sequence", False)
     for frame, mark in enumerate(frames):
         phase = rows[mark.sample]["phase"] if mark.sample >= 0 else "setup"
-        if transfer or adapt:
-            phase = transfer_section(rows, mark, adapt)
+        if transfer or adapt or sequence:
+            phase = transfer_section(rows, mark, adapt, sequence)
         elif spontaneous:
             if phase in ("practice", "setup") and mark.proposal >= 0:
                 phase = "resumed" if mark.proposal >= meta["restart_at"] else "spontaneous"
@@ -223,7 +230,7 @@ def editions(folder, frames, rows, meta, fps, speed):
         results[row["phase"]].append(row)
     report = []
     for phase, block in results.items():
-        if phase != "practice":
+        if not sequence and phase != "practice":
             matches = sum(r["sent"] == r["expected"] for r in block)
             idle = sum(r["sent"] is None for r in block)
             report.append(f"{phase.title()} gave {matches} key matches in {len(block)} trials, "
@@ -232,7 +239,9 @@ def editions(folder, frames, rows, meta, fps, speed):
     practice = f"{len(results.get('practice', []))} externally driven practice trials."
     limits = "words, autonomous exploration or understanding of Linux commands."
     legend = "purple marks scheduled practice"
-    if adapt:
+    if sequence:
+        question = "Can a Network Learn a Chain from Pairs of Keys?"
+    elif adapt:
         question = "Can a Network Adapt to a Different Cursor?"
     elif transfer:
         question = "Can a Frozen Network Copy Letters in a New Typeface?"
@@ -264,7 +273,9 @@ def editions(folder, frames, rows, meta, fps, speed):
         marks = chapters(stages, rate, len(frames))
         (folder / f"{edition}.chapters.txt").write_text(marks + "\n")
         title = f"{question} | NERVA • {meta['layout'].title()} • {meta['seed']} • {edition}"
-        if adapt:
+        if sequence:
+            experiment = cinema_sequence.description(meta, results)
+        elif adapt:
             experiment = (
                 f"The network resumes from run {meta['parent_seed']} at 31.2 seconds of simulation time. "
                 f"It previously tried keys spontaneously with a block cursor for 624 trials. "

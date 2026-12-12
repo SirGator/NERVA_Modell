@@ -4,6 +4,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
+from . import cinema_sequence
 from .cinema import KEYS, ExplorationMark, Layout, Mark, actions_text, timeline, validate_transfer
 from .cinema_text import chapters, editions, timestamp, transfer_section
 
@@ -215,3 +216,90 @@ class AdaptationTests(TestCase):
         self.assertIn("Retention gave 26 key matches", guide["description"])
         self.assertIn("7211", guide["description"])
         self.assertNotIn("Nimbus", srt)
+
+
+class SequenceTests(TestCase):
+    def setUp(self):
+        self.meta = dict(seed=7511, parent_seed=7411, sequence=True, layout="normal", threshold=0.25)
+        self.rows, self.actions = [], []
+        chains = "ab cd ef ghi jkl mno pqr stuv wxyz".split()
+        pairs = [chain[i:i+2] for chain in chains for i in range(len(chain)-1)]
+        tests = [chain[i:] for chain in chains for i in range(len(chain))]
+        start = 41_600_001
+        for phase in ("practice", "shift", "zoom"):
+            practice = phase == "practice"
+            for trial, sequence in enumerate(pairs*8 if practice else tests):
+                for slot in range(2 if practice else 6):
+                    sent = sequence[slot] if slot < len(sequence) else None
+                    port = KEYS.lower().index(sent) if sent else None
+                    copy = port if practice else self.rows[-1]["port"] if slot else None
+                    span = (600,49400)[slot] if practice else 50000
+                    drive = [1. if i == port and not practice else 0. for i in range(26)]
+                    spikes = [] if copy is None else [[start,1152+copy]]
+                    if practice and slot:
+                        spikes.append([start+7400,1])
+                    net = dict(drive=drive, choice=None if practice else port, edges=[1]*26,
+                               spikes=spikes, movement=0, start=start, end=start+span-1,
+                               neurons=1204, synapses=52, formed=0, removed=0,
+                               increase=0, decrease=0, active=[1], routes=17)
+                    self.rows.append(dict(t=100*(len(self.rows)+1), trial=trial, slot=slot,
+                                          phase=phase, port=port, copy=copy, sent=sent,
+                                          expected=None if practice else sent, net=net,
+                                          system={}, pid=1 if practice else 2))
+                    start += span
+                    if sent:
+                        for values in ([sent], []):
+                            self.actions.append(dict(type="keys", values=values,
+                                                     origin="exploration" if practice else "neuronal"))
+
+    def test_exact_trials_include_all_required_silence(self):
+        scores = cinema_sequence.scores(self.rows)
+        self.assertEqual(scores[276:278], [(0,0), (1,1)])
+        self.assertEqual(scores[427:429], [(26,26), (0,0)])
+        self.assertEqual(scores[-1], (26,26))
+        self.rows[277]["sent"] = "b"
+        self.assertEqual(cinema_sequence.scores(self.rows)[277], (0,1))
+        self.assertIn("25 exact trials", cinema_sequence.report(self.rows[272:428]))
+
+    def test_durations_copies_and_threshold(self):
+        cinema_sequence.validate(self.rows, self.actions, "normal")
+        self.rows[277]["net"]["drive"][0] = 0.25
+        cinema_sequence.validate(self.rows, self.actions, "normal")
+        self.rows[277]["net"]["drive"][0] = 0.251
+        with self.assertRaises(ValueError):
+            cinema_sequence.validate(self.rows, self.actions, "normal")
+        self.rows[277]["net"]["drive"][0] = 0.
+        self.rows[273]["copy"] = None
+        with self.assertRaises(ValueError):
+            cinema_sequence.validate(self.rows, self.actions, "normal")
+        self.rows[273]["copy"] = 0
+        self.rows[0]["net"]["end"] += 1
+        with self.assertRaises(ValueError):
+            cinema_sequence.validate(self.rows, self.actions, "normal")
+
+    def test_visual_inputs_and_spikes_use_different_windows(self):
+        self.rows[272]["net"]["drive"][0] = 77.
+        layout = Layout(0, self.meta, self.rows, [])
+        self.assertEqual(layout.counts[:2], [0,1])
+        self.assertEqual((layout.max_drive,layout.max_feedback), (77.,1))
+        with patch("echo.cinema.label") as label:
+            layout.panel(0)
+            layout.panel(1)
+            layout.panel(272)
+            labels = [call.args[3] for call in label.call_args_list]
+        self.assertIn("600 µs", labels)
+        self.assertIn("49,400 µs", labels)
+        self.assertIn("50,000 µs", labels)
+        self.assertIn("First trial in progress", labels)
+        self.assertIn("Encoded visual input", labels)
+
+    def test_english_sequence_results_count_trials(self):
+        frames = [Mark(i, i//100-1, -1, i//100-1) for i in range(100,58500,20)]
+        with TemporaryDirectory() as work:
+            folder = Path(work)
+            _, guide = editions(folder, frames, self.rows, self.meta, 10, 1.5)
+            srt = (folder/"Guide.en.srt").read_text().replace("\n", " ")
+        self.assertIn("Shift gave 26 exact trials out of 26", guide["description"])
+        self.assertIn("8 sequences of three or more letters", guide["description"])
+        self.assertIn("six chances", srt)
+        self.assertIn("Visual inputs arrive 8 ms later", srt)

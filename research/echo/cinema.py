@@ -12,6 +12,7 @@ import tempfile
 
 from PIL import Image, ImageDraw, ImageFont
 
+from . import cinema_sequence
 from .cinema_text import editions, transfer_section
 
 SIZE = (1920, 1080)
@@ -26,6 +27,7 @@ ORIGIN = {"exploration": ("PRACTICE", LILAC), "extern": ("EXTERNAL", GOLD),
 PHASE = {"practice": "Externally driven practice", "shift": "New position",
          "zoom": "New size", "font": "New typeface", "chain": "Successive prompts"}
 TRANSFER = {
+    **cinema_sequence.SECTIONS,
     "loaded": "External setup    /    Saved network loaded",
     "transfer_chain": "1    /    Monospace · Block cursor · Keep replies",
     "setup_cursor": "External setup    /    Changing the cursor",
@@ -176,18 +178,25 @@ def actions_text(actions):
     return labels
 
 
-def bars(draw, y, title, values, maximum, color, winner):
+def bars(draw, y, title, values, maximum, color, winner, *, threshold=None, peak=False):
     label(draw, 1352, y, title, 21, bold=True)
-    label(draw, 1880, y, f"0 – {maximum:g}", 17, MUTED, anchor="rm")
+    scale = f"0 – {maximum:g}"
+    if peak:
+        scale = f"Peak {max(values):.3f}   /   {scale}"
+    label(draw, 1880, y, scale, 17, MUTED, anchor="rm")
     floor = y + 75
     draw.line((1352, floor, 1880, floor), GRID)
     for i, (letter, value) in enumerate(zip(KEYS, values, strict=True)):
         cx = 1366 + i * 20
         ink = MINT if i == winner else color
-        if value:
-            height = round(48 * value / maximum)
+        height = round(48 * value / maximum)
+        if height or (value and not peak):
             draw.rectangle((cx-6, floor-max(1, height), cx+6, floor-1), ink)
         label(draw, cx, floor+15, letter, 16, ink if i == winner else MUTED, anchor="mm", bold=True)
+    if threshold is not None:
+        cutoff = floor-round(48*threshold/maximum)
+        for x in range(1352,1877,10):
+            draw.line((x, cutoff, x+4, cutoff), GOLD)
 
 
 def trace(draw, y, title, data, maximum, color, digits=0):
@@ -214,7 +223,7 @@ def thermal(draw, x, y, active, sign, color):
 
 
 class Layout:
-    """One view per sample. Vertical scales are fixed for the entire recording."""
+    """Fixed scales per signal. E5 separates visual and feedback readout ranges."""
     def __init__(self, base, meta, rows, actions):
         self.base, self.meta, self.rows = base, meta, rows
         self.actions, self.events = actions, actions_text(actions)
@@ -226,7 +235,8 @@ class Layout:
         self.spontaneous = meta.get("noise", False)
         self.transfer = meta.get("transfer", False)
         self.adapt = meta.get("adapt", False)
-        self.resumed = self.transfer or self.adapt
+        self.sequence = meta.get("sequence", False)
+        self.resumed = self.transfer or self.adapt or self.sequence
         if self.spontaneous:
             practice = [r for r in rows if r["phase"] == "practice"]
             self.max_noise = max(1, max(max(r["noise"]["drive"]) for r in practice))
@@ -238,6 +248,11 @@ class Layout:
         self.max_edges = max(1, max(max(n["edges"]) for n in self.nets))
         self.max_spikes = max(1, max(self.counts))
         self.max_move = max(self.moves) or 1
+        if self.sequence:
+            self.scores = cinema_sequence.scores(rows)
+            self.max_feedback = max(1, max(max(r["net"]["drive"]) for r in rows
+                                           if r["phase"] == "practice" or r["slot"] > 0))
+            return
         self.scores = []
         correct = total = 0
         for i, row in enumerate(rows):
@@ -255,7 +270,9 @@ class Layout:
         d.line((34, 54, 34, 24, 64, 54, 64, 24), MINT, 7)
         label(d, 83, 39, "NERVA", 32, bold=True)
         title = "Learning from keystrokes"
-        if self.adapt:
+        if self.sequence:
+            title = "From pairs to sequences"
+        elif self.adapt:
             title = "Cursor adaptation"
         elif self.transfer:
             title = "Frozen transfer test"
@@ -282,7 +299,12 @@ class Layout:
                 ("Practice", "Equal-rate Poisson input drives each motor cell." if self.spontaneous
                  else "A shuffled key schedule drives the ports.", LILAC),
                 ("Neural response", "The network can choose a key or stay idle.", MINT)]
-            if self.adapt:
+            if self.sequence:
+                intro = [
+                    ("Saved state", "The network has completed 832 earlier trials.", WHITE),
+                    ("External practice", "The lab types 136 pairs of keys.", LILAC),
+                    ("Frozen tests", "One cue gives the network six turns.", MINT)]
+            elif self.adapt:
                 intro = [
                     ("Saved state", "624 trials with a block cursor are complete.", WHITE),
                     ("External practice", "The lab drives each port eight times.", LILAC),
@@ -298,26 +320,42 @@ class Layout:
             y = 670 if self.spontaneous else 760
             question = (("Can it adapt to an I-beam cursor", "and still copy with a block cursor?")
                         if self.adapt else ("Can the network reproduce one letter", "after seeing its effect on the screen?"))
+            if self.sequence:
+                question = ("Can the network finish a chain", "and stop at the right moment?")
             for j, line in enumerate(question):
                 label(d, 1352, y+35*j, line, 24)
             return image
         net, row = self.nets[i], self.rows[i]
-        label(d, 1352, 115, "Visual change", 23, bold=True)
-        label(d, 1880, 115, f"Last pair   {i+1} / {len(self.rows)}", 19, MUTED, anchor="rm")
+        label(d, 1352, 115, "Encoded visual input" if self.sequence else "Visual change", 23, bold=True)
+        unit = "Window" if self.sequence else "Last pair"
+        label(d, 1880, 115, f"{unit}   {i+1} / {len(self.rows)}", 19, MUTED, anchor="rm")
         thermal(d, 1352, 144, net["active"], 0, MINT)
         thermal(d, 1510, 144, net["active"], 1, GOLD)
-        for k, (name, value) in enumerate((("Neurons", net["neurons"]), ("Synapses", net["synapses"]),
-                                           ("New / removed", f"{net['formed']} / {net['removed']}"))):
+        readings = [("Neurons", net["neurons"]), ("Synapses", net["synapses"]),
+                    ("New / removed", f"{net['formed']} / {net['removed']}")]
+        if self.sequence:
+            readings = [("Window length", f"{net['end']-net['start']+1:,} µs"),
+                        ("Cells / synapses", f"{net['neurons']:,} / {net['synapses']:,}"),
+                        ("Copy → motor links", net["routes"])]
+        for k, (name, value) in enumerate(readings):
             label(d, 1680, 151+61*k, name, 17, MUTED)
             label(d, 1680, 178+61*k, format(value, ",") if isinstance(value, int) else value, 23)
         title = "Motor potential"
+        scale, threshold = self.max_drive, None
         if self.spontaneous or self.adapt:
             title = "Visual response · unsent" if row["phase"] == "practice" else "Visual response · test"
-        bars(d, 348, title, net["drive"], self.max_drive, BLUE, net["choice"])
+        if self.sequence:
+            title = "Motor potential · cue"
+            if row["phase"] == "practice" or row["slot"] > 0:
+                scale, threshold = self.max_feedback, self.meta["threshold"]
+                title = "Motor potential · unsent" if row["phase"] == "practice" else "Motor potential · feedback"
+        bars(d, 348, title, net["drive"], scale, BLUE, net["choice"], threshold=threshold, peak=self.sequence)
         bars(d, 466, "Learned inputs per motor port" if self.transfer else "Plastic inputs per motor port",
              net["edges"], self.max_edges, LILAC, None)
         d.line((1352, 587, 1880, 587), GRID)
-        label(d, 1352, 611, f"Last {min(i+1, HISTORY)} pairs", 21, bold=True)
+        units = "windows" if self.sequence else "pairs"
+        span = "First window" if self.sequence and not i else f"Last {min(i+1, HISTORY)} {units}"
+        label(d, 1352, 611, span, 21, bold=True)
         label(d, 1880, 611, f"Weight updates   +{net['increase']}  /  −{net['decrease']}",
               17, MUTED, anchor="rm")
         recent = slice(max(0, i-HISTORY+1), i+1)
@@ -325,7 +363,9 @@ class Layout:
         trace(d, 690, "Copy spikes", self.copies[recent], 1, LILAC)
         trace(d, 730, "Total |Δw|", self.moves[recent], self.max_move, MINT, 3)
         d.line((1352, 762, 1880, 762), GRID)
-        if row["phase"] == "practice":
+        if self.sequence:
+            self.sequence_result(d, i)
+        elif row["phase"] == "practice":
             if self.spontaneous:
                 return image  # The earlier motor decision has a separate clock.
             name = f"External practice    {i+1} / 208" if self.adapt else "Last practice input"
@@ -350,6 +390,39 @@ class Layout:
         d.line((1352, 921, 1880, 921), GRID)
         return image
 
+    def sequence_result(self, d, i):
+        row = self.rows[i]
+        slot = row["slot"]
+        first = i-slot
+        if row["phase"] == "practice":
+            label(d, 1352, 793, f"External pair   {row['trial']+1} / 136", 21, LILAC, bold=True)
+            label(d, 1880, 793, f"Key {slot+1} of 2", 19, MUTED, anchor="rm")
+            letters = self.rows[first]["sent"].upper() + "   →   " + (row["sent"].upper() if slot else "·")
+            label(d, 1352, 843, letters, 31, bold=True)
+            label(d, 1880, 843, f"Copy port   {KEYS[row['copy']]}", 22, LILAC, anchor="rm")
+            note = "Both visual inputs arrive in this window." if slot else "Visual input is delayed by 8 ms."
+            label(d, 1352, 887, note, 19, MUTED)
+            return
+        exact, done = self.scores[i]
+        label(d, 1352, 793, f"{row['phase'].title()}   {row['trial']+1} / 26", 21, MINT, bold=True)
+        score = f"Exact trials   {exact} / {done}" if done else "First trial in progress"
+        label(d, 1880, 793, score, 19, anchor="rm")
+        for y, field, title in ((836, "expected", "Target"), (882, "sent", "Output")):
+            label(d, 1352, y, title, 19, MUTED)
+            for j in range(cinema_sequence.SLOTS):
+                x = 1454 + j*44
+                char, color = "·", MUTED
+                if j <= slot:
+                    step = self.rows[first+j]
+                    char = (step[field] or "—").upper()
+                    color = WHITE if field == "expected" else MINT if step[field] == step["expected"] else RED
+                if j == slot:
+                    d.rectangle((x-19, y-18, x+19, y+18), GRID)
+                label(d, x, y, char, 23, color, anchor="mm", bold=True)
+        for y, key, title in ((836, "copy", "Copy port"), (882, "port", "Output port")):
+            label(d, 1720, y, title, 18, MUTED)
+            label(d, 1880, y, "—" if row[key] is None else KEYS[row[key]], 21, anchor="rm", bold=True)
+
     def exploration(self, d, proposal):
         if proposal < 0:
             label(d, 1312, 105, "External setup", 22, GOLD, anchor="rm", bold=True)
@@ -369,11 +442,17 @@ class Layout:
         d = ImageDraw.Draw(image)
         stats = self.rows[mark.resource]["system"] if mark.resource >= 0 else {}
         if self.resumed:
-            section = transfer_section(self.rows, mark, self.adapt)
-            color = MINT if section.startswith(("transfer_", "adapt_")) else GOLD
-            label(d, 1312, 105, TRANSFER[section], 22, LILAC if section == "adapt_practice" else color,
+            section = transfer_section(self.rows, mark, self.adapt, self.sequence)
+            color = MINT if section.startswith(("transfer_", "adapt_", "sequence_")) else GOLD
+            if section in ("adapt_practice", "sequence_practice"):
+                color = LILAC
+            if section == "sequence_loaded":
+                color = GOLD
+            label(d, 1312, 105, TRANSFER[section], 22, color,
                   anchor="rm", bold=True, limit=975)
             if self.adapt and section in ("setup_shift", "adapt_shift") and mark.resource < 208:
+                stats = {}
+            if self.sequence and section in ("setup_shift", "sequence_shift") and mark.resource < cinema_sequence.PRACTICE:
                 stats = {}
         if self.spontaneous and (mark.sample < 0 or self.rows[mark.sample]["phase"] == "practice"):
             self.exploration(d, mark.proposal)
@@ -424,10 +503,11 @@ def encode(source, folder, frames, fps, speed, layout):
     # Work in frame numbers. The MP4 from the recorder can have a nonzero PTS origin.
     rate = int(fps * speed)
     align = f"settb=1/{fps},setpts=N"
+    status = "Last completed window" if layout.sequence else "Last completed pair"
     filters = (f"[0:v]{align},format=yuv420p[panel];[1:v]{align}[guest];"
                f"[panel][guest]overlay={SCREEN[0]}:{SCREEN[1]}:shortest=1,split[study][fast];"
                "[study]drawtext=font=sans:fontcolor=0xb3cde0:fontsize=22:"
-               "text='1×   /   Last completed pair     •     Device events in recording order"
+               f"text='1×   /   {status}     •     Device events in recording order"
                "     •     CPU and RAM per process     •     GPU and VRAM per device':"
                "x=(w-text_w)/2:y=1040[full];"
                f"[fast]settb=1/{rate},setpts=N,fps={rate},"
@@ -469,11 +549,13 @@ def thumbnail(source, folder, frames, layout):
     thumb = Image.new("RGB", (1280, 720), BG)
     d = ImageDraw.Draw(thumb)
     label(d, 52, 65, "NERVA    /    DEBIAN LAB", 32, MINT, bold=True)
-    label(d, 42, 212, "Can it copy", 110, bold=True)
-    label(d, 42, 341, "a letter?", 110, GOLD, bold=True)
+    label(d, 42, 212, "Can it finish" if layout.sequence else "Can it copy", 110, bold=True, limit=670)
+    label(d, 42, 341, "the chain?" if layout.sequence else "a letter?", 110, GOLD, bold=True)
     subtitle = "Spontaneous practice" if layout.spontaneous else "One keystroke at a time"
     if layout.adapt:
         subtitle = "After the cursor changes"
+    if layout.sequence:
+        subtitle = "One cue, six choices"
     label(d, 49, 454, "New cursor, new typeface" if layout.transfer else subtitle, 42, MUTED)
     sensors = layout.panel(i).crop((1352, 144, 1655, 289))
     thumb.paste(sensors.resize((484, 232), Image.Resampling.NEAREST), (751, 174))
@@ -554,6 +636,13 @@ def export(run, speed):
         if adapt and digest(run/"adapted.nvm") != meta["checkpoint"]:
             raise ValueError("Changed adaptation checkpoint")
         validate_transfer(rows, actions, adapt)
+    if meta.get("sequence"):
+        parent = run.parent.parent / "04" / f"{meta['parent_seed']}-{meta['layout']}"
+        if (meta["threshold"] != 0.25 or meta["restart_at"] != cinema_sequence.PRACTICE or
+                digest(parent/"journal.jsonl") != meta["parent_journal"] or
+                digest(parent/"adapted.nvm") != meta["initial"] or digest(run/"learned.nvm") != meta["checkpoint"]):
+            raise ValueError("Changed sequence checkpoint")
+        cinema_sequence.validate(rows, actions, meta["layout"])
     layout = Layout(meta["clock"], meta, rows, actions)
     with tempfile.TemporaryDirectory(prefix=".cinema-", dir=run) as temp:
         folder = Path(temp)
@@ -567,7 +656,14 @@ def export(run, speed):
         for name, info in videos.items():
             info.update(similarity(source, folder / (name+".mp4"), len(frames)))
         extra = {}
-        if layout.resumed:
+        if layout.sequence:
+            extra = dict(sequence=True, parent_seed=meta["parent_seed"], initial=meta["initial"],
+                         parent_journal=meta["parent_journal"], threshold=meta["threshold"],
+                         checkpoint=meta["checkpoint"], simulation_start_us=rows[0]["net"]["start"],
+                         restart_after=cinema_sequence.PRACTICE, window_unit="microseconds",
+                         scores="All six responses including silence. Only completed trials count.",
+                         maps="Encoded visual inputs. Traces count spikes inside each window.")
+        elif layout.resumed:
             extra = dict(parent_seed=meta["parent_seed"], transfer=layout.transfer,
                          parent_journal=meta["parent_journal"], checkpoint=meta["checkpoint"],
                          simulation_start_us=rows[0]["net"]["start"], scores="Reset at each block.")
