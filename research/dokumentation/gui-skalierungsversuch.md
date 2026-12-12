@@ -53,6 +53,21 @@ per QMP geöffnet. Während des Modelllaufs erschien ein Kontextmenü,
 und Thunar blieb im persönlichen Ordner. Der Lauf prüft die technische
 Desktop-Anbindung und beobachtet das Verhalten bei freier Tastenausgabe.
 
+Der frühe Zwischentest vom 11. Dezember mit **sechs Ausgängen**
+(`debian13-navigation`) dauerte 69,5 s. Das Motorprotokoll nennt
+vier Pfeiltasten, Enter und Escape. Über 720 Entscheidungen ergaben
+sich 169 Escape, 88 Pfeil abwärts, 47 Enter und 416 Ruhefenster.
+Nach dem externen Start von Thunar öffnete sich Music. Der Ordner
+blieb bis zum Ende sichtbar. Diese Zwischenfassung ist im späteren
+Sieben-Tasten-Profil nicht exakt enthalten. Aus einem Vergleich der
+beiden Verläufe lässt sich kein isolierter Effekt der Rücktaste
+bestimmen. Der Lean-Abgleich unten gilt nur für sieben Kanäle.
+Die lokalen SHA-256-Werte sind
+`749f7030746da6c273e626f4f95891bdce9086c27c9f85ce7289ee911e475487`
+für die Entscheidungen und
+`bf56c3a814d02cba4ba0e7e5be61fec31952c6749a73a4a1c4a01ef8a69912db`
+für die Motorzählungen.
+
 Mit dem Navigationsprofil öffnete das Modell bei Seed 42 und 16×16
 Bildkanälen die Ordner Music und Templates und kehrte jeweils zurück.
 Thunar wurde vor dem Start des Modells geöffnet. Im Lauf entfielen
