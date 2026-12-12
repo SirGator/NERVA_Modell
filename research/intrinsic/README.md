@@ -17,6 +17,13 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H160 · Welches Bild entscheidet?](H160-results.md) trennt
+im Nachlauf die gelernten Kontextströme vom übrigen Motoranfang.
+Bei 56 gerichteten Vergleichen mit verschiedenen ersten Wahlen
+genügte jedes Mal der Austausch der Ströme im zweiten Fenster
+zum Wechsel der Wahl. Die 56 Vergleiche beruhen auf insgesamt
+20 Situationen aus H159.
+
 [H159 · Eine Bilddauer früher](H159-results.md) prüft in Debian
 die [Prognose aus H158](H158-results.md). Nach passenden
 Vorführungen gelangen sechs von zehn Auftragspaaren. Nach
