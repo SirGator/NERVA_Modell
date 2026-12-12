@@ -17,6 +17,12 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H102 · Rückmeldungen und unabhängige Aufträge](H102-results.md)
+prüft denselben Modellstand mit fester optischer Dämpfung. Zehn
+Beiträge und zehn sichtbare Antworten, kein exakter Treffer in acht
+Aufträgen. Die Reichweite bis zu den Motorzellen wurde an allen sieben
+Größen geprüft.
+
 [H100 · Skalierung bis 100 Millionen](H100-results.md) vergleicht sieben Größen eines zusammenhängenden Netzes. [H101](H101-results.md) setzt zwei der gespeicherten Zustände im Unterricht und im Blindtest fort.
 
 [Ergebnisse und Grenzen von I01](I01-results.md)

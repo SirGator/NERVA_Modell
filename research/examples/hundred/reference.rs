@@ -283,3 +283,34 @@ fn serial_nerva_matches_parallel_batches() -> Result<()> {
     assert!(changes.into_iter().all(|n| n > 0));
     Ok(())
 }
+
+/// Count structural ancestors using the actual H100 source iterators. At
+/// tick one only the directly sampled core cells can affect the motors.
+#[test]
+fn bounded_motor_reach_matches_diamond_enumeration() {
+    use std::collections::BTreeSet;
+    for (n, six) in [
+        (100_000, 42_017),
+        (1_000_000, 41_750),
+        (5_000_000, 41_750),
+        (10_000_000, 43_008),
+        (25_000_000, 41_750),
+        (50_000_000, 43_008),
+        (100_000_000, 43_008),
+    ] {
+        let mut seen: BTreeSet<_> = (0..2).flat_map(|k| motor_sources(n, k)).collect();
+        let mut frontier: Vec<_> = seen.iter().copied().collect();
+        assert_eq!(seen.len(), 128);
+        for tick in 2..=24 {
+            frontier = frontier
+                .into_iter()
+                .flat_map(|i| sources(i, n))
+                .filter(|&j| seen.insert(j))
+                .collect();
+            if tick == 4 {
+                assert_eq!(seen.len(), 2048);
+            }
+        }
+        assert_eq!(seen.len(), six);
+    }
+}
