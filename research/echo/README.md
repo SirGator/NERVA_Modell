@@ -148,6 +148,23 @@ eindeutige positive Maximum. Es gibt keine rekurrente Verarbeitung
 oder Homöostase in dieser diagnostischen Schaltung. Die Uhr des
 Kerns läuft pro Paar um 50 ms weiter. Die reale Zeit steht separat im Film.
 
+## Vergleich mit einem neuen Programmstand
+
+[Die Nachprüfung von E9b und E9c](field_regression.py) liest die
+archivierten Gastbilder und Prüfberichte. Sie startet beide E9b-Netze
+ab der ersten Erfahrung und anschließend alle vier E9c-Zweige je Gast
+vom jeweils bestätigten x0. Verglichen werden die 1.368 Entscheidungen
+mit den zugehörigen neuronalen Messreihen und allen gespeicherten
+Zuständen. Die Ausgabe enthält getrennte Prüfsummen für das beim
+Versuch verwendete Programm und den Neubau. Die archivierten Programme
+und Versuchsprotokolle bleiben unverändert.
+
+```bash
+cd NERVA_Modell/research
+cargo build --locked --release --example echo
+python3 -m echo.field_regression ../../Messungen/Symbolerwerb/09 target/release/examples/echo
+```
+
 ## Wiederholung
 
 Im Verzeichnis `NERVA_Modell/research` mit Rust, Python, Pillow,

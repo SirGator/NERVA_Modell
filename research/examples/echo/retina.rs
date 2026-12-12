@@ -11,12 +11,9 @@ pub fn encode(a: &Frame, b: &Frame, adaptive: bool) -> Result<Vec<usize>> {
     }
     let mut changes = Vec::new();
     let (mut mass, mut xsum, mut ysum) = (0., 0., 0.);
-    for (i, (old, new)) in a
-        .rgb()
-        .chunks_exact(3)
-        .zip(b.rgb().chunks_exact(3))
-        .enumerate()
-    {
+    let (before, _) = a.rgb().as_chunks::<3>();
+    let (after, _) = b.rgb().as_chunks::<3>();
+    for (i, (old, new)) in before.iter().zip(after).enumerate() {
         if old == new {
             continue;
         }

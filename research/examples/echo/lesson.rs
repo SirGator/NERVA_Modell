@@ -90,16 +90,15 @@ fn choose(
 ) -> Result<Decision> {
     // The clock is fixed for the process. A spaced presentation is always
     // a pair of distinguishable visual changes without a preceding hint.
-    if let Some(gap) = spacing {
-        if free
+    if let Some(gap) = spacing
+        && (free
             || net.testing
             || !matches!(gap, 50 | 150 | 300 | 450 | 600)
             || !views[0].is_empty()
             || views[1].is_empty()
-            || views[2].is_empty()
-        {
-            return Err("invalid demonstration or display interval".into());
-        }
+            || views[2].is_empty())
+    {
+        return Err("invalid demonstration or display interval".into());
     }
     let prior_edges = net.sim.network().synapse_count();
     if free {
