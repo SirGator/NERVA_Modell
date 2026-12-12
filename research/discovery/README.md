@@ -16,6 +16,9 @@ Schaltung aus den erlernten Operationen. In zwei Gruppen mit je 30
 verdeckten Maschinen entstanden durch gezielte Fragen vollständige
 Programme nach sechs bis dreizehn Messungen je Maschine.
 
+Die [neuronale Auswahl von Experimenten](motor/README.md) prüft die
+Auswirkung der Rückkopplung und der Motorauflösung auf die Lernlänge.
+
 ## Aufruf aus NERVA_Modell/research
 
 Vorausgesetzt sind Python 3.11 oder neuer und das benachbarte NERVA-Repo.
