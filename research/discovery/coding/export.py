@@ -4,12 +4,13 @@ from pathlib import Path
 import sys
 
 from .agent import load
+from .check_patch import recover
 from .program import Space
 
 
 def render(term, tests):
     if isinstance(term, (int, str)):
-        if term not in (0, 1, "state", "item"):
+        if term not in (0, 1, "state", "item", "first"):
             raise ValueError(term)
         return str(term)
     op, a, b = term
@@ -54,7 +55,18 @@ def emit(root):
                       f"  let b ← solve{programs.index(b)} xs", f"  pure (a {op} b)", ""]
         else:
             raise ValueError(program)
-    return "\n".join(lines + ["end Research.Generated", ""])
+    fingerprint, patch = recover(root.parent)
+    if patch[0] != "pipe" or patch[1][0] != "join":
+        raise ValueError("unsupported repair")
+    _, op, left, right = patch[1]
+    if any(p[:2] != ("scan", 0) or p[2] not in ("item", "first", 0, 1) for p in (left, right)):
+        raise ValueError("expected pointwise inputs")
+    expr = render((op, left[2], right[2]), space.tests)
+    lines += ["-- SHA-256 of installed repair manifest " + fingerprint,
+              "def patch : List Int → Option Int", "  | [] => none",
+              f"  | first :: xs => solve{programs.index(patch[2])} ((first :: xs).map fun item => {expr})",
+              "", "end Research.Generated", ""]
+    return "\n".join(lines)
 
 
 if __name__ == "__main__":
