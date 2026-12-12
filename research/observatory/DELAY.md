@@ -67,3 +67,26 @@ vertauschte Belegungen wären zur Bestätigung erforderlich. Selbst ein
 Treffer in allen vier Fällen könnte allein durch Kopieren des Zeichens
 am Cursor entstehen. Sprachverständnis, Auffinden der Datei und Erwerb
 eines Befehls sind damit nicht nachgewiesen.
+
+## Zusätzliche Diagnose während der Übung, vor den vier neuen Aufträgen
+
+Nach 300 Fenstern war die Summe der 204 Gewichte vom Kern zu den
+Motorzellen von 19,18 auf 0,66 gefallen. Von Schritt 301 bis 420
+gab es keine Ausgaben. Dies führt zu einer neuen, explorativen Frage.
+Würde die bloße Wiederherstellung der ursprünglichen Eingangssumme
+pro Motorzelle in einer separaten eingefrorenen Kopie die Motorik
+wieder aktivieren? Würde sie auch zwischen den Aufgaben unterscheiden?
+
+Wir vergleichen nach 720 Fenstern an den vier ersten Standbildern über
+acht Fenster den unveränderten Stand, denselben Stand mit erneutem
+Schreiben derselben Gewichte, die Multiplikation der positiven Gewichte
+pro Zielzelle mit dem Quotienten aus ursprünglicher und aktueller Summe
+sowie die gleichmäßige Verteilung der ursprünglichen Summe auf die noch
+positiven Kontakte. Nullen bleiben null. Bei Überschreitung der erlaubten
+Grenze oder fehlender positiver Summe ist die betreffende Intervention
+ungültig. Eine weitere Kontrolle stellt die ursprünglichen Einzelgewichte
+wieder her. Sonstige Kanten, innere Zustände und anstehende Ereignisse
+bleiben am Verzweigungspunkt erhalten. Kein veränderter Zustand steuert
+die VM. Wir zählen ausgegebene Tasten über alle 32 Fenster und bewerten
+die Tasten im achten Fenster anhand derselben Vierergruppe. Eine wieder
+aktive Motorik allein erfüllt das Kriterium für die Assoziation nicht.
