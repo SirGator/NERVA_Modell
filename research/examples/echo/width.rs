@@ -18,6 +18,20 @@ fn sample(seed: &mut u64, n: usize) -> usize {
     }
 }
 
+pub(super) fn triple(seed: &mut u64, ports: usize) -> [usize; 3] {
+    let mut inputs = [usize::MAX; 3];
+    for i in 0..inputs.len() {
+        loop {
+            let p = sample(seed, ports);
+            if !inputs[..i].contains(&p) {
+                inputs[i] = p;
+                break;
+            }
+        }
+    }
+    inputs
+}
+
 pub fn connect(
     net: &mut Network,
     ports: usize,
@@ -26,18 +40,10 @@ pub fn connect(
     asymmetric: bool,
 ) -> Result<()> {
     for cell in 0..count {
-        let mut inputs = [usize::MAX; 3];
-        for i in 0..inputs.len() {
-            loop {
-                let p = sample(&mut seed, ports);
-                if !inputs[..i].contains(&p) {
-                    inputs[i] = p;
-                    break;
-                }
-            }
+        for (i, input) in triple(&mut seed, ports).into_iter().enumerate() {
             net.add_synapse(Synapse::new(
                 SynapseId((ports + 3 * cell + i) as u64),
-                id(COPY + inputs[i]),
+                id(COPY + input),
                 id(COPY + 2 * ports + cell),
                 // In E6d the first random input stays strong. A weaker input
                 // can precede it but cannot complete a pair at a 600 us gap.

@@ -67,7 +67,7 @@ impl Circuit {
         Ok(row)
     }
 
-    fn freeze_pulses(&mut self, block: Option<&str>) -> Result<()> {
+    pub(super) fn freeze_pulses(&mut self, block: Option<&str>) -> Result<()> {
         self.sim.freeze_learning();
         self.testing = true;
         if block == Some("normalize") {

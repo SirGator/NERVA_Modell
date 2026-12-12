@@ -2,6 +2,8 @@
 //! Input after configuration consists of two RGB frame paths and an optional
 //! efference copy. In the original calibration protocol the first unaccompanied
 //! pair starts irreversible frozen testing. Timed input uses explicit freezing.
+#[path = "echo/effect.rs"]
+mod effect;
 #[path = "echo/pulses.rs"]
 mod pulses;
 #[path = "echo/retina.rs"]
@@ -348,6 +350,7 @@ fn main() -> Result<()> {
     let mut args = std::env::args_os().skip(1);
     // Paths are local operator options. They do not enter the sensory stream.
     let mut circuit = match args.next() {
+        Some(flag) if flag == "--effect" => return effect::run(args, lines),
         Some(flag) if flag == "--pulses" || flag == "--context" => {
             return pulses::run(args, lines, flag == "--context");
         }
