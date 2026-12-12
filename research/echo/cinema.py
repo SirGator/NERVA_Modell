@@ -178,23 +178,28 @@ def actions_text(actions):
     return labels
 
 
-def bars(draw, y, title, values, maximum, color, winner, *, threshold=None, peak=False):
+def bars(draw, y, title, values, maximum, color, winner, *, threshold=None, peak=False, root=False):
+    def pixels(value):
+        return round(48 * (value / maximum)**0.5) if root else round(48 * value / maximum)
+
     label(draw, 1352, y, title, 21, bold=True)
     scale = f"0 – {maximum:g}"
-    if peak:
+    if root:
+        scale = f"Peak {max(values):.3f}   /   √ scale  0 – {maximum:.2f}"
+    elif peak:
         scale = f"Peak {max(values):.3f}   /   {scale}"
-    label(draw, 1880, y, scale, 17, MUTED, anchor="rm")
+    label(draw, 1880, y, scale, 17, MUTED, anchor="rm", limit=255 if root else None)
     floor = y + 75
     draw.line((1352, floor, 1880, floor), GRID)
     for i, (letter, value) in enumerate(zip(KEYS, values, strict=True)):
         cx = 1366 + i * 20
         ink = MINT if i == winner else color
-        height = round(48 * value / maximum)
+        height = pixels(value)
         if height or (value and not peak):
             draw.rectangle((cx-6, floor-max(1, height), cx+6, floor-1), ink)
         label(draw, cx, floor+15, letter, 16, ink if i == winner else MUTED, anchor="mm", bold=True)
     if threshold is not None:
-        cutoff = floor-round(48*threshold/maximum)
+        cutoff = floor-pixels(threshold)
         for x in range(1352,1877,10):
             draw.line((x, cutoff, x+4, cutoff), GOLD)
 
@@ -235,7 +240,9 @@ class Layout:
         self.spontaneous = meta.get("noise", False)
         self.transfer = meta.get("transfer", False)
         self.adapt = meta.get("adapt", False)
-        self.sequence = meta.get("sequence", False)
+        self.context = meta.get("context", False)
+        self.normalize = self.context and meta.get("normalize", False)
+        self.sequence = meta.get("sequence", False) or self.context
         self.resumed = self.transfer or self.adapt or self.sequence
         if self.spontaneous:
             practice = [r for r in rows if r["phase"] == "practice"]
@@ -250,6 +257,10 @@ class Layout:
         self.max_move = max(self.moves) or 1
         if self.sequence:
             self.scores = cinema_sequence.scores(rows)
+            if self.context:
+                self.branches = cinema_sequence.context_scores(rows)
+                self.added = [len({k for _, k in n["spikes"] if 1204 <= k < n["neurons"]}) for n in self.nets]
+                self.max_added = max(1, max(self.added))
             self.max_feedback = max(1, max(max(r["net"]["drive"]) for r in rows
                                            if r["phase"] == "practice" or r["slot"] > 0))
             return
@@ -270,7 +281,9 @@ class Layout:
         d.line((34, 54, 34, 24, 64, 54, 64, 24), MINT, 7)
         label(d, 83, 39, "NERVA", 32, bold=True)
         title = "Learning from keystrokes"
-        if self.sequence:
+        if self.context:
+            title = "The third key · 1/64 test" if self.normalize else "The third key"
+        elif self.sequence:
             title = "From pairs to sequences"
         elif self.adapt:
             title = "Cursor adaptation"
@@ -299,7 +312,14 @@ class Layout:
                 ("Practice", "Equal-rate Poisson input drives each motor cell." if self.spontaneous
                  else "A shuffled key schedule drives the ports.", LILAC),
                 ("Neural response", "The network can choose a key or stay idle.", MINT)]
-            if self.sequence:
+            if self.context:
+                intro = [
+                    ("Earlier training", "208 trials replayed with 16,384 added cells.", WHITE),
+                    ("External practice", "The lab types fragments of two or three keys.", LILAC),
+                    ("Frozen tests", "One cue gives the network six turns.", MINT)]
+                if self.normalize:
+                    intro[-1] = ("Frozen tests only", "Learned links from added cells to motors × 1/64.", MINT)
+            elif self.sequence:
                 intro = [
                     ("Saved state", "The network has completed 832 earlier trials.", WHITE),
                     ("External practice", "The lab types 136 pairs of keys.", LILAC),
@@ -320,7 +340,9 @@ class Layout:
             y = 670 if self.spontaneous else 760
             question = (("Can it adapt to an I-beam cursor", "and still copy with a block cursor?")
                         if self.adapt else ("Can the network reproduce one letter", "after seeing its effect on the screen?"))
-            if self.sequence:
+            if self.context:
+                question = ("Can two different starts lead to", "different third keys after a shared key?")
+            elif self.sequence:
                 question = ("Can the network finish a chain", "and stop at the right moment?")
             for j, line in enumerate(question):
                 label(d, 1352, y+35*j, line, 24)
@@ -337,9 +359,13 @@ class Layout:
             readings = [("Window length", f"{net['end']-net['start']+1:,} µs"),
                         ("Cells / synapses", f"{net['neurons']:,} / {net['synapses']:,}"),
                         ("Copy → motor links", net["routes"])]
+            if self.context:
+                readings.append(("Added → motor links", net["context_edges"]))
         for k, (name, value) in enumerate(readings):
-            label(d, 1680, 151+61*k, name, 17, MUTED)
-            label(d, 1680, 178+61*k, format(value, ",") if isinstance(value, int) else value, 23)
+            y = 145+47*k if self.context else 151+61*k
+            label(d, 1680, y, name, 16 if self.context else 17, MUTED)
+            label(d, 1680, y+(21 if self.context else 27),
+                  format(value, ",") if isinstance(value, int) else value, 20 if self.context else 23)
         title = "Motor potential"
         scale, threshold = self.max_drive, None
         if self.spontaneous or self.adapt:
@@ -349,7 +375,10 @@ class Layout:
             if row["phase"] == "practice" or row["slot"] > 0:
                 scale, threshold = self.max_feedback, self.meta["threshold"]
                 title = "Motor potential · unsent" if row["phase"] == "practice" else "Motor potential · feedback"
-        bars(d, 348, title, net["drive"], scale, BLUE, net["choice"], threshold=threshold, peak=self.sequence)
+        if self.context:
+            threshold = self.meta["threshold"]
+        bars(d, 348, title, net["drive"], scale, BLUE, net["choice"],
+             threshold=threshold, peak=self.sequence, root=self.context)
         bars(d, 466, "Learned inputs per motor port" if self.transfer else "Plastic inputs per motor port",
              net["edges"], self.max_edges, LILAC, None)
         d.line((1352, 587, 1880, 587), GRID)
@@ -359,9 +388,11 @@ class Layout:
         label(d, 1880, 611, f"Weight updates   +{net['increase']}  /  −{net['decrease']}",
               17, MUTED, anchor="rm")
         recent = slice(max(0, i-HISTORY+1), i+1)
-        trace(d, 650, "Sensor spikes", self.counts[recent], self.max_spikes, BLUE)
-        trace(d, 690, "Copy spikes", self.copies[recent], 1, LILAC)
-        trace(d, 730, "Total |Δw|", self.moves[recent], self.max_move, MINT, 3)
+        trace(d, 642 if self.context else 650, "Sensor spikes", self.counts[recent], self.max_spikes, BLUE)
+        trace(d, 676 if self.context else 690, "Copy spikes", self.copies[recent], 1, LILAC)
+        if self.context:
+            trace(d, 710, "Added cells firing", self.added[recent], self.max_added, GOLD)
+        trace(d, 744 if self.context else 730, "Total |Δw|", self.moves[recent], self.max_move, MINT, 3)
         d.line((1352, 762, 1880, 762), GRID)
         if self.sequence:
             self.sequence_result(d, i)
@@ -395,6 +426,14 @@ class Layout:
         slot = row["slot"]
         first = i-slot
         if row["phase"] == "practice":
+            if self.context:
+                label(d, 1352, 793, f"External fragment   {row['trial']+1} / 128", 21, LILAC, bold=True)
+                label(d, 1880, 793, f"Key {slot+1}", 19, MUTED, anchor="rm")
+                letters = "   →   ".join(r["sent"].upper() for r in self.rows[first:i+1])
+                label(d, 1352, 843, letters, 31, bold=True)
+                label(d, 1880, 843, f"Copy port   {KEYS[row['copy']]}", 22, LILAC, anchor="rm")
+                label(d, 1352, 887, "Visual input is delayed by 8 ms.", 19, MUTED)
+                return
             label(d, 1352, 793, f"External pair   {row['trial']+1} / 136", 21, LILAC, bold=True)
             label(d, 1880, 793, f"Key {slot+1} of 2", 19, MUTED, anchor="rm")
             letters = self.rows[first]["sent"].upper() + "   →   " + (row["sent"].upper() if slot else "·")
@@ -404,9 +443,18 @@ class Layout:
             label(d, 1352, 887, note, 19, MUTED)
             return
         exact, done = self.scores[i]
-        label(d, 1352, 793, f"{row['phase'].title()}   {row['trial']+1} / 26", 21, MINT, bold=True)
-        score = f"Exact trials   {exact} / {done}" if done else "First trial in progress"
-        label(d, 1880, 793, score, 19, anchor="rm")
+        if self.context:
+            paired, pairs, third, count = self.branches[i]
+            def result(correct, total):
+                return f"{correct}/{total}" if total else "—"
+            label(d, 1352, 793, f"{row['phase'].title()}   {row['trial']+1}/8", 19, MINT, bold=True)
+            label(d, 1490, 793, f"Forks  {result(paired, pairs)}", 18)
+            label(d, 1622, 793, f"Third  {result(third, count)}", 18, GOLD)
+            label(d, 1880, 793, f"Exact  {result(exact, done)}", 18, anchor="rm")
+        else:
+            label(d, 1352, 793, f"{row['phase'].title()}   {row['trial']+1} / 26", 21, MINT, bold=True)
+            score = f"Exact trials   {exact} / {done}" if done else "First trial in progress"
+            label(d, 1880, 793, score, 19, anchor="rm")
         for y, field, title in ((836, "expected", "Target"), (882, "sent", "Output")):
             label(d, 1352, y, title, 19, MUTED)
             for j in range(cinema_sequence.SLOTS):
@@ -418,6 +466,8 @@ class Layout:
                     color = WHITE if field == "expected" else MINT if step[field] == step["expected"] else RED
                 if j == slot:
                     d.rectangle((x-19, y-18, x+19, y+18), GRID)
+                if self.context and j == 2:
+                    d.line((x-16, y+17, x+16, y+17), GOLD, 2)
                 label(d, x, y, char, 23, color, anchor="mm", bold=True)
         for y, key, title in ((836, "copy", "Copy port"), (882, "port", "Output port")):
             label(d, 1720, y, title, 18, MUTED)
@@ -442,17 +492,21 @@ class Layout:
         d = ImageDraw.Draw(image)
         stats = self.rows[mark.resource]["system"] if mark.resource >= 0 else {}
         if self.resumed:
-            section = transfer_section(self.rows, mark, self.adapt, self.sequence)
-            color = MINT if section.startswith(("transfer_", "adapt_", "sequence_")) else GOLD
-            if section in ("adapt_practice", "sequence_practice"):
+            section = transfer_section(self.rows, mark, self.adapt, self.sequence, self.context)
+            color = MINT if section.startswith(("transfer_", "adapt_", "sequence_", "context_")) else GOLD
+            if section in ("adapt_practice", "sequence_practice", "context_practice"):
                 color = LILAC
-            if section == "sequence_loaded":
+            if section in ("sequence_loaded", "context_loaded"):
                 color = GOLD
-            label(d, 1312, 105, TRANSFER[section], 22, color,
+            caption = TRANSFER[section]
+            if self.normalize and section in ("context_shift", "context_zoom"):
+                caption = caption.replace("Six choices per cue", "Learned links from added cells to motors × 1/64")
+            label(d, 1312, 105, caption, 22, color,
                   anchor="rm", bold=True, limit=975)
             if self.adapt and section in ("setup_shift", "adapt_shift") and mark.resource < 208:
                 stats = {}
-            if self.sequence and section in ("setup_shift", "sequence_shift") and mark.resource < cinema_sequence.PRACTICE:
+            if (self.sequence and section in ("setup_shift", "sequence_shift", "context_shift")
+                    and mark.resource < self.meta["restart_at"]):
                 stats = {}
         if self.spontaneous and (mark.sample < 0 or self.rows[mark.sample]["phase"] == "practice"):
             self.exploration(d, mark.proposal)
@@ -556,6 +610,8 @@ def thumbnail(source, folder, frames, layout):
         subtitle = "After the cursor changes"
     if layout.sequence:
         subtitle = "One cue, six choices"
+    if layout.context:
+        subtitle = "Weaker links at test" if layout.normalize else "Which key comes third?"
     label(d, 49, 454, "New cursor, new typeface" if layout.transfer else subtitle, 42, MUTED)
     sensors = layout.panel(i).crop((1352, 144, 1655, 289))
     thumb.paste(sensors.resize((484, 232), Image.Resampling.NEAREST), (751, 174))
@@ -636,13 +692,18 @@ def export(run, speed):
         if adapt and digest(run/"adapted.nvm") != meta["checkpoint"]:
             raise ValueError("Changed adaptation checkpoint")
         validate_transfer(rows, actions, adapt)
-    if meta.get("sequence"):
-        parent = run.parent.parent / "04" / f"{meta['parent_seed']}-{meta['layout']}"
-        if (meta["threshold"] != 0.25 or meta["restart_at"] != cinema_sequence.PRACTICE or
+    if meta.get("sequence") or meta.get("context"):
+        context = meta.get("context", False)
+        parent = run.parent.parent / ("02" if context else "04") / f"{meta['parent_seed']}-{meta['layout']}"
+        initial = run/"initial.nvm" if context else parent/"adapted.nvm"
+        boundary = cinema_sequence.CONTEXT_PRACTICE if context else cinema_sequence.PRACTICE
+        if context and (meta["hidden"] != cinema_sequence.EXTRA_CELLS or meta["motor_tau"] not in (300, 50)):
+            raise ValueError("Unexpected circuit parameters")
+        if (meta["threshold"] != 0.25 or meta["restart_at"] != boundary or
                 digest(parent/"journal.jsonl") != meta["parent_journal"] or
-                digest(parent/"adapted.nvm") != meta["initial"] or digest(run/"learned.nvm") != meta["checkpoint"]):
+                digest(initial) != meta["initial"] or digest(run/"learned.nvm") != meta["checkpoint"]):
             raise ValueError("Changed sequence checkpoint")
-        cinema_sequence.validate(rows, actions, meta["layout"])
+        cinema_sequence.validate(rows, actions, meta["layout"], context)
     layout = Layout(meta["clock"], meta, rows, actions)
     with tempfile.TemporaryDirectory(prefix=".cinema-", dir=run) as temp:
         folder = Path(temp)
@@ -657,12 +718,24 @@ def export(run, speed):
             info.update(similarity(source, folder / (name+".mp4"), len(frames)))
         extra = {}
         if layout.sequence:
-            extra = dict(sequence=True, parent_seed=meta["parent_seed"], initial=meta["initial"],
+            extra = dict(parent_seed=meta["parent_seed"], initial=meta["initial"],
                          parent_journal=meta["parent_journal"], threshold=meta["threshold"],
                          checkpoint=meta["checkpoint"], simulation_start_us=rows[0]["net"]["start"],
-                         restart_after=cinema_sequence.PRACTICE, window_unit="microseconds",
+                         restart_after=meta["restart_at"], window_unit="microseconds",
                          scores="All six responses including silence. Only completed trials count.",
                          maps="Encoded visual inputs. Traces count spikes inside each window.")
+            if layout.context:
+                extra.update(context=True, hidden=meta["hidden"], wiring=meta["wiring"],
+                             motor_tau_us=meta["motor_tau"], readout_us=20, previous_trials=208,
+                             added_active="Distinct cells with spikes in this window, IDs 1204 to 17587.",
+                             motor_scale="Square root of potential relative to the displayed maximum.",
+                             scores="Forks require both correct three-key prefixes. Third counts only "
+                                    "position three. Exact counts all six choices including silence.")
+                if layout.normalize:
+                    extra.update(normalize=True, test_gain=1/64,
+                                 projection="Learned connections from added cells to motor cells, frozen tests only.")
+            else:
+                extra.update(sequence=True)
         elif layout.resumed:
             extra = dict(parent_seed=meta["parent_seed"], transfer=layout.transfer,
                          parent_journal=meta["parent_journal"], checkpoint=meta["checkpoint"],

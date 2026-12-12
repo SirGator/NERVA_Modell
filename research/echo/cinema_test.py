@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from . import cinema_sequence
 from .cinema import KEYS, ExplorationMark, Layout, Mark, actions_text, timeline, validate_transfer
-from .cinema_text import chapters, editions, timestamp, transfer_section
+from .cinema_text import chapters, cues, editions, timestamp, transfer_section
 
 
 class ClockTests(TestCase):
@@ -220,28 +220,37 @@ class AdaptationTests(TestCase):
 
 class SequenceTests(TestCase):
     def setUp(self):
-        self.meta = dict(seed=7511, parent_seed=7411, sequence=True, layout="normal", threshold=0.25)
-        self.rows, self.actions = [], []
+        self.meta = dict(seed=7511, parent_seed=7411, sequence=True, layout="normal", threshold=0.25, restart_at=272)
         chains = "ab cd ef ghi jkl mno pqr stuv wxyz".split()
         pairs = [chain[i:i+2] for chain in chains for i in range(len(chain)-1)]
         tests = [chain[i:] for chain in chains for i in range(len(chain))]
-        start = 41_600_001
+        self.make_rows(pairs, tests)
+
+    def make_rows(self, fragments, tests, context=False):
+        self.rows, self.actions = [], []
+        start = 10_400_001 if context else 41_600_001
         for phase in ("practice", "shift", "zoom"):
             practice = phase == "practice"
-            for trial, sequence in enumerate(pairs*8 if practice else tests):
-                for slot in range(2 if practice else 6):
+            for trial, sequence in enumerate(fragments*8 if practice else tests):
+                for slot in range(len(sequence) if practice else 6):
                     sent = sequence[slot] if slot < len(sequence) else None
                     port = KEYS.lower().index(sent) if sent else None
                     copy = port if practice else self.rows[-1]["port"] if slot else None
-                    span = (600,49400)[slot] if practice else 50000
+                    span = (50000,600,600,600,600,47600)[slot] if context else 50000
+                    if practice:
+                        span = 600 if slot+1 < len(sequence) else 50000-600*slot
                     drive = [1. if i == port and not practice else 0. for i in range(26)]
                     spikes = [] if copy is None else [[start,1152+copy]]
-                    if practice and slot:
-                        spikes.append([start+7400,1])
+                    if practice and slot+1 == len(sequence):
+                        spikes.append([start+8000-600*slot,1])
                     net = dict(drive=drive, choice=None if practice else port, edges=[1]*26,
                                spikes=spikes, movement=0, start=start, end=start+span-1,
                                neurons=1204, synapses=52, formed=0, removed=0,
                                increase=0, decrease=0, active=[1], routes=17)
+                    if context:
+                        net.update(hidden=16384, neurons=17588, context_edges=42)
+                        if slot == 1:
+                            spikes.extend([[start+10,1204], [start+10,17587]])
                     self.rows.append(dict(t=100*(len(self.rows)+1), trial=trial, slot=slot,
                                           phase=phase, port=port, copy=copy, sent=sent,
                                           expected=None if practice else sent, net=net,
@@ -303,3 +312,91 @@ class SequenceTests(TestCase):
         self.assertIn("8 sequences of three or more letters", guide["description"])
         self.assertIn("six chances", srt)
         self.assertIn("Visual inputs arrive 8 ms later", srt)
+
+    def context_run(self):
+        self.meta = dict(seed=7611, parent_seed=7201, context=True, layout="normal", threshold=0.25,
+                         motor_tau=300, restart_at=320)
+        fragments, tests = [], []
+        for a,b,x,c,d,e in ("abcdef", "ghijkl", "mnopqr", "stuvwx"):
+            fragments.extend([a+x+c,b+x+d,c+e,d+e])
+            tests.extend([a+x+c+e,b+x+d+e])
+        self.make_rows(fragments, tests, context=True)
+
+    def test_context_prefixes_third_keys_and_exact_trials(self):
+        self.context_run()
+        scores = cinema_sequence.context_scores(self.rows)
+        self.assertEqual(scores[322], (0,0,1,1))
+        self.assertEqual(scores[328], (1,1,2,2))
+        self.assertEqual(scores[367:369], [(4,4,8,8),(0,0,0,0)])
+        self.rows[320]["sent"] = "z"
+        self.rows[331]["sent"] = "a"
+        self.assertEqual(cinema_sequence.context_scores(self.rows)[331], (0,1,2,2))
+        self.assertEqual(cinema_sequence.scores(self.rows)[331], (0,2))
+        self.assertIn("3/4 forks, 8/8 correct third keys, 7/8 correct four-letter sequences and 6/8 exact",
+                      cinema_sequence.context_report(self.rows[320:368]))
+
+    def test_context_practice_graph_and_time(self):
+        self.context_run()
+        cinema_sequence.validate(self.rows, self.actions, "normal", True)
+        self.rows[322]["net"]["end"] += 1
+        with self.assertRaises(ValueError):
+            cinema_sequence.validate(self.rows, self.actions, "normal", True)
+        self.rows[322]["net"]["end"] -= 1
+        self.rows[322]["expected"] = "z"
+        with self.assertRaises(ValueError):
+            cinema_sequence.validate(self.rows, self.actions, "normal", True)
+
+    def test_context_activity_and_results(self):
+        self.context_run()
+        layout = Layout(0, self.meta, self.rows, [])
+        self.assertEqual(layout.added[:3], [0,2,0])
+        with patch("echo.cinema.label") as label:
+            layout.panel(2)
+            layout.draw(layout.panel(367), Mark(36801,367,-1,367))
+            labels = [call.args[3] for call in label.call_args_list]
+        for text in ("48,800 µs", "47,600 µs", "Added cells firing", "Added → motor links", "Forks  4/4", "Third  8/8"):
+            self.assertIn(text, labels)
+        frames = [Mark(i, i//100-1, -1, i//100-1) for i in range(0,41700,20)]
+        with TemporaryDirectory() as work:
+            folder = Path(work)
+            _, guide = editions(folder, frames, self.rows, self.meta, 10, 1.5)
+            srt = (folder/"Guide.en.srt").read_text().replace("\n", " ")
+        self.assertIn("Which Key Comes Third", guide["title"])
+        self.assertIn("Shift gave 4/4 forks", guide["description"])
+        self.assertIn("16,384 extra cells", srt)
+        self.assertIn("Zoom gave 4/4 forks", guide["description"])
+        self.assertIn("300 microseconds", guide["description"])
+        self.meta["motor_tau"] = 50
+        self.assertIn("50 microseconds", cinema_sequence.description(
+            self.meta, dict(shift=self.rows[320:368], zoom=self.rows[368:])))
+
+    def test_repeated_feedback_during_refractory_period(self):
+        self.context_run()
+        first, repeat, feedback = self.rows[322:325]
+        repeat.update(sent=first["sent"], port=first["port"])
+        repeat["net"].update(choice=first["port"], drive=first["net"]["drive"])
+        self.actions[2*323]["values"] = [first["sent"]]
+        feedback["copy"] = first["port"]
+        feedback["net"]["spikes"] = []
+        cinema_sequence.validate(self.rows, self.actions, "normal", True)
+        feedback["net"]["spikes"] = [[feedback["net"]["start"], 1152+first["port"]]]
+        with self.assertRaises(ValueError):
+            cinema_sequence.validate(self.rows, self.actions, "normal", True)
+
+    def test_scaling_only_in_frozen_tests(self):
+        self.context_run()
+        self.meta.update(normalize=True, seed=7621)
+        layout = Layout(0, self.meta, self.rows, [])
+        with patch("echo.cinema.label") as label:
+            layout.draw(layout.panel(321), Mark(32250,321,-1,321))
+            labels = [str(call.args[3]) for call in label.call_args_list]
+        self.assertTrue(any("Frozen" in label and "motors × 1/64" in label for label in labels))
+        frames = [Mark(i, i//100-1, -1, i//100-1) for i in range(0,41700,20)]
+        with TemporaryDirectory() as work:
+            folder = Path(work)
+            _, guide = editions(folder, frames, self.rows, self.meta, 10, 1.5)
+            srt = (folder/"Guide.en.srt").read_text().replace("\n", " ")
+        self.assertIn("Weaker Motor Inputs", guide["title"])
+        self.assertIn("Only during the frozen tests", guide["description"])
+        self.assertIn("1/64", srt)
+        self.assertIn("1/64", " ".join(line for _,_,line in cues([(0, "context_practice")], 30, 1150, True)))

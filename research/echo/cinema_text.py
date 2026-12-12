@@ -143,18 +143,20 @@ GUIDE = {
 }
 
 
-def transfer_section(rows, mark, adapt=False, sequence=False):
+def transfer_section(rows, mark, adapt=False, sequence=False, context=False):
     """Keep the live desktop phase separate from the last completed response."""
     i = mark.sample
     phase = rows[i]["phase"] if i >= 0 else None
     prefix = "sequence_" if sequence else "adapt_" if adapt else "transfer_"
+    if context:
+        prefix = "context_"
     if i+1 < len(rows) and rows[i+1]["phase"] != phase:
         following = rows[i+1]
         if mark.captured >= following["t"]:
             return prefix + following["phase"]
         if i < 0:
-            if sequence:
-                return "sequence_loaded"
+            if sequence or context:
+                return prefix + "loaded"
             return "setup_practice" if adapt else "loaded"
         if mark.resource >= i:
             return "setup_" + following["phase"]
@@ -166,10 +168,17 @@ def timestamp(ms):
     return f"{minutes//60:02}:{minutes%60:02}:{remainder//1000:02},{remainder%1000:03}"
 
 
-def cues(stages, rate, count):
+def cues(stages, rate, count, normalize=False):
     for (first, phase), end in zip(stages, [i for i, _ in stages[1:]] + [count]):
         texts = list(GUIDE[phase])
-        if end == count:
+        if normalize and phase == "context_practice":
+            texts[1:1] = [
+                "After practice the lab will weaken learned links from added cells to motors.",
+                "Only in the frozen tests, those links will send 1/64 of their usual signal.",
+            ]
+        if end == count and phase == "context_zoom":
+            texts.append("Language comprehension and command use remain untested.")
+        elif end == count:
             texts.append("Copying a letter leaves command use and meaning untested.")
         slots = min(len(texts), (end-first)//(4*rate))
         if not slots:
@@ -213,11 +222,12 @@ def editions(folder, frames, rows, meta, fps, speed):
     spontaneous = meta.get("noise", False)
     transfer = meta.get("transfer", False)
     adapt = meta.get("adapt", False)
-    sequence = meta.get("sequence", False)
+    context = meta.get("context", False)
+    sequence = meta.get("sequence", False) or context
     for frame, mark in enumerate(frames):
         phase = rows[mark.sample]["phase"] if mark.sample >= 0 else "setup"
         if transfer or adapt or sequence:
-            phase = transfer_section(rows, mark, adapt, sequence)
+            phase = transfer_section(rows, mark, adapt, sequence, context)
         elif spontaneous:
             if phase in ("practice", "setup") and mark.proposal >= 0:
                 phase = "resumed" if mark.proposal >= meta["restart_at"] else "spontaneous"
@@ -239,7 +249,11 @@ def editions(folder, frames, rows, meta, fps, speed):
     practice = f"{len(results.get('practice', []))} externally driven practice trials."
     limits = "words, autonomous exploration or understanding of Linux commands."
     legend = "purple marks scheduled practice"
-    if sequence:
+    if context:
+        question = "Which Key Comes Third After a Shared Second Key?"
+        if meta.get("normalize"):
+            question = "Can Weaker Motor Inputs Help a Network Stop on Time?"
+    elif sequence:
         question = "Can a Network Learn a Chain from Pairs of Keys?"
     elif adapt:
         question = "Can a Network Adapt to a Different Cursor?"
@@ -262,7 +276,7 @@ def editions(folder, frames, rows, meta, fps, speed):
     for edition, factor in (("Full", 1), ("Guide", speed)):
         rate = int(fps * factor)
         subtitles = []
-        for i, (start, end, text) in enumerate(cues(stages, rate, len(frames)), 1):
+        for i, (start, end, text) in enumerate(cues(stages, rate, len(frames), meta.get("normalize", False)), 1):
             subtitles.append(f"{i}\n{timestamp(start)} --> {timestamp(end)}\n"
                              + textwrap.fill(text, 46) + "\n")
         (folder / f"{edition}.en.srt").write_text("\n".join(subtitles))
