@@ -18,6 +18,21 @@ eine eigene Forschungsfrage.
 * [E8c · Reihenfolge der Vorführungen](E8c-results.md). Acht
   Reihenfolgen führten zu denselben späteren Antworten. Die Zahl
   der gelernten Verbindungen lag je nach Ablauf bei 287 oder 345.
+* [E8d · Abstand zum Beispiel](E8d-results.md). Zwölf richtige
+  Übungsantworten konnten mit null richtigen Antworten auf die
+  unmittelbar anschließenden vier Blindproben einhergehen.
+* [E8e · Dauer der Anleitung](E8e-results.md). Mit 450 µs
+  Modellabstand waren nach 14 Vorführungen im Nachlauf beide
+  falschen Zuordnungen korrigiert. Die Proben im Gast bestätigten
+  das nach 24 und 36 Beispielen.
+* [E8f · Schreibmarke](E8f-results.md). Alle 26 Entscheidungen je
+  korrigiertem Zustand waren mit der Spaltenzahl vereinbar. Bei
+  gleich breiten Eingaben blieben vier von zwölf Treffern auf den
+  vier neuen Formen.
+* [E8g · Gegenbeispiele](E8g-results.md). Die Einzelpositionen und
+  das doppelte x gelangen anschließend auch bei gleicher Breite.
+  Alle 24 Anzeigen waren nur in einem Zwischenstand je Verlauf
+  richtig. Weitere Vorführungen verschlechterten den Transfer.
 * [E7 · Terminalwirkung](E7.md). Aus einzeln geübten Übergängen
   entstanden nach einem vorgegebenen Anfangsbuchstaben 48 von 48
   vollständigen Tastenfolgen mit den erwarteten sichtbaren Folgen.
