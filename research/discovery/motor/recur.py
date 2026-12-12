@@ -11,8 +11,8 @@ ARMS = {"loop8": (8, True), "loop2": (2, True), "cut": (8, False)}
 GROUPS = ("original", "replication")
 
 
-def learn(index, capacity, connected, measure, circuit, neurons, forecasts):
-    rng = random.Random(631100 + index)
+def learn(index, capacity, connected, measure, circuit, neurons, forecasts, *, seed=631100):
+    rng = random.Random(seed + index)
     weights, spikes = circuit(dict(weights=None, cues=cues(), frozen=True))
     start = measure([])
     probes = []

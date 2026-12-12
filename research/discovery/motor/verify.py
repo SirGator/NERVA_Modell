@@ -67,9 +67,9 @@ def validate_probe(probe, options, ops, offsets, capacity, connected):
     return xs
 
 
-def audit(data, target, capacity, connected, neurons, circuit, ops):
+def audit(data, target, capacity, connected, neurons, circuit, ops, *, seed=631100):
     require(data["start"] == world.START, "wrong start state")
-    rng = random.Random(631100 + data["id"])
+    rng = random.Random(seed + data["id"])
     rows = [set(range(len(NAMES))) for _ in range(ROWS)]
     weights, spikes = circuit(dict(weights=None, cues=cues(), frozen=True))
     uses = Counter()

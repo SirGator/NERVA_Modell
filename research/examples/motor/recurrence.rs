@@ -75,7 +75,7 @@ pub(super) fn probe(
     sorted.sort();
     if start >= VALUES
         || rows.len() != ROWS
-        || !matches!(capacity, 2 | 8)
+        || !(2..=8).contains(&capacity)
         || sorted != [0, 1, 2, 3, 4, 5]
     {
         return Err("invalid planning cues".into());
@@ -179,7 +179,7 @@ fn recover_a_probe_three_transitions_beyond_the_start() -> Result<()> {
     let mut rows = vec![vec![0]; ROWS];
     rows[3].push(1);
     let mut sim = build(&weights, true)?;
-    for cap in [8, 2, 8] {
+    for cap in [8, 2, 3, 4, 5, 6, 7, 8] {
         let read = probe(&mut sim, 2, &rows, cap, [0, 1, 2, 3, 4, 5])?;
         assert_eq!(read.states, [4, 63, 63, 63]);
         assert_eq!(read.inputs.len(), 4);
