@@ -50,14 +50,16 @@ class Population:
 
     def stimulate(self, row):
         forecasts = [self.space.evaluate(p, row["input"]) for p in self.programs]
-        observed = row["observed"]
+        self.present_word(forecasts, row["observed"])
+        self.active = read(self.weights, self.previous)
+
+    def present_word(self, forecasts, observed):
         if not all(type(v) is int and -32768 <= v < 32768 for v in [*forecasts, observed]):
             raise Inconclusive("measurement exceeds sensory range")
         self.previous = self.weights[-1]
         self.weights = present(forecasts, observed, self.weights, self.frozen)
         if self.weights[-1] <= self.previous:
             raise Inconclusive("plasticity absent", self.records)
-        self.active = read(self.weights, self.previous)
 
     def update(self, row):
         self.records.append(row)

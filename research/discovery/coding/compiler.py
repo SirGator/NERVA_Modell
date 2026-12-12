@@ -60,11 +60,15 @@ def source(program, tests):
 
 def execute(path, program, tests, inputs, others=()):
     """Execute only this compiler's output. No user-supplied Python is imported."""
-    expected = source(program, tests)
+    return run_drafts(path, source(program, tests), [source(p, tests) for p in others], inputs)
+
+
+def run_drafts(path, expected, alternatives, inputs):
+    """Run trusted compiler output together with a checked copy of the active file."""
     contents = Path(path).read_text()
     if contents != expected:
         raise ValueError("working file differs from the generated program")
-    sources = [contents, *(source(p, tests) for p in others)]
+    sources = [contents, *alternatives]
     # Execute a byte-for-byte copy of the active file alongside the competing
     # drafts. There are no experiment responses or library files in this process.
     script = "import json, sys\ninputs = json.load(sys.stdin)\nanswers = []\n"
