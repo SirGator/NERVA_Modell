@@ -17,6 +17,21 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H124 · Lokale Motorregelung](H124-results.md) vergleicht drei
+Fortsetzungen desselben Netzes mit einer Million Kernzellen.
+In sechs von sechs Aufgabenpaaren nach aktiver Regelung änderte
+das Schriftbild die eigene Wahl. Keine der 18 Prüfungen gelang.
+[H125](H125-results.md) trennt im Nachlauf den Einfluss der
+einzelnen Motorströme von dem ihres gemeinsamen Mittelwerts.
+
+[H120 · Rückmeldung eigener Tasten](H120-results.md) prüft
+Verteilung und Stärke bei 32 Übungen und 42 Prüfungen.
+[H121](H121.md) prüft gemeinsam notwendige Eingänge.
+[H122](H122-results.md) entfernt oder verschiebt die Kopie der
+ersten eigenen Taste im Nachlauf. [H123](H123-results.md)
+vergleicht die bestehende lokale Homöostase an den gespeicherten
+Motorankünften aller sieben Kerngrößen bis 100 Millionen.
+
 [H114 · Bildwechsel und Tasten](H114-results.md) untersucht 32 Übungen
 und 42 Prüfungen in Debian 13 mit 64 × 64 Feldern je Ebene. Kein
 Auftrag gelang. [H115](H115-results.md) und [H118](H118.md) trennen

@@ -5,11 +5,14 @@ import os
 from pathlib import Path
 from statistics import median
 
+import numpy as np
+
 from observatory import journal
 from .audit import require
 from .long_audit import checked_lines
 from .pool_audit import stats
-from .terminal_audit import COMMANDS, PORTS, read
+from .route_audit import compare_pair, setup
+from .terminal_audit import COMMANDS, PORTS, pixels, read
 
 
 def analyze(rows):
@@ -40,6 +43,31 @@ def analyze(rows):
                 target=by_key, commands=commands)
 
 
+def contrasts(archive, rows, audit):
+    masks = setup(archive.parent/"H120")[2]
+    result = []
+    for i in range(0, len(rows), 18):
+        x, y = rows[i:i+9], rows[i+9:i+18]
+        a, b = x[0], y[0]
+        arm, pair = a["arm"], (i//18) % 3
+        require(a["role"] == b["role"] == "preview" and a["executed"] == b["executed"]
+                and a["task"]+1 == b["task"] and b["arm"] == arm, "preview or pair")
+        mask = masks[a["task"]]
+        info = compare_pair(archive/"tests", x[1:], y[1:], mask)
+        for k, v in info.items():
+            require(v == audit["arms"][arm]["pairs"][pair][k], "pair audit mismatch")
+        preview = {}
+        for field in ("image", "sensor"):
+            left, right = (np.frombuffer(pixels(archive/"tests", r[field]), np.uint8) for r in (a, b))
+            delta = (left != right).reshape(*mask.shape, 3).any(axis=2)
+            preview[field] = int(np.count_nonzero(delta & mask))
+            inside, outside = field+"_inside_word", field+"_outside_word"
+            require(not any(info[outside]) and not (delta & ~mask).any() and
+                    preview[field] == (0 if pair == 2 else info[inside][0]), "outside task or preview")
+        result.append(dict(arm=arm, pair=pair, preview_pixels=preview, **info))
+    return result
+
+
 def run(archive, phase, dest):
     folder = archive/phase
     meta, audit = read(folder/"meta.json"), read(folder/"audit-quick.json")
@@ -55,7 +83,8 @@ def run(archive, phase, dest):
             for name, first in (("after_reset", True), ("later", False)):
                 data[name] = analyze([r for r in rows if (r["slot"] == 6) == first])
         print(arm, [v["chosen"] for v in data["all"]["target"].values()], data["all"]["commands"])
-    journal.store(dest, dict(manifest=audit["manifest_sha256"], arms=results))
+    pairs = contrasts(archive, raw, audit) if phase == "tests" else []
+    journal.store(dest, dict(manifest=audit["manifest_sha256"], arms=results, pairs=pairs))
 
 
 if __name__ == "__main__":
