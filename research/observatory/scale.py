@@ -38,20 +38,25 @@ def configurations():
     yield 256, 16, 4, "hippocampal"
 
 
+def paired_inputs(temp, folder, novel):
+    req, rows, meta = probes.prepare(Path(temp), folder, novel)
+    second, new = probes.read(novel)
+    middle = meta["steps"] // 2
+    for source, row in [(folder, rows[middle+25]), (folder, rows[meta["steps"]+middle+25]),
+                        (novel, new[second["steps"]//2+25])]:
+        file = Path(temp) / (row["image"] + ".ppm")
+        journal.restore_frame(source, row["image"], file)
+        req["stimuli"].append(str(file))
+    if len(set(req["stimuli"])) != 6:
+        raise ValueError("duplicate stimulus")
+    return req, rows, meta
+
+
 def run(folder, novel, target, jobs, matched_rule=False):
     os.umask(0o077)
     target.mkdir()
     with tempfile.TemporaryDirectory() as temp:
-        req, rows, meta = probes.prepare(Path(temp), folder, novel)
-        second, new = probes.read(novel)
-        middle = meta["steps"] // 2
-        for source, row in [(folder, rows[middle+25]), (folder, rows[meta["steps"]+middle+25]),
-                            (novel, new[second["steps"]//2+25])]:
-            file = Path(temp) / (row["image"] + ".ppm")
-            journal.restore_frame(source, row["image"], file)
-            req["stimuli"].append(str(file))
-        if len(set(req["stimuli"])) != 6:
-            raise ValueError("duplicate stimulus")
+        req, rows, meta = paired_inputs(temp, folder, novel)
         cfg = meta["config"]
         report = dict(binary=journal.fingerprint(probes.BINARY), journal=meta["journal_sha256"],
                       stimuli=[Path(p).stem for p in req["stimuli"]], horizon=req["horizon"], runs={})

@@ -30,6 +30,8 @@ pub struct Settings {
     #[serde(default)]
     pub distributed: bool,
     #[serde(default)]
+    pub motor_scale: Option<f32>,
+    #[serde(default)]
     pub verify: bool,
     #[serde(default)]
     pub bare: bool,
@@ -41,6 +43,9 @@ impl Settings {
             seed: self.seed,
             processing_neurons: self.cells,
             distributed_io: self.distributed,
+            motor_weight_scale: self
+                .motor_scale
+                .unwrap_or(ModelConfig::default().motor_weight_scale),
             core_fanout: self.fanout,
             learning: self.plastic,
             development: self.plastic,

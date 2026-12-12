@@ -145,3 +145,33 @@ Kantenabbau gehören wie bisher zum verteilten Profil.
   und Kopiezellen bleiben in der Stichprobe. Einzelspikes werden für
   diese Auswahl bis zur Ereignisgrenze gespeichert. Das ist bei den
   Messwerten kenntlich zu machen.
+
+## Engpass nach der verteilten Projektion
+
+Im kleinen Vorversuch feuerten alle sieben Kanäle in sieben der zwölf
+Fenster je fünfmal. Bei 50 ms und einer Refraktärzeit von 10 ms ist
+das die Obergrenze. Zwei solche Kanäle erzwingen Ruhe. Auch die ersten
+beiden Fenster bei einer Million zeigen Gleichstände. Das prüft
+`CheckMillion.lean` für die zeitliche Obergrenze und den Decoder getrennt.
+
+Die Zahl der motorischen Quellen stieg pro Kanal von 8 auf 36.
+Hypothese ist ein zu großer gemeinsamer Antrieb. Wir ändern deshalb
+vor der Integration ausschließlich die Skala der zufälligen
+Kern-Motor-Gewichte. Bei unveränderten Aufnahmen werden 1, 1/2,
+8/36 sowie 1/8 verglichen. 8/36 ist vorab der Hauptvergleich,
+weil die erwartete Summe bei gleicher Ausgangsverteilung konstant
+bleibt. Weder der Decoder noch die Gewichte anderer Verbindungen
+erhalten eine neue Entscheidungsregel.
+
+* Zuerst 256 Kernzellen, RGB 16×16, Seed 42–44. Zur unabhängigen
+  Kontrolle 45–47 und 4096 Kernzellen. Dieselben 540 Bildfenster,
+  Tastenrückmeldungen und sechs Bildproben wie im Größenvergleich.
+  Gezählt werden Ruhe unter drei, Gleichstand ab drei, mindestens
+  zwei Kanäle an der Obergrenze, eindeutige Entscheidungen und
+  Anzahl benutzter Tasten. Ziel ist weniger Blockade ohne weitgehende
+  Unterschreitung der Schwelle. Wir prüfen die strenge Trennung
+  auch nach 540 Schritten. Mehr Tastendrücke allein sind kein Erfolg
+  beim Erwerb einer Fähigkeit.
+* Alle Erfahrungen bleiben innerhalb eines Laufs plastisch. Der
+  Prüfzweig ist eingefroren. Für den Gastvergleich verwenden wir
+  die vorab festgelegte Skala 8/36 auch bei einem negativen Ergebnis.

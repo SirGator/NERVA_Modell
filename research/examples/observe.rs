@@ -285,6 +285,7 @@ mod tests {
                 architecture: "cortical".into(),
                 pair_stdp: false,
                 distributed: false,
+                motor_scale: None,
                 verify: false,
                 bare: false,
             };

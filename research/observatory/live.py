@@ -23,7 +23,7 @@ def model_settings(args):
     return dict(seed=args.seed, cells=args.cells, resolution=args.resolution, coding=args.coding,
                 rgb=args.rgb, keyboard=args.keyboard, plastic=not args.frozen, feedback=not args.no_feedback,
                 fanout=args.fanout, architecture=args.architecture, verify=args.verify,
-                pair_stdp=args.pair_stdp, distributed=args.distributed)
+                pair_stdp=args.pair_stdp, distributed=args.distributed, motor_scale=args.motor_scale)
 
 
 def apply(device, codes, origin, mode, delay):
@@ -181,6 +181,7 @@ def main():
     parser.add_argument("--architecture", choices=["cortical", "hippocampal"], default="cortical")
     parser.add_argument("--pair-stdp", action="store_true", help="hold pair STDP fixed across architectures")
     parser.add_argument("--distributed", action="store_true", help="cover all core cells and balance motor pool sizes")
+    parser.add_argument("--motor-scale", type=float, help="multiplier on initial motor projection weights")
     parser.add_argument("--coding", choices=["poisson", "on_off", "deterministic"], default="poisson")
     parser.add_argument("--keyboard", choices=["navigation", "full", "ad", "wasd"], default="navigation")
     parser.add_argument("--mode", choices=["tap", "held", "pointer"], default="tap")
