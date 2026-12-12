@@ -167,17 +167,18 @@ class Numerical(marker_compare.Numerical):
         return following
 
 
-def replay(check,folder,work,meta,rows,initial):
-    states = {"K":(initial,[])}
+def replay(check,folder,work,meta,rows,initial,*,origin="K",residual=(),lesson_lag=600):
+    """Replay the physical forks. A free parent may have nonzero residual current."""
+    states = {origin:(initial,residual)}
     hashes = meta["checkpoints"]
-    graphs = {"K":check.inspect(folder/"K.nvm",hashes["K"],initial)}
+    graphs = {origin:check.inspect(folder/(origin+".nvm"),hashes[origin],initial)}
     for unit in meta["units"]:
         parent,child,phase = (unit[k] for k in ("parent","child","phase"))
         snapshot,carry = states[parent]
         state = marker_compare.copy_state(snapshot)
         source = folder/(parent+".nvm")
         target = work/(child+".nvm") if child else None
-        lag = 600 if phase=="lesson" else None
+        lag = lesson_lag if phase=="lesson" else None
         offset = state.end
         delayed = phase=="free" and unit["arm"] in CONTROL
         with process(check.binary,source,phase,target,field=GUEST,lag=lag) as (decide,observe,_):
