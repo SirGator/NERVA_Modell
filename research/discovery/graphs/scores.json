@@ -1,0 +1,116 @@
+{
+  "empty": {
+    "after": 1,
+    "backward": 1,
+    "before": 1,
+    "forward": 1,
+    "nonempty": 0,
+    "pair_queries": 1,
+    "pairs": 1,
+    "queries": 1,
+    "regressions": 0,
+    "set_queries": 1
+  },
+  "imports": {
+    "all_roots": {
+      "after": 539,
+      "before": 159,
+      "nonempty": 539,
+      "queries": 539,
+      "regressions": 0
+    },
+    "commit": "56eea907dc2dc7297d249e23bef85c50d0393f23",
+    "edges": 741,
+    "example": {
+      "after": [
+        "NERVA.Core.Basic",
+        "NERVA.Dynamics.Decay",
+        "NERVA.Dynamics.Membrane",
+        "NERVA.Learning.Competition",
+        "NERVA.Learning.Homeostasis",
+        "NERVA.Learning.Improvements",
+        "NERVA.Learning.STDP",
+        "NERVA.Learning.Utility",
+        "NERVA.Learning.WeightUpdate",
+        "Research",
+        "Research.GuiHomeostasis",
+        "Research.Model.Combined",
+        "Research.Model.GuiRouting",
+        "Research.Model.PoolProjection",
+        "Research.Model.RecruitedAfferentBudget",
+        "Research.Model.RecruitedConsolidation",
+        "Research.Model.RecruitedDevelopment",
+        "Research.Model.RecruitedRegulation",
+        "Research.Model.RecruitedScaling",
+        "Research.Model.SoftLanding",
+        "Research.NERVALink"
+      ],
+      "before": [
+        "Research.Model.SoftLanding",
+        "Research.NERVALink"
+      ],
+      "changed": [
+        "NERVA.Core.Basic"
+      ],
+      "expected": [
+        "NERVA.Core.Basic",
+        "NERVA.Dynamics.Decay",
+        "NERVA.Dynamics.Membrane",
+        "NERVA.Learning.Competition",
+        "NERVA.Learning.Homeostasis",
+        "NERVA.Learning.Improvements",
+        "NERVA.Learning.STDP",
+        "NERVA.Learning.Utility",
+        "NERVA.Learning.WeightUpdate",
+        "Research",
+        "Research.GuiHomeostasis",
+        "Research.Model.Combined",
+        "Research.Model.GuiRouting",
+        "Research.Model.PoolProjection",
+        "Research.Model.RecruitedAfferentBudget",
+        "Research.Model.RecruitedConsolidation",
+        "Research.Model.RecruitedDevelopment",
+        "Research.Model.RecruitedRegulation",
+        "Research.Model.RecruitedScaling",
+        "Research.Model.SoftLanding",
+        "Research.NERVALink"
+      ],
+      "targets": [
+        "Research"
+      ]
+    },
+    "nodes": 539,
+    "research": {
+      "after": 539,
+      "before": 511,
+      "nonempty": 78,
+      "queries": 539,
+      "regressions": 0
+    },
+    "roots": 14
+  },
+  "larger": {
+    "after": 512,
+    "backward": 512,
+    "before": 98,
+    "forward": 512,
+    "nonempty": 476,
+    "pair_queries": 512,
+    "pairs": 512,
+    "queries": 512,
+    "regressions": 0,
+    "set_queries": 512
+  },
+  "small": {
+    "after": 32768,
+    "backward": 4096,
+    "before": 28688,
+    "forward": 4096,
+    "nonempty": 23168,
+    "pair_queries": 512,
+    "pairs": 512,
+    "queries": 32768,
+    "regressions": 0,
+    "set_queries": 4096
+  }
+}
