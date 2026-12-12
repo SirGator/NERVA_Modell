@@ -1,5 +1,7 @@
 # Kleine Welten für die Regelentdeckung
 
+[Direkt zu den ausführbaren Python-Modulen und Reparaturen](coding/README.md)
+
 Der Versuch trennt Beobachtung, Suche, synaptisches Gedächtnis und
 Transfer. Die Umgebung liefert zu einer Anfrage einen beobachtbaren
 Wert. Die Suche liest weder die Implementierung der Welt noch Testdaten

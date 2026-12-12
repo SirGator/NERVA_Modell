@@ -15,6 +15,10 @@ synaptischen Gedächtnisses. Der [Versuch mit zyklischen Programmen](discovery/c
 prüft, wie viele einzelne Beobachtungen ausreichen, um eine verborgene
 Operationsfolge zu entdecken, zu korrigieren und zu übertragen.
 
+[Python-Code erzeugen und reparieren](discovery/coding/README.md) zeigt
+die Programmierung aus Beobachtungen und die Anwendung der gelernten
+Bausteine auf vorhandene Quelldateien.
+
 ## Voraussetzungen und erster Lauf
 
 [Debian-Desktop und Lernlänge](dokumentation/gui-skalierungsversuch.md)
