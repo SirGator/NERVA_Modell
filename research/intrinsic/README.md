@@ -17,6 +17,15 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H135 · Lokale Zuordnung und Wiederholungen](H135-results.md)
+prüft visuelle Kontakte, die nur aus den Folgen eigener Tasten
+lernen. Beim Zuschalten gab es 14 zusätzliche passende interne
+Wahlen in 40 Vorführfenstern. Beim freien Tippen häuften sich
+Wiederholungen. Keine der 16 Prüfungen gelang.
+[H133](H133-results.md) trennt Buchstabe und Cursor,
+[H134](H134-results.md) prüft die örtlich einheitliche Regel
+an der aufgezeichneten Vorgeschichte.
+
 [H131 · Sinnesimpulse und Tasteneingabe](H131-results.md)
 vergleicht vier Fortsetzungen aus demselben Speicherstand.
 Nach bis zu 40 Übungen änderte die Schrift in 16 von 16
