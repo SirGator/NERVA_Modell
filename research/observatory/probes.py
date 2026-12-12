@@ -82,7 +82,7 @@ def trial(target, tag, plan, rows, reference=False):
     process = subprocess.run([BINARY], input=journal.compact(plan), text=True, check=True,
                              stdout=subprocess.PIPE)
     results = [json.loads(line) for line in process.stdout.splitlines()]
-    if [r["n"] for r in results] != plan["checkpoints"]:
+    if [r["n"] for r in results] != list(plan["checkpoints"]):
         raise ValueError("missing checkpoint")
     trajectory = [r for result in results for r in result["prefix"]]
     if len(trajectory) != len(plan["history"]):

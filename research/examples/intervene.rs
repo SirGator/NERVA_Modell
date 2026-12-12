@@ -24,6 +24,9 @@ struct Experiment {
     /// stimulus and intervention. Never inferred from a replay's prediction.
     #[serde(default)]
     pending: Option<Vec<Vec<String>>>,
+    /// Existing local correction, exclusively for the replay comparison.
+    #[serde(default)]
+    rate_correction: bool,
 }
 
 #[derive(Default)]
@@ -158,6 +161,20 @@ fn main() -> Result<()> {
         return Err("invalid offline trial".into());
     }
     let mut model = plan.settings.build()?;
+    if plan.rate_correction {
+        let enabled = model.plasticity();
+        if !enabled.learning
+            || model
+                .diagnostic_learning_rule()
+                .three_factor_config()
+                .is_some()
+        {
+            return Err("this comparison needs active pair STDP".into());
+        }
+        model.freeze()?;
+        model.diagnostic_pair_rate_correction(Some(2_000_000.))?;
+        model.set_plasticity(enabled)?;
+    }
     let stimuli = plan
         .stimuli
         .iter()
