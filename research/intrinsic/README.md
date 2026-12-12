@@ -17,6 +17,17 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H131 · Sinnesimpulse und Tasteneingabe](H131-results.md)
+vergleicht vier Fortsetzungen aus demselben Speicherstand.
+Nach bis zu 40 Übungen änderte die Schrift in 16 von 16
+Fragepaaren die Entscheidung. Keine der 32 Prüfungen gelang.
+[H130](H130-results.md) zeigt an früheren Bildern, wann
+regelmäßige Impulse einem externen Buchstabenvergleich helfen.
+[H132](H132-results.md) prüft 40 sichtbare Folgen vorgeführter
+Tasten. Die vier passenden Motorwahlen betrafen alle dasselbe S
+in Übung 37. In Übung 40 wählte keiner der vier Verläufe S
+bei diesem Bild.
+
 [H128 · Vorführung und Lernzeit](H128-results.md) setzt dasselbe
 Netz mit einer Million Kernzellen aus H124 bis zu 32 Übungen fort.
 Bei allen 18 Aufgabenpaaren änderte das sichtbare Wort eine Wahl.
