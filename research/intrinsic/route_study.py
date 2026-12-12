@@ -1,4 +1,4 @@
-"""H114. Record only complete GUI sessions on an isolated H114 lab copy."""
+"""H120. Record only complete GUI sessions on an isolated H114 lab copy."""
 import argparse
 import os
 from pathlib import Path
