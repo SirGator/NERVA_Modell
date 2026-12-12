@@ -14,7 +14,7 @@ def validate(text):
         raise ValueError("use at most 32 uppercase ASCII letters, digits and spaces")
 
 
-def present(device, text, frame):
+def present(device, text, frame, *, handover=True):
     validate(text)
     request(device.stream, "screendump", filename=str(frame))
     from PIL import Image
@@ -64,4 +64,5 @@ def present(device, text, frame):
     device.pointer = [16384, 16384]
     device.release()
     time.sleep(1.0)
-    device.log(dict(t=now(), origin="extern", type="handover", values=[]))
+    if handover:
+        device.log(dict(t=now(), origin="extern", type="handover", values=[]))

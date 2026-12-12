@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import time
 
-from . import instruction, journal
+from . import glyph_session, instruction, journal
 from .monitor import Resources
 from .rig import Device, Recorder, now, request, session, snapshot
 
@@ -133,6 +133,11 @@ def run(args):
             raise ValueError("resume using the same motor mode")
     else:
         config = model_settings(args)
+    if args.glyph_session:
+        if parent or args.apps or args.task or args.mode != "tap" or config["keyboard"] != "ad":
+            raise ValueError("the glyph study needs a fresh two-key tap session without other tasks")
+        args.task = "EXPLORE LETTER KEYS"
+        args.checkpoint = True
     task, args.apps = schedule(args, old if parent else None)
     if args.mode == "pointer" and config["keyboard"] != "navigation":
         raise ValueError("the pointer adapter requires seven navigation channels")
@@ -151,6 +156,9 @@ def run(args):
                 created=time.time(), name=args.name, snapshot="run" + sha256(str(folder).encode()).hexdigest()[:16])
     if task:
         meta["task"] = task
+    if args.glyph_session:
+        meta["protocol"] = "glyphs"
+        meta["facilitator_sha256"] = journal.fingerprint(Path(glyph_session.__file__))
     journal.store(folder / "meta.json", meta)
     with journal.process(config) as (header, query, pid), tempfile.TemporaryDirectory() as temp:
         executed = restore_model(parent, query, header, config) if parent else []
@@ -173,7 +181,9 @@ def run(args):
                     journal.store(folder / "meta.json", meta)
                     try:
                         if task and not parent:
-                            instruction.present(device, task, camera)
+                            instruction.present(device, task, camera, handover=not args.glyph_session)
+                            if args.glyph_session:
+                                glyph_session.prepare(device)
                         elif task:
                             action(dict(t=now(), origin="extern", type="handover", values=[]))
                         for phase, app in enumerate(args.apps):
@@ -207,12 +217,16 @@ def run(args):
                                 time.sleep(max(0, args.delay - (now() - t) / 1e6))
                             device.release()
                         time.sleep(1)
+                        if args.glyph_session:
+                            glyph_session.event(device, "checkpoint")
+                            snapshot(stream, True, meta["snapshot"])
+                            glyph_session.collect(device, folder)
                     finally:
                         device.release()
                 meta["pointer"] = device.pointer
-            if args.checkpoint:
+            if args.checkpoint and not args.glyph_session:
                 snapshot(stream, True, meta["snapshot"])
-            else:
+            elif not args.checkpoint:
                 meta["snapshot"] = None
     meta.update(completed=time.time(), observations=index,
                 journal_sha256=journal.fingerprint(folder / "journal.jsonl"))
@@ -243,6 +257,8 @@ def main():
     parser.add_argument("--delay", type=float, default=0.20, help="minimum seconds between camera requests")
     parser.add_argument("--apps", nargs="+")
     parser.add_argument("--task", help="visible panel instruction, no external application launch")
+    parser.add_argument("--glyph-session", action="store_true",
+                        help="external terminal setup and post-checkpoint calibration, two keys only")
     parser.add_argument("--checkpoint", action="store_true")
     parser.add_argument("--resume", type=Path)
     run(parser.parse_args())
