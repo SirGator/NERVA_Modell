@@ -44,7 +44,8 @@ Zwischen beiden Aufträgen ist der übrige Bildschirm bis zum ersten
 Tastendruck gleich. **Zwischen leerem Blatt und Auftrag** wechseln
 zusätzlich 198 Pixel bei y = 26 und x = 105 bis 302. Der Eingriff
 von H115 umfasst beides. Für eine Zuordnung zur Zeile selbst ist
-ein weiterer räumlich getrennter Eingriff nötig. Dies entspricht
+ein weiterer räumlich getrennter Eingriff nötig. [H118](H118.md)
+prüft beide Bereiche getrennt. Das Vorgehen entspricht
 der Unterscheidung im [Lean-Modell](https://github.com/SirGator/NERVA_Math/blob/62b10425612776fd916a2358383275a5fe6723ee/research/validation/CheckTerminalPreview.lean).
 
 ### Wiederholung

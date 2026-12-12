@@ -17,6 +17,19 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H114 · Bildwechsel und Tasten](H114-results.md) untersucht 32 Übungen
+und 42 Prüfungen in Debian 13 mit 64 × 64 Feldern je Ebene. Kein
+Auftrag gelang. [H115](H115-results.md) und [H118](H118.md) trennen
+den Einfluss der erscheinenden Aufgabenzeile von einer gleichzeitigen
+Änderung am Bildschirmrand. Die erste Taste ist bei beiden Wörtern T.
+
+[H114 · Eigene Aktionen](H114-actions.md) und [H116](H116-coverage.md)
+prüfen den direkten Zugang von visuellen Änderungen zu den Empfängern
+der Tastenkopie. [H117](H117-results.md) misst an den Zellen, wann
+beide Signale gemeinsam erforderlich sind. [H119](H119-results.md)
+prüft diese Anschlüsse für alle sieben Kerngrößen bis 100 Millionen
+bei gleichen aufgezeichneten Impulsen.
+
 [H108 · Tasten und Lernzeit](H108-results.md) vergleicht 24
 Vorführungen je Anbindung und Lernbedingung. Die neue Anbindung
 erhöhte die Zahl verschiedener Tasten auch bei festen Gewichten.
