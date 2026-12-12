@@ -1,6 +1,9 @@
 //! Generic single-port recall in NERVA. No mapping between ports and keys here.
 //! Input after configuration consists of two RGB frame paths and an optional
-//! efference copy. The first unaccompanied pair starts irreversible frozen testing.
+//! efference copy. In the original calibration protocol the first unaccompanied
+//! pair starts irreversible frozen testing. Timed input uses explicit freezing.
+#[path = "echo/pulses.rs"]
+mod pulses;
 #[path = "echo/retina.rs"]
 mod retina;
 use nerva::io::{ChannelId, ReceptorSignal};
@@ -261,6 +264,17 @@ impl Circuit {
                 .schedule_external_input(SimTime(visual + lag), id(COPY + p), 1.2)?;
         }
         self.start += WINDOW;
+        self.finish(start, active, old, drive, choice)
+    }
+
+    fn finish(
+        &mut self,
+        start: u64,
+        active: &[usize],
+        old: usize,
+        drive: Vec<f32>,
+        choice: Option<usize>,
+    ) -> Result<Value> {
         self.sim.run_until(SimTime(self.start - 1))?;
         let (mut increase, mut decrease, mut movement) = (0, 0, 0.);
         let mut spikes = Vec::new();
@@ -306,6 +320,7 @@ fn main() -> Result<()> {
     let mut args = std::env::args_os().skip(1);
     // Paths are local operator options. They do not enter the sensory stream.
     let mut circuit = match args.next() {
+        Some(flag) if flag == "--pulses" => return pulses::run(args, lines),
         // Read-only, separate process. No observations or device channel.
         Some(flag) if flag == "--inspect" => {
             let state = Circuit::load(args.next().ok_or("missing checkpoint")?.into())?;
