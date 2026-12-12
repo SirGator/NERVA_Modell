@@ -99,7 +99,7 @@ def disagreement(pop, seen):
     return None
 
 
-def choose(pop, motor, path, rng, seen, conflict=None):
+def choose(pop, motor, path, rng, seen, conflict=None, *, examples=None):
     n = len(pop.records)
     inputs = []
     cells = [pop.active[0]]
@@ -107,6 +107,10 @@ def choose(pop, motor, path, rng, seen, conflict=None):
         xs, other = conflict
         inputs.append(xs)
         cells.append(other)
+    if examples is not None:
+        available = [list(xs) for xs in examples if xs not in seen]
+        inputs = rng.sample(available, min(6, len(available)))
+        inputs += rng.choices(available, k=6 - len(inputs))
     while len(inputs) < 6:
         length = n + 1 if n < 6 else rng.randint(2, 6)
         xs = random_input(rng, length)
