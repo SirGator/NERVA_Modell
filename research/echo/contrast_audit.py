@@ -57,18 +57,22 @@ def examples(arm,history,adaptive=None):
 
 
 def schedule(meta,rows):
+    return schedule_from_v64(meta,rows,"contrast",probes(meta["seed"]),list(blocks()),examples)
+
+
+def schedule_from_v64(meta,rows,flag,view,plan,verify_examples):
+    """Common time, image, teacher isolation and fork checks for exercises starting at V64."""
     seed = meta["seed"]
-    require(all(meta.get(k) is True for k in ("contrast","field","lesson","settled"))
+    require(all(meta.get(k) is True for k in (flag,"field","lesson","settled"))
             and not any(meta.get(k) for k in ("delay","stop","repeat","marker","spacing","revision"))
             and meta["source"]=="environment" and meta.get("model") is None and meta.get("digest") is None
             and (meta["hidden"],meta["wiring"])==GUEST
             and (seed,meta["layout"]) in ((7811,"normal"),(7813,"reverse"))
-            and meta["rows"]==len(rows)==584,"wrong E11 configuration or length")
+            and meta["rows"]==len(rows)==sum(b[3] for b in plan),"wrong configuration or length")
     table = "ad" if seed==7811 else "da"
-    view = probes(seed)
     units,pids,index = [],set(),0
     elapsed = {"V64":200*WINDOW}
-    for arm,stage,phase,n,parent,child in blocks():
+    for arm,stage,phase,n,parent,child in plan:
         pid = rows[index]["pid"]
         require(type(pid) is int and pid>0 and pid not in pids,"reused process")
         pids.add(pid)
@@ -76,12 +80,12 @@ def schedule(meta,rows):
                           parent=parent,child=child,pid=pid))
         end = elapsed[parent]
         if phase=="lesson":
-            examples(arm,rows[index:index+n])
+            verify_examples(arm,rows[index:index+n])
         for j in range(n):
             r = rows[index]
             require((r["i"],r["j"],r["arm"],r["stage"],r["phase"],r["pid"])==
                     (index,j,arm,stage,phase,pid),f"block boundary at {index}")
-            cue = view[j] if phase=="blind" else TRAIN[j//7] if phase=="lesson" else None
+            cue = view[j] if phase=="blind" else r["cue"] if phase=="lesson" else None
             expected = mixed_audit.expected(cue) if cue else None
             require((r["cue"],r["expected"],r["feedback"],r["reply_to"])==(cue,expected,None,None)
                     and r["misleading"] is False and "observed" not in r and "observed_at" not in r
@@ -199,14 +203,18 @@ class Numerical(marker_compare.Numerical):
 
 
 def audit(lab,name):
-    folder,binary = lab/"11"/name,lab/"09/echo-stop"
+    return check_recording(lab,name,"11",schedule,ancestry,stable)
+
+
+def check_recording(lab,name,series,validate,origin,confirm_images):
+    folder,binary = lab/series/name,lab/"09/echo-stop"
     meta,rows = archive(folder,journal.fingerprint(binary))
-    table = schedule(meta,rows)
+    table = validate(meta,rows)
     events = list(map(json.loads,(folder/"actions.jsonl").read_text().splitlines()))
     actions = lesson.verify_actions(events,rows,meta["clock"])
     timing = camera(folder,meta,rows)
-    state,carry,reference = ancestry(lab,name,meta)
-    texts = stable(folder,meta,rows,reference)
+    state,carry,reference = origin(lab,name,meta)
+    texts = confirm_images(folder,meta,rows,reference)
     with TemporaryDirectory() as temp:
         work = Path(temp)
         rejected = repeat_audit.rejected_frames(folder,work,meta,rows,texts)
@@ -222,7 +230,7 @@ def audit(lab,name):
                 journal=meta["hashes"]["journal.jsonl"],units=meta["units"],rejected_frames=rejected,
                 device=actions,camera=timing,pixels=dict(displays=texts,grid=grid),motor=check.totals,
                 tests={a:{r["cue"]:r["sent"] for r in rows if r["arm"]==a and r["phase"]=="blind"}
-                       for a in "BADUF"})
+                       for a in dict.fromkeys(r["arm"] for r in rows if r["phase"]=="blind")})
 
 
 if __name__=="__main__":
