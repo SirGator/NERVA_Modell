@@ -37,7 +37,7 @@ async function load(i, status) {
   let missing = first;
   while (missing <= i && indexCache.has(missing)) missing++;
   const rows = missing > i ? [] : get('range/' + missing + '/' + ahead);
-  original ??= get('header');
+  original ??= get('header').catch(e=>{original=undefined;throw e;});
   const [base, windowData, extra] = await Promise.all([original, detail(i), rows]);
   for (const row of extra) indexCache.set(row.i, row);
   const history = [];
@@ -57,6 +57,7 @@ export function useSession() {
   const [event, setEvent] = useState(null);
   const token = useRef(0);
   const current = useRef(null);
+  const latest = useRef(status);
   const seek = useCallback(async (i, state, action = null) => {
     const id = ++token.current;
     try {
@@ -79,6 +80,7 @@ export function useSession() {
       try {
         const next = await get('status');
         if (!active) return;
+        latest.current=next;
         setStatus(next);
         if (next.count && !film && mode==='follow' && current.current !== next.count-1) {
           await seek(next.count-1, next);
@@ -93,15 +95,16 @@ export function useSession() {
   const index = data?.row.i ?? -1;
   useEffect(() => {
     if (mode!=='play') return;
-    if (index >= status.count - 1) {
-      setMode(status.completed ? 'pause' : 'follow');
+    const snapshot=latest.current;
+    if (index >= snapshot.count - 1) {
+      setMode(snapshot.completed ? 'pause' : 'follow');
       return;
     }
     const next = indexCache.get(index + 1);
-    const delay = next ? (next.decided - data.row.decided) / 1000 : status.delay * 1000;
-    const h = setTimeout(() => seek(index+1,status), Math.max(1, delay/speed));
+    const delay = next ? (next.decided - data.row.decided) / 1000 : snapshot.delay * 1000;
+    const h = setTimeout(() => seek(index+1,latest.current), Math.max(1, delay/speed));
     return () => clearTimeout(h);
-  }, [mode, index, speed, status, seek, data]);
+  }, [mode, index, speed, seek, data]);
   useEffect(() => {
     if (!film || !status.count) return;
     // This export surface changes only the viewer's time cursor.
@@ -114,7 +117,7 @@ export function useSession() {
     seek(i,status);
   }
   function toggle() {
-    if (playing) setMode('pause');
+    if (playing) {++token.current; setMode('pause');}
     else if (index >= status.count-1 && status.completed) jump(0,true);
     else setMode('play');
   }

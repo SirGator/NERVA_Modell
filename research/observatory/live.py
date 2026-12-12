@@ -30,13 +30,13 @@ def apply(device, codes, origin, mode, delay):
     if mode == "held":
         device.set_keys(codes, origin)
     elif mode == "pointer":
-        moves = dict(left=(-30, 0), right=(30, 0), up=(0, -30), down=(0, 30))
+        moves = dict(left=(-1, 0), right=(1, 0), up=(0, -1), down=(0, 1))
         buttons = {"ret": "left", "esc": "right", "backspace": "wheel-down"}
         if not codes:
             device.set_keys([], origin)
         for code in codes:
             if code in moves:
-                device.move(*moves[code], origin)
+                device.direction(*moves[code], origin)
             else:
                 device.click(buttons[code], origin)
     elif codes:
@@ -99,6 +99,8 @@ def run(args):
                     print(journal.compact(item), file=actions, flush=True)
 
                 device = Device(stream, action)
+                if args.mode == "pointer":
+                    device.configure_pointer(old.get("pointer") if parent else None)
                 recorder = Recorder(state, folder)
                 index = 0
                 with recorder.capture():
@@ -138,6 +140,7 @@ def run(args):
                         time.sleep(1)
                     finally:
                         device.release()
+                meta["pointer"] = device.pointer
             if args.checkpoint:
                 snapshot(stream, True, meta["snapshot"])
             else:

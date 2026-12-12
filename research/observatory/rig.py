@@ -35,6 +35,25 @@ class Device:
         self.log = log
         self.held = []
         self.buttons = set()
+        self.pointer = None
+
+    def configure_pointer(self, saved=None):
+        """Integrate direction channels for a tablet without inspecting guest content."""
+        devices = request(self.stream, "query-mice")
+        current, = [d for d in devices if d["current"]]
+        if current["absolute"]:
+            self.pointer = list(saved) if saved is not None else [16384, 16384]
+        elif saved is not None:
+            raise RuntimeError("pointer device changed since checkpoint")
+
+    def direction(self, dx, dy, origin):
+        if self.pointer is None:
+            self.move(30*dx, 30*dy, origin)
+        else:
+            # One step is 1/32 of the screen extent on either axis.
+            self.pointer = [min(32767, max(0, p + 1024*d))
+                            for p, d in zip(self.pointer, (dx, dy))]
+            self.move(*self.pointer, origin, absolute=True)
 
     def send(self, events):
         if events:

@@ -45,10 +45,12 @@ function Summary({data,status,event}) {
 }
 
 const labels = {up:'Hoch',down:'Runter',left:'Links',right:'Rechts',ret:'Enter',esc:'Esc',backspace:'Rücktaste',spc:'Leerzeichen'};
+const pointer = {up:'Maus ↑',down:'Maus ↓',left:'Maus ←',right:'Maus →',ret:'Linksklick',esc:'Rechtsklick',backspace:'Scrollen ↓'};
 function Camera({data,event,status}) {
   const row = data?.row;
   const keys = event?.codes??row?.keys??[];
-  const name = keys.map(k=>labels[k]??k).join(' + ') || 'Ruhe';
+  const mapping = status.mode==='pointer' ? pointer : labels;
+  const name = keys.map(k=>mapping[k]??k).join(' + ') || 'Ruhe';
   const action = event?.external ? 'Extern · '+event.external : row?'Neuronal · '+name:'Aktion —';
   return <section className="camera">
     <div className="heading"><h2><Monitor/>Debian 13</h2><strong title={action}>{action}</strong></div>
