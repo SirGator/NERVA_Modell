@@ -201,6 +201,27 @@ entschieden. Die übrigen 56 Fenster waren vollständig impulsfrei.
 Über alle acht Versuche passte die erste Taste viermal. Kein Netz
 unterschied die Aufgaben anhand dieser ersten Taste.
 
+### Der blinkende Cursor kann die folgende Wahl ändern
+
+Die unabhängige Koordinationssitzung hat die bewegten Originalbilder
+bis zur ersten abweichenden Ausgabe paarweise geprüft. Die 192
+unveränderten Entscheidungen einschließlich der ersten Impulszeiten
+und alle acht Endzustände waren reproduzierbar. Bei R, F und Z lagen
+die Pixelunterschiede bis zur Trennung vollständig im Zielzeichen.
+Bei K unterschieden sich zusätzlich in den Fenstern 11, 14 und 21
+je 18 Pixel an der jeweiligen Schreibmarke.
+
+In K genügte es, ausschließlich die 18 Pixel bei x = 368 und
+y = 86 bis 103 im 21. Eingabebild zwischen den Versuchen zu tauschen.
+In Fenster 22 entfiel dann das A bei a7, bei d7 erschien ein A.
+Der durchgehende Tausch nur des Zielzeichens reproduzierte in K in
+keiner Richtung den jeweils anderen Verlauf. Mit d im a7-Verlauf
+erschien bereits in Fenster 20 ein D anstelle einer Pause. Mit a im
+d7-Verlauf blieb die Auswahl bis einschließlich 22 unverändert.
+Der Versuchsaufbau erlaubt damit keine eindeutige Zuschreibung der
+ersten abweichenden Wahl an den Zielbuchstaben. Diese nachträgliche
+Kontrolle verändert keine Originalaufnahme und erreicht keinen Gast.
+
 ### Wie viel vom Zeichen erreicht die Sensorik?
 
 Für die [ergänzende Standbildkontrolle](rest_still.py) wurde das erste
@@ -332,3 +353,8 @@ Die Zielposition liegt nach dem protokollierten Loslassen, mit bis zu
 zwei weiteren Kamerabildern für die Darstellung im Editor und immer
 vor der nächsten Entscheidung. Bei Stille zählt das leere Geräteereignis.
 Die Vorlage enthält keine Aufnahmen, Eingabeprotokolle oder Versuchsdaten.
+
+Optional bindet `--cursor-report PFAD` den gesonderten Nachlauf aus
+`research/reply_effect/glyph.py` ein. Die Anzeige des Cursorbefunds
+setzt passende Journalprüfsummen und den beidseitigen Wechsel zwischen
+A und Pause voraus.

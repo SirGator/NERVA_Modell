@@ -133,7 +133,9 @@ function reload(){
  const same=x.replaceAll('-','')===y.replaceAll('-','');
  el('note').textContent=(diff?'Der erste Unterschied liegt in Schritt '+diff+'. ':'Die Entscheidungen stimmen in allen 24 Schritten überein. ')+
    (diff&&same?'Nur der Zeitpunkt weicht ab. Am Ende ist die Zeichenfolge gleich. ':'')+
-   'In allen acht Dateitests erschien mehr als ein Buchstabe. Kein Auftrag wurde vollständig erfüllt.';
+   (data.cursor&&diff&&sides.every(s=>s.select.value.startsWith('K'))?
+   'Im Nachlauf reichten die 18 Pixel der Schreibmarke in Schritt 21, um die nächste Wahl zwischen A und Pause zu ändern. ':'')+
+   'Alle acht Antworten waren zu lang.';
  el('diff').onclick=()=>jump(diff);
  Promise.all(loads).then(()=>{
    if(epoch!==generation)return;

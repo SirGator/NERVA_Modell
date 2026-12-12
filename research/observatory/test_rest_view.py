@@ -23,3 +23,27 @@ class PlayerClockTests(unittest.TestCase):
         self.clock[1]["repeated"] = 1
         with self.assertRaisesRegex(ValueError, "10 Hz"):
             timeline(self.rows, self.actions, self.clock)
+
+
+class CursorTests(unittest.TestCase):
+    def test_require_matched_intervention_in_both_directions(self):
+        from pathlib import Path
+        import tempfile
+        from . import journal
+        from .rest_view import cursor_control
+
+        tests = {}
+        for word, before, after in (("a7", ["a"], []), ("d7", [], ["a"])):
+            tests[word] = dict(journal=word, outside=[dict(start=21, first_choice=22, matches_other=True,
+                                                          original=dict(keys=before), observed=dict(keys=after))])
+        checks = {"arms": {"K": dict(first_output_change=22, tests=tests)}}
+        pair = dict(split=22, tests=tests, differences=[dict(window=21, outside_roi=18,
+                                                            outside_xyxy_exclusive=[368, 86, 369, 104])])
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work)/"control.json"
+            journal.store(path, {"arms": {"K": pair}})
+            self.assertFalse(cursor_control(None, checks))
+            self.assertTrue(cursor_control(path, checks))
+            tests["a7"]["journal"] = "unrelated"
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                cursor_control(path, checks)

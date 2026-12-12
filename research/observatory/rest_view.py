@@ -42,7 +42,28 @@ def timeline(rows, actions, clock):
     return dict(boundaries=boundaries, stops=stops, n=len(clock))
 
 
-def build(source, report, films):
+def cursor_control(path, checks):
+    """Only attach a cursor finding if the evidence matches this exact pair."""
+    if path is None:
+        return False
+    arm = json.loads(path.read_text())["arms"]["K"]
+    trials = checks["arms"]["K"]["tests"]
+    if (arm["split"] != 22 or checks["arms"]["K"]["first_output_change"] != 22
+            or not any(r["window"] == 21 and r["outside_roi"] == 18
+                       and r["outside_xyxy_exclusive"] == [368, 86, 369, 104]
+                       for r in arm["differences"])):
+        raise ValueError("unexpected cursor contrast")
+    for word, before, after in (("a7", ["a"], []), ("d7", [], ["a"])):
+        test = arm["tests"][word]
+        hits = [t for t in test["outside"] if t["start"] == 21]
+        if (test["journal"] != trials[word]["journal"] or len(hits) != 1
+                or hits[0]["first_choice"] != 22 or not hits[0]["matches_other"]
+                or hits[0]["original"]["keys"] != before or hits[0]["observed"]["keys"] != after):
+            raise ValueError("cursor check does not match the recorded decision")
+    return True
+
+
+def build(source, report, films, cursor_report=None):
     paths = [source/f"rest{arm}{word}71" for arm in "RFKZ" for word in rest_test.WORDS]
     checks = rest_test.audit(paths, report)
     if not checks["identical_starts"] or not all(a["glyph_only"] for a in checks["arms"].values()):
@@ -55,7 +76,7 @@ def build(source, report, films):
             if key in catalog:
                 raise ValueError("ambiguous journal in film archive")
             catalog[key] = (p.parent, rec)
-    result = {}
+    result = dict(cursor=cursor_control(cursor_report, checks))
     for arm, pair in checks["arms"].items():
         result[arm] = {}
         for word, trial in pair["tests"].items():
@@ -90,4 +111,5 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("report", type=Path)
     parser.add_argument("films", type=Path)
+    parser.add_argument("--cursor-report", type=Path, help="optional matched moving-image control")
     build(**vars(parser.parse_args()))
