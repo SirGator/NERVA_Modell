@@ -167,8 +167,21 @@ def feedback_line(row):
     if row["phase"] == "blind":
         return "Independent test", "No teacher or example", "Frozen"
     if row["phase"] == "free":
-        return "Free practice", "Both motors receive random pulses", "Learning"
+        return "Free practice", "Equal noise rates on both motors", "Learning"
     return "Lab demonstration" if row["example"] else "Lab prompt", "No written feedback", "Learning"
+
+
+def potential(value):
+    return f"{value:.2e}" if 0 < value < 0.001 else f"{value:.3f}"
+
+
+def drive_note(row):
+    if row["phase"] != "free":
+        return "Threshold 0.25"
+    count = len(row["noise"]["arrivals"])
+    if not count:
+        return "No new noise pulses"
+    return "1 noise pulse" if count == 1 else f"{count} noise pulses"
 
 
 class Layout:
@@ -226,7 +239,7 @@ class Layout:
             label(d,x+48,635,name,17,WHITE,anchor="mm")
         free = row["phase"] == "free"
         label(d,1352,684,"Motor potential",21,bold=True)
-        label(d,1880,684,"Free choice" if free else "Threshold 0.25",18,LILAC if free else BLUE,anchor="rm")
+        label(d,1880,684,drive_note(row),18,LILAC if free else BLUE,anchor="rm")
         maximum = max(1,*n["drive"])
         for j,(letter,value) in enumerate(zip(self.table,n["drive"],strict=True)):
             y = 723+39*j
@@ -235,7 +248,7 @@ class Layout:
             d.rectangle((1395,y-7,1750,y+7),BG)
             if value > 0:
                 d.rectangle((1395,y-7,1395+round(355*value/maximum),y+7), color)
-            label(d,1880,y,f"{value:.3f}",20,color,anchor="rm")
+            label(d,1880,y,potential(value),20,color,anchor="rm",limit=115)
         for j,(name,value) in enumerate((
                 ("Sensor spikes",sum(c < 1152 for _,c in n["spikes"])),
                 ("Synapses",f"{n['synapses']:,}"), ("New links",n["formed"]),
@@ -322,7 +335,7 @@ class Layout:
 
 NOTES = {
     "base": ["Can a network learn a rule from visible feedback?",
-             "Random pulses drive both motor cells. Each controls one key.",
+             "Both motors have equal noise rates. Each controls one key.",
              "The network sees the effect of its own keystroke.",
              "In a blind test, only the cue appears. Learning stops."],
     "wrong": ["The lab now shows deliberately reversed examples.",
@@ -416,6 +429,8 @@ def editions(folder, frames, rows, meta, fps, speed):
             + "\n".join(report) +
             "\n\nMaps show encoded changes in the last completed window. Green and amber indicate "
             "opposite contrast polarities. Motor bars share a scale within each window. "
+            "Free choices use a unique positive peak. Even without new noise pulses, a small "
+            "residual potential can select a key. Positive values below 0.001 use scientific notation. "
             "Device cards group consecutive transitions from one source within a turn. "
             "The count includes presses and releases. CPU and RAM refer to the model process. "
             "GPU and VRAM describe the whole device. The model clock follows each restored state.\n\n"

@@ -2,11 +2,26 @@
 
 **Entwicklungsstudie im echten Debian-Terminal.** Die kleine Schaltung
 verknüpft sichtbare Veränderungen mit einzelnen motorischen Kanälen.
-Das externe Labor stellt die Übungsbedingungen her. Kein Auftrag,
-kein Kommando, keine Ausführung der getippten Zeichen. Die Versuche mit
+Das externe Labor stellt die Übungsbedingungen her. In E1 bis E6
+und E8 bleibt die Eingabe ohne Ausführung. In E7 sendet das Netz
+auch Enter. Die Versuche mit
 der Aufgabenstellung in einer Datei sind in [F1](FILE_PAIR.md) getrennt
 beschrieben. Der dauerhafte Ausbau des gemeinsamen Desktopmodells bleibt
 eine eigene Forschungsfrage.
+
+## Angeleitete Entwicklung
+
+* [E8 · Ergebnisse der sichtbaren Korrektur](E8-results.md) und
+  [Anleitung für menschlichen Unterricht](E8-run.md). Nach zwölf
+  falschen Vorführungen korrigierten neue Beispiele in beiden Gästen
+  die Reaktion auf x. Die Reaktion auf xx blieb falsch.
+* [E7 · Terminalwirkung](E7.md). Aus einzeln geübten Übergängen
+  entstanden nach einem vorgegebenen Anfangsbuchstaben 48 von 48
+  vollständigen Tastenfolgen mit den erwarteten sichtbaren Folgen.
+* [E7b · Vorhersage des Bildschirmmusters](E7b.md). In einem neuen
+  Verzeichnis ergaben sich mit 4.096 Zusatzzellen 14 von 16 strikten
+  Treffern, mit 16.384 Zellen 16 von 16. Die Vorhersagen für eine
+  Folge waren in allen Verzeichnissen gleich.
 
 ## Netzgröße und Übertragung
 

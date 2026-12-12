@@ -65,6 +65,17 @@ class LessonCinemaTests(TestCase):
         with self.assertRaises(ValueError):
             video.timeline([clock(0,55)],[demo()],self.actions)
 
+    def test_small_positive_potential_and_no_new_noise(self):
+        self.assertEqual(video.potential(0), "0.000")
+        self.assertEqual(video.potential(0.001), "0.001")
+        self.assertEqual(video.potential(3.924396188269928e-27), "3.92e-27")
+        self.assertEqual(video.potential(0.0001884683151729405), "1.88e-04")
+        free = dict(phase="free",noise=dict(arrivals=[]))
+        self.assertEqual(video.drive_note(free), "No new noise pulses")
+        self.assertEqual(video.feedback_line(free | dict(feedback=None))[1], "Equal noise rates on both motors")
+        free["noise"]["arrivals"].append([123,0])
+        self.assertEqual(video.drive_note(free), "1 noise pulse")
+
     def test_both_doses_and_layouts(self):
         for dose,layout,table in ((4,"normal","ad"),(12,"reverse","da")):
             rows = []
