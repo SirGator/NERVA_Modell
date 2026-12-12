@@ -122,7 +122,7 @@ def shift(effects):
     return effects[-1:]+effects[:-1]
 
 
-def free(rec,source,target,run,arm,last,end,donor):
+def free(rec,source,target,run,arm,last,end,donor,*,offset=136):
     require(arm in ARMS and (len(donor)==end-last if arm=="Y" else not donor),"wrong donor interval")
     blank = rec.files[rec.templates[None]]
     rows = []
@@ -133,7 +133,7 @@ def free(rec,source,target,run,arm,last,end,donor):
             sent = rec.table[port] if port is not None else None
             shown = sent if arm=="V" else None if arm=="C" else donor[i]
             net = observe(rec.files[rec.templates[shown]])
-            clock(net,136+last+i)
+            clock(net,offset+last+i)
             require(net["choice"]==port and net["views"]==[[],[],[]]
                     and net["consequence"]==rec.effects[shown] and action["noise"]["at"]==net["start"]+10000,
                     "changed spontaneous choice, clock or effect")
