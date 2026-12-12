@@ -17,6 +17,13 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H165 · Motorzustand nach dem Unterricht](H165-results.md)
+berechnet auch die Motorik während des Unterrichts von Anfang
+an neu. Veränderte Motorzustände betreffen nur die vier gezeigten
+Buchstaben. Das vollständige Netz bestätigt im Nachlauf die
+ersten Wahlen der verzögerten Lernregel bei 168 Prüfanfängen.
+Die Folgebilder nach einer geänderten Taste bleiben offen.
+
 [H161 · Neue Anweisungen und Sichtdauer](H161-results.md)
 prüft im Debian-Gast drei Lernstände mit 108 Durchgängen.
 Nach passendem Unterricht gelangen sechs von zwölf neuen Paaren.
