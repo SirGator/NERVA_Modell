@@ -11,7 +11,7 @@ pub(super) enum Projection {
 }
 
 pub(super) fn field_size(count: usize) -> bool {
-    matches!(count, 0 | 256 | 1024 | 4096 | 16384)
+    matches!(count, 0 | 256 | 1024 | 4096 | 16384 | 32768)
 }
 
 // SplitMix64 followed by rejection of the incomplete residue class.

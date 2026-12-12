@@ -49,7 +49,7 @@ def process(binary, source, phase, save=None, *, lag=None, field=None, lead=None
             "learn" if phase == "lesson" else phase]
     if field is not None:
         count,wiring = field
-        if type(count) is not int or count not in (0,256,1024,4096,16384) or \
+        if type(count) is not int or count not in (0,256,1024,4096,16384,32768) or \
                 type(wiring) is not int or not 0<=wiring<2**64:
             raise ValueError("invalid sensory projection")
         if type(source) is int:

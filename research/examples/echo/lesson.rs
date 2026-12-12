@@ -330,7 +330,7 @@ mod tests {
     #[test]
     fn sensory_field_is_nested_and_has_no_fixed_motor_path() -> Result<()> {
         let mut smaller = Vec::new();
-        for n in [0, 256, 1024, 4096, 16384] {
+        for n in [0, 256, 1024, 4096, 16384, 32768] {
             let net = field(7811, n, 91)?;
             let graph = net.sim.network();
             assert_eq!(graph.neuron_count(), COPY + 4 + n);
@@ -361,6 +361,7 @@ mod tests {
             smaller = edges;
         }
         assert!(field(7811, 257, 91).is_err());
+        assert!(field(7811, 32769, 101).is_err());
         Ok(())
     }
 
