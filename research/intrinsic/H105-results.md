@@ -5,9 +5,10 @@
 [Zeilentausch](terminal_intervention.py) · [Skalierung](H106.md)
 
 **Kein richtiger Befehl in 36 Übungsphasen und 16 unabhängigen Tests.**
-Schon vor der Übung reagierte die Wahl auf die Schrift. In keinem der 16 Tests war die erste eigene Taste für die
-jeweilige Aufgabe richtig. Die lokale Plastizität veränderte die Entscheidungen. Ein Vorteil beim Lösen der
-Aufträge war nicht erkennbar.
+Schon vor der Übung reagierte die Wahl auf die Schrift. In keinem der
+16 Tests passte die erste eigene Taste zur jeweiligen Aufgabe. Die
+lokale Plastizität veränderte die Entscheidungen. Ein Vorteil beim
+Lösen der Aufträge war nicht erkennbar.
 
 ## Was im Gast geschah
 
@@ -135,9 +136,9 @@ Diese Zahl enthält weder die Kamera noch den Linux-Gast.
 
 Aus `NERVA_Modell/research` mit privatem H103-Archiv, einem
 separaten isolierten Gast mit [sentenceReady](../observatory/FILECHOICE.md)
-und einem neuen Verzeichnis H105 neben H103. Auf der ersten Plattenkopie brauchte die Einrichtung
-über 210 Sekunden je Sicherung. Diese
-technische Vorprobe wurde während der zweiten Sicherung beendet und
+und einem neuen Verzeichnis H105 neben H103. Auf der ersten
+Plattenkopie brauchte die Einrichtung über 210 Sekunden je Sicherung.
+Die technische Vorprobe wurde während der zweiten Sicherung beendet und
 lokal erhalten. Die vollständige Einrichtung auf einer eigenen
 RAM-Kopie brauchte 68,6 Sekunden. Für jede Bedingung gilt das gleiche
 Gerät. Die Aufnahmen der Übung und der Tests umfassen 407,0 und

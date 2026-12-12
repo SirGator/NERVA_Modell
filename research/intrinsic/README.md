@@ -17,6 +17,26 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H106 · Sieben Größen im Debian-Terminal](H106-results.md) prüft
+zwei sichtbare Sätze mit je vier eigenen Tasten. Bei 100 Millionen
+Kernzellen brauchte der Modellprozess maximal 4,61 GB und im Mittel
+12,87 Sekunden Kernzeit je Wahl. Sechs von sieben Größen gaben
+verschiedene Folgen für die beiden Sätze aus. Kein Auftrag gelang.
+
+[H105 · Sichtbare Vorführungen](H105-results.md) vergleicht freie Übung,
+Vorführungen und feste Gewichte bei einer Million Kernzellen. Der
+Austausch der Aufgabenzeile änderte später in allen 16 Kontrollläufen
+eine Taste. Die Befehle gelangen in keinem der 16 unabhängigen Tests.
+[Gewichtsverlauf](H105-weights.md) und [ungleiche visuelle Eingänge](H105-bias.md)
+grenzen die Ursachen ein. Der externe Decoder und das Voröffnen der
+Datei gehören zum Versuchsaufbau.
+
+[H104 · Breite der Motoranbindung](H104-results.md) und
+[H107 · Abdeckung der Bildkanäle](H107-results.md) verwenden
+aufgezeichnete Bild- und Handlungsgeschichten. Der zweite Vergleich
+erhöhte die Zahl verschiedener gewählter Tasten von 16 auf 24.
+Die passiven Alternativen hatten keinen Zugriff auf die VM.
+
 [H103 · Kürzere Wege zu den Motoren](H103-results.md) wiederholt
 die sieben Größen mit zwei neu verteilten Fernkontakten pro Kernzelle.
 Bei 100 Mio. ist jede Kernzelle innerhalb von 18 Takten strukturell
