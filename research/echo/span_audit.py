@@ -60,11 +60,16 @@ def schedule(meta,rows):
             and (meta["hidden"],meta["wiring"])==GUEST and meta["lags"]==LAGS
             and (seed,meta["layout"]) in ((7811,"normal"),(7813,"reverse"))
             and meta["rows"]==len(rows)==632,"wrong E14 configuration")
-    table = "ad" if seed==7811 else "da"
-    view = probes(seed)
-    units,pids,index,elapsed = [],set(),0,{}
-    templates = {}
-    for arm,stage,phase,n,parent,child in blocks():
+    return check_blocks(meta,rows,blocks(),probes(seed),examples,LAGS)
+
+
+def check_blocks(meta,rows,plan,view,validate,lags,*,base_windows=0):
+    """Verify recorded forks against an independent plan and physical exposure policy."""
+    table = "ad" if meta["seed"]==7811 else "da"
+    units,pids,index = [],set(),0
+    elapsed = {"base":base_windows*WINDOW} if base_windows else {}
+    templates = dict(meta["templates"]) if base_windows else {}
+    for arm,stage,phase,n,parent,child in plan:
         pid = rows[index]["pid"]
         require(type(pid) is int and pid>0 and pid not in pids,"reused process")
         pids.add(pid)
@@ -72,7 +77,7 @@ def schedule(meta,rows):
                           parent=parent,child=child,pid=pid))
         end = elapsed[parent] if parent else 0
         if phase=="lesson":
-            examples(arm,rows[index:index+n])
+            validate(arm,rows[index:index+n])
         for j in range(n):
             r = rows[index]
             require((r["i"],r["j"],r["arm"],r["stage"],r["phase"],r["pid"])==
@@ -93,14 +98,14 @@ def schedule(meta,rows):
                     and bool(net["views"][1])==bool(cue),"additional or missing prompt")
             if phase=="blind":
                 require(all(net[k]==0 for k in FROZEN),"plasticity during testing")
-            if phase=="lesson" and LAGS[arm]:
-                require(r["shown_demo"]-r["shown"]>=LAGS[arm]*1000,"shortened demonstration")
+            if phase=="lesson" and lags[arm]:
+                require(r["shown_demo"]-r["shown"]>=lags[arm]*1000,"shortened demonstration")
             index += 1
             end += WINDOW
         if child:
             elapsed[child] = end
     require(templates==meta["templates"] and {"a","d"}<=set(templates.values()),"missing free effect")
-    require(units==meta["units"] and set(meta["checkpoints"])==set(elapsed),"incorrect fork tree")
+    require(index==len(rows) and units==meta["units"] and set(meta["checkpoints"])==set(elapsed),"incorrect fork tree")
     return table
 
 
@@ -140,17 +145,19 @@ class Numerical(marker_compare.Numerical):
         return result
 
 
-def replay(check,folder,work,meta,rows):
-    states = {None:(field.Plasticity(),[])}
+def replay(check,folder,work,meta,rows,*,lags=LAGS,base=None):
+    states = {"base":base} if base is not None else {None:(field.Plasticity(),[])}
     hashes = meta["checkpoints"]
     graphs = {}
+    if base is not None:
+        graphs["base"] = check.inspect(folder/"base.nvm",hashes["base"],base[0])
     for unit in meta["units"]:
         parent,child,phase = (unit[k] for k in ("parent","child","phase"))
         snapshot,carry = states[parent]
         state = marker_compare.copy_state(snapshot)
         source = folder/(parent+".nvm") if parent else meta["seed"]
         target = work/(child+".nvm") if child else None
-        lag = LAGS[unit["arm"]] if phase=="lesson" else None
+        lag = lags[unit["arm"]] if phase=="lesson" else None
         offset = state.end
         with process(check.binary,source,phase,target,field=GUEST,lag=lag) as (decide,observe,_):
             for j in range(unit["count"]):
@@ -167,13 +174,17 @@ def replay(check,folder,work,meta,rows):
 
 
 def audit(lab,name):
-    folder,binary = lab/"14"/name,lab/"14/echo-span"
+    return check_recording(lab,name,"14",schedule,ancestry,stable,LAGS)
+
+
+def check_recording(lab,name,series,validate,origin,confirm,lags,*,initial=None):
+    folder,binary = lab/series/name,lab/"14/echo-span"
     meta,rows = archive(folder,journal.fingerprint(binary))
-    table = schedule(meta,rows)
+    table = validate(meta,rows)
     events = list(map(json.loads,(folder/"actions.jsonl").read_text().splitlines()))
     actions = device(events,rows,meta["clock"])
     timing = camera(folder,meta,rows)
-    texts = stable(folder,meta,rows,ancestry(lab,name,meta))
+    texts = confirm(folder,meta,rows,origin(lab,name,meta))
     with TemporaryDirectory() as temp:
         work = Path(temp)
         rejected = repeat_audit.rejected_frames(folder,work,meta,rows,texts)
@@ -184,7 +195,8 @@ def audit(lab,name):
         grid = cursor_audit.cursor_grid(texts,images)
         grid["cursor_x"].extend(grid["origin"][0]+i*grid["width"] for i in (3,4))
         check = Numerical(table,binary,images,texts,width=GUEST[0],wiring=GUEST[1])
-        graphs = replay(check,folder,work,meta,rows)
+        base = initial(lab,name,meta,check) if initial else None
+        graphs = replay(check,folder,work,meta,rows,lags=lags,base=base)
     return dict(seed=meta["seed"],layout=meta["layout"],binary=meta["binary"],checkpoints=graphs,
                 journal=meta["hashes"]["journal.jsonl"],units=meta["units"],rejected_frames=rejected,
                 device=actions,camera=timing,pixels=dict(displays=texts,grid=grid),motor=check.totals,
