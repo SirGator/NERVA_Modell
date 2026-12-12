@@ -1,6 +1,8 @@
 # Modell- und Versuchscode
 
 [Neuronale Netzbeobachtung in Debian 13](research/observatory/README.md) ·
+[Zeichen durch Tastendrücke lernen](research/echo/E2.md) ·
+[Aufgabe.txt im Desktopversuch](research/echo/FILE_PAIR.md) ·
 [Ergebnisse und Grenzen](research/observatory/RESULTS.md) ·
 [Softwareabhängigkeiten lernen](research/discovery/graphs/README.md) ·
 [Python-Code erzeugen und reparieren](research/discovery/coding/README.md) ·

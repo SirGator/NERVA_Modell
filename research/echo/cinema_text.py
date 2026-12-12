@@ -18,6 +18,41 @@ GUIDE = {
         "The experimenter erases each letter before the next trial.",
         "Port labels refer to the hardware layout. The network receives no letter names.",
     ),
+    "spontaneous": (
+        "Can the network learn to copy letters by trying keys on its own?",
+        "Each motor cell receives independent Poisson pulses at the same rate.",
+        "The lower chart shows motor potentials before each practice keystroke.",
+        "A unique positive peak selects a port. A tie or silence leaves the keys idle.",
+        "Purple events show spontaneous keys. Amber marks external actions.",
+        "The experimenter erases each typed letter with Backspace.",
+        "The network sees two full screens, one before the action and one after.",
+        "A fixed sensor centres and rescales changes in screen brightness.",
+        "ON and OFF show the two polarities of local contrast changes.",
+        "Blue bars show the response to the images. It stays inside the circuit.",
+        "The lower chart can advance while the last completed pair remains above.",
+    ),
+    "resumed": (
+        "A new process has loaded the saved circuit and its random source.",
+        "Practice continues from the next trial. The simulation clock carries on.",
+        "A delayed signal tells the circuit which motor port it just used.",
+        "An idle trial brings no copy spike and no external Backspace.",
+        "The copy can confirm earlier sensory input at the active motor cell.",
+        "New connections start at zero weight. Repeated timing can strengthen them.",
+        "The middle purple bars count plastic inputs to each motor port.",
+        "The three traces show spikes, action copies and total weight change.",
+        "The letters under each chart identify ports for viewers.",
+        "The network receives no letter names, target key or score.",
+        "Some keys may occur more often. Each motor cell gets the same pulse rate.",
+    ),
+    "position_test": (
+        "Practice ends. The weights freeze and the prompts move to the right.",
+        "The lab erases each prompt. Green events show the network’s response.",
+        "Only the visual response chooses a key. Idle trials count as misses.",
+    ),
+    "size_test": (
+        "The text gets smaller. Can the circuit still reproduce individual letters?",
+        "Compare each prompt with the neural response and the resulting screen.",
+    ),
     "shift": (
         "Now the weights are frozen. The prompt appears farther to the right.",
         "The experimenter erases the example before typing the network’s response.",
@@ -64,6 +99,8 @@ def cues(stages, rate, count):
 
 def chapters(stages, rate, count):
     names = {"setup": "External setup", "practice": "Shuffled key practice",
+             "spontaneous": "Spontaneous practice", "resumed": "Practice from saved state",
+             "position_test": "Frozen test at a new position", "size_test": "Frozen test at a new size",
              "shift": "New position", "zoom": "New size", "font": "New typeface",
              "chain": "Successive prompts"}
     # Keep short pilot sections in the text, even when chapter detection is unavailable.
@@ -80,13 +117,17 @@ def chapters(stages, rate, count):
 def editions(folder, frames, rows, meta, fps, speed):
     stages = [(0, "setup")]
     results = defaultdict(list)
+    spontaneous = meta.get("noise", False)
     for frame, mark in enumerate(frames):
-        if mark.sample >= 0:
-            phase = rows[mark.sample]["phase"]
-            if phase != stages[-1][1]:
-                if frame == 0:
-                    stages.clear()
-                stages.append((frame, phase))
+        phase = rows[mark.sample]["phase"] if mark.sample >= 0 else "setup"
+        if spontaneous:
+            if phase in ("practice", "setup") and mark.proposal >= 0:
+                phase = "resumed" if mark.proposal >= meta["restart_at"] else "spontaneous"
+            phase = {"shift": "position_test", "zoom": "size_test"}.get(phase, phase)
+        if phase != stages[-1][1]:
+            if frame == 0:
+                stages.clear()
+            stages.append((frame, phase))
     for row in rows:
         results[row["phase"]].append(row)
     report = []
@@ -96,6 +137,23 @@ def editions(folder, frames, rows, meta, fps, speed):
             idle = sum(r["sent"] is None for r in block)
             report.append(f"{phase.title()} gave {matches} key matches in {len(block)} trials, "
                           f"including {idle} idle trials in the denominator.")
+    question = "Can a Spiking Network Copy a Letter?"
+    practice = f"{len(results['practice'])} externally driven practice trials."
+    limits = "words, autonomous exploration or understanding of Linux commands."
+    legend = "purple marks scheduled practice"
+    if spontaneous:
+        question = "Can Spontaneous Practice Teach a Network to Copy Letters?"
+        trials = results["practice"]
+        keys = [r["sent"] for r in trials if r["sent"] is not None]
+        practice = (
+            f"{len(trials)} spontaneous practice trials. Independent Poisson pulses drive the "
+            f"motor cells at equal rates. The unique positive peak selects a port. "
+            f"The network tried {len(set(keys))} of 26 keys. It stayed idle in "
+            f"{len(trials)-len(keys)} of {len(trials)} trials. After {meta['restart_at']} trials a new process "
+            f"resumed from the saved neural state."
+        )
+        limits = "words, goal-directed exploration or understanding of Linux commands."
+        legend = "purple marks spontaneous practice"
     entries = []
     for edition, factor in (("Full", 1), ("Guide", speed)):
         rate = int(fps * factor)
@@ -110,18 +168,18 @@ def editions(folder, frames, rows, meta, fps, speed):
             (folder / "Guide-overlay.srt").write_text("\n".join(overlay))
         marks = chapters(stages, rate, len(frames))
         (folder / f"{edition}.chapters.txt").write_text(marks + "\n")
-        title = f"Can a Spiking Network Copy a Letter? | NERVA • {meta['layout'].title()} • {meta['seed']} • {edition}"
+        title = f"{question} | NERVA • {meta['layout'].title()} • {meta['seed']} • {edition}"
         description = (
-            f"An isolated Debian terminal, 26 motor ports and {len(results['practice'])} "
-            f"externally driven practice trials. This small NERVA circuit uses changes in screen "
+            f"An isolated Debian terminal, 26 motor ports and {practice} "
+            f"This small NERVA circuit uses changes in screen "
             f"brightness and a delayed copy of each active port. A fixed sensor centres and "
             f"rescales the changes. Connections grow and adapt locally.\n\n"
             f"During tests the experimenter shows one letter and erases it. The frozen network "
             f"can respond with one keystroke or remain silent. The prompt label is reserved for "
             f"evaluation. {' '.join(report)}\n\n"
             f"Key matches measure immediate imitation. They do not establish recognition of "
-            f"words, autonomous exploration or understanding of Linux commands.\n\n"
-            f"Amber marks external input, purple marks scheduled practice and green marks "
+            f"{limits}\n\n"
+            f"Amber marks external input, {legend} and green marks "
             f"neural input to the guest. Charts update with each completed observation pair. "
             f"CPU and RAM describe the model process. GPU and VRAM describe the whole device.\n\n"
             f"Silent {factor:g}× playback with all {len(frames):,} camera frames in order. "

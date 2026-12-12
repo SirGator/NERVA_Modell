@@ -1,8 +1,11 @@
 """Timing and provenance checks. These clock fixtures never enter a recording."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
 
-from .cinema import Mark, actions_text, timeline
-from .cinema_text import chapters, timestamp
+from .cinema import ExplorationMark, Layout, Mark, actions_text, timeline
+from .cinema_text import chapters, editions, timestamp
 
 
 class ClockTests(TestCase):
@@ -43,3 +46,52 @@ class ClockTests(TestCase):
         self.assertEqual(chapters(stages, 15, 1060),
                          "00:00 External setup / Shuffled key practice\n00:40 New position\n00:56 New size")
         self.assertEqual(timestamp(3601005), "01:00:01,005")
+
+    def test_proposal_and_image_response_have_separate_clocks(self):
+        self.rows[0].update(phase="practice", noise={}, proposed=100001, seen=150000, decided=180000)
+        marks = timeline(self.clock, self.rows, self.actions)
+        self.assertEqual([(m.proposal, m.sample) for m in marks], [(-1,-1), (0,-1), (0,-1), (0,0)])
+        self.rows[0]["proposed"] = 150001
+        with self.assertRaises(ValueError):
+            timeline(self.clock, self.rows, self.actions)
+
+
+class SpontaneousTests(TestCase):
+    def setUp(self):
+        self.meta = dict(seed=1, layout="reverse", noise=True, restart_at=1)
+        net = dict(drive=[0.1]+[0]*25, choice=0, edges=[0]*26, spikes=[], movement=0,
+                   start=1, end=50000, neurons=1204, synapses=26, formed=0, removed=0,
+                   increase=0, decrease=0, active=[])
+        self.rows = [
+            dict(phase="practice", port=1, sent="y", expected=None, net=net, system={"cpu": 7},
+                 noise=dict(drive=[0,1]+[0]*24, choice=1, arrivals=[[123,1]], at=10001)),
+            dict(phase="practice", port=None, sent=None, expected=None, net=net, system={},
+                 noise=dict(drive=[0]*26, choice=None, arrivals=[], at=10001)),
+            dict(phase="shift", port=0, sent="z", expected="z", net=net, system={}),
+            dict(phase="zoom", port=None, sent=None, expected="a", net=net, system={})]
+
+    def test_distinguishes_spontaneous_rest_and_unsent_response(self):
+        layout = Layout(0, self.meta, self.rows, [])
+        mark = ExplorationMark(123, 0, -1, 0, 1)
+        with patch("echo.cinema.label") as label:
+            layout.draw(layout.panel(mark.sample), mark)
+            labels = [call.args[3] for call in label.call_args_list]
+        self.assertIn("Idle · no key", labels)
+        self.assertIn("Visual response · unsent", labels)
+        self.assertNotIn("7.0%", labels)
+        self.rows[0]["port"] = 0
+        with self.assertRaises(ValueError):
+            Layout(0, self.meta, self.rows, [])
+
+    def test_resume_caption_test_denominators_and_chapter_timing(self):
+        frames = [ExplorationMark(i, i, -1, i, min(i,1)) for i in range(4) for _ in range(300)]
+        with TemporaryDirectory() as work:
+            folder = Path(work)
+            _, guide = editions(folder, frames, self.rows, self.meta, 10, 2)
+            srt = (folder/"Guide.en.srt").read_text().replace("\n", " ")
+        self.assertIn("Poisson", srt)
+        self.assertIn("new process", srt)
+        self.assertNotIn("external schedule", srt)
+        self.assertIn("00:15 Practice from saved state", guide["description"])
+        self.assertIn("1 of 26 keys", guide["description"])
+        self.assertIn("Zoom gave 0 key matches", guide["description"])

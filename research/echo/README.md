@@ -28,8 +28,8 @@ an den Gast. Eine Erkundungsfolge gab es nur während der Kalibrierung.
 | 7121 | umgekehrt | 8 / 7 | 1 / 1 | 1 / 1 | 1 / 2 | 26 / 26 |
 
 **E1 verfehlte die Kriterien in allen vier Bestätigungsläufen.** Im
-Pilotlauf wurde nach dem Größenwechsel auf 14 von 26 Reize dieselbe
-Taste n ausgegeben. Die Gewichte und die Reihenfolge der Erfahrungen
+Pilotlauf gab das Netz nach dem Größenwechsel in 14 von 26 Fällen
+die Taste n aus. Die Gewichte und die Reihenfolge der Erfahrungen
 beeinflussen, welche Anschlüsse dominieren. Bei abgeschalteter
 Plastizität ab Start, fehlender Kopie, verspäteter Kopie oder Blockade
 aller gewachsenen Kanten blieb die Ausgabe in allen Prüfungen leer.

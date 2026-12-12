@@ -22,7 +22,7 @@ BG, PANEL, GRID = "#0a131c", "#12212e", "#304251"
 WHITE, MUTED = "#f3f8ff", "#a8bed2"
 MINT, GOLD, LILAC, BLUE, RED = "#58e7c1", "#ffcb81", "#ccb2ff", "#70befb", "#ff897f"
 ORIGIN = {"exploration": ("PRACTICE", LILAC), "extern": ("EXTERNAL", GOLD),
-          "neuronal": ("NEURAL", MINT)}
+          "spontaneous": ("SPONTANEOUS", LILAC), "neuronal": ("NEURAL", MINT)}
 PHASE = {"practice": "Externally driven practice", "shift": "New position",
          "zoom": "New size", "font": "New typeface", "chain": "Successive prompts"}
 
@@ -52,6 +52,11 @@ class Mark:
     resource: int
 
 
+@dataclass(frozen=True)
+class ExplorationMark(Mark):
+    proposal: int
+
+
 def timeline(clock, rows, actions):
     """Align the last complete observation and device event at each exposure.
 
@@ -66,6 +71,14 @@ def timeline(clock, rows, actions):
         if row["i"] != i or not base <= row["t"] <= row["decided"]:
             raise ValueError("Invalid sample order or time")
     observed = [r["decided"] for r in rows]
+    proposed = []
+    for i, row in enumerate(rows):
+        if "noise" in row:
+            if (i != len(proposed) or row["phase"] != "practice" or
+                    not row["t"] <= row["proposed"] <= row["seen"] <= row["decided"] or
+                    i and row["proposed"] <= observed[i-1]):
+                raise ValueError("Invalid spontaneous decision time or order")
+            proposed.append(row["proposed"])
     sent = [r["t"] for r in actions]
     if sent[0] < base:
         raise ValueError("Device log begins before recording")
@@ -75,6 +88,8 @@ def timeline(clock, rows, actions):
     readings = [r.get("sampled", rows[i+1]["t"] if i+1 < len(rows) else clock[-1]["captured"])
                 for i, r in enumerate(rows)]
     previous = Mark(base, -1, -1, -1)
+    if proposed:
+        previous = ExplorationMark(base, -1, -1, -1, -1)
     for entry in clock:
         repeats = entry["repeated"]
         if (entry["start"] != base or entry["fps"] != fps or repeats < 0
@@ -83,6 +98,10 @@ def timeline(clock, rows, actions):
         t = entry["captured"]
         mark = Mark(t, bisect_right(observed, t) - 1, bisect_right(sent, t) - 1,
                     bisect_right(readings, t) - 1)
+        if proposed:
+            mark = ExplorationMark(t, mark.sample, mark.action, mark.resource, bisect_right(proposed, t)-1)
+            if mark.proposal - previous.proposal > 1:
+                raise ValueError("A spontaneous decision would be absent from the film")
         if mark.sample - previous.sample > 1 or mark.action - previous.action > 5:
             raise ValueError("An observation or device event would be absent from the film")
         frames.extend([previous] * repeats)
@@ -188,6 +207,15 @@ class Layout:
         self.copies = [sum(1152 <= k < 1178 for _, k in n["spikes"]) for n in self.nets]
         self.moves = [n["movement"] for n in self.nets]
         self.max_drive = max(1, max(max(n["drive"]) for n in self.nets))
+        self.spontaneous = meta.get("noise", False)
+        if self.spontaneous:
+            practice = [r for r in rows if r["phase"] == "practice"]
+            self.max_noise = max(1, max(max(r["noise"]["drive"]) for r in practice))
+            for r in practice:
+                impulse, port = r["noise"], r["port"]
+                if (impulse["choice"] != port or (port is None) != (r["sent"] is None)
+                        or not r["net"]["start"] <= impulse["at"] < r["net"]["end"]):
+                    raise ValueError("Invalid practice input")
         self.max_edges = max(1, max(max(n["edges"]) for n in self.nets))
         self.max_spikes = max(1, max(self.counts))
         self.max_move = max(self.moves) or 1
@@ -205,25 +233,31 @@ class Layout:
         d.rectangle((0, 0, 1919, 77), PANEL)
         d.line((34, 54, 34, 24, 64, 54, 64, 24), MINT, 7)
         label(d, 83, 39, "NERVA", 32, bold=True)
-        label(d, 231, 39, "Learning from keystrokes", 27)
+        title = "Learning from keystrokes"
+        if self.spontaneous:
+            title = "Spontaneous key choices" if i < 0 or self.rows[i]["phase"] == "practice" else "Frozen visual responses"
+        label(d, 231, 39, title, 27)
         label(d, 660, 39, f"Seed {self.meta['seed']}   /   {self.meta['layout'].title()} layout", 21, MUTED)
         label(d, 1240, 39, "Recording", 19, MUTED)
-        label(d, 1560, 39, "Simulation", 19, MUTED)
+        label(d, 1560, 39, "Sim. pair end" if self.spontaneous else "Simulation", 19, MUTED)
         label(d, 1886, 39, "—" if i < 0 else f"{self.nets[i]['end']/1e6:.4f} s", 24, anchor="rm")
         label(d, 32, 105, "DEBIAN 13    /    XFCE", 19, MUTED, bold=True)
-        label(d, 1312, 105, "External setup" if i < 0 else PHASE[self.rows[i]["phase"]],
-              22, GOLD if i < 0 else LILAC if self.rows[i]["phase"] == "practice" else MINT, anchor="rm", bold=True)
+        if not self.spontaneous or i >= 0 and self.rows[i]["phase"] != "practice":
+            label(d, 1312, 105, "External setup" if i < 0 else PHASE[self.rows[i]["phase"]],
+                  22, GOLD if i < 0 else LILAC if self.rows[i]["phase"] == "practice" else MINT, anchor="rm", bold=True)
         d.rectangle((1336, 89, 1900, 1018), PANEL)
         if i < 0:
             label(d, 1352, 127, "Before the first observation", 26, bold=True)
             for k, (title, text, color) in enumerate((
                     ("External input", "The experimenter sets up the terminal.", GOLD),
-                    ("Practice", "A shuffled key schedule drives the ports.", LILAC),
+                    ("Practice", "Equal-rate Poisson input drives each motor cell." if self.spontaneous
+                     else "A shuffled key schedule drives the ports.", LILAC),
                     ("Neural response", "The network can choose a key or stay idle.", MINT))):
                 label(d, 1352, 230+124*k, title, 24, color, bold=True)
                 label(d, 1352, 268+124*k, text, 21, limit=520)
-            label(d, 1352, 760, "Can the network reproduce one letter", 24)
-            label(d, 1352, 795, "after seeing its effect on the screen?", 24)
+            y = 670 if self.spontaneous else 760
+            label(d, 1352, y, "Can the network reproduce one letter", 24)
+            label(d, 1352, y+35, "after seeing its effect on the screen?", 24)
             return image
         net, row = self.nets[i], self.rows[i]
         label(d, 1352, 115, "Visual change", 23, bold=True)
@@ -234,7 +268,10 @@ class Layout:
                                            ("New / removed", f"{net['formed']} / {net['removed']}"))):
             label(d, 1680, 151+61*k, name, 17, MUTED)
             label(d, 1680, 178+61*k, format(value, ",") if isinstance(value, int) else value, 23)
-        bars(d, 348, "Motor potential", net["drive"], self.max_drive, BLUE, net["choice"])
+        title = "Motor potential"
+        if self.spontaneous:
+            title = "Visual response · unsent" if row["phase"] == "practice" else "Visual response · test"
+        bars(d, 348, title, net["drive"], self.max_drive, BLUE, net["choice"])
         bars(d, 466, "Plastic inputs per motor port", net["edges"], self.max_edges, LILAC, None)
         d.line((1352, 587, 1880, 587), GRID)
         label(d, 1352, 611, f"Last {min(i+1, HISTORY)} pairs", 21, bold=True)
@@ -246,6 +283,8 @@ class Layout:
         trace(d, 730, "Total |Δw|", self.moves[recent], self.max_move, MINT, 3)
         d.line((1352, 762, 1880, 762), GRID)
         if row["phase"] == "practice":
+            if self.spontaneous:
+                return image  # The earlier motor decision has a separate clock.
             label(d, 1352, 793, "Last practice input", 21, LILAC, bold=True)
             label(d, 1352, 844, f"Port {KEYS[row['port']]}    →    Key {row['sent'].upper()}", 33, bold=True)
             label(d, 1352, 892, "The network observes the result of this key.", 20, MUTED, limit=525)
@@ -264,9 +303,28 @@ class Layout:
         d.line((1352, 921, 1880, 921), GRID)
         return image
 
+    def exploration(self, d, proposal):
+        if proposal < 0:
+            label(d, 1312, 105, "External setup", 22, GOLD, anchor="rm", bold=True)
+            return
+        row = self.rows[proposal]
+        noise, port = row["noise"], row["port"]
+        session = "Resumed in a new process" if proposal >= self.meta["restart_at"] else "First process"
+        label(d, 1312, 105, f"Spontaneous practice    /    {session}", 22, LILAC, anchor="rm", bold=True)
+        bars(d, 786, f"Before input · Trial {proposal+1}", noise["drive"], self.max_noise, LILAC, port)
+        selection = "Idle · no key" if port is None else f"Port {KEYS[port]}  →  Key {row['sent'].upper()}"
+        label(d, 1352, 901, selection, 20, LILAC, bold=True)
+        label(d, 1880, 901, f"{len(noise['arrivals'])} pulses    /    {noise['at']/1e6:.6f} s",
+              17, MUTED, anchor="rm", limit=315)
+        d.line((1352, 921, 1880, 921), GRID)
+
     def draw(self, image, mark):
         d = ImageDraw.Draw(image)
         stats = self.rows[mark.resource]["system"] if mark.resource >= 0 else {}
+        if self.spontaneous and (mark.sample < 0 or self.rows[mark.sample]["phase"] == "practice"):
+            self.exploration(d, mark.proposal)
+            if mark.resource < self.meta["restart_at"] <= mark.proposal:
+                stats = {}
         for x, key, title, unit in ((1352, "cpu", "CPU", "%"), (1477, "ram", "RAM", " MiB"),
                                     (1620, "gpu", "GPU", "%"), (1740, "vram", "VRAM", " MiB")):
             label(d, x, 951, title, 17, MUTED)
@@ -359,7 +417,7 @@ def thumbnail(source, folder, frames, layout):
     label(d, 52, 65, "NERVA    /    DEBIAN LAB", 32, MINT, bold=True)
     label(d, 42, 212, "Can it copy", 110, bold=True)
     label(d, 42, 341, "a letter?", 110, GOLD, bold=True)
-    label(d, 49, 454, "One keystroke at a time", 42, MUTED)
+    label(d, 49, 454, "Spontaneous practice" if layout.spontaneous else "One keystroke at a time", 42, MUTED)
     sensors = layout.panel(i).crop((1352, 144, 1655, 289))
     thumb.paste(sensors.resize((484, 232), Image.Resampling.NEAREST), (751, 174))
     label(d, 992, 454, "ON   /   OFF", 29, MUTED, anchor="mm", bold=True)
@@ -386,6 +444,13 @@ def export(run, speed):
     for name in ("clock.jsonl", "actions.jsonl", "journal.jsonl", "guest.mp4"):
         if meta["hashes"][name] != digest(run/name):
             raise ValueError(f"Changed recording file: {name}")
+    if meta.get("noise"):
+        restarts = [i for i in range(1, len(rows)) if rows[i-1]["pid"] != rows[i]["pid"]]
+        if restarts != [meta["restart_at"]] or digest(run/"midway.nvm") != meta["checkpoint"]:
+            raise ValueError("Inconsistent neural checkpoint or process change")
+        for r in rows:
+            if (r["phase"] == "practice") != ("noise" in r):
+                raise ValueError("Missing or unexpected spontaneous choice")
     layout = Layout(meta["clock"], meta, rows, actions)
     with tempfile.TemporaryDirectory(prefix=".cinema-", dir=run) as temp:
         folder = Path(temp)
@@ -398,7 +463,13 @@ def export(run, speed):
                   for edition, factor in (("Full", 1), ("Guide", speed))}
         for name, info in videos.items():
             info.update(similarity(source, folder / (name+".mp4"), len(frames)))
+        extra = {}
+        if layout.spontaneous:
+            extra = dict(restart_after=meta["restart_at"], checkpoint=meta["checkpoint"],
+                         proposal="Last spontaneous motor choice at host time proposed. "
+                                  "The simulation time noise.at precedes the visual response.")
         write(folder / "Provenance.json", dict(
+            **extra,
             input=captured, journal=meta["hashes"], binary=meta["binary"], iso=meta["iso"],
             recorder=meta["sources"], renderer={p.name: digest(p) for p in Path(__file__).parent.glob("cinema*.py")},
             guest_box_xywh=SCREEN, frames="Zero based. Sample and action are inclusive. -1 means none.",
