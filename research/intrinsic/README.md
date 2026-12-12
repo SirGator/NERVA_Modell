@@ -17,6 +17,17 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H128 · Vorführung und Lernzeit](H128-results.md) setzt dasselbe
+Netz mit einer Million Kernzellen aus H124 bis zu 32 Übungen fort.
+Bei allen 18 Aufgabenpaaren änderte das sichtbare Wort eine Wahl.
+Keine der 36 Prüfungen gelang. Die passenden Vorführungen zeigten
+beim ersten Anschlag keinen Vorteil gegenüber den Kontrollen.
+[H129 · Vergleich mit eigenen Tasten](H129-results.md) findet für
+die vorgeführten Buchstaben S und W identische Änderungsraten.
+Eine geringere Verstärkung trennte die Muster vor der
+Impulserzeugung. Bei den Impulszahlen erreichte der externe
+Vergleich acht statt zehn Treffer in 160 Fällen.
+
 [H126 · Sieben Netzgrößen mit lokaler Regelung](H126-results.md)
 wiederholt den Terminalversuch H106 bis 100 Millionen Kernzellen.
 Keine der 14 Aufgaben gelang. Das Netz mit fünf Millionen Zellen
