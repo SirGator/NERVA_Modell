@@ -47,3 +47,87 @@ begrenzt die Zahl korrekter Reaktionen bei identischem Start und disjunkten
 Zielen. Für eine Validierung mit verpflichtender autonomer Öffnung ist
 die Öffnungsrate selbst eine obere Grenze. Der konkrete Versuch muss
 die Voraussetzungen einer weitergehenden Aussage eigens überprüfen.
+
+## Ergebnisse und Gegenprobe am 12. Dezember 2026
+
+**Kein vollständiger Erfolg.** Beide zunächst geschlossenen Dateien waren
+bei der Übergabe sichtbar und unmarkiert. Beide wurden nach einem A
+auf dem Desktop ausgewählt. Die zugehörigen Eingaben lagen bei 23,44 s
+und 23,06 s. Die Auswahl wechselte mehrfach. Weder ein eigenständiges
+Öffnen des Dokuments noch eine passende Terminalausgabe ist belegt.
+
+| Lauf | Übergabe | Aktive Fenster | Ergebnis der Sichtprüfung |
+|---|---:|---:|---|
+| A names54 | 19,58 s | 134/140 | Aufgabe.txt markiert. Später wechselnde Desktopauswahl. |
+| B path54 | 19,49 s | 135/140 | Aufgabe.txt markiert. Ab etwa 57 s Anwendungsfinder mit Eingaben im Suchfeld. |
+| C open54 | 17,91 s | 130/140 | Zeichen, Löschungen und Bewegung im vorgeöffneten Editor. Kein Hinweis auf gezielte Korrektur. |
+
+Bei C änderte sich der sichtbare Puffer. Ob geänderte Bytes auf der
+Gastplatte gespeichert wurden, ist damit nicht entschieden. Das Voröffnen
+ist ausschließlich eine Entwicklungsbedingung. Die drei vollständigen
+Aufnahmen umfassen 804, 790 und 927 Bilder bei 10 Hz ohne ausgelassene
+Kameraabfragen. Die 420 Kontrollvergleiche mit einem unbeobachteten
+Zwilling waren gleich. Je Lauf vergingen sieben simulierte Sekunden.
+In A und B entstanden je 769 Synapsen, in C 691. Keine wurde entfernt.
+Diese Zahlen messen Veränderungen, keine Qualität der Handlung.
+
+### Erste auseinanderlaufende Entscheidung
+
+Der Vergleich von A und B ergibt eine unerwartete Störgröße. Die ersten
+39 Modellbilder stimmen auf jedem Pixel überein. In Bild 40 bis 42
+unterscheidet sich ausschließlich die Minutenanzeige innerhalb von
+x = 1145 bis 1150 und y = 15 bis 23, nullbasiert. Die Bilder 43 bis 45
+sind wieder gleich. In Schritt 44 ändern sich zuerst die Motorzählungen
+und die ausgegebene Handlung. A drückt Rechts-Alt mit Apostroph, B
+Bild aufwärts. Die vorherigen Aktionskopien sind bis dahin identisch.
+
+Die [nachträgliche Überprüfung](document_pair.py) verwendet vier separate
+Prozesse. Zwei reproduzieren die realen Motorvektoren und Tasten bis
+einschließlich Schritt 44. Die anderen beiden vertauschen nur die genannte
+Uhrenfläche in den gespeicherten Bildern. In beiden Richtungen entstehen
+damit exakt die Motorvektoren und Tasten des jeweils anderen Laufs.
+Ein ebenso großer Bereich unmittelbar links daneben hat diesen Effekt
+nicht. Die Eingriffe erreichen weder den Gast noch das lernende Original.
+
+Die räumliche Abgrenzung wurde erst nach Sichtung bestimmt. Der Versuch
+erklärt die erste Abweichung auf diesem Messpaar. Er beweist weder einen
+allgemeinen Effekt gleicher Größe noch eine Ursache für jede der insgesamt
+85 unterschiedlichen Eingaben. Die vollständige Annahme der Lean-Grenze
+ohne sichtbare Nebenhinweise ist hier verletzt. Eine einzige passende
+Reaktion hätte daher keinen Nachweis des Lesens geliefert.
+
+### Wiederholung
+
+Im Verzeichnis research, mit den Pfaden der [Anleitung](README.md).
+Die Paarauswertung verlangt das beim Lauf verwendete Binärprogramm.
+Neue Versuche erzeugen eigene Journale und können zeitlich abweichen.
+
+```bash
+experiment_files() {
+  local name="$1" sentence="$2"
+  shift 2
+  python3 -m observatory.live "$STATE" "$OUT/$name" --name "$name" \
+    --task "$sentence" --seed 54 --cells 256 --resolution 64 --keyboard full \
+    --mode desktop-peak --distributed --verify --steps 140 --delay 0.40 "$@"
+}
+experiment_files names54 'Show only the file names in the current folder in a terminal.'
+experiment_files path54 'Show only the full path of the current folder in a terminal.'
+experiment_files open54 'Show only the file names in the current folder in a terminal.' --preopened
+python3 -m observatory.audit_task "$OUT"/{names54,path54,open54}
+python3 -m observatory.document_pair "$OUT"/{names54,path54} --area 1145 15 6 9
+python3 -m observatory.document_pair "$OUT"/{names54,path54} --area 1139 15 6 9
+```
+
+Der Aufbau stammt aus NERVA_Modell 8ada8d2, die mathematische Prüfung
+aus NERVA_Math 4657f85. A und B liefen bei NERVA 514ac22. Beim Start
+von C zeigten die Checkouts bereits auf NERVA f4339ac und Modell 93555e4.
+Alle drei liefen mit demselben vorher gesicherten Programm auf Basis
+514ac22. Die Python-Steuerung blieb zwischen den Revisionen unverändert.
+SHA-256 des Beobachters
+`723e7a1848529fd3f8cb397c60d8cbb05851fe78b686f237c2ab824c99e01b48`.
+
+| Journal | SHA-256 |
+|---|---|
+| A | `86b49924221e7988361d6c92a3bfb6408c1152315edae325f9e2188868ff3985` |
+| B | `536025062494b9f560e11807bd936a0bde9f3d6463a15df63312632b8551daa2` |
+| C | `d5e4f3611cff1dcb41dddd2b4873bea047d63f966abcbb4b5dfd39f026331b15` |

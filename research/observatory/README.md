@@ -6,9 +6,13 @@ kein NERVA-Programm benötigt. Ein lokaler Betrachter liest die
 aufgezeichneten Messwerte. Die Modellverbindung akzeptiert nach der
 Konfiguration nur noch Bildpfade und die eigenen ausgeführten
 Motorkanäle. Kein zusätzlicher Kanal für Anwendungsnamen, Objekte, Ziele, Testwerte oder
-Beweise erreicht das Netz. Die Aufgabe ist im Bildschirmbild sichtbar.
+Beweise erreicht das Netz. Die Versuchsleitung schreibt neue Aufträge ausschließlich in die Datei
+`Aufgabe.txt` auf dem Gastdesktop. Der Inhalt ist dem Netz erst zugänglich,
+wenn die Datei sichtbar geöffnet ist. Voröffnungen sind als eigene
+Entwicklungsbedingung ausgewiesen.
 
-[Aufgaben ohne externen Programmstart](DESKTOP.md) · [Millionenversuch](MILLION.md) ·
+[Dateiaufträge und Uhrenkontrolle](DOCUMENT.md) · [Buchstaben im Terminal](GLYPHS.md) ·
+[Historische Panelaufgaben](DESKTOP.md) · [Millionenversuch](MILLION.md) ·
 [Versuchsplan](PLAN.md) · [Ergebnisse und Wissensstand](RESULTS.md) ·
 [Messprogramm](../examples/observe.rs) · [Eingriffe](../examples/intervene.rs) ·
 [Formale Grundlagen](https://github.com/SirGator/NERVA_Math/blob/main/research/lean/Research/Model/Observation.lean)
