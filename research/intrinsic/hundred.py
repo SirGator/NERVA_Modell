@@ -50,13 +50,13 @@ def budget(folder, n, dims, previous):
 
 
 @contextmanager
-def process(binary, n, old=None, save=None):
+def process(binary, n, old=None, save=None, *, expected_tick=24):
     command = [binary, str(n), str(SEED), old or "-", save or "-"]
     start = now()
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as proc:
         try:
             head = json.loads(proc.stdout.readline())
-            if head != dict(n=n, tick=24 if old else 0, seed=SEED):
+            if head != dict(n=n, tick=expected_tick if old else 0, seed=SEED):
                 raise ValueError("wrong network or restart")
             meta = dict(start=start, ready=now(), pid=proc.pid, header=head)
 
