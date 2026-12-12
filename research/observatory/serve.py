@@ -1,5 +1,6 @@
 """Read-only, loopback-only browser for one live or completed recording."""
 import argparse
+from functools import lru_cache
 import gzip
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -10,11 +11,13 @@ import threading
 from urllib.parse import urlsplit
 
 from .journal import compact
-from .partner import decode, visible
+from .partner import TEACHING, decode, visible
 
 DIST = Path(__file__).resolve().parents[2] / "Dashboard/observer-dist"
 MAX_DIALOGUE = 2 * 1024 * 1024
 MAX_TURNS = 50
+STAGES = ("dialogue", "human", "demo", "compare", "repeat", "vary", "contradiction", "revision")
+_pixel_lock = threading.Lock()
 
 
 class Log:
@@ -46,6 +49,42 @@ class Log:
             return b"[" + b",".join(f.readline() for _ in range(first, last+1)) + b"]"
 
 
+@lru_cache(maxsize=8)
+def _reply_frames(root, journal_hash, dialogue_hash):
+    """Cache only the detector's first matches for a completed recording."""
+    try:
+        # Live, manual and older profiles need neither NumPy nor PNG decoding.
+        from .reply_pixels import audit
+        evidence = audit(root)
+        return {r["id"]: (dict(step=r["journal_index"], t=r["frame_t"])
+                          if r["journal_index"] is not None else None) for r in evidence["turns"]}
+    except (ImportError, OSError, ValueError, TypeError, KeyError, IndexError, RecursionError):
+        # An unavailable optional pixel check must not fabricate a negative match.
+        return {}
+
+
+def _add_frame_evidence(root, meta, result):
+    if (not meta.get("completed") or meta.get("observations") != 96
+            or meta.get("mode") != "tap" or not isinstance(meta.get("config"), dict)
+            or meta["config"].get("keyboard") != "ad"
+            or not isinstance(meta.get("journal_sha256"), str)
+            or meta["social"].get("auto_send") != 4
+            or not any("reply" in turn for turn in result["turns"])):
+        return
+    # Concurrent requests during fast playback should perform one scan.
+    with _pixel_lock:
+        frames = _reply_frames(root, meta.get("journal_sha256"), meta["dialogue_sha256"])
+    for turn in result["turns"]:
+        if "reply" not in turn or turn["id"] not in frames:
+            continue
+        frame = frames[turn["id"]]
+        if frame is None:
+            if result["end"]:
+                turn["display"] = None
+        elif frame["step"] <= result["step"] and frame["t"] <= result["at"]:
+            turn["display"] = frame
+
+
 def dialogue(root, log, i):
     """Return only the recorded conversation up to the selected sensor frame.
 
@@ -66,6 +105,9 @@ def dialogue(root, log, i):
     result = dict(step=i, at=at, end=end, turns=[], truncated=False)
     if social["arm"] in ("free", "static"):
         return result
+    teaching = social.get("teaching", "dialogue")
+    if teaching not in TEACHING:
+        raise ValueError("invalid classroom role")
     path = root / "dialogue.jsonl"
     if path.is_symlink() or not path.is_file():
         raise ValueError("missing dialogue")
@@ -76,7 +118,7 @@ def dialogue(root, log, i):
     if meta.get("completed") and (not raw.endswith(b"\n")
                                   or sha256(raw).hexdigest() != meta.get("dialogue_sha256")):
         raise ValueError("incomplete or modified dialogue")
-    turns = {}
+    turns, pending = {}, {}
     previous = last_id = 0
     # The writer flushes each newline. Never show a partial live event.
     for line in raw.split(b"\n")[:-1]:
@@ -100,14 +142,31 @@ def dialogue(root, log, i):
         turn = turns.get(n)
         if kind == "request" and n > last_id:
             turns[n] = dict(id=n, mode=mode, request=dict(item, text=text))
+            # The lab chooses a stage before it sends a response. Never
+            # expose it, the possible answers or a future correction here.
+            pending[n] = (event.get("stage", "dialogue"), event.get("choices"))
             last_id = n
         elif kind == "reply" and turn and "reply" not in turn and mode == turn["mode"]:
-            turn["reply"] = dict(item, text=text, fallback=event.get("fallback") is not None)
+            stage, choices = pending.pop(n)
+            fallback = event.get("fallback") is not None
+            if fallback:
+                # The planned feedback was never sent.
+                source, stage = "fallback", None
+            else:
+                if stage not in STAGES or (stage == "contradiction" and teaching != "conflict"):
+                    raise ValueError("invalid teaching stage")
+                if mode == "external_ad_scaffold" and choices is not None and (
+                        not isinstance(choices, list) or text not in choices):
+                    raise ValueError("unrecorded response option")
+                source = teaching if teaching in ("demo", "human") else (
+                    "selection" if mode == "external_ad_scaffold" else "free")
+            turn["reply"] = dict(item, text=text, fallback=fallback, source=source, stage=stage)
         elif kind == "shown" and turn and "reply" in turn and "shown" not in turn:
             turn["shown"] = item
         else:
             raise ValueError("unmatched dialogue event")
     result.update(turns=list(turns.values())[-MAX_TURNS:], truncated=len(turns) > MAX_TURNS)
+    _add_frame_evidence(root, meta, result)
     return result
 
 
@@ -162,6 +221,9 @@ def handler(root):
                 if match := re.fullmatch(r"/assets/([a-zA-Z0-9_-]+\.(js|css))", path):
                     mime = "text/javascript" if match[2] == "js" else "text/css"
                     return self.respond((DIST / "assets" / match[1]).read_bytes(), mime)
+            except (BrokenPipeError, ConnectionResetError):
+                # The viewer can seek again while a first pixel scan is running.
+                return
             except (OSError, IndexError, ValueError, RecursionError):
                 pass
             self.send_error(404)
