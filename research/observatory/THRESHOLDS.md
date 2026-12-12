@@ -85,3 +85,72 @@ Lerndauer gesondert prüfen, ob eine Verbesserung die nächste Vorführung
 und eine freie Phase übersteht. Zusätzliche Übung, mehr Zellen und ein
 größeres Zeichen verändern jeweils andere Teile des Versuchs. Eine
 allgemeine Intelligenzschwelle ist damit bislang nicht belegt.
+
+## E9b nach der Messung
+
+Die folgende ergänzende Auswertung vergleicht dieselben 28 neuen
+Anzeigen einzeln. Sie verwendet die [Versuchsanordnung](../echo/E9b.md)
+mit festem visuellen Eingang und zusätzlicher Verarbeitung. Die Zählung
+von 0 bis 16 384 betrifft nur die zusätzlichen Zellen. Die Basis hat
+1 156 Zellen. Die Tabelle gibt das Minimum und Maximum über alle
+Verläufe je Bedingung an. Jedes Ergebnis ist eine Trefferzahl aus 28.
+
+| Zusätzliche Zellen | Früh | Spät | Früh mit 512 freien Schritten | Spät mit 512 freien Schritten |
+|---:|---:|---:|---:|---:|
+| 0 | 23 | 12 | 24 | 13–14 |
+| 256 | 23–24 | 11–15 | 24–26 | 12–18 |
+| 1 024 | 22–26 | 12–16 | 23–26 | 12–16 |
+| 4 096 | 23–25 | 14–17 | 23–25 | 14–20 |
+| 16 384 | 19–25 | 14–17 | 19–27 | 15–17 |
+
+Zwei Gäste und zwei Startreihenfolgen ergeben vier Verläufe in der
+Nullgruppe. Mit drei Verdrahtungen sind es je zwölf für jede weitere
+Größe. In jedem der 52 Vergleiche sank die Zahl der richtigen Antworten
+von früh nach spät. Das galt sowohl unmittelbar als auch bei getrenntem
+Vergleich nach 32, 128 und 512 freien Fenstern. Die vier Zeitpunkte
+teilen denselben Ausgangsstand. Zusätzliche freie Schritte sind eine
+Abzweigung vom erreichten Lernstand. Sie ersetzen keine Unterrichtsphase.
+
+### Ein gemessener Gleichstand mit veränderten Antworten
+
+Beim Übergang von 4 096 auf 16 384 Extrazellen vergleichen wir jeweils
+denselben Gast, dieselbe Reihenfolge und dieselbe Verdrahtungsnummer
+bei der späten Probe unmittelbar nach dem Unterricht. Alle zwölf
+Gesamtzahlen pro Paar blieben gleich. Acht der zwölf Antwortmuster
+änderten sich trotzdem. Von jeweils 336 Antworten gingen 24 richtige
+verloren und 24 wurden neu richtig. Von den Einzelzeichen gelangen
+zuvor 144 von 144 und danach 128. Bei den Zweierkombinationen stieg
+die Zahl von 40 auf 56 der 192 Antworten. Beides ergibt 184 Treffer.
+Dieser Vergleich beschreibt die gesamte Entwicklung der beiden Netze.
+Da jedes Netz selbst handelte, können sich die eigenen Erfahrungen
+schon während der Übung unterschieden haben.
+
+Für die größte Schaltung mit Verdrahtung 91 ist der unmittelbare Test
+in beiden Gästen gefilmt. Dort gelangen 19 von 28 früh sowie 15 von
+28 spät. Die übrigen Größen, Verdrahtungen und freien Fortsetzungen
+sind Nachläufe. Der größte Einzelwert von 27 bei Verdrahtung 92 nach
+512 freien Fenstern ist eine nachträgliche Beobachtung. Kein Verlauf
+erreichte 28. Die Daten stützen weder einen einheitlichen Vorteil von
+mehr Übung noch eine feste Schwelle für die Zellzahl.
+
+### Lokale Untersuchung
+
+Der [Generator](threshold_view.py) lässt zuerst den
+[Prüfer von Echo](../echo/field_compare.py) die Messdaten, Tasten,
+Bildwirkungen und Speicherstände abgleichen. Darunter sind 728
+Entscheidungen aus den beiden Gastaufnahmen, einschließlich 448
+Blindentscheidungen. Die Prüfung umfasst 29 120 Blindentscheidungen
+über alle Schaltungen, auch für frühere Kontrollphasen und alte Anzeigen.
+Die Ansicht wertet ausschließlich die 28 neuen Anzeigen pro Probe aus.
+Ab research mit dem privaten Ordner 09 und einer neuen Zieldatei ausführen.
+
+```bash
+python3 -m observatory.threshold_view "$ARCHIV/09" "$AUSGABE/Lernkurve.html"
+```
+
+Die lokale Seite bietet beide Gäste und Startreihenfolgen sowie alle
+drei Verdrahtungen und vier Zeitpunkte an. Der Zusatz `#gleichstand`
+wählt den Vergleich der beiden größten Schaltungen bei der späten Probe
+aus. Die Zeile ohne zusätzliche Zellen ist bei allen Verdrahtungen
+dieselbe Kontrolle. Die Ansicht zeigt die gepaarten Antworten und die
+Änderungen für jede Anzeige. Der Export mit den Messdaten bleibt privat.

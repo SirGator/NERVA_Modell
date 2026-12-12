@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NERVA · Zellzahl und Lerndauer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#0b2031;background:#f6f7f4;font:16px/1.45 system-ui,sans-serif}
+header{background:#0b2031;color:white;border-top:5px solid #ff7145}
+header div,main{max-width:1130px;padding:18px 4vw;margin:auto}
+header div,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header b{font-size:21px;letter-spacing:.1em}
+h1{font-size:clamp(28px,3vw,42px);line-height:1.13;letter-spacing:-.03em;margin:8px 0}
+h2{font-size:22px;margin:0}p{margin:8px 0 16px;color:#42596a;max-width:88ch}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr));gap:12px}
+select,button{color:inherit;background:white;font:inherit;cursor:pointer;border:1px solid #bdcdcf;border-radius:4px;padding:8px 12px;min-height:44px}
+select{display:block;width:100%;margin-top:5px;font-weight:600}
+label{color:#334e61;font-size:15px}
+select:focus-visible,button:focus-visible{outline:3px solid #e45d2a;outline-offset:2px}
+#chart{margin:20px 0 24px;font-variant-numeric:tabular-nums}
+.head,.bars{display:grid;width:100%;grid-template-columns:minmax(76px,.52fr) 1fr 1fr;gap:18px;align-items:center;text-align:left}
+.head{font-size:14px;color:#40586b;font-weight:600;padding:6px 12px}
+.bars{position:relative;margin:4px 0;padding:10px 12px;border-color:transparent}
+.bars:hover{background:#f0f8f6}.bars[aria-pressed=true]{border-color:#057875;background:#e6f4f2}
+.track{display:flex;gap:8px;align-items:center}
+.track span{background:#e2e8ec;flex:auto;height:16px}.track b{width:3.2em;text-align:right}
+.track i{display:block;background:#006e70;height:100%}.track:last-child i{background:#3959a6}
+#detail{border-top:1px solid #c1ccce;padding-top:16px}
+#summary{font-size:17px;font-weight:600;color:#0b2031;margin:7px 0}
+#tiles{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px}
+.tile{border-radius:3px;background:#d8e6e9;color:#184254;text-align:center;padding:6px 1px}
+.tile b{display:block;font:600 19px/1.3 monospace}.tile span{font-size:13px;font-variant-numeric:tabular-nums}
+.win{background:#006b68;color:white}.loss{background:#9e3b15;color:white}.miss{background:#eadbcf;color:#773311}
+.legend{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.legend span{font-size:14px;padding:4px 8px;border-radius:3px}
+footer{padding-top:12px;border-top:1px solid #c1ccce;color:#42596a;font-size:14px}
+@media(max-width:850px){#tiles{grid-template-columns:repeat(7,minmax(0,1fr))}}
+@media(max-width:570px){.head,.bars{gap:7px;padding:9px 5px;grid-template-columns:68px 1fr 1fr}.track{flex-direction:column-reverse;gap:2px;align-items:stretch}.track span{height:9px}.track b{width:auto;text-align:left;font-size:14px}#tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.head{font-size:13px;align-items:end}}
+</style>
+<header><div><b>NERVA</b><span>Echo · E9b &nbsp; / &nbsp; Lokale Auswertung</span></div></header>
+<main>
+<h1>Was ändert sich mit mehr Zellen und mehr Übung?</h1>
+<p>Das Netz soll bei einem sichtbaren Zeichen A und bei zwei Zeichen D wählen. Die Probe enthält 28 neue Anzeigen ohne Lehrer. Im letzten Übungsblock zeigte das Labor abwechselnd ein x neben einem Leerzeichen oder zweimal x. Die erste Prüfung folgte nach fünf Einzelbeispielen, die zweite nach zwölf. Wähle eine Zeile für den Vergleich der einzelnen Antworten.</p>
+<div class="filters">
+<label>Verdrahtung<select id="wiring"><option>91</option><option>92</option><option>93</option></select></label>
+<label>Gast und Tastenbelegung<select id="guest"><option value="7811-normal">7811 · normal</option><option value="7813-reverse">7813 · vertauscht</option></select></label>
+<label>Erstes Beispiel<select id="order"><option value="x">Ein Zeichen</option><option value="y">Zwei Zeichen</option></select></label>
+<label>Freie Schritte vor dem Test<select id="free"><option value="0">0 · unmittelbar</option><option>32</option><option>128</option><option>512</option></select></label>
+</div>
+<div id="chart" role="group" aria-label="Treffer aus 28, Zeile für Einzelvergleich auswählen">
+<div class="head"><span>Zusatz­zellen</span><span id="early"></span><span>Spät · 24 Beispiele</span></div>
+</div>
+<section id="detail">
+<div class="line"><h2 id="heading"></h2><label>Vergleich<select id="mode">
+<option value="time">Früh → spät</option><option value="size5">Kleinere Größe → Auswahl · früh</option><option value="size12">Kleinere Größe → Auswahl · spät</option></select></label></div>
+<div aria-live="polite"><p id="summary"></p><p id="origin"></p></div>
+<div id="tiles"></div>
+<div class="legend"><span class="tile">Beide richtig</span><span class="win">Neu richtig</span><span class="loss">Verloren</span><span class="miss">Beide falsch</span></div>
+<p>Jedes Feld zeigt oben die Aufgabe und markiert ein Leerzeichen mit einem Punkt. Darunter stehen die beiden Tasten in der gewählten Reihenfolge. Ein Strich bedeutet Stille.</p>
+<p id="pooled"></p>
+</section>
+<footer>Zur Grundausstattung gehören 1.156 Zellen für Sensorik, Motorik und Aktionskopien. Die Kontrolle ohne Zusatzzellen ist für alle drei Verdrahtungen dieselbe. Nur die unmittelbare Prüfung mit 16.384 zusätzlichen Zellen und Verdrahtung 91 lief in der VM. Die übrigen Werte kommen aus geprüften Nachläufen. Die Verläufe teilen sich Vorgeschichten. Zwischen den gemessenen Größen wird kein Verlauf angenommen.</footer>
+</main>
+<script>
+'use strict';
+const data=/*DATA*/null;
+const el=id=>document.getElementById(id);
+if(location.hash==='#gleichstand')el('mode').value='size12';
+const fmt=x=>x.toLocaleString('de-DE');
+let selected=data.sizes.length-1;
+function answer(index,stage){
+ const n=data.sizes[index],w=n?el('wiring').value:0;
+ const variant=data.runs[el('guest').value]['n'+n+'-s'+w];
+ return variant[el('order').value+stage][el('free').value];
+}
+const right=(i,x)=>x===(data.cues[i].trim().length===1?'a':'d');
+const score=sequence=>[...sequence].filter((x,i)=>right(i,x)).length;
+const buttons=data.sizes.map((n,i)=>{
+ const b=document.createElement('button');b.className='bars';b.onclick=()=>{selected=i;render()};
+ el('chart').append(b);return b;
+});
+function render(){
+ el('early').textContent='Früh · '+(el('order').value==='x'?9:10)+' Beispiele';
+ const mode=el('mode').value;
+ if(mode!=='time'&&!selected)selected=1;
+ buttons.forEach((b,i)=>{
+  b.disabled=mode!=='time'&&i===0;
+  b.setAttribute('aria-pressed',String(selected===i));
+  b.innerHTML='<b>'+fmt(data.sizes[i])+'</b>';
+  for(const stage of [5,12]){
+   const hits=score(answer(i,stage));
+   b.innerHTML+='<span class="track"><span><i style="width:'+100*hits/28+'%"></i></span><b>'+hits+'/28</b></span>';
+  }
+ });
+ const time=mode==='time',left=time?selected:selected-1,early=time||mode==='size5';
+ const x=answer(left,early?5:12), y=answer(selected,mode==='size5'?5:12);
+ const count={win:0,loss:0,miss:0,keep:0};
+ el('tiles').replaceChildren();
+ data.cues.forEach((cue,i)=>{
+  const a=right(i,x[i]),d=right(i,y[i]);
+  const key=a?(d?'keep':'loss'):(d?'win':'miss');count[key]++;
+  const cell=document.createElement('div');cell.className='tile '+key;
+  const tag=document.createElement('b');tag.textContent=cue.replaceAll(' ','·');
+  const pair=document.createElement('span');pair.textContent=x[i].toUpperCase()+' → '+y[i].toUpperCase();
+  cell.append(tag,pair);el('tiles').append(cell);
+ });
+ el('heading').textContent=(time?'':fmt(data.sizes[left])+' → ')+fmt(data.sizes[selected])+' Zusatzzellen';
+ el('summary').textContent=score(x)+' → '+score(y)+' Treffer · '+count.win+' neu richtig · '+count.loss+' verloren';
+ const group=time&&!selected?[0]:data.seeds;
+ let allA=0,allB=0,gains=0,losses=0,different=0,number=0;
+ for(const cases of Object.values(data.runs))for(const order of ['x','y'])for(const wiring of group){
+  const read=(index,stage)=>cases['n'+data.sizes[index]+'-s'+(index?wiring:0)][order+stage][el('free').value];
+  const a=read(left,early?5:12),b=read(selected,mode==='size5'?5:12);
+  allA+=score(a);allB+=score(b);number++;different+=a!==b;
+  for(let i=0;i<28;i++){
+   gains+=!right(i,a[i])&&right(i,b[i]);
+   losses+=right(i,a[i])&&!right(i,b[i]);
+  }
+ }
+ el('pooled').textContent='Beide Gäste und beide Übungsreihenfolgen'+(group.length===3?' über alle drei Verdrahtungen':'')+' · '+allA+' → '+allB+' Treffer aus '+(number*28)+' Antworten. '+gains+' neu richtig, '+losses+' verloren. In '+different+' von '+number+' Vergleichen hat sich mindestens eine Antwort geändert.'+(!time&&!left?' Die Nullgruppe wird je dreimal als Ausgangswert verwendet.':'');
+ const live=data.sizes[selected]===16384&&el('wiring').value==='91'&&el('free').value==='0';
+ el('origin').textContent=live?(time?'Beide Prüfungen wurden im Gast aufgezeichnet.':'Links Nachlauf, rechts im Gast aufgezeichnet.'):'Beide Vergleichswerte stammen aus Nachläufen.';
+}
+document.querySelectorAll('select').forEach(e=>e.onchange=render);
+render();
+</script>
+</html>
