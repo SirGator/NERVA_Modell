@@ -5,7 +5,7 @@ edition = "2024"
 description = "Configuration-driven research runner with independent scenario adapters"
 
 [dependencies]
-nerva = { path = "../../NERVA", features = ["development"] }
+nerva = { path = "../../NERVA", features = ["development", "diagnostics"] }
 nerva-vm = { path = "../Modell" }
 nerva-qemu = { path = "../nerva-qemu" }
 serde = { version = "1", features = ["derive"] }
