@@ -17,6 +17,23 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H159 · Eine Bilddauer früher](H159-results.md) prüft in Debian
+die [Prognose aus H158](H158-results.md). Nach passenden
+Vorführungen gelangen sechs von zehn Auftragspaaren. Nach
+umgekehrten Vorführungen waren vier Paare vertauscht. Nach
+gemischten Vorführungen gelang keine Unterscheidung. Kleine
+Schrift und neue Satzstellung scheiterten in allen drei Zweigen.
+Aufgabe.txt und Terminal waren geöffnet. Der Versuch belegt
+eine Abhängigkeit vom visuellen Kontext und seiner zeitlichen
+Verarbeitung. Ein unabhängiger Sprachtest steht aus.
+
+[H156 · Wortstellung](H156-results.md) verwendet die
+[gerichteten Bildpaare aus H155](H155-results.md) in drei
+Unterrichtsfolgen. Alle 30 Paare scheiterten trotz messbarer
+Unterschiede in den gelernten Kontakten.
+[H157](H157-results.md) trennt Richtung und Abstand im
+Nachlauf. [Wiederholung](H156-reproduction.md)
+
 [H152 · Dieselben Sätze an einem anderen Ort](H152-results.md)
 prüft den Stand nach dem [Unterricht in H149](H149-results.md).
 Auf dem vertrauten Debian-Desktop gelangen vier von sechs
