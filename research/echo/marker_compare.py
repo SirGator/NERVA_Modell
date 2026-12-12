@@ -34,10 +34,11 @@ def copy_state(state):
 
 class Numerical:
     """Only retinal changes, motor copies, and logged free impulses can produce a response."""
-    def __init__(self,table,binary,images,texts):
+    def __init__(self,table,binary,images,texts,*,width=field.WIDTH,wiring=field.WIRING):
         self.table,self.binary = table,binary
         self.images,self.texts = images,texts
-        self.outgoing = field.projection(field.WIDTH,field.WIRING)
+        self.width,self.wiring = width,wiring
+        self.outgoing = field.projection(width,wiring)
         self.fixed = field.fixed_edges(self.outgoing)
         self.changes,self.patterns = {},{}
         self.totals = Counter()
@@ -71,7 +72,7 @@ class Numerical:
             require(all(net[k]==0 for k in FROZEN),"plastic blind probe")
         else:
             state.advance(net)
-        require(net["neurons"]==field.EXTRA+field.WIDTH and net["synapses"]==len(self.fixed)+len(state.edges)
+        require(net["neurons"]==field.EXTRA+self.width and net["synapses"]==len(self.fixed)+len(state.edges)
                 and net["edges"]==[sum(p==i for s,p in state.edges) for i in (0,1)],"different topology")
         self.totals.update({phase:1,"potentials":2,"spikes":len(spikes)})
         return following

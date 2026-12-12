@@ -106,9 +106,9 @@ def motor(r,state,carry,lead=LIVE):
 
 class Numerical(previous.Numerical):
     """The same geometry, blind tests and free phase as E9c with a separate lesson clock."""
-    def __init__(self,table,binary,images,texts,lead=LIVE):
+    def __init__(self,table,binary,images,texts,lead=LIVE,*,width=field.WIDTH,wiring=field.WIRING):
         valid(lead)
-        super().__init__(table,binary,images,texts)
+        super().__init__(table,binary,images,texts,width=width,wiring=wiring)
         self.lead = lead
 
     def packet(self,item,state,phase,start,carry,*,cue="",text="",example=""):
@@ -123,7 +123,7 @@ class Numerical(previous.Numerical):
         check_impulses(row,views,result,self.outgoing,self.lead)
         self.totals.update(transmission(row,state,carry,self.lead))
         state.advance(net)
-        require(net["neurons"]==field.EXTRA+field.WIDTH and net["synapses"]==len(self.fixed)+len(state.edges)
+        require(net["neurons"]==field.EXTRA+self.width and net["synapses"]==len(self.fixed)+len(state.edges)
                 and net["edges"]==[sum(p==i for s,p in state.edges) for i in (0,1)],"different topology")
         self.totals.update(lesson=1,potentials=2,spikes=len(net["spikes"]))
         return []
