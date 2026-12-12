@@ -38,3 +38,32 @@ class BindingTest(TestCase):
             contrast(dict.fromkeys(TRAIN, ["ls", "p"]))
         with self.assertRaises(ValueError):
             contrast(dict.fromkeys(TRAIN[:3], ["l", "p"]))
+
+    def test_parent_uses_visible_preview_and_stops_before_drift(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from observatory import journal
+        from .binding_score import calibration
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)/"H128"
+            for parent in (True, False):
+                folder = (root.parent/"H124" if parent else root)/"tests"
+                folder.mkdir(parents=True)
+                rows = []
+                for episode in (range(2, 6) if parent else range(2)):
+                    for slot in range(9 if parent else 17):
+                        sensor = "blank" if episode >= 4 else "text"
+                        if not parent and episode == 1 and slot == 5:
+                            sensor = "different"
+                        rows.append(dict(i=len(rows), episode=episode, arm="fast" if parent else "start",
+                                         task=8+episode%2, slot=slot, role="own" if slot else "preview",
+                                         sent=[], executed=[], sensor=sensor,
+                                         net=dict(motor=[], keys=[], visual_trace=[])))
+                log = folder/"journal.jsonl"
+                log.write_text("".join(journal.compact(r)+"\n" for r in rows))
+                journal.store(folder/"meta.json", {"hashes": {log.name: journal.fingerprint(log)}})
+                report = dict(protocol=folder.parent.name, replayed=True,
+                              manifest_sha256=journal.fingerprint(folder/"meta.json"))
+                journal.store(folder/"audit.json", report)
+            self.assertEqual(calibration(root, report), [9, 5])

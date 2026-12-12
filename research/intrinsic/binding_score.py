@@ -52,6 +52,33 @@ def describe(trials):
                 submissions=lines)
 
 
+def calibration(root, tests):
+    """Only H124 episodes 2 and 3 had these tasks visible in the preview."""
+    source = root.parent/"H124/tests"
+    reference = read(source/"audit.json")
+    require(reference["protocol"] == "H124" and reference["replayed"] is True, "parent audit")
+    for folder, report in ((source, reference), (root/"tests", tests)):
+        require(report["manifest_sha256"] == journal.fingerprint(folder/"meta.json") and
+                read(folder/"meta.json")["hashes"]["journal.jsonl"] == journal.fingerprint(folder/"journal.jsonl"),
+                "calibration provenance")
+    old = [r for r in journal.entries(source) if r["arm"] == "fast" and r["episode"] in (2, 3)]
+    new = [r for r in journal.entries(root/"tests")
+           if r["arm"] == "start" and r["task"] in (8, 9) and r["slot"] <= 8]
+    require(len(old) == len(new) == 18, "calibration windows")
+    same = []
+    for a, b in zip(old, new, strict=True):
+        require((a["task"], a["slot"], a["role"]) == (b["task"], b["slot"], b["role"]),
+                "calibration schedule")
+        if a["slot"] == 0:
+            same.append(0)
+        if same[-1] == b["slot"] and a["sensor"] == b["sensor"]:
+            require(all(a[k] == b[k] for k in ("sent", "executed")) and
+                    all(a["net"][k] == b["net"][k] for k in ("motor", "keys", "visual_trace")),
+                    "H124 fast continuation at identical inputs")
+            same[-1] += 1
+    return same
+
+
 def analyze(root):
     data = {}
     for phase, names in (("train", TRAIN), ("tests", TEST)):
@@ -71,14 +98,8 @@ def analyze(root):
         for j, verb in ((0, "Show"), (2, "Give")):
             pairs = {a: [initial(g) for g in tests[a+str(n)]["trials"][j:j+2]] for a in TRAIN}
             comparisons[f"{verb}{n}"] = contrast(pairs)
-    baseline = tests["start"]["trials"]
-    reference = read(root.parent/"H124/tests/audit.json")
-    require(reference["protocol"] == "H124" and reference["replayed"] is True, "parent audit")
-    old = reference["arms"]["fast"]["trials"][-2:]
-    require(all((g["task"], g["slots"][:8]) == (h["task"], h["slots"])
-                for g, h in zip(baseline[:2], old, strict=True)), "H124 fast choices")
     return dict(protocol="H128", manifests={k: v["manifest_sha256"] for k, v in data.items()},
-                parent_choices_checked=16, comparisons=comparisons,
+                parent_common_windows=calibration(root, data["tests"]), comparisons=comparisons,
                 train={a: [describe(t["trials"][i:i+8]) for i in (0, 8)] for a, t in train.items()},
                 tests={a: describe(t["trials"]) for a, t in tests.items()})
 
