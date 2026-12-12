@@ -28,6 +28,8 @@ pub struct Settings {
     #[serde(default)]
     pub pair_stdp: bool,
     #[serde(default)]
+    pub distributed: bool,
+    #[serde(default)]
     pub verify: bool,
     #[serde(default)]
     pub bare: bool,
@@ -38,6 +40,7 @@ impl Settings {
         let config = ModelConfig {
             seed: self.seed,
             processing_neurons: self.cells,
+            distributed_io: self.distributed,
             core_fanout: self.fanout,
             learning: self.plastic,
             development: self.plastic,

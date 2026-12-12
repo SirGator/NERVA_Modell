@@ -95,7 +95,7 @@ fn incompatible_profiles_are_rejected() {
     assert!(
         ModelConfig {
             keyboard: KeyboardLayout::Full,
-            ..config(256)
+            ..config(64)
         }
         .validate()
         .is_err()
@@ -116,4 +116,38 @@ fn incompatible_profiles_are_rejected() {
         .validate()
         .is_err()
     );
+}
+
+#[test]
+fn disjoint_readout_for_every_motor_layout() {
+    for layout in [
+        KeyboardLayout::Ad,
+        KeyboardLayout::Wasd,
+        KeyboardLayout::Navigation,
+        KeyboardLayout::Full,
+    ] {
+        for resolution in [8, 16] {
+            let config = ModelConfig {
+                keyboard: layout,
+                ..config(513)
+            };
+            let model = Model::with_pixel_resolution(config, resolution).unwrap();
+            let mut selected = BTreeSet::new();
+            let n = layout.keys().len();
+            for i in 0..n {
+                let id = NeuronId((resolution * resolution + 513 + i) as u64);
+                let mut count = 0;
+                for e in model.network().incoming_synapses(id).unwrap() {
+                    assert!(selected.insert(e.pre()));
+                    assert_eq!(
+                        model.network().neuron(e.pre()).unwrap().polarity(),
+                        Polarity::Excitatory
+                    );
+                    count += 1;
+                }
+                assert_eq!(count, (resolution * resolution).max(n) / n);
+                assert!(count > 0);
+            }
+        }
+    }
 }

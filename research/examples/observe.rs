@@ -27,6 +27,7 @@ struct Measurement {
     groups: Vec<u8>,
     inhibitory: Vec<bool>,
     samples: Vec<NeuronId>,
+    sampled: Vec<bool>,
     window: RegionWindow,
     events: Vec<(u64, u64)>,
 }
@@ -39,7 +40,10 @@ impl Measurement {
         let mut groups = vec![0; n];
         let mut inhibitory = vec![false; n];
         let mut samples = Vec::new();
-        let stride = n.div_ceil(CELL_CAP);
+        let sensor_cap = start.min(CELL_CAP / 4);
+        let sensor_stride = start.div_ceil(sensor_cap);
+        let stride = (end - start).div_ceil(CELL_CAP - sensor_cap);
+        let mut sampled = vec![false; n];
         for cell in model.network().neurons() {
             let i = cell.id().0 as usize;
             let p = cell.position();
@@ -53,8 +57,13 @@ impl Measurement {
                 10
             };
             inhibitory[i] = cell.polarity() == Polarity::Inhibitory;
-            if i.is_multiple_of(stride) || i >= end || i == start {
+            if n <= CELL_CAP
+                || i >= end
+                || (i < start && i.is_multiple_of(sensor_stride))
+                || (i >= start && (i - start).is_multiple_of(stride))
+            {
                 samples.push(cell.id());
+                sampled[i] = true;
             }
         }
         let window = RegionWindow::new(groups.clone(), GROUPS, BINS, BIN_US)?;
@@ -62,6 +71,7 @@ impl Measurement {
             groups,
             inhibitory,
             samples,
+            sampled,
             window,
             events: Vec::new(),
         })
@@ -124,6 +134,7 @@ impl Measurement {
         self.window.observe(event);
         if let ObservationEvent::SpikeEmitted(spike) = event
             && self.events.len() < EVENT_CAP
+            && self.sampled[spike.neuron_id.0 as usize]
         {
             self.events.push((spike.time.0, spike.neuron_id.0));
         }
@@ -273,6 +284,7 @@ mod tests {
                 fanout: 4,
                 architecture: "cortical".into(),
                 pair_stdp: false,
+                distributed: false,
                 verify: false,
                 bare: false,
             };

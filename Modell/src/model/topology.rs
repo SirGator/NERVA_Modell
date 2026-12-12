@@ -300,8 +300,12 @@ pub(crate) fn build(config: &ModelConfig, sensor: &SensorConfig) -> Result<Topol
         .collect();
     if config.distributed_io {
         // Every processing cell has visual input. Fill small/overlapping
-        // pools without duplicating a cell, then split symmetrically.
-        let desired = channels.clamp(16, 256).min(excitatory.len());
+        // pools without duplicating a cell. Keep a nonempty disjoint pool
+        // for every channel, including layouts larger than the sensor grid.
+        let desired = channels
+            .clamp(16, 256)
+            .max(keys.len())
+            .min(excitatory.len());
         if readout.len() < desired {
             let mut rest = excitatory.clone();
             shuffle(&mut rest, &mut extra_rng);
@@ -312,15 +316,16 @@ pub(crate) fn build(config: &ModelConfig, sensor: &SensorConfig) -> Result<Topol
             );
         }
         shuffle(&mut readout, &mut extra_rng);
-        readout.truncate(desired - desired % 2);
+        readout.truncate(desired - desired % keys.len());
     }
     for (index, _) in keys.iter().enumerate() {
         let motor = NeuronId(motors + index as u64);
         let mut sources = excitatory.clone();
         shuffle(&mut sources, &mut rng);
         let sources = if config.distributed_io {
-            let half = readout.len() / 2;
-            &readout[index * half..(index + 1) * half]
+            // Research.GuiRouting.Readout.bounded / disjoint
+            let slots = readout.len() / keys.len();
+            &readout[index * slots..(index + 1) * slots]
         } else {
             &sources[..8.min(sources.len())]
         };

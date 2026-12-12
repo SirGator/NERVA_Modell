@@ -68,7 +68,7 @@ pub struct ModelConfig {
     pub sensory_weight_scale: f32,
     /// Experimental projection with balanced visual in-degree across the core.
     pub balanced_visual_inputs: bool,
-    /// Scale pixel coverage and the A/D readout together. Only prune
+    /// Scale pixel coverage and equal-sized motor pools together. Only prune
     /// recurrent edges after observing transmission and utility.
     pub distributed_io: bool,
     pub feedback: bool,
@@ -137,11 +137,12 @@ impl ModelConfig {
     pub fn validate(&self) -> Result<()> {
         if self.distributed_io
             && (self.kind != ModelKind::Recurrent
-                || self.keyboard != KeyboardLayout::Ad
+                || self.processing_neurons - self.processing_neurons / 5
+                    < self.keyboard.keys().len()
                 || self.processing_neurons < 4
                 || self.balanced_visual_inputs)
         {
-            return Err("distributed I/O requires recurrent A/D, at least four cells and no other visual projection".into());
+            return Err("distributed I/O requires a recurrent core, four cells or more, one excitatory cell per motor and no other visual projection".into());
         }
         if self.balanced_visual_inputs
             && (self.kind != ModelKind::Recurrent || self.processing_neurons < 4)

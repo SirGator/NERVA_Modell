@@ -118,3 +118,30 @@ beide Plastizitätszustände, Bildfolgen und Messpunkte bleiben gleich.
 Die ursprüngliche Serie wird separat geführt. Das Profil verändert
 auch elektrische Parameter, daher isoliert selbst der Zusatzvergleich
 keinen reinen Abstandseffekt.
+
+## Messprobe mit einer Million Kernzellen
+
+Bisher erlaubte die verteilte Projektion nur A/D. Bei sieben
+Navigationskanälen testen wir die in Lean geprüfte gleich große
+Aufteilung ohne gemeinsame Quellen. Die visuelle Projektion deckt
+alle Kernzellen ab. Der Abstandsfaktor und die Bedingung für den
+Kantenabbau gehören wie bisher zum verteilten Profil.
+
+* Thunar im isolierten Gast, Seed 42, 16×16 RGB, Ausgrad 4,
+  laufende Plastizität und motorische Rückkopplung, zwölf
+  aufeinanderfolgende Messfenster. Nur der Programmstart ist extern.
+  Der Vergleich bei 256 Kernzellen verwendet dieselben Einstellungen.
+  Ein zusätzlicher Durchlauf ohne Beobachter verwendet die gespeicherten
+  Eingaben und ausgeführten Aktionen. Verglichen werden Zählungen und
+  Tasten. Er ersetzt keinen vollständigen internen Zustandsvergleich.
+* Prüfe die aktivierten Kernzellen pro Fenster, den tatsächlichen
+  Empfang der Motoren und den Anteil eindeutiger Maxima. Ein Kontakt
+  allein belegt keinen empfangenen Impuls. Unterscheide bei Inaktivität
+  zwischen mangelndem Antrieb und Gleichständen. Die kurze Probe ist
+  ein Funktionstest der Signalübertragung und der Kosten der Beobachtung.
+  Zwölf Fenster liefern keinen Test auf erlernte Navigation.
+* Alle Populationssummen bleiben erhalten. Bei großen Netzen werden die
+  Einzelzellen getrennt aus Bildkanälen und Kern abgetastet. Alle Motoren
+  und Kopiezellen bleiben in der Stichprobe. Einzelspikes werden für
+  diese Auswahl bis zur Ereignisgrenze gespeichert. Das ist bei den
+  Messwerten kenntlich zu machen.
