@@ -109,6 +109,12 @@ def native_input(folder, meta):
     model = folder / "model.nvm"
     if meta["binary"] != fingerprint() or meta["native"]["sha256"] != fingerprint(model):
         raise ValueError("observer or checkpoint changed")
+    last = None
+    for last in entries(folder):
+        pass
+    if (last is None or last["i"]+1 != meta["observations"] or last["sent"] != meta["native"]["last_sent"]
+            or last["end"] != meta["native"]["offset"] * 50_000):
+        raise ValueError("saved time or action copy differs from the recorded trajectory")
     return model
 
 

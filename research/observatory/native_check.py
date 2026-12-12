@@ -19,22 +19,32 @@ def check(source, target, split):
     os.umask(0o077)
     meta = journal.validated(source)
     rows = list(journal.entries(source))
-    if (meta["parent"] or len(rows) != meta["observations"] or not 0 < split < len(rows)
+    if (len(rows) != meta["observations"] or not 0 < split < len(rows)
             or not meta["config"]["verify"]):
-        raise ValueError("use a complete initial run with a checked twin and an internal split")
+        raise ValueError("use a complete run with a checked twin and an internal split")
+    start, offset, pending = None, 0, []
+    if meta["parent"]:
+        parent = Path(meta["parent"])
+        if journal.fingerprint(parent / "meta.json") != meta["parent_hash"]:
+            raise ValueError("source changed")
+        old = journal.validated(parent)
+        if old.get("native") is None or old["config"] != meta["config"]:
+            raise ValueError("continuations require a matching native source")
+        start = journal.native_input(parent, old)
+        offset, pending = old["native"]["offset"], old["native"]["last_sent"]
     target.mkdir(parents=True)
     mid = target / "partial.nvm"
 
     def part(first, end, output, restore=None):
-        with journal.process(meta["config"], load_model=restore, save_model=output) as (head, query, _), \
+        with journal.process(meta["config"], load_model=restore or start, save_model=output) as (head, query, _), \
                 tempfile.TemporaryDirectory() as work:
-            if head.get("offset", 0) != first:
+            if head.get("offset", 0) != offset + first:
                 raise ValueError("unexpected offset")
             if not first:
                 with gzip.open(source / "header.json.gz") as header:
                     if head != json.load(header):
                         raise ValueError("initial structure changed")
-            previous = rows[first-1]["sent"] if first else []
+            previous = rows[first-1]["sent"] if first else pending
             image = None
             path = Path(work) / "camera.ppm"
             for row in rows[first:end]:
@@ -68,7 +78,7 @@ def check(source, target, split):
     if "native" in meta and digest != meta["native"]["sha256"]:
         raise ValueError("live and replayed end states differ")
     report = dict(source=meta["journal_sha256"], binary=journal.fingerprint(),
-                  original_binary=meta["binary"], split=split, count=len(rows), final=digest,
+                  original_binary=meta["binary"], offset=offset, split=split, count=len(rows), final=digest,
                   live_state_checked="native" in meta, last_sent=rows[-1]["sent"],
                   bytes=(target / "continuous.nvm").stat().st_size)
     journal.store(target / "report.json", report)

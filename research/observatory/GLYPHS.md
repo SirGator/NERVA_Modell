@@ -163,3 +163,55 @@ Option `--roi` in x, y, Breite, Höhe waren 150 78 12 23, 526 78 35 70
 und 701 78 35 70. Nur der Prüfer verwendet sie. Das Netz sieht jedes
 Mal das vollständige Bild. SHA-256 des Journals
 `80a158fb99ca2c056a103a329463a1e92d77a44b3910d2e61993747e4fdc5a0b`.
+
+## Neuer Latenztest, vor Messung festgelegt
+
+Wenn die erste Handlung für verschiedene Bilder gleich ist, können
+spätere Handlungen dennoch visuell beeinflusst sein. Dazu testen wir
+neue eingefrorene Startnetze mit 256 und 1024 Kernzellen, 16² und 64²
+Grauwerten und Seeds 55–60. Kontakte pro Motor auf 102 bzw. 128 und
+Anfangsfaktor auf 8 geteilt durch diese Zahl normiert. Die beiden
+A/D-Bilder jeder Ansicht werden acht Fenster gehalten. Keine vorigen
+Beobachtungen, kein Training, keine neuen Aktionskopien. Verglichen
+werden Anzahl der Paare mit unterschiedlichen Zählungen und Tastenfolgen
+nach 1, 4 und 8 Fenstern sowie richtige Buchstaben in genau Fenster
+1, 4 und 8. Kontrolle durch Scheineingriff und Entkopplung des Bilds.
+Die 18 Paare einer Bedingung sind abhängig. Dies ist ein Test der
+Signalübertragung, kein Test selbst erworbener Bedeutung.
+
+### Ergebnis der Latenzkontrolle
+
+24 eingefrorene Startnetze, je drei Ansichten mit A/D-Paaren. Kumuliert
+wird gezählt, ob bis zur jeweiligen Zeit mindestens einmal ein Unterschied
+in der Folge auftrat. Ruhe gegen einen Tastendruck ist ein Unterschied.
+Die letzte Spalte zählt tatsächlich abgegebene Tasten über alle Fenster.
+
+| Kernzellen | Grau | Motorzählungen verschieden nach 1 / 4 / 8, von 18 | Tastenspur verschieden nach 1 / 4 / 8, von 18 | Richtig in Fenster 1 / 4 / 8, von 36 | Aktiv von 288 |
+|---:|---|---|---|---|---:|
+| 256 | 16² | 0 / 4 / 12 | 0 / 2 / 12 | 18 / 17 / 20 | 286 |
+| 256 | 64² | 0 / 2 / 10 | 0 / 4 / 14 | 17 / 19 / 19 | 284 |
+| 1024 | 16² | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 2 / 0 | 10 |
+| 1024 | 64² | 0 / 9 / 13 | 0 / 7 / 14 | 18 / 19 / 18 | 288 |
+
+In keinem der 72 Paare änderte ein anderes Zeichen die erste Taste.
+Nach acht Fenstern unterschieden sich 40 von 72 Spuren. Auch ein
+Gleichstand der Zählungen kann über die Impulszeit verschiedene Tasten
+ergeben. Alle Schein- und Blockadekontrollen bestanden.
+
+Die Vergrößerung des Kerns bei kleinem Sensor ging in dieser Konfiguration
+mit fast vollständiger motorischer Stille einher. Der größere Sensor
+beseitigte die Stille. Höhere Empfindlichkeit gegenüber Zeichen führte
+hier nicht zuverlässig zur passenden Taste. Geändert werden mit der
+Auflösung auch die Zahl der visuellen Kontakte und die Dynamik.
+Diese Messung isoliert keine Intelligenzschwelle. Die acht Fenster
+untersuchen Reaktionszeit im eingefrorenen Modell, keine längere
+Lernzeit. Die nächste Prüfung sollte längere eigene Erfahrung getrennt
+von der Zeit bis zur motorischen Freigabe variieren.
+
+```bash
+python3 -m observatory.glyph_latency "$OUT/glyph51" "$OUT/latency" --jobs 4
+```
+
+[Auswertung](glyph_latency.py) mit demselben lokalen Eingriffsprogramm wie
+die erste Serie. SHA-256
+`f335a0ef2a848b87eaa869202813a70cbdd23b9180ca5ec303f331def4828ab5`.

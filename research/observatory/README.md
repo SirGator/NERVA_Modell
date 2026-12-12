@@ -116,17 +116,35 @@ Bei einem abgeschlossenen Lauf startet die Wiedergabe am Ende neu.
 Der Betrachter bindet ausschließlich an die lokale Loopback-Adresse.
 Die Auswertung und die Ansichten schreiben nichts ins Modell.
 
-**Fortsetzung.** Das Modell wird aus Startzustand, Seed, unveränderter
-ausführbarer Datei und der gesamten Kette aus Bildern und Aktionskopien
-rekonstruiert. Der Aufwand wächst mit der Historie. Ausgaben und Zeitgrenzen
-werden auf jedem Schritt verglichen. `--verify` führt zusätzlich einen
-unbeobachteten Zwilling mit vollständigem Zustandsvergleich mit.
-Den Original-Build für lange Läufe lokal aufheben. Über
-`NERVA_OBSERVER_BINARY` lässt er sich nach einem Neubau auswählen.
-Die Gastfortsetzung benötigt dasselbe Labor mit zugehörigem Snapshot.
-Der Zustand nach einem abgeschlossenen Lauf ist reproduzierbar. Bei einem
-Absturz mitten im Lauf fehlt der passende Gastzustand. Ein direktes
-portables binäres Modellabbild ist noch offen.
+**Fortsetzung.** `--checkpoint` sichert Gast und vollständiges CPU-Modell.
+`--resume` lädt beides mit der ursprünglichen Gerätebelegung. Altdaten
+ohne Binärabbild werden aus dem vollständigen Verlauf rekonstruiert.
+Dafür muss die gleiche ausführbare Datei verwendet werden. Über
+`NERVA_OBSERVER_BINARY` lässt sie sich nach einem Neubau auswählen.
+
+Für einen neuen Gast mit demselben Netz genügt `--save-model`. Der
+Folgelauf verwendet `--carry-model` und eine neue Aufgabe. Das Netz
+übernimmt auch die ausstehende Kopie der letzten tatsächlich gesendeten
+Aktion. Die Bedienoberfläche wird aus dem Basis-Snapshot neu aufgebaut.
+Die Vorgeschichte ist kein frischer Start und wird in den Metadaten
+verknüpft. Es werden nur vertrauenswürdige eigene lokale Zustände
+geladen. Die Prüfsummen erkennen versehentliche Änderungen.
+
+```bash
+python3 -m observatory.live "$STATE" "$OUT/first" --save-model --fixed-clock \
+  --task "Show the contents of the current directory in a terminal." \
+  --keyboard full --mode desktop-peak --distributed --verify --steps 140
+python3 -m observatory.live "$STATE" "$OUT/second" --carry-model "$OUT/first" \
+  --task "List the entries of this folder in a terminal." --fixed-clock \
+  --mode desktop-peak --steps 140
+python3 -m observatory.native_check "$OUT/second" "$OUT/restart-test" --split 37
+```
+
+`native_check` vergleicht alle protokollierten neuronalen Messwerte mit
+einer durchgehenden und einer neu gestarteten Wiedergabe. Ausgenommen
+ist die Rechenzeit. Bei neueren Läufen muss die SHA-256 des gespeicherten
+Endzustands auch mit dem Original übereinstimmen. Speicherung nach
+sauberem Abschluss, keine automatische Rettung laufender Fenster.
 
 **Steuerung.** `--keyboard navigation` hat sieben Ausgänge,
 `full` verwendet das ISO-Layout mit Modifikatoren. `--mode tap` tippt,

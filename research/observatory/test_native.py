@@ -3,6 +3,7 @@ import argparse
 import tempfile
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from . import journal, live
 
@@ -21,17 +22,22 @@ class NativeTests(unittest.TestCase):
             folder = Path(work)
             state = folder / "model.nvm"
             state.write_bytes(b"private")
-            m = dict(binary=journal.fingerprint(), native=dict(sha256=journal.fingerprint(state),
+            (folder/"journal.jsonl").write_text('{"i":0,"end":850000,"sent":["a"]}\n')
+            m = dict(binary=journal.fingerprint(state), observations=1, native=dict(sha256=journal.fingerprint(state),
                                                              offset=17, last_sent=["a"]))
             head = dict(offset=17, structure_at=17, keys=["a", "d"])
             self.assertEqual(journal.native_feedback(m, head), ["a"])
-            self.assertEqual(journal.native_input(folder, m), state)
+            real = journal.fingerprint
+            with patch.object(journal, "fingerprint", side_effect=lambda file=None: real(file) if file else m["binary"]):
+                self.assertEqual(journal.native_input(folder, m), state)
+                with self.assertRaises(ValueError):
+                    journal.native_input(folder, m | {"native":m["native"] | {"last_sent":["d"]}})
+                state.write_bytes(b"changed")
+                with self.assertRaises(ValueError):
+                    journal.native_input(folder, m)
             for changed in [dict(offset=16), dict(structure_at=18), dict(keys=["d"])]:
                 with self.assertRaises(ValueError):
                     journal.native_feedback(m, head | changed)
-            state.write_bytes(b"changed")
-            with self.assertRaises(ValueError):
-                journal.native_input(folder, m)
 
     @unittest.skipUnless(journal.BINARY.exists(), "build --release --example observe")
     def test_no_partial_on_cancel_and_restart_at_last_action(self):
