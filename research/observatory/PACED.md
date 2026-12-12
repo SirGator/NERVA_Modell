@@ -236,3 +236,155 @@ Cursorspalte x = 323 bei y = 86 bis 103. Die Messungen in Fenster 12 bis
 separat gesichert. Die Tabelle zählt den vollständigen Neustart.
 Wertet man nur die sieben anderen vollständigen Erstversuche, bleiben
 null Erfolge bei sieben vollständigen Antworten und ein offener Fall.
+
+## Gemessene Rückmeldungen am 12. Dezember 2026
+
+**Eine sichtbare Korrektur lässt sich von außen geben. Ein Vorteil beim
+Lernen wurde bisher nicht nachgewiesen.** Auf vier A zeigte die Brücke
+vier Punkte und null Dreiecke und fragte nach Gleichheit. Nach dem
+nächsten ungleichen Beitrag zeigte sie ein Beispiel für gleiche
+Anzahlen. NERVA erzeugte diese Beiträge selbst. Die App fasste vier
+Anschläge zusammen. Die Frage und der Vergleich kamen von außen.
+In K gab es zehn einfache Vergleiche, zehn Wiederholungen mit einem
+Beispiel und vier Aufforderungen zu einer anderen Anordnung.
+
+### Was im Bildschirmbild ankam
+
+Insgesamt bestätigte die Anwendung 131 Antworten aus sechs Sitzungen
+einschließlich der gemeinsamen ersten Sitzung. Es gab keinen Ersatztext.
+107 Antworten wurden durch Qwen ausgewählt, 24 waren vorgefertigte
+Beispiele in D. **126 Antworten** ließen sich auf einem späteren
+vollständigen Eingabebild anhand des neuen Textbereichs belegen.
+Vier Schlussantworten kamen nach dem letzten Modellbild, die letzte
+Antwort der kombinierten Sitzung nach dem letzten Dialogbild. Eine
+Bildmarke belegt eine sichtbare Textfläche. Sie belegt keine Lesbarkeit
+im 64 × 64-Helligkeitsraster und kein Erkennen eines Wortes.
+
+Bei 115 der 126 Bildmarken war schon eine Taste des nächsten Beitrags
+gewählt, bei sechs schon zwei. Nur fünfmal war noch keine entschieden.
+Bei 116 von 126 Beiträgen mit zwei weiteren Eingabebildern lag die
+Bestätigung wie erhofft zwischen diesen beiden Bildern. Zwei Berechnungen
+dauerten länger als 1,2 Sekunden. Die Zeitgrenze verbessert die
+Vergleichbarkeit, garantiert aber keine einheitliche Bildfolge. Die
+erste bestätigte Bildmarke und das erste Bild mit wenigstens 100 ms
+Abstand zur Gastbestätigung weichen fünfmal voneinander ab.
+
+Die ersten fünf Eingabebilder der zweiten Sitzungen I, D, K, B und X
+waren jeweils identisch zu I. Die erste Abweichung im Bild und in der
+Gesamtzahl der Impulse lag jeweils in Fenster sechs. Für K wichen die
+Motorzahlen erstmals in Fenster zwölf ab, die gewählte Taste in Fenster
+13. Für D, B und X waren es die Fenster acht und neun. Bei M war die
+andere Oberfläche bereits in Fenster eins sichtbar. Diese zeitliche
+Abfolge trennt eine Reaktion auf die Oberfläche noch nicht von der
+Verarbeitung des Inhalts.
+
+### Vergleich der zweiten Sitzungen
+
+| Sitzung | A | D | Stille | Ausgeglichene Beiträge | Netzimpulse | Summe absoluter Gewichtsänderungen |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| F frei | 60 | 36 | 0 | 10/24 | 1.449.641 | 397,142 |
+| S statisch | 52 | 43 | 1 | 15/23 | 1.444.072 | 397,420 |
+| M frei nach Dialog | 68 | 28 | 0 | 7/24 | 1.449.802 | 398,167 |
+| D vorgeführte Beispiele | 54 | 42 | 0 | 11/24 | 1.427.337 | 397,938 |
+| K sichtbare Korrektur | 55 | 41 | 0 | 9/24 | 1.423.703 | 397,800 |
+| I Dialog | 50 | 46 | 0 | 5/24 | 1.426.493 | 397,636 |
+| B kombiniert | 54 | 42 | 0 | 5/24 | 1.442.152 | 398,247 |
+| X zunächst falsche Urteile | 53 | 43 | 0 | 14/24 | 1.424.759 | 398,060 |
+
+Alle sechs Zweige M bis X starten nach 96 gemeinsamen Fenstern
+mit der ausstehenden Taste D, davor 53 A, 42 D und einem stillen
+Fenster. In der gemeinsamen Sitzung waren 3 von 23 vollständigen
+Beiträgen ausgeglichen. In jeder der drei ersten Sitzungen entstanden
+512 Verbindungen. In den zweiten Sitzungen änderten sich Gewichte,
+es kamen keine Verbindungen hinzu und es entfielen keine. Das Netz
+bestand aus 4.096 visuellen Zellen, 256 Kernzellen, zwei Motorzellen
+und zwei Zellen für Aktionskopien. Die Werte sind direkte Zählungen
+im künstlichen Netz. Sie geben kein Maß für Intelligenz an.
+
+### Was nach einem ungleichen Beitrag geschah
+
+Je Spalte sind nur vollständige Folgen im Nenner enthalten. Die
+ursprüngliche Anzahl der ungleichen Beiträge ist mit angegeben.
+Für B betrachten wir hier nur den Teil mit Gesprächspartner.
+
+| Sitzung | Ungleiche Beiträge | Nächster Beitrag ausgeglichen | Vier Tasten ab Zeitgrenze ausgeglichen | Bis zum Ende ohne folgenden ausgeglichenen Beitrag |
+| --- | ---: | ---: | ---: | ---: |
+| Gemeinsamer Anfang | 20 | 3/19 | 3/19 | 1 |
+| D | 13 | 4/13 | 5/13 | 0 |
+| K | 15 | 5/15 | 7/14 | 0 |
+| I | 19 | 4/18 | 9/17 | 4 |
+| B | 9 | 3/8 | 2/7 | 4 |
+| X | 10 | 7/10 | 10/10 | 0 |
+
+In K und I vergingen unter den aufgelösten Fällen im Median jeweils
+zwei Beiträge bis zur nächsten Gleichverteilung. Vier offene Fälle in I
+verhindern eine einfache Interpretation als Lernzeit. Die vermeintliche
+Verbesserung von 4/18 auf 5/15 kehrt sich bei der zeitversetzten
+Betrachtung um. Die Gleichverteilung kann auch bei ungeführtem
+Schreiben auftreten. Insbesondere zeigte die statische Tafel oft
+passende Folgen. Die Daten stützen keine Rangfolge der Verfahren.
+
+Bei X waren während der acht falschen Behauptungen drei Beiträge
+ausgeglichen und danach elf von sechzehn. Innerhalb der ersten Phase
+folgten auf fünf ungleiche Beiträge nur vier vollständige weitere
+Beiträge und nur drei vollständige Folgen ab der Zeitgrenze. Auch
+eine nach Beitrag sieben begonnene Messung kann in Beitrag neun
+hineinreichen. Solche Folgen werden für die getrennte Phasenauswertung
+an der achten Einreichung abgeschnitten. In der Gesamtbetrachtung
+sind alle zehn vollständigen zeitversetzten Folgen in X ausgeglichen.
+Die Antworten wechseln in dieser Sitzung oft zwischen A und D.
+Die Auswahl nach vorangegangener Ungleichheit, zeitliche Abhängigkeit
+und das Verschieben der Vierergruppen beeinflussen diesen Wert.
+Die Phasen sind weder zufällig angeordnet noch unabhängig.
+Ein Erkennen oder Revidieren der Falschaussage ist daraus nicht ableitbar.
+
+Eine weitere Einschränkung liegt in der Bildtafel. Sie stellt D neben
+zwei Dreiecke als Beispiel für die Zahl zwei. Der externe Partner
+verwendet dagegen ein Dreieck pro tatsächlich geschriebenem D. Die
+Lernsituation setzt voraus, dass die beiden Kontexte unterschieden
+werden können. Dafür gibt es noch keinen Beleg.
+
+### Formale Einordnung
+
+[CheckPacedFork](https://github.com/SirGator/NERVA_Math/blob/124d04ef9c6c61ff0a209e340d81b7798cc57ff1/research/validation/CheckPacedFork.lean)
+beweist im deterministischen Schnittstellenmodell Bedingungen für die
+zeitliche Zuordnung. Unterschiedliche spätere Ergebnisse können auch
+durch eine andere ausstehende Aktionskopie entstehen. I endet mit A,
+K mit D. Ein Unterschied zwischen diesen Zweigen erlaubt deshalb keine
+eindeutige Zuschreibung zu gespeicherten Gewichten.
+[CheckSensoryCorrection](https://github.com/SirGator/NERVA_Math/blob/124d04ef9c6c61ff0a209e340d81b7798cc57ff1/research/validation/CheckSensoryCorrection.lean)
+beweist, dass bei einer vorab feststehenden Taste und drei weiteren
+bedingt fairen unabhängigen Tasten die Chance der Gleichverteilung
+weiterhin 3/8 beträgt. Bei zwei vorab feststehenden Tasten hängt sie
+bereits von deren Gleichheit ab. Widersprüchliche Aussagen lassen
+sich ohne zusätzliche verlässliche Beobachtung im Allgemeinen nicht
+auflösen. Die empirischen Tastenfolgen erfüllen die Voraussetzung
+unabhängiger fairer Ziehungen nicht nachweislich.
+
+## Mengenaufgabe in der zweiten Debian-VM
+
+In allen sechs unmittelbaren Prüfungen war die Aufgabe erstmals in
+der geöffneten Datei zu sehen. Bei allen war das komplette Startbild
+vor der Übergabe gleich. Bis zur ersten Freigabe stimmten die vier
+realen Eingabebilder bei fünf Zuständen überein. In B wichen das zweite
+und vierte Bild in der Cursorspalte x = 458 um jeweils 18 Pixel ab.
+Wir lassen B in der Wertung. Das Zeitverhalten der Oberfläche kann
+das Ergebnis dieses Vergleichs mitbestimmen.
+
+| Vorherige Erfahrung | Anschläge | Erste vier ausgeglichen | Ganze Antwort korrekt | Impulse im Test |
+| --- | --- | --- | --- | ---: |
+| M frei nach Dialog | DAAADA | Nein | Nein | 215.590 |
+| D feste Beispiele | DDAADA | Ja | Nein | 215.483 |
+| K adaptive Korrektur | ADDDAD | Nein | Nein | 215.524 |
+| I Dialog | AAAADD | Nein | Nein | 215.518 |
+| B kombiniert | DDDAAD | Nein | Nein | 215.660 |
+| X zunächst falsche Urteile | ADDAAD | Ja | Nein | 215.596 |
+
+Kein Zustand veranlasste das Netz, nach vier Zeichen aufzuhören.
+Die App im ersten Gast hatte die Beiträge automatisch eingeteilt.
+Im Editor gibt es diesen Abschluss nicht. Das Netz hat in der Übung
+somit kaum Gelegenheit, die Grenze einer Viererfolge durch eigenes
+Anhalten herzustellen. Für einen Folgetest ist eine Umgebung sinnvoll,
+in der die Folgen einer Pause sichtbar sind. Im unabhängigen Test
+müssen zusätzliche Anschläge weiterhin möglich sein. Ein Abschneiden
+auf vier Zeichen würde die primäre Messung unbrauchbar machen.
