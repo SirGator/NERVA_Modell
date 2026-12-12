@@ -66,3 +66,22 @@ ein Seed erlauben keine Aussage über allgemeinen Spracherwerb. Ein
 Differenzsignal rechtfertigt weitere kontrollierte Studien. Insbesondere
 fehlen für einen Nachweis des Nutzens echter Interaktion eine zeitgleich
 abgespielte Gesprächskontrolle, weitere Seeds und neue Aufgabenfamilien.
+
+### Zusatzkontrolle nach der ersten Auswertung, vor Wiederholung
+
+Die ursprünglichen acht Tests ergaben null vollständige Antworten.
+Für die erste Taste erreichte F zwei, S einen, I einen und M keinen
+Treffer. Bei F mit „dim“ und M mit „aim“ war im Panel das Datum stehen
+geblieben. Gegenüber den jeweiligen S-Bildern differierten in allen acht
+Fenstern je 3.934 Pixel in [874, 1165) × [0, 26). Dieser Fehler der
+externen Einrichtung betrifft genau die beiden scheinbaren Extremfälle.
+Alle acht Originale bleiben im Bericht.
+
+Wir wiederholen ausschließlich diese beiden Zellen ab den unveränderten
+Übungszuständen. Die Versuchsleitung verlangt vor dem ersten Modellbild
+vollständige RGB-Übereinstimmung mit dem Startbild des S-Laufs zum
+gleichen Auftrag. Das Programm bricht andernfalls vor der Übergabe ab.
+Kein Zuschneiden, kein Ersatzbild am Modell und keine Auswahl anhand
+des Antwortverhaltens. Für jede Zelle zählt der erste erfolgreich
+eingerichtete Lauf. Wir vergleichen die acht realen Modellbilder erneut.
+Der Vergleich ist eine nachträgliche technische Kontrolle.

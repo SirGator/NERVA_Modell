@@ -179,8 +179,8 @@ def run(args):
         raise ValueError("preopening is for a fresh file-based development run only")
     if args.fixed_clock and (not task or parent):
         raise ValueError("clock control requires a fresh file assignment")
-    if args.match_start and (not task or parent or args.preopened or args.glyph_session):
-        raise ValueError("starting desktop matching requires a fresh closed file")
+    if args.match_start and (not task or parent or args.glyph_session):
+        raise ValueError("starting desktop matching requires a newly prepared file")
     if args.mode == "pointer" and config["keyboard"] != "navigation":
         raise ValueError("the pointer adapter requires seven navigation channels")
     if args.mode in ("desktop", "desktop-peak") and config["keyboard"] != "full":
