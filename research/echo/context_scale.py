@@ -60,10 +60,10 @@ def screens(folder, rows, dest):
     return images
 
 
-def initialize(binary, initial, width, wiring, tau, rows, images):
+def initialize(binary, initial, width, wiring, tau, rows, images, *, asymmetric=False):
     require(not initial.exists(), "initial state already present")
     with circuit(binary, depression=0.0004, save=initial, save_at=208,
-                 width=(width,wiring,tau)) as (query, pid):
+                 width=(width,wiring,tau), asymmetric=asymmetric) as (query, pid):
         for r in rows:
             net = query(images[r["before"]], images[r["after"]], r["port"])
             normalized = dict(net, neurons=net["neurons"]-width, synapses=net["synapses"]-3*width)

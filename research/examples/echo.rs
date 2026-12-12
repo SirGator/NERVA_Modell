@@ -81,6 +81,16 @@ impl Circuit {
     }
 
     fn with_width(cfg: Settings, hidden: usize, seed: u64, motor_tau: f32) -> Result<Self> {
+        Self::with_inputs(cfg, hidden, seed, motor_tau, false)
+    }
+
+    fn with_inputs(
+        cfg: Settings,
+        hidden: usize,
+        seed: u64,
+        motor_tau: f32,
+        asymmetric: bool,
+    ) -> Result<Self> {
         if !(2..=256).contains(&cfg.ports) {
             return Err("invalid number of ports".into());
         }
@@ -135,7 +145,7 @@ impl Circuit {
                 false,
             )?)?;
         }
-        width::connect(&mut net, cfg.ports, hidden, seed)?;
+        width::connect(&mut net, cfg.ports, hidden, seed, asymmetric)?;
         let rule = PairStdp::new(&LearningConfig {
             max_weight: 1.,
             a_plus: 0.,
@@ -341,7 +351,7 @@ fn main() -> Result<()> {
         Some(flag) if flag == "--pulses" || flag == "--context" => {
             return pulses::run(args, lines, flag == "--context");
         }
-        Some(flag) if flag == "--wide" => {
+        Some(flag) if flag == "--wide" || flag == "--asymmetric" => {
             let count = args
                 .next()
                 .ok_or("missing width")?
@@ -360,11 +370,12 @@ fn main() -> Result<()> {
                 .to_str()
                 .ok_or("invalid motor time")?
                 .parse()?;
-            Circuit::with_width(
+            Circuit::with_inputs(
                 serde_json::from_str(&lines.next().ok_or("missing settings")??)?,
                 count,
                 seed,
                 tau,
+                flag == "--asymmetric",
             )?
         }
         // Read-only, separate process. No observations or device channel.

@@ -18,7 +18,13 @@ fn sample(seed: &mut u64, n: usize) -> usize {
     }
 }
 
-pub fn connect(net: &mut Network, ports: usize, count: usize, mut seed: u64) -> Result<()> {
+pub fn connect(
+    net: &mut Network,
+    ports: usize,
+    count: usize,
+    mut seed: u64,
+    asymmetric: bool,
+) -> Result<()> {
     for cell in 0..count {
         let mut inputs = [usize::MAX; 3];
         for i in 0..inputs.len() {
@@ -33,7 +39,9 @@ pub fn connect(net: &mut Network, ports: usize, count: usize, mut seed: u64) -> 
                 SynapseId((ports + 3 * cell + i) as u64),
                 id(COPY + inputs[i]),
                 id(COPY + 2 * ports + cell),
-                Weight::new(0.92)?,
+                // In E6d the first random input stays strong. A weaker input
+                // can precede it but cannot complete a pair at a 600 us gap.
+                Weight::new(if asymmetric && i > 0 { 0.84 } else { 0.92 })?,
                 10,
                 false,
             )?)?;
@@ -86,6 +94,34 @@ mod tests {
             assert!(chunk.iter().all(
                 |&(a, b)| (COPY..COPY + 5).contains(&(a.0 as usize)) && b == id(COPY + 10 + i)
             ));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn only_a_weak_then_strong_pair_recruits_the_asymmetric_cell() -> Result<()> {
+        let base = make(1)?;
+        let inputs: Vec<_> = base
+            .sim
+            .network()
+            .synapses()
+            .skip(5)
+            .map(|s| s.pre().0 as usize - COPY)
+            .collect();
+        for (i, j, gap, fire) in [
+            (1, 0, 600, true),
+            (2, 0, 600, true),
+            (0, 1, 600, false),
+            (1, 2, 600, false),
+            (1, 0, 1200, false),
+        ] {
+            let mut net = Circuit::with_inputs(make(0)?.cfg, 1, 91, 300., true)?;
+            net.timed(&[], Some(inputs[i]), gap, true)?;
+            let answer = net.timed(&[], Some(inputs[j]), WINDOW - gap, true)?;
+            assert_eq!(
+                answer["spikes"].as_array().unwrap().len(),
+                if fire { 2 } else { 1 }
+            );
         }
         Ok(())
     }
