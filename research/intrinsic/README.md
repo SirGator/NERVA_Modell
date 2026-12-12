@@ -17,6 +17,12 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H170 · Zwei sichtbare Kopien nach wiederholtem Unterricht](H170-results.md)
+bestätigt alle 16 ersten Wahlen der Vorhersage im Debian-Gast.
+Bei einer Satzstellung blieben w und x nach dem Löschen und
+eigenen Tippen sichtbar. Die umgestellte Anweisung gelang nicht.
+Die Varianten erreichten vier und sechs von acht Einzelaufträgen.
+
 [H166 · Wo steht die Aufforderung?](H166-results.md)
 testet sechs Lernstände in 96 Durchgängen in Debian 13.
 Bei allen 48 unbekannten Anweisungen in zwei Sätzen blieb

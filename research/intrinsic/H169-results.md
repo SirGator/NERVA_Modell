@@ -105,7 +105,7 @@ Bei „Do not wait. Please copy.“ blieb die erste Antwort in allen
 Gruppen eine Pause. Nach den ersten Wahlen erfüllte weiterhin keine
 Gruppe alle vier Anforderungen. Eine spätere Kopie wäre möglich.
 Ob die zwei vorgeschlagenen Tasten im Gast eintreffen und am Ende
-noch zu sehen sind, muss im Gast geprüft werden.
+noch zu sehen sind, prüft [H170](H170-results.md) im Gast.
 
 Ein zweiter Durchgang ausschließlich mit diesen zwei vertrauten
 Anweisungen ist kein Ersatz für Erfahrung mit verschiedenartigen
