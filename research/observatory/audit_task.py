@@ -37,10 +37,13 @@ def audit_document(meta, setup):
 
 def audit(folder):
     meta = journal.validated(folder)
-    if not (meta.get("task") or meta.get("document")) or meta["apps"] != ["continue"] or meta["parent"]:
+    fresh_file = meta.get("new_environment") and meta.get("document")
+    if (not (meta.get("task") or meta.get("document")) or meta["apps"] != ["continue"]
+            or (meta["parent"] and not fresh_file)):
         raise ValueError("expected an initial visible desktop task")
     with gzip.open(folder / "header.json.gz") as stream:
-        layout = json.load(stream)["keys"]
+        header = json.load(stream)
+        layout = header["keys"]
     with (folder / "actions.jsonl").open() as stream:
         actions = list(map(json.loads, stream))
     handover, = [i for i, a in enumerate(actions) if a["type"] == "handover"]
@@ -63,6 +66,11 @@ def audit(folder):
     if len(rows) != meta["observations"] or rows[0]["t"] < times[handover]:
         raise ValueError("invalid task boundary")
     cursor, previous = 0, []
+    if fresh_file:
+        parent = Path(meta["parent"])
+        if journal.fingerprint(parent / "meta.json") != meta["parent_hash"]:
+            raise ValueError("changed model source")
+        previous = journal.native_feedback(journal.validated(parent), header)
     counts = Counter()
     pointer = [16384, 16384]
     for i, row in enumerate(rows):

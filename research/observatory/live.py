@@ -128,13 +128,23 @@ def run(args):
     if not (state / "machine.qcow2").is_file() or not (state / "iso.sha256").is_file():
         raise ValueError("expected an isolated guest created with guest.sh")
     parent = args.resume.resolve() if args.resume else None
+    carry = args.carry_model.resolve() if args.carry_model else None
+    source = parent or carry
+    load_model = None
+    if source:
+        old = journal.validated(source)
+        if old.get("native"):
+            load_model = journal.native_input(source, old)
+        if args.mode != old["mode"]:
+            raise ValueError("continue using the same motor mode")
     if parent:
-        old = journal.validated(parent)
         config = old["config"]
         if not old.get("snapshot") or "completed" not in old:
             raise ValueError("resume requires a completed guest checkpoint")
-        if args.mode != old["mode"]:
-            raise ValueError("resume using the same motor mode")
+    elif carry:
+        if not load_model or args.task is None:
+            raise ValueError("a new environment needs a saved model and a new file assignment")
+        config = old["config"]
     else:
         config = model_settings(args)
     if args.glyph_session:
@@ -145,6 +155,8 @@ def run(args):
     task, args.apps = schedule(args, old if parent else None)
     if args.preopened and (not task or parent or args.glyph_session):
         raise ValueError("preopening is for a fresh file-based development run only")
+    if args.fixed_clock and (not task or parent):
+        raise ValueError("clock control requires a fresh file assignment")
     if args.mode == "pointer" and config["keyboard"] != "navigation":
         raise ValueError("the pointer adapter requires seven navigation channels")
     if args.mode in ("desktop", "desktop-peak") and config["keyboard"] != "full":
@@ -165,15 +177,26 @@ def run(args):
     elif task and not parent:
         meta["document"] = dict(
             sha256=sha256(task.encode()).hexdigest(),
-            name="Aufgabe.txt", preopened=args.preopened, setup_sha256=journal.fingerprint(Path(instruction.__file__)))
+            name="Aufgabe.txt", preopened=args.preopened, fixed_clock=args.fixed_clock,
+            setup_sha256=journal.fingerprint(Path(instruction.__file__)))
     elif task:
         meta["task"] = task  # Legacy panel checkpoint
     if args.glyph_session:
         meta["protocol"] = "glyphs"
         meta["facilitator_sha256"] = journal.fingerprint(Path(glyph_session.__file__))
+    if carry:
+        # A new environment must never be treated as a fresh neural start
+        # by a replay or a counterfactual analysis.
+        meta.update(parent=str(carry), parent_hash=journal.fingerprint(carry / "meta.json"),
+                    new_environment=True)
     journal.store(folder / "meta.json", meta)
-    with journal.process(config) as (header, query, pid), tempfile.TemporaryDirectory() as temp:
-        executed = restore_model(parent, query, header, config) if parent else []
+    save_model = folder / "model.nvm" if args.save_model or args.checkpoint or carry else None
+    with journal.process(config, load_model=load_model, save_model=save_model) as (header, query, pid), \
+            tempfile.TemporaryDirectory() as temp:
+        if load_model:
+            executed = journal.native_feedback(old, header)
+        else:
+            executed = restore_model(parent, query, header, config) if parent else []
         samples = Resources(pid)
         camera = Path(temp) / "camera.ppm"
         journal.store(folder / "header.json.gz", header)
@@ -194,7 +217,8 @@ def run(args):
                     try:
                         if task and not parent:
                             instruction.present(device, task, camera, handover=not args.glyph_session,
-                                                preopened=args.preopened, evidence=folder)
+                                                preopened=args.preopened, evidence=folder,
+                                                fixed_clock=args.fixed_clock)
                             if args.glyph_session:
                                 glyph_session.prepare(device)
                         elif task:
@@ -241,6 +265,9 @@ def run(args):
                 snapshot(stream, True, meta["snapshot"])
             elif not args.checkpoint:
                 meta["snapshot"] = None
+    if save_model:
+        meta["native"] = dict(sha256=journal.fingerprint(save_model),
+                              offset=header.get("offset", 0) + index, last_sent=executed)
     meta.update(completed=time.time(), observations=index,
                 journal_sha256=journal.fingerprint(folder / "journal.jsonl"))
     journal.store(folder / "meta.json", meta)
@@ -271,10 +298,14 @@ def main():
     parser.add_argument("--apps", nargs="+")
     parser.add_argument("--task", help="facilitator writes this assignment in Aufgabe.txt before handover")
     parser.add_argument("--preopened", action="store_true", help="development only, leave Aufgabe.txt open")
+    parser.add_argument("--fixed-clock", action="store_true", help="external setup replaces the panel clock with a dash")
     parser.add_argument("--glyph-session", action="store_true",
                         help="external terminal setup and post-checkpoint calibration, two keys only")
     parser.add_argument("--checkpoint", action="store_true")
-    parser.add_argument("--resume", type=Path)
+    parser.add_argument("--save-model", action="store_true", help="save a model even without a VM snapshot")
+    start = parser.add_mutually_exclusive_group()
+    start.add_argument("--resume", type=Path, help="restore the guest and its corresponding model")
+    start.add_argument("--carry-model", type=Path, help="reuse a saved network on a new guest assignment")
     run(parser.parse_args())
 
 

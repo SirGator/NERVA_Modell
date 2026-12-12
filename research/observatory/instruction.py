@@ -31,7 +31,36 @@ def keypresses(text):
             raise ValueError("unsupported physical key")
 
 
-def present(device, text, frame, *, handover=True, preopened=False, evidence=None):
+def stationary_clock(device):
+    """Optional lab control. Xfce's custom clock displays a fixed dash."""
+    def click(x, y, button="left"):
+        device.move(round(x*32767/1279), round(y*32767/799), "extern", True)
+        time.sleep(.18)
+        device.click(button, "extern")
+        time.sleep(.45)
+
+    click(1132, 12, "right")
+    click(1178, 73)
+    time.sleep(.45)
+    click(332, 423)
+    click(129, 487)
+    click(320, 527)
+    for key in ["end", "ret"]:
+        device.tap([key])
+        time.sleep(.16)
+    click(215, 569)
+    device.tap(["ctrl", "a"])
+    device.tap(["minus"])
+    time.sleep(.4)
+    click(212, 489)
+    click(379, 619)
+    click(309, 673)
+    click(640, 400)
+    device.pointer = [16384, 16384]
+    time.sleep(.6)
+
+
+def present(device, text, frame, *, handover=True, preopened=False, evidence=None, fixed_clock=False):
     """External setup only. Video and stage images allow later inspection."""
     validate(text)
     device.configure_pointer()
@@ -63,6 +92,9 @@ def present(device, text, frame, *, handover=True, preopened=False, evidence=Non
 
     camera("initial")
     mark("document", "open" if preopened else "closed")
+    if fixed_clock:
+        stationary_clock(device)
+        camera("clock")
     device.launch("mousepad")
     time.sleep(.6)
     mark("compose")

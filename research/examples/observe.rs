@@ -1,18 +1,26 @@
 //! A persistent visual model. Accepts only pixel frame paths and executed key feedback
 //! after construction. The host can replay precisely the same sensory history.
+//! Optional host-only --load-model PATH and --save-model NEW_PATH restore at startup
+//! and save at clean EOF. The next frame still needs the last applied key feedback.
 use nerva::{
     core::{NeuronId, Polarity},
     debug::Observer,
+    learning::{ThreeFactorConfig, WeightUpdateMode},
     metrics::RegionWindow,
     runtime::ObservationEvent,
 };
-use nerva_qemu::{Result, capture::Frame};
-use nerva_vm::model::{Model, Step, WINDOW_US};
+use nerva_qemu::{Result, capture::Frame, vision_encoder::Encoding};
+use nerva_vm::model::{
+    Architecture, KeyboardLayout, Model, ModelConfig, SensorConfig, SensorMode, SpikeCoding, Step,
+    WINDOW_US,
+};
 #[path = "observe/protocol.rs"]
 mod protocol;
 use protocol::{Input, Settings, feedback, octant};
 use serde_json::{Value, json};
+use std::ffi::OsString;
 use std::io::{self, BufRead, Write};
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 const GROUPS: usize = 11;
@@ -140,7 +148,7 @@ impl Measurement {
         }
     }
 
-    fn report(&self, model: &Model, step: &Step, i: usize) -> Result<Value> {
+    fn report(&self, model: &Model, step: &Step) -> Result<Value> {
         let w = &self.window;
         if w.rejected != 0 {
             return Err(format!("{} events outside partition", w.rejected).into());
@@ -177,7 +185,7 @@ impl Measurement {
                 )
             })
             .collect();
-        let structure = i
+        let structure = (step.end_us / WINDOW_US)
             .is_multiple_of(if self.groups.len() > 10000 { 200 } else { 20 })
             .then(|| self.structure(model));
         Ok(json!({
@@ -201,26 +209,138 @@ fn output(value: &Value) -> Result<()> {
     Ok(())
 }
 
+#[derive(Default)]
+struct Checkpoints {
+    load: Option<PathBuf>,
+    save: Option<PathBuf>,
+}
+
+impl Checkpoints {
+    fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Self> {
+        let mut paths = Self::default();
+        while let Some(flag) = args.next() {
+            let slot = match flag.to_str() {
+                Some("--load-model") if paths.load.is_none() => &mut paths.load,
+                Some("--save-model") if paths.save.is_none() => &mut paths.save,
+                _ => {
+                    return Err("usage: observe [--load-model PATH] [--save-model NEW_PATH]".into());
+                }
+            };
+            let path = args.next().ok_or("missing checkpoint path")?;
+            if path.is_empty() || path == "--load-model" || path == "--save-model" {
+                return Err("missing checkpoint path".into());
+            }
+            *slot = Some(path.into());
+        }
+        if let Some(path) = &paths.save
+            && path.try_exists()?
+        {
+            return Err("checkpoint output already exists".into());
+        }
+        Ok(paths)
+    }
+}
+
+/// Compare the effective construction settings without allocating a second network.
+/// The observer switches (verify, bare) never enter the neural configuration.
+fn check_settings(model: &Model, settings: &Settings) -> Result<()> {
+    let sensor = SensorConfig {
+        resolution: settings.resolution,
+        mode: if settings.rgb {
+            SensorMode::Rgb
+        } else {
+            SensorMode::Pixels
+        },
+        coding: settings.coding.parse()?,
+        ..SensorConfig::default()
+    };
+    let keyboard = match settings.keyboard.as_str() {
+        "navigation" => KeyboardLayout::Navigation,
+        "full" => KeyboardLayout::Full,
+        "ad" => KeyboardLayout::Ad,
+        "wasd" => KeyboardLayout::Wasd,
+        _ => return Err("unknown keyboard".into()),
+    };
+    let architecture = match settings.architecture.as_str() {
+        "cortical" => Architecture::Cortical,
+        "hippocampal" => Architecture::Hippocampal,
+        _ => return Err("unknown architecture".into()),
+    };
+    let defaults = ModelConfig::default();
+    let expected = ModelConfig {
+        seed: settings.seed,
+        processing_neurons: settings.cells,
+        distributed_io: settings.distributed,
+        motor_weight_scale: settings.motor_scale.unwrap_or(defaults.motor_weight_scale),
+        core_fanout: settings.fanout,
+        learning: settings.plastic,
+        development: settings.plastic,
+        homeostasis: settings.plastic,
+        feedback: settings.feedback,
+        keyboard,
+        architecture,
+        motor_timing: keyboard != KeyboardLayout::Navigation && defaults.motor_timing,
+        encoding: if sensor.coding == SpikeCoding::OnOff {
+            Encoding::Change
+        } else {
+            Encoding::Brightness
+        },
+        ..defaults
+    };
+    let three_factor = (architecture == Architecture::Hippocampal && !settings.pair_stdp)
+        .then(ThreeFactorConfig::default);
+    let rule = model.diagnostic_learning_rule();
+    if model.config() != &expected
+        || model.sensor_config() != sensor
+        || rule.three_factor_config() != three_factor
+        || rule.weight_update_mode() != WeightUpdateMode::DirectF32
+    {
+        return Err("checkpoint does not match model settings".into());
+    }
+    Ok(())
+}
+
+fn start(settings: &Settings, load: Option<&Path>) -> Result<(Model, Option<Model>, u64)> {
+    let model = if let Some(path) = load {
+        let restored = Model::load_checkpoint(path)?;
+        check_settings(&restored, settings)?;
+        restored
+    } else {
+        settings.build()?
+    };
+    let elapsed = model.next_observation_us() - 1;
+    if !elapsed.is_multiple_of(WINDOW_US) {
+        return Err("checkpoint splits an observation window".into());
+    }
+    let twin = if !settings.verify {
+        None
+    } else if load.is_some() {
+        Some(model.diagnostic_fork()?)
+    } else {
+        Some(settings.build()?)
+    };
+    Ok((model, twin, elapsed / WINDOW_US))
+}
+
 fn main() -> Result<()> {
+    let paths = Checkpoints::parse(std::env::args_os().skip(1))?;
     let mut lines = io::stdin().lock().lines();
     let config: Settings = serde_json::from_str(&lines.next().ok_or("missing settings")??)?;
-    let mut model = config.build()?;
-    let mut baseline = if config.verify {
-        Some(config.build()?)
-    } else {
-        None
-    };
+    let (mut model, mut baseline, offset) = start(&config, paths.load.as_deref())?;
     let mut measurement = if config.bare {
         None
     } else {
         Some(Measurement::new(&model)?)
     };
-    output(
-        &measurement
-            .as_ref()
-            .map(|m| m.header(&model))
-            .unwrap_or(json!({})),
-    )?;
+    let mut header = measurement
+        .as_ref()
+        .map(|m| m.header(&model))
+        .unwrap_or(json!({}));
+    if paths.load.is_some() && measurement.is_some() {
+        header["offset"] = json!(offset);
+        header["structure_at"] = json!(offset);
+    }
+    output(&header)?;
     for (i, line) in lines.enumerate() {
         let record: Input = serde_json::from_str(&line?)?;
         let frame = Frame::read_ppm(&record.frame)?;
@@ -243,7 +363,7 @@ fn main() -> Result<()> {
             .map(|k| step.motor_counts[k.channel() as usize])
             .collect();
         let mut row = if let Some(m) = &measurement {
-            m.report(&model, &step, i + 1)?
+            m.report(&model, &step)?
         } else {
             json!({})
         };
@@ -262,6 +382,9 @@ fn main() -> Result<()> {
         }
         output(&row)?;
     }
+    if let Some(path) = paths.save {
+        model.save_checkpoint(path)?;
+    }
     Ok(())
 }
 
@@ -269,6 +392,102 @@ fn main() -> Result<()> {
 mod tests {
     use super::*;
     use nerva_qemu::keyboard::Key;
+
+    fn settings() -> Value {
+        json!({"seed":51,"cells":32,"resolution":8,"rgb":false,"coding":"poisson",
+               "keyboard":"ad","plastic":true,"feedback":true,"fanout":4,
+               "architecture":"cortical","distributed":true,"motor_scale":0.1,"verify":true})
+    }
+
+    #[test]
+    fn paths_are_optional_and_unambiguous() -> Result<()> {
+        let parse = |args: &[&str]| Checkpoints::parse(args.iter().map(OsString::from));
+        let empty = parse(&[])?;
+        assert!(empty.load.is_none() && empty.save.is_none());
+        let paths = parse(&["--save-model", "new state", "--load-model", "old state"])?;
+        assert_eq!(paths.save.as_deref(), Some(Path::new("new state")));
+        assert_eq!(paths.load.as_deref(), Some(Path::new("old state")));
+        assert!(parse(&["--unknown"]).is_err());
+        assert!(parse(&["--save-model"]).is_err());
+        assert!(parse(&["--load-model", "--save-model"]).is_err());
+        assert!(parse(&["--load-model", "x", "--load-model", "y"]).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn restore_checks_effective_settings_and_learning_rule() -> Result<()> {
+        let params: Settings = serde_json::from_value(settings())?;
+        let model = params.build()?;
+        check_settings(&model, &params)?;
+        for (field, value) in [
+            ("seed", json!(1)),
+            ("cells", json!(64)),
+            ("resolution", json!(16)),
+            ("rgb", json!(true)),
+            ("coding", json!("deterministic")),
+            ("keyboard", json!("wasd")),
+            ("plastic", json!(false)),
+            ("feedback", json!(false)),
+            ("fanout", json!(8)),
+            ("architecture", json!("hippocampal")),
+            ("distributed", json!(false)),
+            ("motor_scale", json!(1.0)),
+        ] {
+            let mut input = settings();
+            input[field] = value;
+            assert!(
+                check_settings(&model, &serde_json::from_value(input)?).is_err(),
+                "{field}"
+            );
+        }
+        let mut alternative = params;
+        alternative.keyboard = "navigation".into();
+        alternative.architecture = "hippocampal".into();
+        alternative.coding = "on_off".into();
+        let hippocampus = alternative.build()?;
+        check_settings(&hippocampus, &alternative)?;
+        alternative.pair_stdp = true;
+        assert!(check_settings(&hippocampus, &alternative).is_err());
+        check_settings(&alternative.build()?, &alternative)?;
+        Ok(())
+    }
+
+    #[test]
+    fn restored_twin_and_structure_keep_absolute_window_number() -> Result<()> {
+        let params: Settings = serde_json::from_value(settings())?;
+        let mut original = params.build()?;
+        let frame = Frame::new(8, 8, [16, 8, 128].repeat(64))?;
+        for _ in 0..19 {
+            original.record_executed_keys(&[Key::D])?;
+            original.step(&frame)?;
+        }
+        let path = std::env::temp_dir().join(format!("nerva-obs-{}.state", std::process::id()));
+        original.save_checkpoint(&path)?;
+        let (mut restored, twin, offset) = start(&params, Some(&path))?;
+        std::fs::remove_file(&path)?;
+        let mut twin = twin.unwrap();
+        assert_eq!(offset, 19);
+        assert!(original.same_replay_state(&restored));
+        assert!(original.same_replay_state(&twin));
+        for model in [&mut original, &mut twin, &mut restored] {
+            model.record_executed_keys(&[Key::A])?;
+        }
+        let mut measures = Measurement::new(&restored)?;
+        measures.begin(restored.next_observation_us());
+        let step = restored.step_observed(&frame, WINDOW_US, |e| measures.observe(e))?;
+        let report = measures.report(&restored, &step)?;
+        assert_eq!(report["structure"], measures.structure(&restored));
+        original.step(&frame)?;
+        twin.step(&frame)?;
+        assert!(original.same_replay_state(&restored));
+        assert!(original.same_replay_state(&twin));
+        original.step_for(&frame, 1)?;
+        original.save_checkpoint(&path)?;
+        assert!(start(&params, Some(&path)).is_err());
+        std::fs::remove_file(path)?;
+        Ok(())
+    }
+
     #[test]
     fn passive_diagnostics_and_journal_restart_match_the_full_model() -> Result<()> {
         for seed in [42, 43] {
@@ -301,7 +520,7 @@ mod tests {
                 let a = plain.step(&frame)?;
                 measures.begin(observed.next_observation_us());
                 let b = observed.step_observed(&frame, WINDOW_US, |e| measures.observe(e))?;
-                let report = measures.report(&observed, &b, i as usize)?;
+                let report = measures.report(&observed, &b)?;
                 assert_eq!(report["spikes"], measures.events.len());
                 assert_eq!(a.keys, b.keys);
                 assert!(plain.same_replay_state(&observed));

@@ -131,3 +131,27 @@ SHA-256 des Beobachters
 | A | `86b49924221e7988361d6c92a3bfb6408c1152315edae325f9e2188868ff3985` |
 | B | `536025062494b9f560e11807bd936a0bde9f3d6463a15df63312632b8551daa2` |
 | C | `d5e4f3611cff1dcb41dddd2b4873bea047d63f966abcbb4b5dfd39f026331b15` |
+
+## Folgetest mit konstanter Panelanzeige, vorab festgelegt
+
+Eine Änderung der Ziffern in der Uhr war der erste visuelle Unterschied
+in A und B. Die Versuchsleitung ersetzt die Anzeige vor Erstellung der
+Datei deshalb über die Xfce-Einstellungen durch einen festen Strich. Die
+Kamerazeit und die Simulationszeit bleiben vollständig erhalten. Keine
+Änderung der Bilder im Modellpfad. Der Schritt ist sichtbar und extern.
+
+D und E wiederholen A und B mit gleichem Seed, voller Tastatur und
+identischen 140 Entscheidungen als Zeitbudget. Beide starten vom
+gleichen Basis-Snapshot, beide speichern das vollständige CPU-Netz.
+Wenn die gesamten Sensor- und Aktionshistorien identisch bleiben, erwarten
+wir bei gekoppeltem Zufallszustand bytegleiche Endstände. Dafür müssen
+nicht nur die Tasten, sondern auch die serialisierten Zustände und alle
+Eingaben übereinstimmen. Andere Störungen sind möglich. Eine beobachtete
+Abweichung wird berichtet. Öffnung und Terminalausgabe bleiben eigene
+Kriterien. Kein Versuch wird nach seinem Ergebnis ausgesucht.
+
+F übernimmt ausschließlich das Endnetz aus D mitsamt der ausstehenden
+Kopie der letzten Taste. Der Gast startet für die neue Dateiaufgabe neu.
+Der Satz lautet „List the entries of this folder in a terminal.“ Der
+Vergleich prüft die technische Fortsetzung und ob dieselbe Oberfläche
+anders bedient wird. Eine andere Eingabe allein belegt kein Lernen.

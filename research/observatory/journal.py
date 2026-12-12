@@ -58,8 +58,13 @@ def restore_frame(folder, key, destination):
 
 
 @contextmanager
-def process(config):
-    with subprocess.Popen([BINARY], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as proc:
+def process(config, *, load_model=None, save_model=None):
+    command = [BINARY]
+    if load_model is not None:
+        command.extend(["--load-model", load_model])
+    if save_model is not None:
+        command.extend(["--save-model", save_model])
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as proc:
         def query(data):
             print(compact(data), file=proc.stdin, flush=True)
             line = proc.stdout.readline()
@@ -69,6 +74,12 @@ def process(config):
 
         try:
             yield query(config), query, proc.pid
+        except BaseException:
+            # EOF commits a native checkpoint. A failed trial must not
+            # publish a partial state just because its stdin was closed.
+            if proc.poll() is None:
+                proc.terminate()
+            raise
         finally:
             proc.stdin.close()
         if proc.wait():
@@ -91,6 +102,24 @@ def validated(folder):
     if data["steps"] * len(data["apps"]) != data["observations"]:
         raise ValueError("incomplete experiment")
     return data
+
+
+def native_input(folder, meta):
+    """Validate a trusted, local CPU save against its session manifest."""
+    model = folder / "model.nvm"
+    if meta["binary"] != fingerprint() or meta["native"]["sha256"] != fingerprint(model):
+        raise ValueError("observer or checkpoint changed")
+    return model
+
+
+def native_feedback(meta, header):
+    native = meta["native"]
+    if native["offset"] != header.get("offset") or header.get("structure_at") != native["offset"]:
+        raise ValueError("model time disagrees with checkpoint")
+    keys = native["last_sent"]
+    if not isinstance(keys, list) or not set(keys) <= set(header["keys"]):
+        raise ValueError("invalid action copy")
+    return keys
 
 
 def replay(folder, query, *, limit=None, substitute=False):
