@@ -6,6 +6,8 @@
 mod pulses;
 #[path = "echo/retina.rs"]
 mod retina;
+#[path = "echo/width.rs"]
+mod width;
 use nerva::io::{ChannelId, ReceptorSignal};
 use nerva::transduction::{PoissonSensoryTransducer, SensoryTransducer};
 use nerva::{
@@ -75,25 +77,39 @@ fn id(i: usize) -> NeuronId {
 
 impl Circuit {
     fn new(cfg: Settings) -> Result<Self> {
+        Self::with_width(cfg, 0, 0, 300.)
+    }
+
+    fn with_width(cfg: Settings, hidden: usize, seed: u64, motor_tau: f32) -> Result<Self> {
         if !(2..=256).contains(&cfg.ports) {
             return Err("invalid number of ports".into());
         }
+        if (hidden > 0 && cfg.ports < 3) || hidden > width::CAP || !matches!(motor_tau, 50. | 300.)
+        {
+            return Err("invalid population or membrane time".into());
+        }
         let motor = COPY + cfg.ports;
+        let extra = motor + cfg.ports;
         let mut net = Network::new();
-        for i in 0..motor + cfg.ports {
+        for i in 0..extra + hidden {
+            let output = (motor..extra).contains(&i);
             let role = if i < COPY {
                 NeuronRole::Sensory
-            } else if i < motor {
-                NeuronRole::Processing
-            } else {
+            } else if output {
                 NeuronRole::Motor
+            } else {
+                NeuronRole::Processing
             };
             // Subthreshold analog output, even for an entire saturated volley.
             let p = NeuronConfig {
                 resting_potential: 0.,
                 reset_potential: 0.,
-                threshold: if i >= motor { 2048. } else { 1. },
-                membrane_tau_us: 300.,
+                threshold: if output {
+                    if hidden > 0 { 65536. } else { 2048. }
+                } else {
+                    1.
+                },
+                membrane_tau_us: if output { motor_tau } else { 300. },
                 refractory_period_us: 1000,
                 ..Default::default()
             };
@@ -119,6 +135,7 @@ impl Circuit {
                 false,
             )?)?;
         }
+        width::connect(&mut net, cfg.ports, hidden, seed)?;
         let rule = PairStdp::new(&LearningConfig {
             max_weight: 1.,
             a_plus: 0.,
@@ -129,11 +146,11 @@ impl Circuit {
             .with_confirmed_growth(ConfirmedGrowthConfig {
                 delays_us: vec![10],
                 window_us: 800,
-                candidates_per_delay: COPY,
+                candidates_per_delay: COPY + hidden,
                 potentiation: 0.16,
                 depression: cfg.depression,
                 domains: vec![ConfirmedGrowthDomain {
-                    sources: (0..motor).map(id).collect(),
+                    sources: (0..motor).chain(extra..extra + hidden).map(id).collect(),
                     observations: anchors,
                 }],
             })?;
@@ -209,7 +226,8 @@ impl Circuit {
         let c: Self = checkpoint::load(path, *b"NERVA-E2", 1)?;
         c.sim.validate_checkpoint()?;
         if !(2..=256).contains(&c.cfg.ports)
-            || c.sim.network().neuron_count() != COPY + 2 * c.cfg.ports
+            || !(COPY + 2 * c.cfg.ports..=COPY + 2 * c.cfg.ports + width::CAP)
+                .contains(&c.sim.network().neuron_count())
             || c.start % WINDOW != 1
             || c.sim.current_time().0 >= c.start
             || c.noise.is_some() != c.cfg.noise_seed.is_some()
@@ -320,7 +338,35 @@ fn main() -> Result<()> {
     let mut args = std::env::args_os().skip(1);
     // Paths are local operator options. They do not enter the sensory stream.
     let mut circuit = match args.next() {
-        Some(flag) if flag == "--pulses" => return pulses::run(args, lines),
+        Some(flag) if flag == "--pulses" || flag == "--context" => {
+            return pulses::run(args, lines, flag == "--context");
+        }
+        Some(flag) if flag == "--wide" => {
+            let count = args
+                .next()
+                .ok_or("missing width")?
+                .to_str()
+                .ok_or("invalid width")?
+                .parse()?;
+            let seed = args
+                .next()
+                .ok_or("missing seed")?
+                .to_str()
+                .ok_or("invalid seed")?
+                .parse()?;
+            let tau = args
+                .next()
+                .ok_or("missing motor time")?
+                .to_str()
+                .ok_or("invalid motor time")?
+                .parse()?;
+            Circuit::with_width(
+                serde_json::from_str(&lines.next().ok_or("missing settings")??)?,
+                count,
+                seed,
+                tau,
+            )?
+        }
         // Read-only, separate process. No observations or device channel.
         Some(flag) if flag == "--inspect" => {
             let state = Circuit::load(args.next().ok_or("missing checkpoint")?.into())?;

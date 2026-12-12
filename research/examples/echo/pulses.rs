@@ -17,8 +17,20 @@ struct Pulse {
 }
 
 impl Circuit {
+    #[cfg(test)]
     fn pulse(&mut self, active: &[usize], copy: Option<usize>, span: u64) -> Result<Value> {
-        if !(11..=WINDOW).contains(&span) || copy.is_some_and(|p| p >= self.cfg.ports) {
+        self.timed(active, copy, span, false)
+    }
+
+    pub(super) fn timed(
+        &mut self,
+        active: &[usize],
+        copy: Option<usize>,
+        span: u64,
+        context: bool,
+    ) -> Result<Value> {
+        let delay = if context { 20 } else { 10 };
+        if !(delay + 1..=WINDOW).contains(&span) || copy.is_some_and(|p| p >= self.cfg.ports) {
             return Err("invalid duration or port".into());
         }
         let start = self.start;
@@ -32,19 +44,26 @@ impl Circuit {
             self.sim
                 .schedule_external_input(SimTime(visual), id(i), 1.2)?;
         }
-        let sample = SimTime(start + 10);
+        let sample = SimTime(start + delay);
         self.sim.run_until(sample)?;
         let (drive, peak) = self.readout(sample)?;
         let choice = peak.filter(|&p| drive[p] > THRESHOLD);
         self.start += span;
         let mut row = self.finish(start, active, old, drive, choice)?;
-        row["routes"] = json!(
-            self.sim
-                .network()
-                .synapses()
-                .filter(|s| { s.is_enabled() && s.is_plastic() && s.pre().0 >= COPY as u64 })
-                .count()
-        );
+        let extra = COPY + 2 * self.cfg.ports;
+        let net = self.sim.network();
+        let mut routes = 0;
+        let mut learned = 0;
+        for s in net.synapses().filter(|s| s.is_enabled() && s.is_plastic()) {
+            let source = s.pre().0 as usize;
+            routes += usize::from((COPY..COPY + self.cfg.ports).contains(&source));
+            learned += usize::from(source >= extra);
+        }
+        row["routes"] = json!(routes);
+        if context {
+            row["hidden"] = json!(net.neuron_count() - extra);
+            row["context_edges"] = json!(learned);
+        }
         Ok(row)
     }
 
@@ -52,14 +71,21 @@ impl Circuit {
         self.sim.freeze_learning();
         self.testing = true;
         if let Some(kind) = block {
-            if !matches!(kind, "motor" | "visual") {
+            if !matches!(kind, "motor" | "visual" | "context") {
                 return Err("unknown intervention".into());
             }
             let ids: Vec<_> = self
                 .sim
                 .network()
                 .synapses()
-                .filter(|s| s.is_plastic() && (s.pre().0 >= COPY as u64) == (kind == "motor"))
+                .filter(|s| {
+                    s.is_plastic()
+                        && match kind {
+                            "context" => s.pre().0 as usize >= COPY + 2 * self.cfg.ports,
+                            "visual" => s.pre().0 < COPY as u64,
+                            _ => s.pre().0 as usize >= COPY,
+                        }
+                })
                 .map(|s| s.id())
                 .collect();
             self.sim.disable_synapses_and_cancel_arrivals(&ids)?;
@@ -71,6 +97,7 @@ impl Circuit {
 pub(super) fn run(
     mut args: impl Iterator<Item = OsString>,
     lines: impl Iterator<Item = io::Result<String>>,
+    context: bool,
 ) -> Result<()> {
     let mut circuit = Circuit::load(args.next().ok_or("missing initial state")?.into())?;
     if circuit.testing
@@ -103,7 +130,7 @@ pub(super) fn run(
             &Frame::read_ppm(&input.after)?,
             true,
         )?;
-        let row = circuit.pulse(&active, input.copy, input.span)?;
+        let row = circuit.timed(&active, input.copy, input.span, context)?;
         serde_json::to_writer(&mut out, &row)?;
         writeln!(out)?;
         out.flush()?;

@@ -44,10 +44,10 @@ def schedule(seed):
 
 
 @contextmanager
-def pulses(binary, initial_path, *, save=None, freeze=False, block=None):
+def pulses(binary, initial_path, *, save=None, freeze=False, block=None, context=False):
     if (save and freeze) or (block and not freeze):
         raise ValueError("save only plastic states and intervene only in frozen copies")
-    command = [binary, "--pulses", initial_path]
+    command = [binary, "--context" if context else "--pulses", initial_path]
     if save:
         command.extend(["--save", save])
     if freeze:
@@ -75,14 +75,19 @@ def pulses(binary, initial_path, *, save=None, freeze=False, block=None):
             raise RuntimeError("model process failed")
 
 
-def run(state, parent, folder, seed, binary=BINARY):
+def run(state, parent, folder, seed, binary=BINARY, context=False):
     os.umask(0o077)
     original = json.loads((parent / "meta.json").read_text())
-    initial = parent / "adapted.nvm"
-    require(original.get("adapt") and original.get("completed")
-            and original["checkpoint"] == journal.fingerprint(initial)
+    if context:
+        from . import context_scale as scaling
+        initial = folder / "initial.nvm"
+    else:
+        initial = parent / "adapted.nvm"
+        require(original.get("adapt") and original["checkpoint"] == journal.fingerprint(initial),
+                "expected an E4 checkpoint")
+    require(original.get("completed")
             and original["hashes"]["journal.jsonl"] == journal.fingerprint(parent / "journal.jsonl"),
-            "need an intact E4 checkpoint")
+            "need an intact parent archive")
     iso = (state / "iso.sha256").read_text().split()[0]
     require((state / "machine.qcow2").is_file() and iso == original["iso"], "different guest")
     layout = original["layout"]
@@ -93,9 +98,15 @@ def run(state, parent, folder, seed, binary=BINARY):
     learned = folder / "learned.nvm"
     files = ("echo/E5.md", "echo/sequence.py", "examples/echo.rs", "examples/echo/retina.rs",
              "examples/echo/pulses.rs", "Cargo.lock", "observatory/rig.py")
-    meta = dict(seed=seed, sequence=True, layout=layout, binary=journal.fingerprint(binary),
+    equipment = dict(sequence=True, initial=original.get("checkpoint"), restart_at=272)
+    trials = schedule(seed)
+    if context:
+        files = files + ("examples/echo/width.rs", "echo/context_scale.py", "echo/E6.md")
+        equipment = scaling.prepare(parent, initial, binary)
+        trials = scaling.schedule(seed)
+    meta = dict(seed=seed, **equipment, layout=layout, binary=journal.fingerprint(binary),
                 parent_seed=original["seed"], parent_journal=original["hashes"]["journal.jsonl"],
-                initial=original["checkpoint"], restart_at=272, threshold=0.25, iso=iso,
+                threshold=0.25, iso=iso,
                 revisions=versions(), sources={f: journal.fingerprint(ROOT / f) for f in files},
                 created=time.time())
     journal.store(folder / "meta.json", meta)
@@ -122,7 +133,13 @@ def run(state, parent, folder, seed, binary=BINARY):
             time.sleep(0.8)
             previous = None
             try:
-                for i, (phase, trial, slot, letter) in enumerate(schedule(seed)):
+                for i, step in enumerate(trials):
+                    if context:
+                        phase, trial, slot, letter, span, final = step
+                    else:
+                        phase, trial, slot, letter = step
+                        span = (600, WINDOW-600)[slot] if phase == "practice" else WINDOW
+                        final = slot == (1 if phase == "practice" else SLOTS-1)
                     practice = phase == "practice"
                     if i in (0, meta["restart_at"]):
                         processes.close()
@@ -131,7 +148,7 @@ def run(state, parent, folder, seed, binary=BINARY):
                             journal.store(folder / "meta.json", meta)
                         query, pid = processes.enter_context(pulses(
                             binary, initial if practice else learned,
-                            save=learned if practice else None, freeze=not practice))
+                            save=learned if practice else None, freeze=not practice, context=context))
                         resources = Resources(pid)
                     if phase != previous:
                         if phase == "shift":
@@ -160,7 +177,6 @@ def run(state, parent, folder, seed, binary=BINARY):
                         shutil.copyfile(answer, after)
                         seen = now()
                     copy = table.index(letter) if practice else port
-                    span = (600, WINDOW-600)[slot] if practice else WINDOW
                     net = query(before, after, copy, span)
                     decided = now()
                     port = copy if practice else net["choice"]
@@ -179,7 +195,7 @@ def run(state, parent, folder, seed, binary=BINARY):
                             time.sleep(0.16)
                         captured = take(answer)
                     typed += int(sent is not None)
-                    if slot == (1 if practice else SLOTS-1):
+                    if final:
                         for _ in range(typed):
                             tap("backspace")
                     row = dict(i=i, pid=pid, phase=phase, trial=trial, slot=slot, t=t, seen=seen,
@@ -191,7 +207,7 @@ def run(state, parent, folder, seed, binary=BINARY):
                                base=journal.save_frame(folder, base), answer=journal.save_frame(folder, answer))
                     prior_capture = captured
                     print(journal.compact(row), file=log, flush=True)
-                    if (i+1) % 34 == 0 or i == 583:
+                    if (i+1) % (40 if context else 34) == 0 or i == (415 if context else 583):
                         print(folder.name, i+1, phase, net["routes"], flush=True)
             finally:
                 device.release()
@@ -220,8 +236,12 @@ def verify_actions(folder, rows, meta):
 
     lower = last
     previous = None
-    for i, (row, step) in enumerate(zip(rows, schedule(meta["seed"]), strict=True)):
-        phase, trial, slot, letter = step
+    trials = schedule(meta["seed"])
+    if meta.get("context"):
+        from .context_scale import schedule as context_schedule
+        trials = context_schedule(meta["seed"])
+    for i, (row, step) in enumerate(zip(rows, trials, strict=True)):
+        phase, trial, slot, letter = step[:4]
         require((row["phase"], row["trial"], row["slot"]) == (phase, trial, slot), "wrong schedule")
         t, seen, decided, ready, captured, sampled = [row[k] for k in
             ("t", "seen", "decided", "ready", "captured", "sampled")]
@@ -254,7 +274,8 @@ def verify_actions(folder, rows, meta):
             if row["sent"] is not None:
                 tap("neuronal", [row["sent"]], ready, captured)
         typed += int(row["sent"] is not None)
-        if slot == (1 if practice else SLOTS-1):
+        final = step[5] if meta.get("context") else slot == (1 if practice else SLOTS-1)
+        if final:
             for _ in range(typed):
                 tap("extern", ["backspace"], captured, sampled)
         lower = sampled
@@ -269,5 +290,6 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("seed", type=int)
     parser.add_argument("--binary", type=Path, default=BINARY)
+    parser.add_argument("--context", action="store_true", help="E6 with an E2a parent")
     args = parser.parse_args()
-    run(args.state.resolve(), args.parent.resolve(), args.folder.resolve(), args.seed, args.binary.resolve())
+    run(args.state.resolve(), args.parent.resolve(), args.folder.resolve(), args.seed, args.binary.resolve(), args.context)

@@ -32,9 +32,13 @@ def schedule(seed, noise=False):
 
 @contextmanager
 def circuit(binary, arm="plastic", *, depression=0.04, noise_seed=None, noise_steps=624,
-            resume=None, save=None, save_at=312):
+            resume=None, save=None, save_at=312, width=None):
     command = [binary]
-    if resume:
+    if width is not None:
+        if resume:
+            raise ValueError("width is a construction parameter")
+        command.extend(["--wide", *map(str, width)])
+    elif resume:
         command.extend(["--resume", resume])
     elif save:
         command.append("--new")
