@@ -44,6 +44,11 @@ eine eigene Forschungsfrage.
   Ein sichtbarer Buchstabe schwächte die Reaktion auf die folgende
   Vorführung ab. Ein Tausch von p und q änderte in allen 128
   Vergleichen die Motorwerte und in keinem die Tastenwahl.
+* [E9d · Zeit zwischen Rückmeldung und Aufgabe](E9d-results.md).
+  Bei 1.200 µs folgten die Netze allen 32 Vorführungen. In keinem
+  der 32 anschließenden Versuche ohne Beispiel gelang dieselbe Wahl.
+  Acht Wechsel beim Tausch von p und q betrafen nur das erste
+  Auftreten eines Zeichens in der Nachrechnung mit 1.000 µs.
 * [E7 · Terminalwirkung](E7.md). Aus einzeln geübten Übergängen
   entstanden nach einem vorgegebenen Anfangsbuchstaben 48 von 48
   vollständigen Tastenfolgen mit den erwarteten sichtbaren Folgen.
