@@ -75,7 +75,7 @@ def pulses(binary, initial_path, *, save=None, freeze=False, block=None, context
             raise RuntimeError("model process failed")
 
 
-def run(state, parent, folder, seed, binary=BINARY, context=False):
+def run(state, parent, folder, seed, binary=BINARY, context=False, motor_tau=300):
     os.umask(0o077)
     original = json.loads((parent / "meta.json").read_text())
     if context:
@@ -102,7 +102,7 @@ def run(state, parent, folder, seed, binary=BINARY, context=False):
     trials = schedule(seed)
     if context:
         files = files + ("examples/echo/width.rs", "echo/context_scale.py", "echo/E6.md")
-        equipment = scaling.prepare(parent, initial, binary)
+        equipment = scaling.prepare(parent, initial, binary, motor_tau)
         trials = scaling.schedule(seed)
     meta = dict(seed=seed, **equipment, layout=layout, binary=journal.fingerprint(binary),
                 parent_seed=original["seed"], parent_journal=original["hashes"]["journal.jsonl"],
@@ -291,5 +291,9 @@ if __name__ == "__main__":
     parser.add_argument("seed", type=int)
     parser.add_argument("--binary", type=Path, default=BINARY)
     parser.add_argument("--context", action="store_true", help="E6 with an E2a parent")
+    parser.add_argument("--motor-tau", type=int, choices=(50, 300), default=300)
     args = parser.parse_args()
-    run(args.state.resolve(), args.parent.resolve(), args.folder.resolve(), args.seed, args.binary.resolve(), args.context)
+    if not args.context and args.motor_tau != 300:
+        parser.error("--motor-tau requires --context")
+    run(args.state.resolve(), args.parent.resolve(), args.folder.resolve(), args.seed,
+        args.binary.resolve(), args.context, args.motor_tau)
