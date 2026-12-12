@@ -117,3 +117,131 @@ und prüfen die vier Standbilder weiter im vorab festgelegten achten
 Fenster. Das technische Kriterium allein reicht für Zeichenerwerb
 nicht aus. Bei einem Signal ist die Rückkopplung mit eigenen Erfahrungen
 in neuen VM-Läufen separat zu bestätigen.
+
+## Beobachtungen in Debian 13 am 12. Dezember 2026
+
+**Nach 720 Übungsfenstern gab es bei keinem der vier neuen Aufträge
+eine Antwort.** Schon während der Übung verlor die Motorik weitgehend
+ihre Aktivität. Das Training dauerte 36 simulierte Sekunden, die
+Aufzeichnung mit Einrichtung 323,4 Sekunden. Die 256 Kernzellen sind
+Teil eines Netzes mit 4.096 Sensor-, zwei Motor- und zwei Rückmeldezellen.
+Dieser Versuch misst weder den Effekt einer Million Neuronen noch eine
+allgemeine Schwelle für Intelligenz.
+
+### Die Tastatur wurde still
+
+In Mousepad wurden 136 A und 111 D gedrückt. Die Zeichen erschienen
+am Ende der Zeile. Mit zunehmender Länge scrollte der Editor horizontal.
+Für jede ausgeführte Taste gab es im folgenden Bild eine Rückmeldung
+des Geräts. Wir haben die Motorentscheidungen aus den einzelnen
+Impulszeiten rekonstruiert. 145 der 247 Entscheidungen beruhten auf
+unterschiedlichen Erstzeiten bei gleicher positiver Impulszahl.
+In 473 Fenstern ging keine Taste an den Gast.
+
+| Fenster | Tastendrücke | Kern in Hz je Zelle | Motorik in Hz je Zelle | Gewichtssumme Kern zu Motorik am Blockende |
+|---|---:|---:|---:|---:|
+| 1–60 | 60 | 170,41 | 90,83 | 14,310 |
+| 61–120 | 60 | 169,40 | 87,50 | 9,415 |
+| 121–180 | 60 | 169,34 | 81,33 | 4,467 |
+| 181–240 | 57 | 169,18 | 46,67 | 0,776 |
+| 241–300 | 9 | 169,07 | 1,50 | 0,663 |
+| 301–360 | 0 | 169,21 | 0 | 0,663 |
+| 361–420 | 0 | 169,07 | 0 | 0,663 |
+| 421–480 | 1 | 169,02 | 0,17 | 0,652 |
+| 481–540 | 0 | 168,91 | 0 | 0,651 |
+| 541–600 | 0 | 168,94 | 0 | 0,651 |
+| 601–660 | 0 | 168,66 | 0 | 0,651 |
+| 661–720 | 0 | 168,63 | 0 | 0,651 |
+
+Die Summe betrug anfangs 19,181855 und am Ende 0,651017. Die Zahl der
+Verbindungen vom Kern zur Motorik blieb bei 204. Am Ende hatten davon
+noch 41 von 102 an A und 39 von 102 an D ein positives Gewicht. Im
+Gesamtnetz entstanden 694 Verbindungen, keine wurde entfernt. Auch
+bei ausbleibenden Tastendrücken trafen Signale an den Motorzellen ein.
+Schritt 479 war die letzte Eingabe. In Schritt 720 lag folglich keine
+ausstehende Aktionskopie vor. Das Weglassen einer leeren Rückmeldung
+ist kein unabhängiger Eingriff.
+
+### Test mit sichtbarer Aufgabe
+
+Die vier gespeicherten Zustände nach dem Test sind verschiedene Zweige
+derselben Übung. In keinem der 96 Fenster feuerten die Motorzellen. Der
+Zeitfilter unterdrückte **keinen einzigen Vorschlag**. Alle zwölf
+Gelegenheiten zur physischen Eingabe blieben ungenutzt. Der erste
+Versuch je Auftrag zählt für das primäre Kriterium. Null von vier
+traf. Das Fehlen einer Antwort schließt intern unterschiedliche
+Reaktionen auf die Bilder nicht aus.
+
+In jeder der beiden Formulierungen unterschieden sich jeweils die
+ersten acht paarweise verglichenen Bilder in genau 70 Pixeln des letzten
+Zeichens. Die Prüfbereiche waren vor Sichtung der Bilder festgelegt.
+Sie beginnen bei (260, 86) und (332, 86) und sind jeweils 9 × 18 Pixel
+groß. Der Cursor blinkte innerhalb eines Laufs. Sein Verlauf war bei
+jedem Paar bis zur ersten Freigabe gleich. Auch Uhr und übrige Fläche
+stimmten in diesen Fenstern vollständig überein. Das Netz erhielt die
+ganzen Bilder. Nur zwei von 4.096 Helligkeitswerten änderten sich.
+
+Die [passive Eingangsprüfung](delay_pixels.py) berechnet eine
+**theoretische Obergrenze** für eine binäre Entscheidung bei gleicher
+Häufigkeit und ideal unabhängigen Poisson-Prozessen mit unbekannten
+Zufallsziehungen. Die Hellinger-Rechnung aus [der ersten Serie](GLYPHS.md)
+wird dafür über die tatsächliche Abfolge der Raten integriert. Diese
+Rechnung ist keine Trefferquote, gilt nicht als Schranke für gekoppelte
+Zufallszustände und setzt keinen bestimmten biologischen Mechanismus
+voraus.
+
+| Satz | 50 ms | 200 ms | 400 ms | 400 ms bei hypothetischen 256² |
+|---|---:|---:|---:|---:|
+| Repeat … | 51,06 % | 52,14 % | 53,04 % | 90,51 % |
+| Enter … | 51,13 % | 52,26 % | 53,20 % | 97,06 % |
+
+Die letzte Spalte verwendet nur rechnerisch ein feineres Raster. Im
+Modell waren es durchgehend 64². Eine höhere Obergrenze garantiert
+keine bessere Leistung. Die geänderte Position und der andere Wortlaut
+variieren gemeinsam. Ihre Einzeleffekte lassen sich hier nicht trennen.
+
+### Eingriffe an den Motorzellen
+
+Das [Diagnoseprogramm](../examples/motor_mass.rs) lädt ein separates
+CPU-Abbild und gleicht alle 204 Kanten mit dem untrainierten Modell
+ab. Die anfänglichen Summen waren 9,64168 für A und 9,54018 für D.
+Am Ende waren es 0,31787 und 0,33315. Die proportionalen und die
+gleichmäßigen Eingriffe erhielten die Zahl positiver Kontakte. Beide
+erreichten die ursprüngliche Summe je Zelle bis auf weniger als einen
+Millionstel relativ, ohne Kappung. Das Rücksetzen der Einzelgewichte
+brachte auch die inzwischen auf null gefallenen Kontakte zurück.
+
+| Eingriff an der eingefrorenen Kopie | Aktive Ausgaben von 32 | Tasten im achten Fenster in der Reihenfolge der vier Aufträge | Treffer von 4 |
+|---|---:|---|---:|
+| Kein Eingriff | 0 | – – – – | 0 |
+| Gleiche Werte erneut geschrieben | 0 | – – – – | 0 |
+| Proportional je Motorzelle | 32 | A A D D | 2 |
+| Gleichmäßig auf positive Kontakte | 28 | D D A A | 2 |
+| Ursprüngliche Einzelgewichte | 32 | A A A A | 2 |
+
+Die Wiederherstellung der Stärke genügte bei diesen Bildern, um in
+der Simulation wieder motorische Antworten zu erhalten. Keine der
+drei Veränderungen trennte im achten Fenster die beiden Ziele innerhalb
+einer Formulierung. Die umgekehrte Sollzuordnung war genauso erfolgreich.
+Das zeigt einen behebbaren Engpass für Aktivität. Die Ursache des
+Zeichenerwerbs bleibt offen. Der Eingriff ist kein Teil des Lernens.
+
+### Was Lean hierfür beweist
+
+Für zwei verschiedene Zielausgänge und zwei Formulierungen sei H die
+Trefferzahl, C die Zahl der Formulierungen mit gleichem Ausgang für
+beide Ziele und U die Zahl der Ziele mit wechselnder Antwort zwischen
+den Formulierungen. Bei einheitlicher Auswertung im selben Fenster gilt
+[H + max(U, C) ≤ 4](https://github.com/SirGator/NERVA_Math/blob/ba46bfef4af84e9f798f21434837208b0024d305/research/validation/CheckDelayedReadout.lean).
+Für die drei Wiederherstellungen ist C = 2, also sind höchstens zwei
+Treffer möglich. Ein früherer Unterschied der Motorzüge genügt nicht.
+In Lean entspricht Fenster 8 dem nullbasierten Index 7.
+
+[Die Sätze über die Gewichtssumme](https://github.com/SirGator/NERVA_Math/blob/e29920d741df9ae4e2536afd8099157b3fd2a2e9/research/validation/CheckMotorMass.lean)
+zeigen für festgehaltene Eingangsbeiträge, dass eine positive proportionale
+Skalierung die Reizpräferenz einer einzelnen Zelle erhält. Verschiedene
+Faktoren können die Rangfolge zwischen Zellen umkehren. Gleichverteilung
+kann Unterschiede vollständig löschen. Die Sätze über den isolierten
+Schwellenübertritt setzen unter anderem eine geeignete Restschwelle und
+einen nicht blockierten Gewinner voraus. Die rekurrente Simulation mit
+zeitlich veränderlichen Eingängen ist ein eigenes Experiment.
