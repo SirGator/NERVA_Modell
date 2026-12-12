@@ -273,6 +273,7 @@ fn check_settings(model: &Model, settings: &Settings) -> Result<()> {
         distributed_io: settings.distributed,
         motor_weight_scale: settings.motor_scale.unwrap_or(defaults.motor_weight_scale),
         core_fanout: settings.fanout,
+        neuromodulation: settings.neuromodulation,
         learning: settings.plastic,
         development: settings.plastic,
         homeostasis: settings.plastic,
@@ -287,7 +288,8 @@ fn check_settings(model: &Model, settings: &Settings) -> Result<()> {
         },
         ..defaults
     };
-    let three_factor = (architecture == Architecture::Hippocampal && !settings.pair_stdp)
+    let three_factor = ((settings.neuromodulation || architecture == Architecture::Hippocampal)
+        && !settings.pair_stdp)
         .then(ThreeFactorConfig::default);
     let rule = model.diagnostic_learning_rule();
     if model.config() != &expected
@@ -369,6 +371,9 @@ fn main() -> Result<()> {
         } else {
             json!({})
         };
+        if measurement.is_some() && config.neuromodulation {
+            row["chemical"] = model.hippocampal_summary();
+        }
         row["model_us"] = json!(elapsed_us);
         row["keys"] = json!(keys);
         row["motor"] = json!(motor);
@@ -399,6 +404,45 @@ mod tests {
         json!({"seed":51,"cells":32,"resolution":8,"rgb":false,"coding":"poisson",
                "keyboard":"ad","plastic":true,"feedback":true,"fanout":4,
                "architecture":"cortical","distributed":true,"motor_scale":0.1,"verify":true})
+    }
+
+    #[test]
+    fn field_is_a_construction_setting_and_diagnostics_are_passive() -> Result<()> {
+        let mut input = settings();
+        input["neuromodulation"] = json!(true);
+        let mut params: Settings = serde_json::from_value(input)?;
+        let automatic = params.build()?;
+        check_settings(&automatic, &params)?;
+        assert!(
+            automatic
+                .diagnostic_learning_rule()
+                .three_factor_config()
+                .is_some()
+        );
+        params.architecture = "hippocampal".into();
+        params.pair_stdp = true;
+        params.rate_correction = true;
+        let mut active = params.build()?;
+        check_settings(&active, &params)?;
+        let mut plain = params.build()?;
+        params.neuromodulation = false;
+        assert!(check_settings(&active, &params).is_err());
+        let off = params.build()?;
+        let initial = Measurement::new(&active)?.header(&active);
+        assert_eq!(initial, Measurement::new(&off)?.header(&off));
+        let frame = Frame::new(8, 8, [210, 170, 80].repeat(64))?;
+        for _ in 0..3 {
+            active.record_executed_keys(&[])?;
+            plain.record_executed_keys(&[])?;
+            active.step(&frame)?;
+            plain.step(&frame)?;
+            let summary = active.hippocampal_summary();
+            assert_eq!(summary["neuromodulation_enabled"], true);
+            assert!(active.same_replay_state(&plain));
+        }
+        let illegal = json!({"frame":"frame.ppm","feedback":[],"neuromodulation":true});
+        assert!(serde_json::from_value::<Input>(illegal).is_err());
+        Ok(())
     }
 
     #[test]
@@ -435,6 +479,7 @@ mod tests {
             ("distributed", json!(false)),
             ("motor_scale", json!(1.0)),
             ("rate_correction", json!(true)),
+            ("neuromodulation", json!(true)),
         ] {
             let mut input = settings();
             input[field] = value;
@@ -529,6 +574,7 @@ mod tests {
                 architecture: "cortical".into(),
                 pair_stdp: false,
                 rate_correction: false,
+                neuromodulation: false,
                 distributed: false,
                 motor_scale: None,
                 verify: false,

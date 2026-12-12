@@ -30,6 +30,9 @@ pub struct Settings {
     pub architecture: String,
     #[serde(default)]
     pub pair_stdp: bool,
+    /// Existing activity-driven local field, selected only at construction.
+    #[serde(default)]
+    pub neuromodulation: bool,
     #[serde(default)]
     pub rate_correction: bool,
     #[serde(default)]
@@ -52,6 +55,7 @@ impl Settings {
                 .motor_scale
                 .unwrap_or(ModelConfig::default().motor_weight_scale),
             core_fanout: self.fanout,
+            neuromodulation: self.neuromodulation,
             learning: self.plastic,
             development: self.plastic,
             homeostasis: self.plastic,
