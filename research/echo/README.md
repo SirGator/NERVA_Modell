@@ -55,6 +55,12 @@ eine eigene Forschungsfrage.
   Auf 28 neuen Aufgaben schnitten unmittelbar danach sechs Netze
   besser und 14 schlechter ab. Abwechselnde Zeichen bei gleicher
   Unterrichtsfolge ergaben dieselben Blindantworten.
+* [E9f · Übungsende und Transfer bis 33.924 Neuronen](E9f-results.md).
+  Bei neuen Buchstaben erreichten 18 Schaltungen vor der Übung
+  342/504 Treffer, nach 32 Schritten 336, beim adaptiven Stopp 276
+  und nach 48 Schritten 254. Die kurze Übung korrigierte die beiden
+  falschen Zuordnungen zunächst überall. In zwei Fällen ging eine
+  Korrektur innerhalb von 512 freien Fenstern wieder verloren.
 * [E7 · Terminalwirkung](E7.md). Aus einzeln geübten Übergängen
   entstanden nach einem vorgegebenen Anfangsbuchstaben 48 von 48
   vollständigen Tastenfolgen mit den erwarteten sichtbaren Folgen.
