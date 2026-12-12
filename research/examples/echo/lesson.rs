@@ -26,20 +26,22 @@ pub(super) const FIELD_MAGIC: [u8; 8] = *b"NERVA-F9";
 enum Clock {
     Original,
     Field,
+    // E9d. The whole lesson uses the same interval, including unmarked trials.
+    Delayed(u64),
 }
 
 impl Clock {
     fn magic(self) -> [u8; 8] {
         match self {
             Self::Original => *b"NERVA-E2",
-            Self::Field => FIELD_MAGIC,
+            Self::Field | Self::Delayed(_) => FIELD_MAGIC,
         }
     }
 
     fn readout(self) -> u64 {
         match self {
             Self::Original => 610,
-            Self::Field => 620,
+            Self::Field | Self::Delayed(_) => 620,
         }
     }
 }
@@ -73,9 +75,12 @@ fn field(seed: u64, count: usize, wiring: u64) -> Result<Circuit> {
 // distinguish these events from charge left over from older windows.
 const FLOOR: f32 = 1e-18;
 
+const LEADS: [u64; 6] = [300, 700, 999, 1000, 1200, 3000];
+
 struct Decision {
     drive: Vec<f32>,
     choice: Option<usize>,
+    shift: u64,
     prior_edges: usize,
     noise: Option<Value>,
 }
@@ -100,6 +105,15 @@ fn choose(
     {
         return Err("invalid demonstration or display interval".into());
     }
+    let shift = match clock {
+        Clock::Delayed(lead) => {
+            if free || net.testing || spacing.is_some() || !LEADS.contains(&lead) {
+                return Err("invalid timing for a delayed lesson".into());
+            }
+            lead - 300
+        }
+        _ => 0,
+    };
     let prior_edges = net.sim.network().synapse_count();
     if free {
         if net.testing || views.iter().any(|v| !v.is_empty()) {
@@ -109,6 +123,7 @@ fn choose(
         return Ok(Decision {
             drive: serde_json::from_value(noise["drive"].clone())?,
             choice: serde_json::from_value(noise["choice"].clone())?,
+            shift,
             prior_edges,
             noise: Some(noise),
         });
@@ -116,7 +131,7 @@ fn choose(
     if net.testing && (!views[0].is_empty() || !views[2].is_empty()) {
         return Err("additional display during blind test".into());
     }
-    for (lag, active) in [0, 600 - spacing.unwrap_or(300), 600]
+    for (lag, active) in [0, shift + 600 - spacing.unwrap_or(300), shift + 600]
         .into_iter()
         .zip(views)
     {
@@ -127,13 +142,14 @@ fn choose(
     }
     // Both the direct and the two-hop sensory routes arrive by +620.
     // E9b uses that time for its matched zero-width control as well.
-    let at = SimTime(net.start + clock.readout());
+    let at = SimTime(net.start + shift + clock.readout());
     net.sim.run_until(at)?;
     let (drive, peak) = net.readout(at)?;
     let choice = peak.filter(|&p| drive[p] > 0.25);
     Ok(Decision {
         drive,
         choice,
+        shift,
         prior_edges,
         noise: None,
     })
@@ -149,7 +165,7 @@ fn observe(
     let (effect, copy) = if decision.noise.is_some() {
         (42_000, 42_440)
     } else {
-        (8_000, 720)
+        (8_000 + decision.shift, 720 + decision.shift)
     };
     if let Some(port) = decision.choice {
         net.sim
@@ -238,7 +254,20 @@ pub(super) fn run(
     } else {
         None
     };
+    let clock = if mode == "delay" && source == "field-resume" {
+        let n = args.next().ok_or("missing feedback interval")?;
+        let lead = n.to_str().ok_or("invalid interval")?.parse::<u64>()?;
+        if !LEADS.contains(&lead) {
+            return Err("unregistered feedback interval".into());
+        }
+        Clock::Delayed(lead)
+    } else {
+        clock
+    };
     let save = match mode.to_str() {
+        Some("delay") if matches!(clock, Clock::Delayed(_)) => Some(PathBuf::from(
+            args.next().ok_or("missing checkpoint destination")?,
+        )),
         Some("spaced") if spacing.is_some() => Some(PathBuf::from(
             args.next().ok_or("missing checkpoint destination")?,
         )),
@@ -500,6 +529,34 @@ mod tests {
             )
             .is_err()
         );
+        Ok(())
+    }
+
+    #[test]
+    fn delayed_feedback_respects_refractory_boundary_and_mode() -> Result<()> {
+        // Channel 1 belongs to every image, 2 to the marker and example.
+        let views = [vec![1, 2], vec![1, 3], vec![1, 2, 4]];
+        let mut net = field(7811, 0, 91)?;
+        for lead in LEADS {
+            let start = net.start;
+            let d = choose(&mut net, &views, false, 0., None, Clock::Delayed(lead))?;
+            assert_eq!(d.shift, lead - 300);
+            let row = observe(&mut net, d, &views, &[6])?;
+            let spikes = row["spikes"].as_array().unwrap();
+            let at = |t: u64, cell: usize| spikes.contains(&json!([start + t, cell]));
+            assert!(at(0, 1) && at(0, 2) && at(lead, 3) && at(lead + 300, 4));
+            assert_eq!(at(lead, 1), lead >= 1000);
+            assert_eq!(at(lead + 300, 2), lead >= 700);
+            assert_eq!(at(lead + 300, 1), (700..1000).contains(&lead));
+            assert!(at(lead + 7700, 6));
+            assert_eq!(net.start, start + WINDOW);
+        }
+        let delay = Clock::Delayed(1200);
+        assert!(choose(&mut net, &views, false, 0., None, Clock::Delayed(301)).is_err());
+        assert!(choose(&mut net, &views, true, 0., None, delay).is_err());
+        assert!(choose(&mut net, &views, false, 0., Some(300), delay).is_err());
+        net.freeze_pulses(None)?;
+        assert!(choose(&mut net, &[vec![], vec![3], vec![]], false, 0., None, delay).is_err());
         Ok(())
     }
 

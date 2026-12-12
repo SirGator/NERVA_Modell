@@ -39,7 +39,7 @@ def verified_model(port):
 
 
 @contextmanager
-def process(binary, source, phase, save=None, *, lag=None, field=None):
+def process(binary, source, phase, save=None, *, lag=None, field=None, lead=None):
     """Two request/response pairs per action. No host label or port can be sent."""
     if phase not in ("free","floor","lesson","blind") or (phase == "blind") != (save is None):
         raise ValueError("invalid checkpoint or mode")
@@ -58,6 +58,11 @@ def process(binary, source, phase, save=None, *, lag=None, field=None):
             args[2:4] = ["field",str(source),str(count),str(wiring)]
         else:
             args[2] = "field-resume"
+    if lead is not None:
+        if (phase!="lesson" or field is None or lag is not None or type(lead) is not int
+                or lead not in (300,700,999,1000,1200,3000)):
+            raise ValueError("invalid feedback interval")
+        args[-1:] = ["delay",str(lead)]
     if lag is not None:
         if phase!="lesson" or type(lag) is not int or lag not in (50,150,300,450,600):
             raise ValueError("invalid display interval")
@@ -286,7 +291,8 @@ def record(state,folder,binary,meta,schedule,practice,*,screen_type=Screen,probe
                     save = folder/(child+".nvm") if child else None
                     lag = meta["lags"][arm] if phase=="lesson" and meta.get("spacing") else None
                     field = (meta["hidden"],meta["wiring"]) if meta.get("field") else None
-                    with process(binary,initial,phase,save,lag=lag,field=field) as (decide,observe,pid):
+                    lead = meta["lead"] if phase=="lesson" and meta.get("delay") else None
+                    with process(binary,initial,phase,save,lag=lag,field=field,lead=lead) as (decide,observe,pid):
                         resources = Resources(pid)
                         meta["units"].append(dict(arm=arm,stage=stage,phase=phase,start=i,count=count,
                                                   parent=parent,child=child,pid=pid))
