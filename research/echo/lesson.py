@@ -49,7 +49,7 @@ def process(binary, source, phase, save=None, *, lag=None, field=None, lead=None
             "learn" if phase == "lesson" else phase]
     if field is not None:
         count,wiring = field
-        if type(count) is not int or count not in (0,256,1024,4096,16384,32768) or \
+        if type(count) is not int or count not in (0,256,1024,4096,16384,32768,65536,131072) or \
                 type(wiring) is not int or not 0<=wiring<2**64:
             raise ValueError("invalid sensory projection")
         if type(source) is int:
@@ -353,7 +353,7 @@ def record(state,folder,binary,meta,schedule,practice,*,screen_type=Screen,probe
                 screen.device.release()
             time.sleep(.8)
     files = ("actions.jsonl","journal.jsonl","clock.jsonl","guest.mp4")
-    if meta.get("stop") or meta.get("contrast") or meta.get("weave") or meta.get("grid"):
+    if meta.get("stop") or meta.get("contrast") or meta.get("weave") or meta.get("grid") or meta.get("span"):
         files += ("stable.jsonl",)
     meta.update(completed=time.time(),rows=i,hashes={f:journal.fingerprint(folder/f) for f in files})
     journal.store(folder/"meta.json",meta)

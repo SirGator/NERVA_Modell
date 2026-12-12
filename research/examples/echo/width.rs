@@ -2,6 +2,7 @@
 use super::*;
 
 pub const CAP: usize = 32768;
+pub const FIELD_CAP: usize = 131072;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Projection {
@@ -11,7 +12,10 @@ pub(super) enum Projection {
 }
 
 pub(super) fn field_size(count: usize) -> bool {
-    matches!(count, 0 | 256 | 1024 | 4096 | 16384 | 32768)
+    matches!(
+        count,
+        0 | 256 | 1024 | 4096 | 16384 | 32768 | 65536 | FIELD_CAP
+    )
 }
 
 // SplitMix64 followed by rejection of the incomplete residue class.

@@ -116,7 +116,7 @@ impl Circuit {
         let field = projection == width::Projection::Sensory;
         if (field && (cfg.ports != 2 || !width::field_size(hidden) || motor_tau != 300.))
             || (!field && hidden > 0 && cfg.ports < 3)
-            || hidden > width::CAP
+            || (!field && hidden > width::CAP)
             || !matches!(motor_tau, 50. | 300.)
         {
             return Err("invalid population or membrane time".into());
@@ -133,7 +133,7 @@ impl Circuit {
             } else {
                 NeuronRole::Processing
             };
-            // Subthreshold analog output, even for an entire saturated volley.
+            // Keep the analog readout threshold fixed across field sizes.
             let p = NeuronConfig {
                 resting_potential: 0.,
                 reset_potential: 0.,
@@ -267,8 +267,13 @@ impl Circuit {
     fn load_format(path: PathBuf, magic: [u8; 8]) -> Result<Self> {
         let c: Self = checkpoint::load(path, magic, 1)?;
         c.sim.validate_checkpoint()?;
+        let cap = if magic == lesson::FIELD_MAGIC {
+            width::FIELD_CAP
+        } else {
+            width::CAP
+        };
         if !(2..=256).contains(&c.cfg.ports)
-            || !(COPY + 2 * c.cfg.ports..=COPY + 2 * c.cfg.ports + width::CAP)
+            || !(COPY + 2 * c.cfg.ports..=COPY + 2 * c.cfg.ports + cap)
                 .contains(&c.sim.network().neuron_count())
             || c.start % WINDOW != 1
             || c.sim.current_time().0 >= c.start
