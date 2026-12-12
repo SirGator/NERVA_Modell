@@ -17,6 +17,19 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H166 · Wo steht die Aufforderung?](H166-results.md)
+testet sechs Lernstände in 96 Durchgängen in Debian 13.
+Bei allen 48 unbekannten Anweisungen in zwei Sätzen blieb
+das Netz still. [H167](H167-results.md) zeigt an den Messwerten,
+weshalb eine feste lokale Schwelle die vier Aufträge nicht trennen
+kann. [H168](H168-results.md) prüft in der Motorrechnung die
+Wirkung einer einzelnen Abklingrate auf die erste freie Wahl.
+
+[H169 · Doppelte Unterrichtsdauer](H169-results.md) wiederholt
+16 Lektionen mit und ohne weiteres Lernen im vollständigen Netz.
+Bei einer Formulierung änderten sich zwei erste Entscheidungen
+im Nachlauf. [Wiederholung und Prüfung](H166-reproduction.md).
+
 [H165 · Motorzustand nach dem Unterricht](H165-results.md)
 berechnet auch die Motorik während des Unterrichts von Anfang
 an neu. Veränderte Motorzustände betreffen nur die vier gezeigten

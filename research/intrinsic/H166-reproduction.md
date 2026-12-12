@@ -118,6 +118,7 @@ R="$ROOT/setup-H169"
 test ! -e "$R"
 systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 -p CPUQuota=1000% \
     python -B -m intrinsic.repeat_lesson "$ROOT" "$R"
+python -B -m intrinsic.repeat_audit "$R"
 systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 -p CPUQuota=1000% \
     python -B -m intrinsic.repeat_probe "$ROOT/H166" "$R" "$R/probe"
 ```
