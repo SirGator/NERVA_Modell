@@ -17,6 +17,23 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H161 · Neue Anweisungen und Sichtdauer](H161-results.md)
+prüft im Debian-Gast drei Lernstände mit 108 Durchgängen.
+Nach passendem Unterricht gelangen sechs von zwölf neuen Paaren.
+Eine längere Vorschau oder Vorlage änderte keine Tastenfolge.
+Aufgabe.txt und Terminal waren geöffnet.
+
+[H162 · Lernzeitpunkt](H162-results.md) untersucht am Archiv,
+welches Bild zur lokalen Erregung gehört. Die ersten Wahlen bei
+„Now“ änderten sich. Auch die gemischte Kontrolle reagierte auf
+ein einzelnes Bild am Anfang des Unterrichts.
+[H163 · Oberfläche](H163-results.md) kontrolliert zwei
+Bildabweichungen ohne Änderung freigegebener Tasten.
+[H164 · Feste Schwelle](H164-results.md) zeigt mit Lean, weshalb
+die Abklingraten bei passendem Unterricht für höchstens fünf
+von sieben Ansichten je Zelle gemeinsam trennbar sind.
+[Wiederholung und Prüfung](H161-reproduction.md).
+
 [H160 · Welches Bild entscheidet?](H160-results.md) trennt
 im Nachlauf die gelernten Kontextströme vom übrigen Motoranfang.
 Bei 56 gerichteten Vergleichen mit verschiedenen ersten Wahlen
