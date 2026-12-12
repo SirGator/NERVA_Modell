@@ -11,20 +11,26 @@ from .rig import now, request
 KEYS = dict(free='f1', static='f2', interactive='f3', mixed='f3')
 
 
-def configuration(args, state):
-    if (args.resume or args.carry_model or args.apps or args.task or args.glyph_session
-            or args.mode != 'tap' or args.act_every != 1 or args.checkpoint
-            or args.steps % 2 or not (state/'classroom.sha256').is_file()):
-        raise ValueError("use a classroom lab, fresh tap model and even number of windows")
-    if args.keyboard != 'ad':
-        raise ValueError("this pilot connects only A and D, outside the mode controls")
+def configuration(args, state, config):
+    if (args.resume or args.apps or args.task or args.glyph_session
+            or args.act_every != 1 or args.checkpoint
+            or not (state/'classroom.sha256').is_file()):
+        raise ValueError("use a classroom snapshot with no assignment or application script")
+    if args.social == 'mixed' and args.steps % 2:
+        raise ValueError("the two mixed stages need equal numbers of observations")
+    if config['keyboard'] == 'ad' and args.mode == 'tap':
+        auto_send = 4
+    elif config['keyboard'] == 'full' and args.mode in ('tap', 'desktop', 'desktop-peak'):
+        auto_send = None
+    else:
+        raise ValueError("choose two-key tap practice or a full physical keyboard")
     app = Path(__file__).parent / 'social'
     files = {f: journal.fingerprint(app/f) for f in ('build.sh', 'guest.py')}
     if (state/'classroom.sha256').read_text() != ''.join(f'{v}  {k}\n' for k,v in files.items()):
         raise ValueError("classroom snapshot uses another version")
     args.apps = ['continue']
     args.save_model = True
-    return dict(arm=args.social, image=files, auto_send=4, midpoint=args.steps//2,
+    return dict(arm=args.social, image=files, auto_send=auto_send, midpoint=args.steps//2,
                 controller=journal.fingerprint(Path(__file__)),
                 bridge=journal.fingerprint(Path(partner.__file__)),
                 model=args.partner_model if KEYS[args.social]=='f3' else None)
@@ -40,14 +46,25 @@ def check_device(stream, state, *, training):
 
 
 class Classroom:
-    def __init__(self, state, folder, device, args):
+    def __init__(self, state, folder, device, args, setup):
         self.state, self.folder, self.device, self.args = state, folder, device, args
+        self.auto_send = setup['auto_send']
         self.log = folder/'dialogue.jsonl'
         self.child = None
 
     def choose(self, label, key):
         self.device.log(dict(t=now(), origin='extern', type='classroom', values=[label]))
         self.device.tap([key])
+        if self.auto_send is None:
+            # The lab toggles the visible GTK switch before the first
+            # decision. Only the learner may submit text from then on.
+            time.sleep(.65)
+            self.device.move(round(64*32767/1279), round(750*32767/799), 'extern', True)
+            time.sleep(.25)
+            self.device.click('left', 'extern')
+            time.sleep(.3)
+            self.device.move(32400,31900,'extern',True)
+            self.device.pointer = [32400,31900]
 
     def stop(self):
         if self.child is not None:
@@ -91,8 +108,8 @@ class Classroom:
 
 
 @contextmanager
-def session(state, folder, device, args):
-    room = Classroom(state, folder, device, args) if args.social else None
+def session(state, folder, device, args, setup):
+    room = Classroom(state, folder, device, args, setup) if setup else None
     try:
         if room:
             room.start()

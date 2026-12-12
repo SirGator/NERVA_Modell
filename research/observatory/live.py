@@ -148,7 +148,6 @@ def run(args):
         raise ValueError("expected an isolated guest created with guest.sh")
     parent = args.resume.resolve() if args.resume else None
     carry = args.carry_model.resolve() if args.carry_model else None
-    education = classroom.configuration(args, state) if args.social else None
     source = parent or carry
     load_model = None
     if source:
@@ -164,11 +163,12 @@ def run(args):
         if not old.get("snapshot") or "completed" not in old:
             raise ValueError("resume requires a completed guest checkpoint")
     elif carry:
-        if not load_model or args.task is None:
-            raise ValueError("a new environment needs a saved model and a new file assignment")
+        if not load_model or (args.task is None and not args.social):
+            raise ValueError("a new environment needs a saved model and a new task or classroom")
         config = old["config"]
     else:
         config = model_settings(args)
+    education = classroom.configuration(args, state, config) if args.social else None
     if args.glyph_session:
         if parent or args.apps or args.task or args.mode != "tap" or config["keyboard"] != "ad":
             raise ValueError("the glyph study needs a fresh two-key tap session without other tasks")
@@ -211,7 +211,7 @@ def run(args):
         meta["facilitator_sha256"] = journal.fingerprint(Path(glyph_session.__file__))
     if education:
         meta["social"] = education
-    if carry and "social" in old:
+    if carry and "social" in old and not education:
         meta["isolated_test"] = True
     if carry:
         # A new environment must never be treated as a fresh neural start
@@ -244,7 +244,7 @@ def run(args):
                     device.configure_pointer(old.get("pointer") if parent else None)
                 recorder = Recorder(state, folder)
                 index = 0
-                with recorder.capture(), classroom.session(state, folder, device, args) as room:
+                with recorder.capture(), classroom.session(state, folder, device, args, education) as room:
                     meta["clock"] = recorder.start
                     journal.store(folder / "meta.json", meta)
                     try:
@@ -261,7 +261,7 @@ def run(args):
                                 action(dict(t=now(), origin="extern", type="open", values=[app]))
                                 device.launch(app)
                             for _ in range(args.steps):
-                                if room and index == education["midpoint"]:
+                                if room and index and index == education["midpoint"]:
                                     room.half()
                                 recorder.check()
                                 request(stream, "screendump", filename=str(camera))

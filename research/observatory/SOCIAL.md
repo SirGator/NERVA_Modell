@@ -310,3 +310,36 @@ e339ee1. Der während der Messungen ausgecheckte Kernstand 7edd71b ist
 gesondert im jeweiligen Manifest vermerkt. Die Auswertung nutzt die
 gespeicherten Messungen. Eine neue Live-Wiederholung kann wegen der
 Reaktionszeiten andere Erfahrungen erzeugen.
+
+### Freier Versand mit vollständiger Tastatur
+
+Für weitere Entwicklungssitzungen unterstützt der Lernraum auch das
+vollständige physische Tastenlayout. Im folgenden Beispiel schaltet
+die Versuchsleitung **vor der Übergabe** über den sichtbaren GTK-Schalter
+den automatischen Versand aus. Dieser Einrichtungsschritt ist auf die
+geprüfte 1280 × 800-Anordnung ausgelegt und wird aufgezeichnet. Danach
+muss der Lernende selbst senden, etwa mit Enter oder per Maus. Er kann
+auch den Fokus verlieren, die Betriebsart verändern oder das Fenster
+schließen. Das vorab gewählte Angebot im Protokoll ist in diesem Modus
+keine Garantie, dass es für die ganze Dauer sichtbar bleibt. Vor
+Vergleichen den Film und die tatsächlichen Geräteereignisse prüfen.
+
+```bash
+python3 -m observatory.live "$CLASS" "$OUT/open" --social interactive \
+  --partner-port 19872 --seed 72 --resolution 16 --cells 256 --keyboard full \
+  --mode desktop-peak --distributed --verify --steps 10 --delay 0.6 --rate-correction
+python3 -m observatory.live "$CLASS" "$OUT/continued" --social interactive \
+  --partner-port 19872 --carry-model "$OUT/open" --mode desktop-peak --steps 10 --delay 0.6
+```
+
+Die Fortsetzung startet mit einer leeren Chatoberfläche und einem neuen
+Partnerprozess. Sie erhält den neuronalen Zustand einschließlich der
+letzten ausstehenden Aktionskopie. Der vorhandene externe Gerätefilter
+`desktop-peak` ordnet den Ziffernblock der Maus zu und unterdrückt
+mehrdeutige Modifikatortasten. Das System wählt die Zeichen selbst.
+Im getrennten technischen Versuch blieben beide Chatprotokolle ohne
+abgeschickte Nachricht. Auf dem Bildschirm erschienen einzelne Zeichen
+und kein erkennbarer Fragesatz. Ein zusätzlicher Neustart nach fünf
+Fenstern der zweiten Sitzung ergab denselben binären Endzustand. Diese
+kurze Geräteprüfung mit anderer Sensorik und anderem Tastenlayout gehört
+nicht zu den vier Vergleichsbedingungen.

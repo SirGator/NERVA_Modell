@@ -62,7 +62,8 @@ export default function Dialogue({row, status}) {
         <b>{arms[arm]}{arm==='mixed' && (solo?' · jetzt allein':' · externer KI-Partner')}</b>
         <span>Sensorbild · {elapsed(t,clock)}</span>
       </div>
-      <div>Die App gruppiert je {auto_send} Zeichen als Beitrag.</div>
+      <div>{auto_send ? <>Die App gruppiert je {auto_send} Zeichen als Beitrag.</> :
+        'Vollständige Tastatur · Die Versuchsleitung schaltet den automatischen Versand zu Beginn aus.'}</div>
       {partner && <div>Die Bestätigung belegt die Annahme zur Anzeige im Gast. Ob das Netz die Antwort wahrgenommen hat, bleibt offen.</div>}
       {solo && <div>Der Verlauf stammt aus der Zeit vor dem externen Wechsel.</div>}
     </div>
