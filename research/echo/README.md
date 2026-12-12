@@ -3,7 +3,7 @@
 **Entwicklungsstudie im echten Debian-Terminal.** Die kleine Schaltung
 verknüpft sichtbare Veränderungen mit einzelnen motorischen Kanälen.
 Das externe Labor stellt die Übungsbedingungen her. In E1 bis E6
-sowie E8 bis E11 bleibt die Eingabe ohne Ausführung. In E7 sendet das Netz
+sowie E8 bis E12 bleibt die Eingabe ohne Ausführung. In E7 sendet das Netz
 auch Enter. Die Versuche mit
 der Aufgabenstellung in einer Datei sind in [F1](FILE_PAIR.md) getrennt
 beschrieben. Der dauerhafte Ausbau des gemeinsamen Desktopmodells bleibt
@@ -74,6 +74,12 @@ eine eigene Forschungsfrage.
   Das erste Korrekturbeispiel folgte erst zwei Fenster später.
   Üben mit und ohne Vorführung ergab dieselben 216/504 Treffer.
   Freie Erkundung ab demselben Stand erreichte 360/504.
+* [E12 · Aufgabenwechsel und adaptive Reihenfolge](E12-results.md).
+  Mit einer Lücke zwischen den Zeichen ging die Paarleistung
+  schon vor dem Unterricht von 148/288 auf 0/288 zurück. Der
+  Lernpartner änderte in zwei von 18 Schaltungen die Reihenfolge.
+  Beide wechselten dann regelmäßig die Taste, ohne in der
+  unabhängigen Prüfung eine einzige Antwort zu verbessern.
 * [E7 · Terminalwirkung](E7.md). Aus einzeln geübten Übergängen
   entstanden nach einem vorgegebenen Anfangsbuchstaben 48 von 48
   vollständigen Tastenfolgen mit den erwarteten sichtbaren Folgen.
