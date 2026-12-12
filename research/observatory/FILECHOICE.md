@@ -98,3 +98,54 @@ Die beiden Prüfungen laufen nach Abschluss offline.
 python -m observatory.file_choice_audit "$OUT/D01" "$E7"
 python -m observatory.file_drive "$OUT/D01" --archive "$E7" --calibration "$E7/../02"
 ```
+
+## Befund am 12. Dezember 2026
+
+[Aufnahmeprotokoll und Auswerter im Stand des Versuchs](https://github.com/SirGator/NERVA_Modell/tree/152abc81c2e51b176befdd96b8df512ebd778618/research/observatory).
+Die beiden eingefrorenen E7-Stände lösten nach dem ganzen Satz keine
+der Aufgaben. Alle 16 Versuche begannen mit einer Taste. Die fünf
+weiteren Gelegenheiten blieben jeweils stumm. Es gab weder Enter noch
+eine Befehlsausgabe. Der sichtbare Endzustand war eine unbearbeitete
+Eingabezeile mit einem einzelnen Buchstaben.
+
+| Belegung und Übung | Show contents | Show location | Display contents | Display location | Richtiger Anfang | Vollständige Folge |
+| --- | --- | --- | --- | --- | --- | --- |
+| normal, Einzelzeichen | r | g | g | g | 0/4 | 0/4 |
+| normal, zusätzlich Paare | g | g | g | g | 0/4 | 0/4 |
+| umgekehrt, Einzelzeichen | g | g | g | g | 0/4 | 0/4 |
+| umgekehrt, zusätzlich Paare | g | g | g | g | 0/4 | 0/4 |
+
+Es gab ein einziges leeres Startbild und genau vier verschiedene
+Auftragsbilder. Ausschließlich das wechselnde Wort unterschied die
+beiden Varianten eines Satzpaares. Für alle acht Vergleiche blieben
+79 der 80 aktiven Sensorzellen gleich. Bei „Show“ wechselte die
+Aktivität von Kanal 306 auf 302. Nur einer dieser Kanäle hatte
+positive direkte Verbindungen zu Motorzellen. Sechs Motorpotentiale
+änderten sich, darunter das für L. Die Zahl aktiver positiver
+Verbindungen zu L sank von zehn auf neun, die zu P blieb bei 14.
+Nur bei der normalen Einzelzeichenkontrolle wechselte die gedrückte
+Taste. Bei „Display“ wechselte Kanal 886 auf 286. Beide besaßen
+keinen positiven direkten Motorpfad. Die Motorpotentiale waren für
+die zwei Aufträge eines Paars jeweils exakt gleich.
+
+Alle 96 Fenster ließen sich mit der archivierten E7-Datei aus den
+verlustfreien Bildern einschließlich Impulsen, Motorpotentialen und
+Strukturangaben erneut erzeugen. Das Tastaturprotokoll stimmte an
+jeder Übergabe mit den Wahlen überein. Die unabhängige Rekonstruktion
+der vier Gewichtssätze aus den früheren Lernimpulsen stimmte exakt
+mit den gespeicherten Gewichten überein. Bei der Nachrechnung aller
+ersten Motorpotentiale betrug die größte absolute Abweichung
+0,000001081. Der durchgehende Film umfasst 1.895 Bilder bei 10 Hz.
+Die 95 wiederholten Bilder entfallen auf die externen Gastwechsel.
+
+### Schlussfolgerung
+
+Die Aufgabe verliert in beiden Satzpaaren bereits bei der räumlichen
+Verdichtung viel Unterscheidbarkeit. Im kürzeren Satz verliert die
+vorhandene direkte Projektion sogar den gesamten verbleibenden
+Unterschied der ersten Antwort. Für beide Lernstände fehlen
+Erfahrungen mit Satzbedeutungen. Das Ergebnis grenzt den nächsten
+Versuch auf die Erhaltung unterscheidbarer visueller Reize und ihren
+Erwerb durch sichtbare Beispiele ein. Es liefert keine Evidenz dafür,
+dass mehr Zellen oder mehr identische Wiederholungen allein helfen
+würden. Dateisuche und selbstständiges Öffnen bleiben ungeprüft.
