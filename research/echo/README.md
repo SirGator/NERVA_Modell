@@ -15,6 +15,9 @@ eine eigene Forschungsfrage.
   [Anleitung für menschlichen Unterricht](E8-run.md). Nach zwölf
   falschen Vorführungen korrigierten neue Beispiele in beiden Gästen
   die Reaktion auf x. Die Reaktion auf xx blieb falsch.
+* [E8c · Reihenfolge der Vorführungen](E8c-results.md). Acht
+  Reihenfolgen führten zu denselben späteren Antworten. Die Zahl
+  der gelernten Verbindungen lag je nach Ablauf bei 287 oder 345.
 * [E7 · Terminalwirkung](E7.md). Aus einzeln geübten Übergängen
   entstanden nach einem vorgegebenen Anfangsbuchstaben 48 von 48
   vollständigen Tastenfolgen mit den erwarteten sichtbaren Folgen.

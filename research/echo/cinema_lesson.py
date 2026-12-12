@@ -70,10 +70,14 @@ def timeline(clock, rows, actions):
 
 
 def validate(rows, layout, mislead=4):
+    return validate_schedule(rows, layout, units(mislead))
+
+
+def validate_schedule(rows, layout, schedule):
     require(layout in ("normal", "reverse"), "unknown keyboard")
     table = "ad" if layout == "normal" else "da"
     pos = 0
-    for arm, stage, phase, size, _, _ in units(mislead):
+    for arm, stage, phase, size, _, _ in schedule:
         block = rows[pos:pos+size]
         require(len(block) == size, "missing lesson windows")
         if phase == "blind":
@@ -186,6 +190,16 @@ def drive_note(row):
 
 class Layout:
     sequence = True  # Full edition footer uses “Last completed window”.
+    study = None
+    title = "Learning from feedback"
+    question = "Can feedback change a choice?"
+    arms = ARMS
+    prompt = staticmethod(feedback_line)
+    intro = (
+        ("Two possible keys", "The network can send a, d or stay silent."),
+        ("One mark or two?", "The lab assigns a to x and d to xx."),
+        ("Blind tests", "The network sees the cue alone."),
+        ("Learning from its own keys", "Can it keep the mapping after free practice?"))
 
     def __init__(self, base, meta, rows, actions, table):
         self.base, self.meta, self.rows = base, meta, rows
@@ -205,8 +219,8 @@ class Layout:
         d.rectangle((0,0,1919,77), PANEL)
         d.line((34,54,34,24,64,54,64,24), MINT, 7)
         label(d,83,39,"NERVA",32,bold=True)
-        label(d,231,39,"Learning from feedback",27)
-        study = "E8b" if self.meta.get("mislead",4) == 12 else "E8"
+        label(d,231,39,self.title,27)
+        study = self.study or ("E8b" if self.meta.get("mislead",4) == 12 else "E8")
         label(d,660,39,f"{study}   /   Seed {self.meta['seed']}   /   {self.meta['layout'].title()} layout",21,MUTED)
         label(d,1240,39,"Recording",19,MUTED)
         label(d,1544,39,"Model clock",19,MUTED)
@@ -216,11 +230,7 @@ class Layout:
             d.line((1352,y,1881,y), GRID, 2)
         if i < 0:
             label(d,1886,39,"—",24,anchor="rm")
-            for j,(head,body) in enumerate((
-                ("Two possible keys", "The network can send a, d or stay silent."),
-                ("One mark or two?", "The lab assigns a to x and d to xx."),
-                ("Blind tests", "The network sees the cue alone."),
-                ("Learning from its own keys", "Can it keep the mapping after free practice?"))):
+            for j,(head,body) in enumerate(self.intro):
                 label(d,1352,475+105*j,head,23,MINT,bold=True)
                 label(d,1352,510+105*j,body,20,limit=520)
             return image
@@ -262,12 +272,12 @@ class Layout:
         if mark.seen < 0:
             label(d,1312,105,"Preparing the terminal",22,GOLD,anchor="rm",bold=True)
             label(d,1352,137,"Before the first input",25,bold=True)
-            label(d,1352,201,"Can feedback change a choice?",25,MINT,bold=True)
+            label(d,1352,201,self.question,25,MINT,bold=True)
             return
         i = mark.seen
         row = self.rows[i]
         arm, stage, phase = row["arm"], row["stage"], row["phase"]
-        title = ARMS[arm] if len(arm) > 1 else f"{arm}    /    {ARMS[arm]}"
+        title = self.arms[arm] if len(arm) > 1 else f"{arm}    /    {self.arms[arm]}"
         label(d,1312,105,f"{title}     •     {STAGES[stage]}",21,BLUE if phase=="blind" else LILAC,
               anchor="rm",bold=True,limit=1000)
         label(d,1352,119,f"Input {i+1} / {len(self.rows)}",21,bold=True)
@@ -284,7 +294,7 @@ class Layout:
             d.rounded_rectangle((x,149,x+168,247),10,fill=BG)
             label(d,x+84,173,head,15,MUTED,bold=True,anchor="mm")
             label(d,x+84,216,content,32,color,bold=True,anchor="mm",limit=149)
-        source, text, kind = feedback_line(row)
+        source, text, kind = self.prompt(row)
         label(d,1352,279,source,18,BLUE,bold=True,limit=338)
         label(d,1880,279,kind,18,MUTED,anchor="rm",limit=175)
         label(d,1352,320,f"“{text}”" if row["feedback"] else text,24,
@@ -463,31 +473,30 @@ def thumbnail(run, folder, rows):
     return dict(sample=row["i"],field="after",image=row["after"])
 
 
-def export(run, speed=1.5):
+def render(run, meta, speed, check_rows, layout_type, make_editions, make_thumbnail, **study):
+    """Render a verified classroom recording without changing its capture or journal."""
     target = run/"cinema"
     if target.exists():
         raise FileExistsError(target)
-    meta = json.loads((run/"meta.json").read_text())
-    require(meta.get("completed") and meta.get("lesson"), "expected a completed E8 run")
+    sources = sorted(Path(__file__).parent.glob("cinema*.py"))
+    renderer = {p.name:film.digest(p) for p in sources}
     for name in ("clock.jsonl","actions.jsonl","journal.jsonl","guest.mp4"):
         require(meta["hashes"][name] == film.digest(run/name), f"changed {name}")
     rows = film.lines(run/"journal.jsonl","decided")
     clock = film.lines(run/"clock.jsonl","captured")
     actions = film.lines(run/"actions.jsonl","t")
     require(meta["clock"] == clock[0]["start"] and meta["rows"] == len(rows), "wrong recording")
-    dose = meta.get("mislead",4)
-    require(dose in (4,12), "unexpected number of misleading examples")
-    table = validate(rows,meta["layout"],dose)
+    table = check_rows(rows,meta)
     verify_actions(actions,rows)
     frames, fps = timeline(clock,rows,actions),clock[0]["fps"]
     source = run/"guest.mp4"
     raw = film.probe(source,len(frames),fps,film.SCREEN[2:])
-    layout = Layout(meta["clock"],meta,rows,actions,table)
+    layout = layout_type(meta["clock"],meta,rows,actions,table)
     with tempfile.TemporaryDirectory(prefix=".lesson-",dir=run) as work:
         folder = Path(work)
-        film.write(folder/"Metadata.json", editions(folder,frames,rows,meta,fps,speed))
+        film.write(folder/"Metadata.json", make_editions(folder,frames,rows,meta,fps,speed))
         film.write(folder/"Frames.json",[asdict(m) for m in frames])
-        preview = thumbnail(run,folder,rows)
+        preview = make_thumbnail(run,folder,rows)
         film.encode(source,folder,frames,fps,speed,layout)
         (folder/"Guide-overlay.srt").unlink()
         videos = {}
@@ -495,9 +504,10 @@ def export(run, speed=1.5):
             video = folder/(name+".mp4")
             videos[name] = dict(film.probe(video,len(frames),int(fps*factor),film.SIZE),
                                 **film.similarity(source,video,len(frames)))
+        require(all(film.digest(p)==renderer[p.name] for p in sources), "renderer changed during export")
         film.write(folder/"Provenance.json",dict(
-            lesson=True,mislead=dose,input=raw,journal=meta["hashes"],binary=meta["binary"],iso=meta["iso"],
-            recorder=meta["sources"],renderer={p.name:film.digest(p) for p in Path(__file__).parent.glob("cinema*.py")},
+            **study,input=raw,journal=meta["hashes"],binary=meta["binary"],iso=meta["iso"],
+            recorder=meta["sources"],renderer=renderer,
             guest_box_xywh=film.SCREEN,thumbnail=preview,files=videos,
             frames="Zero based inclusive indices. -1 means unavailable. Sample is completed, resource is sampled.",
             timing="Cue and feedback at seen. Choice at decided. Measurements at completed. Resources at sampled.",
@@ -505,6 +515,15 @@ def export(run, speed=1.5):
             sha256={p.name:film.digest(p) for p in sorted(folder.iterdir())}))
         folder.rename(target)
     print(f"{target} • {len(frames)} frames • {len(rows)} windows • {len(actions)} device events")
+
+
+def export(run, speed=1.5):
+    meta = json.loads((run/"meta.json").read_text())
+    require(meta.get("completed") and meta.get("lesson"), "expected a completed E8 run")
+    dose = meta.get("mislead",4)
+    require(dose in (4,12), "unexpected number of misleading examples")
+    render(run,meta,speed,lambda rows,m: validate(rows,m["layout"],dose),
+           Layout,editions,thumbnail,lesson=True,mislead=dose)
 
 
 if __name__ == "__main__":
