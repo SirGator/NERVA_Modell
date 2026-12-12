@@ -183,9 +183,11 @@ class Screen:
             time.sleep(.12)
         raise ValueError("blank input display changed")
 
-    def turn(self, decide, observe, phase, cue, example, feedback, calibration, lag=None):
+    def turn(self, decide, observe, phase, cue, example, feedback, calibration, lag=None,
+             *, sample_after_clear=False,hold_effect=False):
         free = phase == "free"
         require(free == (cue is None), "invalid exercise")
+        require(not sample_after_clear or (free and not calibration),"invalid delayed observation")
         require(phase=="lesson" or (example is None and feedback is None),"teacher in probe")
         before,t,b = self.empty()
         after,end,a = before,t,b
@@ -229,14 +231,27 @@ class Screen:
         require(result in self.templates or result==b, "unrecognized physical response")
         visible = self.templates.get(result)
         require(visible==sent,"displayed reply differs from motor action")
+        observation = {}
+        if hold_effect:
+            time.sleep(.20)
+        if sample_after_clear:
+            # The physical key and its effect have already been recorded. Read
+            # the real guest again after the normal clear, never a synthetic mask.
+            if sent:
+                self.clear()
+            if hold_effect:
+                time.sleep(.20)
+            answer,at,image = self.empty()
+            require(image==b and at>captured,"expected a fresh empty screen")
+            observation = dict(observed_at=at,observed=image)
         net = observe(answer)
         completed = now()
         require(net["choice"]==port, "motor changed after exposure")
-        if sent:
+        if sent and not sample_after_clear:
             self.clear()
         record = dict(t=t,input_start=t,input_end=end,shown=shown,shown_demo=shown_demo,seen=seen,
                       decided=decided,captured=captured,completed=completed,port=port,sent=sent,
-                      before=b,after=a,stimulus=c,demonstration=d,answer=result,net=net)
+                      before=b,after=a,stimulus=c,demonstration=d,answer=result,net=net,**observation)
         if free:
             record["noise"] = choice["noise"]
         return record,visible
@@ -267,7 +282,7 @@ def run(state, folder, seed, layout, *, source="ai", port=19873, binary=BINARY, 
 
 
 def record(state,folder,binary,meta,schedule,practice,*,screen_type=Screen,probes=blind,
-           expected=TARGET.get):
+           expected=TARGET.get,after_clear=(),hold_free=False):
     """Reuse the same isolated screen, release times and blind process boundary."""
     layout,seed = meta["layout"],meta["seed"]
     journal.store(folder/"meta.json",meta)
@@ -300,7 +315,9 @@ def record(state,folder,binary,meta,schedule,practice,*,screen_type=Screen,probe
                         def perform(j,cue=None,example=None,feedback=None):
                             nonlocal i
                             result,visible = screen.turn(decide,observe,phase,cue,example,feedback,
-                                                         stage=="calibration",lag)
+                                                         stage=="calibration",lag,
+                                                         sample_after_clear=phase=="free" and arm in after_clear,
+                                                         hold_effect=phase=="free" and hold_free)
                             row = dict(i=i,j=j,arm=arm,stage=stage,phase=phase,pid=pid,cue=cue,
                                        example=example,feedback=feedback,expected=expected(cue),
                                        misleading=(phase=="lesson" and not meta.get("repeat")

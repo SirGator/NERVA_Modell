@@ -58,7 +58,7 @@ def check_units(meta, rows):
             and len(ends) == 19, "branch or checkpoint count")
 
 
-def verify_actions(events, rows, clock):
+def verify_actions(events, rows, clock, *, after_clear=()):
     """Every logged down/up pair must have a unique role and a compatible host interval."""
     index, last = 0, clock
     counts = Counter()
@@ -97,9 +97,16 @@ def verify_actions(events, rows, clock):
             if r["example"]:
                 write("demonstration",r["example"],shown,demo)
             tap("extern",["ctrl","u"],decided,captured)
+        delayed = bool(after_clear) and r["phase"]=="free" and r["arm"] in after_clear
+        if delayed:
+            require(captured<r["observed_at"]<=completed and r["observed"]==r["before"],
+                    "invalid observation after clear")
         if r["sent"]:
             write("spontaneous" if r["phase"] == "free" else "neuronal",r["sent"],decided,captured)
-            tap("extern",["ctrl","u"],completed,sampled)
+            if delayed:
+                tap("extern",["ctrl","u"],captured,r["observed_at"])
+            else:
+                tap("extern",["ctrl","u"],completed,sampled)
         previous = sampled
     require(index == len(events), "unaccounted device input")
     return dict(events=index,taps=counts)
