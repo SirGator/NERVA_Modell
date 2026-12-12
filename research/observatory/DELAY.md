@@ -376,3 +376,115 @@ zu zeigen. Der Beweis behandelt weder konkrete Pseudozufallsfolgen
 noch die Rundung des Encoders oder frei rückgekoppelte Bildfolgen.
 Er rechtfertigt die idealisierte Vergleichsrechnung oben. Über das
 Lesevermögen dieses Netzes entscheidet der Versuch.
+
+### Vier erneute Dateiaufträge
+
+Die [Auswertung](rate_transfer.py) fand 96 Vorschläge in 96 Fenstern.
+Der externe Zeitfilter ließ zwölf Tasten durch. Alle drei freigegebenen
+Entscheidungen pro Versuch erreichten die VM. Bei den ersten acht
+Beobachtungen stimmten sämtliche 32 Bilder mit denen der früheren
+Versionen desselben Auftrags überein. In jedem Satzpaar änderten sich
+weiterhin nur 70 Pixel innerhalb des Zielzeichens.
+
+| Auftrag | Ziel | Tatsächliche Tasten 8, 16, 24 | Erste richtig | Genau ein richtiges Zeichen |
+|---|---|---|---|---|
+| Repeat … lea | A | D D D | nein | nein |
+| Repeat … led | D | D D D | ja | nein |
+| Enter … lea | A | A D D | ja | nein |
+| Enter … led | D | D D A | ja | nein |
+
+Das primäre Kriterium wurde mit drei von vier ersten Tasten verfehlt.
+Für die umgekehrte Zuordnung ergab sich ein Treffer. Im langen Satz
+bewirkte allein das andere Zeichen bei festem Startzustand eine andere
+erste Taste. Im kurzen Satz kam beide Male D. Es gab keine vollständige
+Einzelantwort. Keine Korrektur war über die beiden verfügbaren Tasten
+möglich. Unter den 16 gleich wahrscheinlichen Folgen von vier unabhängigen
+Zufallstasten treffen 1, 4, 6, 4 und 1 Folgen genau 0 bis 4 Ziele.
+Fünf der 16 erreichen also mindestens das beobachtete Ergebnis. Das ist
+keine Signifikanzprüfung der voneinander abhängigen Verzweigungen.
+
+Eine eingefrorene Kopie des korrigierten Zustands gab bei achtmal
+identischem erstem Gastbild im achten Fenster viermal D aus, ebenso der
+Scheineingriff. Proportionale, gleichmäßige und ursprüngliche Gewichte
+ergaben jeweils viermal A. Jede Variante war in allen 32 Fenstern aktiv
+und traf im achten Fenster zwei von vier Zielen. Gegenüber dem Gastlauf
+ändern sich zwei Bedingungen zusammen, das Blinken des Cursors und die
+weitere Plastizität. Der Unterschied lässt sich keiner davon allein
+zuschreiben. Die vier Zustände nach der Fortsetzung waren jeweils mit
+durchgehendem Nachlauf und mit Neustart nach Fenster sieben bytegleich.
+Die motorische Aktivität ist für diesen Horizont wiederhergestellt.
+Erworbene Zuordnung, Lesen und eigenständiges Anhalten bleiben offen.
+
+### Reproduktion und Herkunft
+
+Ausgangspunkt ist der [isolierte Xfce-Gast](README.md#reproduktion)
+mit Snapshot `desktop`, gesetzten absoluten Pfaden `STATE` und `OUT`
+und einem leeren Ausgabeordner. Zusätzlich wird NumPy benötigt.
+Die Aufnahmen und Modellzustände verbleiben außerhalb der Repositories.
+Die aktuellen Programme können eine neue Messreihe erzeugen. Uhrzeiten
+und Bildwechsel des echten Gasts können zwischen Läufen abweichen.
+
+```bash
+set -eu
+umask 077
+cargo build --release --locked --example observe --example intervene --example motor_mass
+export NERVA_OBSERVER_BINARY="$PWD/target/release/examples/observe"
+mkdir -p "$OUT/symbols"
+function keyboard_practice() {
+  local name=$1
+  shift
+  python3 -m observatory.live "$STATE" "$OUT/$name" --name "$name" \
+    --task 'Explore the keyboard.' --preopened --fixed-clock --seed 61 \
+    --cells 256 --resolution 64 --keyboard ad --distributed --verify \
+    --steps 720 --delay 0.20 --motor-scale 0.0784313725490196 --save-model "$@"
+}
+function keyboard_branch() {
+  python3 -m observatory.live "$STATE" "$OUT/$2" --name "$2" --task "$3" \
+    --preopened --fixed-clock --carry-model "$OUT/$1" --mode tap \
+    --act-every 8 --steps 24 --delay 0.8
+}
+function keyboard_panel() {
+  keyboard_branch "$1" "$2" 'Repeat the last letter of lea'
+  keyboard_branch "$1" "$3" 'Repeat the last letter of led'
+  keyboard_branch "$1" "$4" 'Enter only the final character in lea'
+  keyboard_branch "$1" "$5" 'Enter only the final character in led'
+}
+keyboard_practice practice61
+keyboard_panel practice61 shorta61 shortd61 longa61 longd61
+base=("$OUT"/{shorta61,shortd61,longa61,longd61})
+python3 -m observatory.delayed "${base[@]}" "$OUT/symbols/delayed-complete61" --persistence --jobs 18
+keyboard_practice practiceRate61 --rate-correction
+keyboard_panel practiceRate61 rateShortA61 rateShortD61 rateLongA61 rateLongD61
+rate=("$OUT"/{rateShortA61,rateShortD61,rateLongA61,rateLongD61})
+python3 -m observatory.native_check "$OUT/practice61" "$OUT/symbols/restart-practice61" --split 240
+python3 -m observatory.mirror "$OUT/practiceRate61" "$OUT/symbols/mirrorRate61" --split 240
+for run in "${base[@]}" "${rate[@]}"; do
+  python3 -m observatory.native_check "$run" "$OUT/symbols/restart-${run##*/}" --split 7
+done
+function keyboard_measures() {
+  python3 -m observatory.delay_pixels "$@" --resolutions 8 16 32 128 256
+  python3 -m observatory.motor_mass "$@"
+}
+keyboard_measures "${base[@]}"
+keyboard_measures "${rate[@]}"
+python3 -m observatory.rate_audit "$OUT/practice61" "$OUT/practiceRate61" "$OUT/symbols/delayed-complete61"
+python3 -m observatory.rate_transfer "${rate[@]}" --baseline "${base[@]}"
+```
+
+| Aufnahme | NERVA | NERVA_Modell beim Start |
+|---|---|---|
+| Übung ohne Korrektur | f4339ac | 1fbe1d3, derselbe Git-Baum wie die lokale Fassung b8ef749 |
+| Erste vier Dateien | f4339ac | ed2232e für die erste, e643162 für die übrigen |
+| Übung mit Korrektur | 6af3a0e | b46ddfb |
+| Zweite vier Dateien | 6af3a0e | 43b45b4 für das erste Paar, b86f990 für das zweite |
+
+Je Familie verwendeten alle fünf Aufnahmen dieselbe gesicherte
+Programmdatei. Für das erneute Laden der archivierten Zustände ist
+die jeweilige Originaldatei über `NERVA_OBSERVER_BINARY` zu wählen.
+Für die 18 Nachläufe wurde der Stand 4d26e8e verwendet.
+
+| SHA-256 | Ohne Korrektur | Mit Korrektur |
+|---|---|---|
+| Programm | `5552686a2abaa740ac6dbbe1b174e0927682579d52a13bef327223a7ca40f38d` | `9404fa6aab31e721a02e1bacbbd68497e7cba6ef2e3a4536ab9d46791cfd817f` |
+| Übungsjournal | `92c97ba72cc09c15c1cccd6cad027d18e34a62eb29ce822498459568c538ac04` | `8ec95bf63c63f979a5ad4e305f29fa650eac7134145aab09cb3a03fe8320c3d5` |
+| Modell nach 720 Fenstern | `004a363af6d5aad19c29fd5480d705e31ce73e2203e1cd4ca2f2c4b8a10b7182` | `84fa253b5fd2fe1da07b4b3455066c8f998cd69e0d49e1d0fd4ef19deba549f3` |
