@@ -17,6 +17,13 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H103 · Kürzere Wege zu den Motoren](H103-results.md) wiederholt
+die sieben Größen mit zwei neu verteilten Fernkontakten pro Kernzelle.
+Bei 100 Mio. ist jede Kernzelle innerhalb von 18 Takten strukturell
+erreichbar für mindestens einen Motor. Die zwei Aufträge führten
+trotzdem zu denselben Motorankünften. Der einzige Treffer bei
+100 000 Zellen blieb auch ohne die Auftragsschrift erhalten.
+
 [H102 · Rückmeldungen und unabhängige Aufträge](H102-results.md)
 prüft denselben Modellstand mit fester optischer Dämpfung. Zehn
 Beiträge und zehn sichtbare Antworten, kein exakter Treffer in acht
