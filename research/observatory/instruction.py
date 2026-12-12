@@ -77,10 +77,63 @@ def check_pixels(actual, expected):
         raise ValueError("unmatched starting desktop, no handover")
 
 
+def display_actions(points, stage):
+    """External GUI setup on the original 1280×800 desktop with blinking enabled."""
+    if type(points) is not int or points not in (10, 28):
+        raise ValueError("use the two measured point sizes")
+
+    def move(x, y):
+        yield "abs", [round(x*32767/1279), round(y*32767/799)], .3
+
+    def click(x, y):
+        yield from move(x, y)
+        yield "button", ["left", True], 0
+        yield "button", ["left", False], .55
+
+    def tap(*codes):
+        yield "keys", list(codes), .065
+        yield "keys", [], .24
+
+    if stage == "caret":
+        yield from click(35, 12)  # Applications / Settings / Keyboard
+        yield from move(144, 181)
+        yield from move(201, 181)
+        yield from click(217, 497)
+        yield from click(482, 456)  # clear Show blinking
+        yield from click(794, 678)
+        yield from move(1190, 685)
+    elif stage == "font":
+        yield from tap("alt", "f10")  # maximize Mousepad
+        yield from click(157, 65)  # View / Select Font
+        yield from click(212, 94)
+        yield from click(730, 628)
+        yield from tap("ctrl", "a")
+        for digit in str(points):
+            yield from tap(digit)
+        yield from click(808, 669)
+        yield from move(1210, 680)
+    else:
+        raise ValueError("unknown display setup")
+
+
+def display(device, points, stage):
+    for kind, values, delay in display_actions(points, stage):
+        if kind == "abs":
+            device.move(*values, "extern", True)
+            device.pointer = values
+        elif kind == "keys":
+            device.set_keys(values, "extern")
+        else:
+            device.button(*values, "extern")
+        time.sleep(delay)
+
+
 def present(device, text, frame, *, handover=True, preopened=False, evidence=None, fixed_clock=False,
-            match_start=None, match_panel=None):
+            match_start=None, match_panel=None, steady_type=None):
     """External setup only. Video and stage images allow later inspection."""
     validate(text)
+    if steady_type is not None and not (preopened and fixed_clock and evidence and handover):
+        raise ValueError("controlled typography needs an open task and a recorded fixed clock")
     device.configure_pointer()
     if device.pointer is None:
         raise ValueError("the file setup requires an absolute mouse")
@@ -115,8 +168,15 @@ def present(device, text, frame, *, handover=True, preopened=False, evidence=Non
         camera("clock")
         if match_panel is not None:
             check_start(frame, match_panel, panel_only=True)
+    if steady_type is not None:
+        mark("caret")
+        display(device, steady_type, "caret")
+        mark("editor")
     device.launch("mousepad")
     time.sleep(.6)
+    if steady_type is not None:
+        mark("font", steady_type)
+        display(device, steady_type, "font")
     mark("compose")
     write(text)
     time.sleep(.5)
@@ -138,6 +198,13 @@ def present(device, text, frame, *, handover=True, preopened=False, evidence=Non
     device.release()
     time.sleep(.65)
     camera("start")
+    if steady_type is not None:
+        # A local setup check before the first query. The full prefix is
+        # audited again offline even if these samples happen to coincide.
+        for i in range(4):
+            time.sleep(.36)
+            camera(f"steady{i}")
+            check_start(frame, Path(evidence)/"start.png")
     if match_start is not None:
         check_start(frame, match_start)
     if handover:

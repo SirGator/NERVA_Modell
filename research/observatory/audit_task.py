@@ -14,6 +14,24 @@ def audit_document(meta, setup):
     """Reconstruct facilitator keystrokes outside the neural process."""
     doc = meta["document"]
     stages = [a for a in setup if a["type"] not in ("keys", "button", "abs")]
+    if "steady_type" in doc:
+        points = doc["steady_type"]
+        if (not doc["preopened"] or not doc["fixed_clock"]
+                or [a["type"] for a in stages] !=
+                ["document", "caret", "editor", "font", "compose", "save", "handover"]
+                or stages[3]["values"] != [points] or stages[1]["values"] or stages[2]["values"]):
+            raise ValueError("unexpected typography stages")
+        for i in (1, 2, 3):
+            events = setup[setup.index(stages[i])+1:setup.index(stages[i+1])]
+            if i == 2:
+                launch = [["alt", "f2"], ["ctrl", "a"], *instruction.keypresses("mousepad"), ["ret"]]
+                expected = [("keys", state) for chord in launch for state in (chord, [])]
+            else:
+                expected = [(kind, values) for kind, values, _ in
+                            instruction.display_actions(points, stages[i]["type"])]
+            if [(a["type"], a["values"]) for a in events] != expected:
+                raise ValueError("different keyboard or pointer events during typography setup")
+        stages = stages[:1]+stages[4:]
     if [a["type"] for a in stages] != ["document", "compose", "save", "handover"]:
         raise ValueError("unexpected document setup")
     if stages[0]["values"] != ["open" if doc["preopened"] else "closed"]:
@@ -50,6 +68,9 @@ def audit(folder):
     first = actions[0]
     if meta.get("document"):
         task = audit_document(meta, actions[:handover+1])
+        if "steady_type" in meta["document"]:
+            for i in range(4):
+                instruction.check_start(folder/f"steady{i}.png", folder/"start.png")
     elif first["type"] != "task" or first["values"] != [meta["task"]]:
         raise ValueError("missing external task presentation")
     else:

@@ -182,6 +182,8 @@ def run(args):
     task, args.apps = schedule(args, old if parent else None)
     if args.preopened and (not task or parent or args.glyph_session):
         raise ValueError("preopening is for a fresh file-based development run only")
+    if args.steady_type is not None and not (args.preopened and args.fixed_clock):
+        raise ValueError("controlled typography requires an open task and fixed clock")
     if args.fixed_clock and (not task or parent):
         raise ValueError("clock control requires a fresh file assignment")
     if args.match_start and (not task or parent or args.glyph_session):
@@ -211,6 +213,8 @@ def run(args):
             sha256=sha256(task.encode()).hexdigest(),
             name="Aufgabe.txt", preopened=args.preopened, fixed_clock=args.fixed_clock,
             setup_sha256=journal.fingerprint(Path(instruction.__file__)))
+        if args.steady_type is not None:
+            meta["document"]["steady_type"] = args.steady_type
     elif task:
         meta["task"] = task  # Legacy panel checkpoint
     if args.glyph_session:
@@ -261,7 +265,7 @@ def run(args):
                             instruction.present(device, task, camera, handover=not args.glyph_session,
                                                 preopened=args.preopened, evidence=folder,
                                                 fixed_clock=args.fixed_clock, match_start=args.match_start,
-                                                match_panel=args.match_panel)
+                                                match_panel=args.match_panel, steady_type=args.steady_type)
                             if args.glyph_session:
                                 glyph_session.prepare(device)
                         elif task:
@@ -357,6 +361,8 @@ def main():
                         help="external partner role in the classroom, conflict starts with false labels")
     parser.add_argument("--task", help="facilitator writes this assignment in Aufgabe.txt before handover")
     parser.add_argument("--preopened", action="store_true", help="development only, leave Aufgabe.txt open")
+    parser.add_argument("--steady-type", type=int, choices=(10, 28),
+                        help="external setup in Xfce and Mousepad, steady caret and font size in points")
     parser.add_argument("--fixed-clock", action="store_true", help="external setup replaces the panel clock with a dash")
     parser.add_argument("--match-start", type=Path, help="lab-only full desktop reference before handover")
     parser.add_argument("--match-panel", type=Path, help="verify the fixed Xfce clock before typing a new task")
