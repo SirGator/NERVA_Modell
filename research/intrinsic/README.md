@@ -17,6 +17,17 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H174 · Was ändern sichtbare Korrekturen?](H174-results.md)
+vergleicht 24 Lektionen und 96 Prüfungen in Debian 13.
+Bei neuen Aufträgen mit „Simply“ gelingen mit und ohne
+Weiterlernen je fünf von acht Aufgaben. Keine der beiden
+Bedingungen löst alle vier Aufträge für einen Buchstaben.
+[H173](H173-results.md) begründet die untersuchte Auslese.
+[H175](H175-results.md) zeigt eine Störquelle im Nachlauf
+des vollständigen Netzes. Ein Pixel Versatz der Desktop-Leiste
+ändert zehn von 96 ersten Wahlen bei unverändertem Auftrag.
+Je fünf Änderungen helfen und schaden.
+
 [H171 · Was bringt Wechsel im Unterricht?](H171-results.md)
 vergleicht vier gleich lange Lernverläufe in Debian 13.
 Bei neuen Formulierungen gelangen nach passendem Satzwechsel
