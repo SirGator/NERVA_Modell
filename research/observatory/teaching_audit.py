@@ -15,8 +15,20 @@ def balance(text):
     return len(text) == 4 and sorted(text) == list("aadd")
 
 
-def after(presses, rows, accepted):
-    return ''.join(k for i, k in presses if rows[i-1]['t'] >= accepted + 100_000)[:4]
+def followup(turn, rows):
+    """Count physical keys through the end of the supplied journal prefix."""
+    submitted, display = turn["submitted"], turn["visible_step"]
+
+    def four_from(step):
+        if step is None:
+            return ""
+        return "".join(k for r in rows[step-1:] for k in r["sent"])[:4]
+
+    prior = None
+    if display is not None and display <= len(rows):
+        prior = min(4, sum(len(r["sent"]) for r in rows[submitted:display-1]))
+    return dict(turn, next=four_from(submitted+1), post_ack=four_from(turn["first_100ms"]),
+                prior_keys=prior)
 
 
 def outcomes(turns):
@@ -44,9 +56,23 @@ def outcomes(turns):
                 distance_to_balance=delays, censored=delays.count(None))
 
 
+def conflict_phases(turns, rows):
+    """Keep only transitions within posts 1–8 or within posts 9 onward."""
+    early = turns[:8]
+    if len(early) == 8:
+        # A delayed sequence for an earlier reply can also reach post 9.
+        # Use the actual submission window, allowing for silent decisions.
+        prefix = rows[:early[-1]["submitted"]]
+        early = [followup(t, prefix) for t in early]
+    return dict(false_label_phase=outcomes(early), truthful_phase=outcomes(turns[8:]))
+
+
 def trace(path, room, rows, events, cutoff):
     role = room.get("teaching", "dialogue")
-    presses = [(i, r["sent"][0]) for i, r in enumerate(rows[:cutoff], 1) if r["sent"]]
+    rows = rows[:cutoff]
+    if len(rows) != cutoff or any(a["decided"] > b["t"] for a, b in zip(rows, rows[1:])):
+        raise ValueError("incomplete or out-of-order decision windows")
+    presses = [(i, r["sent"][0]) for i, r in enumerate(rows, 1) if r["sent"]]
     text = ''.join(k for _, k in presses)
     if (len(events) != 2 + 3*(len(text)//4)
             or events[0]["type"] != "start" or events[-1]["type"] != "stop"
@@ -74,15 +100,13 @@ def trace(path, room, rows, events, cutoff):
         display, status, _, _ = reply_pixels.detect(path, rows, submitted, cutoff)
         first = next((n for n in range(submitted+1, cutoff+1)
                       if rows[n-1]["t"] >= shown["t"]+100_000), None)
-        later = presses[4*i+4:4*i+8]
-        prior_keys = None if display is None else sum(n < display for n,_ in later)
         within = (rows[submitted]["t"] < shown["t"] < rows[submitted+1]["t"]
                   if submitted+2 <= cutoff else None)
-        turns.append(dict(id=i+1, post=post, submitted=submitted, stage=stage, fallback=reply["fallback"],
-                          ready_us=ready-received, sent_us=reply["t"]-received, ack_us=shown["t"]-received,
-                          between_images=within, visible_index=display-1 if display else None,
-                          visible_step=display, display_status=status, first_100ms=first, prior_keys=prior_keys,
-                          next=text[4*i+4:4*i+8], post_ack=after(presses, rows, shown["t"])))
+        turn = dict(id=i+1, post=post, submitted=submitted, stage=stage, fallback=reply["fallback"],
+                    ready_us=ready-received, sent_us=reply["t"]-received, ack_us=shown["t"]-received,
+                    between_images=within, visible_index=display-1 if display else None,
+                    visible_step=display, display_status=status, first_100ms=first)
+        turns.append(followup(turn, rows))
     return turns
 
 
@@ -136,12 +160,7 @@ def session(path):
                                 (t["visible_step"] is None or t["visible_step"] > t["first_100ms"])
                                 for t in turns))
     if room.get("teaching") == "conflict":
-        # Censor the switch when comparing within-phase transitions.
-        early = turns[:8]
-        if len(turns) > 8:
-            early[-1] = dict(early[-1], next="", post_ack="")
-        out["false_label_phase"] = outcomes(early)
-        out["truthful_phase"] = outcomes(turns[8:])
+        out.update(conflict_phases(turns, rows))
     return out
 
 
