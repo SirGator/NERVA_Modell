@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import time
 
-from . import glyph_session, instruction, journal
+from . import classroom, glyph_session, instruction, journal
 from .monitor import Resources
 from .rig import Device, Recorder, now, request, session, snapshot
 
@@ -148,6 +148,7 @@ def run(args):
         raise ValueError("expected an isolated guest created with guest.sh")
     parent = args.resume.resolve() if args.resume else None
     carry = args.carry_model.resolve() if args.carry_model else None
+    education = classroom.configuration(args, state) if args.social else None
     source = parent or carry
     load_model = None
     if source:
@@ -208,6 +209,10 @@ def run(args):
     if args.glyph_session:
         meta["protocol"] = "glyphs"
         meta["facilitator_sha256"] = journal.fingerprint(Path(glyph_session.__file__))
+    if education:
+        meta["social"] = education
+    if carry and "social" in old:
+        meta["isolated_test"] = True
     if carry:
         # A new environment must never be treated as a fresh neural start
         # by a replay or a counterfactual analysis.
@@ -227,6 +232,8 @@ def run(args):
         camera = Path(temp) / "camera.ppm"
         journal.store(folder / "header.json.gz", header)
         with session(state / "qmp.sock", timeout=900) as stream:
+            if education or meta.get("isolated_test"):
+                meta["guest_devices"] = classroom.check_device(stream, state, training=bool(education))
             snapshot(stream, name=old["snapshot"] if parent else "desktop")
             with (folder / "actions.jsonl").open("x") as actions, (folder / "journal.jsonl").open("x") as log:
                 def action(item):
@@ -237,7 +244,7 @@ def run(args):
                     device.configure_pointer(old.get("pointer") if parent else None)
                 recorder = Recorder(state, folder)
                 index = 0
-                with recorder.capture():
+                with recorder.capture(), classroom.session(state, folder, device, args) as room:
                     meta["clock"] = recorder.start
                     journal.store(folder / "meta.json", meta)
                     try:
@@ -254,6 +261,8 @@ def run(args):
                                 action(dict(t=now(), origin="extern", type="open", values=[app]))
                                 device.launch(app)
                             for _ in range(args.steps):
+                                if room and index == education["midpoint"]:
+                                    room.half()
                                 recorder.check()
                                 request(stream, "screendump", filename=str(camera))
                                 t = now()
@@ -279,7 +288,7 @@ def run(args):
                                 index += 1
                                 time.sleep(max(0, args.delay - (now() - t) / 1e6))
                             device.release()
-                        time.sleep(1)
+                        time.sleep(3 if room else 1)
                         if args.glyph_session:
                             glyph_session.event(device, "checkpoint")
                             snapshot(stream, True, meta["snapshot"])
@@ -291,6 +300,8 @@ def run(args):
                 snapshot(stream, True, meta["snapshot"])
             elif not args.checkpoint:
                 meta["snapshot"] = None
+    if education and education["model"]:
+        meta["dialogue_sha256"] = journal.fingerprint(folder / "dialogue.jsonl")
     if save_model:
         meta["native"] = dict(sha256=journal.fingerprint(save_model),
                               offset=header.get("offset", 0) + index, last_sent=executed)
@@ -326,6 +337,10 @@ def main():
                         help="external tap clock for preopened trials, release every Nth decision")
     parser.add_argument("--delay", type=float, default=0.20, help="minimum seconds between camera requests")
     parser.add_argument("--apps", nargs="+")
+    parser.add_argument("--social", choices=tuple(classroom.KEYS),
+                        help="external classroom condition for task-free exploration")
+    parser.add_argument("--partner-port", type=int, default=11434)
+    parser.add_argument("--partner-model", default=classroom.partner.MODEL)
     parser.add_argument("--task", help="facilitator writes this assignment in Aufgabe.txt before handover")
     parser.add_argument("--preopened", action="store_true", help="development only, leave Aufgabe.txt open")
     parser.add_argument("--fixed-clock", action="store_true", help="external setup replaces the panel clock with a dash")
