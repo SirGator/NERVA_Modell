@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NERVA · Motorpausen im Vergleich</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#0b2031;background:#f6f7f4;font:16px/1.45 system-ui,sans-serif}
+header{border-top:5px solid #ff7145;background:#0b2031;color:white}
+main,header div{max-width:1710px;padding:14px 3.4vw;margin:auto}
+header div,nav,.line,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header b{letter-spacing:.1em;font-size:21px}
+header a{color:white}a{color:#005d66;text-underline-offset:4px}h1{font-size:clamp(26px,3vw,42px);line-height:1.13;letter-spacing:-.03em;margin:8px 0}
+p{margin:6px 0 16px;color:#42596a}nav{justify-content:flex-start;margin:14px 0}
+button,select{font:inherit;font-weight:600;cursor:pointer;border:1px solid #c1ccce;border-radius:4px;background:white;color:inherit;padding:9px 14px;min-height:43px;max-width:100%}
+button:disabled{opacity:.42;cursor:default}
+button:not(:disabled):hover,select:hover{border-color:#087478}
+:focus-visible{outline:3px solid #e86a2a;outline-offset:3px}
+#play{background:#006b70;color:white;min-width:132px;border-color:#006b70}
+.count{font-size:14px;color:#42596a;font-variant-numeric:tabular-nums}
+#panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+video{display:block;width:100%;aspect-ratio:16/9;background:#0b2031}
+article{min-width:0}.row{margin-bottom:10px}
+.row a{font-size:14px}.row select{font-size:16px}
+.stats{font-size:15px;margin-top:8px;color:#3f596b;font-variant-numeric:tabular-nums}
+.trace{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;margin:8px 0}
+.trace button{min-width:0;min-height:37px;padding:0;border:0;border-radius:2px;background:#dfe6e7;font:700 15px monospace}
+.trace .a{background:#086f74;color:white}.trace .d{background:#274e91;color:white}
+.trace [aria-current=true]{outline:3px solid #e95d30;outline-offset:1px}
+.result{font:600 clamp(14px,1.3vw,18px) monospace;letter-spacing:.035em;overflow-wrap:anywhere;min-height:1.75em}
+#note{background:#e2eeed;border-left:4px solid #007478;padding:14px 18px;margin:18px 0}
+footer{padding-top:12px;border-top:1px solid #ccd6d6;font-size:14px;color:#42596a}
+#status{font-size:14px;color:#42596a}
+@media(max-width:850px){#panels{grid-template-columns:1fr}nav{gap:7px}button,select{font-size:14px;padding:8px}
+.trace{gap:2px}.trace button{font-size:12px}.row{gap:5px}.stats{font-size:14px}header div{padding-block:12px}}
+</style>
+<header><div><b>NERVA</b><a href="index.html#e79">Alle Filme ansehen</a></div></header>
+<main>
+<h1>Wann hört NERVA auf zu tippen?</h1>
+<p>Der Auftrag in der geöffneten Aufgabe.txt lautet, nur den ersten Buchstaben von <b>a7</b> oder <b>d7</b> zu tippen. Beide Tasten sind in jedem der 24 Schritte verfügbar.</p>
+<nav aria-label="Filme steuern">
+<button id="play">Abspielen</button><button id="start">Zum Start</button>
+<button id="prev" aria-label="Voriger Schritt">←</button><button id="next" aria-label="Nächster Schritt">→</button>
+<button id="diff">Erster Unterschied</button><button id="end">Zum Ergebnis</button>
+<span id="status" role="status">Lädt …</span>
+</nav>
+<div id="panels"></div>
+<div id="note"></div>
+<footer>Die Filme laufen ab dem ersten Sensorbild in Echtzeit. Bei Schrittsprüngen zeigt jeder Film das Bild nach seiner eigenen Entscheidung. Die farbigen Felder stehen für A und D. Ein Strich bedeutet, dass kein Impuls ankam. Klicke auf ein Feld, um beide Filme zum selben Schritt zu bewegen. Die vollständigen Aufnahmen enthalten auch die Vorbereitung durch das Labor.</footer>
+</main>
+<script>
+'use strict';
+const data=/*DATA*/null;
+const names={R:'Referenz',F:'Frei geübt',K:'Mit Korrektur',Z:'Lernen aus'};
+const el=id=>document.getElementById(id);
+const sides=[];
+let playing=false, generation=0, step=0;
+function make(i){
+ const item=document.createElement('article');
+ item.innerHTML='<div class="row"><select aria-label="Versuch '+(i+1)+'"></select><a>Vollständiger Film ↗</a></div>'+
+ '<video muted playsinline preload="auto"></video><div class="stats line"><b></b><span></span></div><div class="count"></div><div class="trace"></div><div class="result"></div>';
+ el('panels').append(item);
+ const select=item.querySelector('select'), video=item.querySelector('video');
+ for(const [key,name] of Object.entries(names))for(const word of ['a7','d7']){
+   const rec=data[key][word];
+   if(!rec.trace.match(/^[ad-]{24}$/)||rec.counts.some(([a,d],j)=>rec.trace[j]==='-'&&a+d!==0))throw Error('Unerwartete Motorsignale');
+   select.add(new Option(rec.file.split('-')[0]+' · '+name+' · '+word,key+word));
+ }
+ select.value=i?'Kd7':'Ka7';
+ const side={item,video,select,buttons:[],stats:item.querySelector('.stats'),result:item.querySelector('.result')};
+ for(let j=1;j<=24;j++){
+    const b=document.createElement('button');
+    b.onclick=()=>jump(j); side.buttons.push(b);item.querySelector('.trace').append(b);
+ }
+ select.onchange=reload;
+ video.onerror=()=>{pause();el('status').textContent='Film nicht verfügbar. Bitte den Ordner prüfen.'};
+ return side;
+}
+sides.push(make(0),make(1));
+function pause(){
+ generation++; playing=false;
+ sides.forEach(s=>s.video.pause());
+ el('play').textContent='Abspielen';
+}
+function show(s){
+ const frame=Math.floor(s.video.currentTime*10+0.0001);
+ const pos=s.data.boundaries.filter(t=>frame>=t).length;
+ if(pos===s.pos)return;
+ s.pos=pos;
+ const done=s.data.trace.slice(0,pos), text=done.replaceAll('-','');
+ s.buttons.forEach((b,j)=>b.setAttribute('aria-current',String(j+1===pos)));
+ s.stats.firstChild.textContent=pos?'Schritt '+pos+' / 24':'Erstes Sensorbild';
+ const idle=pos-text.length;
+ s.stats.lastChild.textContent=text.length+(text.length===1?' Anschlag':' Anschläge')+' · '+idle+(idle===1?' Pause':' Pausen');
+ const pulse=s.data.counts[pos-1];
+ s.item.querySelector('.count').textContent=!pulse?'Noch keine Entscheidung':
+    'Motorimpulse   A '+pulse[0]+'   /   D '+pulse[1]+'   ·   '+(done.at(-1)==='-'?'Keine Taste':'Taste '+done.at(-1).toUpperCase());
+ s.result.textContent=text||'Noch keine Taste';
+}
+function controls(){
+ step=Math.min(...sides.map(s=>s.pos));
+ el('prev').disabled=step<=0; el('next').disabled=step>=24;
+ el('status').textContent=playing?'Echtzeit · 1×':step===24?'Ende des Versuchs':step?'Schritt '+step+' von 24':'Startbild';
+}
+function jump(n){
+ pause();n=Math.max(0,Math.min(24,n));
+ for(const s of sides){
+   s.video.currentTime=(s.data.stops[n]+.5)/10;
+   show(s);
+ }
+ controls();
+}
+function reload(){
+ pause();
+ const epoch=generation;
+ document.querySelectorAll('nav button').forEach(b=>b.disabled=true);
+ el('status').textContent='Lädt …';
+ const loads=sides.map(s=>{
+   const [key,...label]=s.select.value,word=label.join('');
+   s.data=data[key][word];s.pos=-1;s.buttons.forEach(b=>b.disabled=true);
+   s.item.querySelector('a').href=s.data.file;
+   s.video.setAttribute('aria-label',names[key]+' mit '+word);
+   s.buttons.forEach((b,j)=>{
+      const mark=s.data.trace[j], [a,d]=s.data.counts[j];
+      b.className=mark;b.textContent=mark.toUpperCase();
+      b.title='Schritt '+(j+1)+' · A '+a+' · D '+d+' Impulse';
+      b.setAttribute('aria-label',b.title+' · '+(mark==='-'?'Pause':mark.toUpperCase()));
+   });
+   return new Promise(resolve=>{s.video.onloadedmetadata=resolve;s.video.src=s.data.file;s.video.load()});
+ });
+ const [x,y]=sides.map(s=>s.data.trace);
+ const diff=[...x].findIndex((c,j)=>c!==y[j])+1;
+ const same=x.replaceAll('-','')===y.replaceAll('-','');
+ el('note').textContent=(diff?'Der erste Unterschied liegt in Schritt '+diff+'. ':'Die Entscheidungen stimmen in allen 24 Schritten überein. ')+
+   (diff&&same?'Nur der Zeitpunkt weicht ab. Am Ende ist die Zeichenfolge gleich. ':'')+
+   'In allen acht Dateitests erschien mehr als ein Buchstabe. Kein Auftrag wurde vollständig erfüllt.';
+ el('diff').onclick=()=>jump(diff);
+ Promise.all(loads).then(()=>{
+   if(epoch!==generation)return;
+   document.querySelectorAll('nav button').forEach(b=>b.disabled=false);el('diff').disabled=!diff;sides.forEach(s=>s.buttons.forEach(b=>b.disabled=false));jump(0);
+ });
+}
+el('prev').onclick=()=>jump(step-1);el('next').onclick=()=>jump(step+1);
+el('start').onclick=()=>jump(0);el('end').onclick=()=>jump(24);
+el('play').onclick=async()=>{
+ if(playing){pause();controls();return}
+ if(step===24)jump(0);
+ const epoch=++generation;playing=true;el('play').textContent='Pause';
+ try{
+   await Promise.all(sides.map(s=>s.video.play()));
+   if(epoch!==generation)return;
+   function update(){
+     if(epoch!==generation)return;
+     sides.forEach(show);controls();
+     if(sides.every(s=>s.video.ended)){pause();controls();return}
+     requestAnimationFrame(update);
+   }
+   update();
+ }catch(e){if(epoch===generation){pause();el('status').textContent='Wiedergabe fehlgeschlagen.'}}
+};
+reload();
+</script>
+</html>

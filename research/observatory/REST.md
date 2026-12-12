@@ -311,3 +311,24 @@ nicht. Die Blindtests verwenden zwei unterschiedliche Kürzel
 bei identischer Satzschablone und genau einen gemeinsamen Seed. Es
 gibt noch keinen Nachweis für selbstständiges Öffnen der Datei,
 Aufgabenverständnis, gerichtetes Anhalten oder Übertragung des Unterrichts.
+
+## Lokaler Filmvergleich
+
+[Der Vergleich](rest_view.py) benötigt die acht Messordner, den
+Kalibrierbericht und die separat aufbewahrten Veröffentlichungspakete
+mit Full.mp4 und Provenance.json. Er gleicht Prüfsummen, Bildzahl,
+Tastaturereignisse und Kamerazeiten vor dem Export ab.
+
+```bash
+python3 -m observatory.rest_view "$OUT" "$REPORT" "$FILMS"
+```
+
+Die erzeugte Vergleich.html funktioniert im selben Verzeichnis ohne
+Server. Sie zeigt zwei auswählbare Aufnahmen vom ersten Kamerabild
+nach der jeweiligen Sensorabfrage an. In Echtzeit können die Schritte
+wegen der gemessenen unterschiedlichen Rechenzeiten auseinanderlaufen.
+Ein Schrittsprung richtet beide Filme nach derselben Fensternummer aus.
+Die Zielposition liegt nach dem protokollierten Loslassen, mit bis zu
+zwei weiteren Kamerabildern für die Darstellung im Editor und immer
+vor der nächsten Entscheidung. Bei Stille zählt das leere Geräteereignis.
+Die Vorlage enthält keine Aufnahmen, Eingabeprotokolle oder Versuchsdaten.
