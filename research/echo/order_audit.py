@@ -29,13 +29,13 @@ def cues(arm, seed):
     return training,blind
 
 
-def check_rows(rows, seed, table):
-    require(len(rows) == len(ARMS)*2*TRIALS, "incomplete E8c recording")
+def check_rows(rows, seed, table, *, arms=ARMS, order=cues):
+    require(len(rows) == len(arms)*2*TRIALS, "incomplete demonstration recording")
     pids = set()
     blocks = []
-    for pos,arm in enumerate(ARMS):
+    for pos,arm in enumerate(arms):
         start = pos*2*TRIALS
-        for blind,order in enumerate(cues(arm,seed)):
+        for blind,sequence in enumerate(order(arm,seed)):
             stage,phase = ("immediate","blind") if blind else ("training","lesson")
             pid = rows[start+blind*TRIALS]["pid"]
             require(type(pid) is int and pid > 0 and pid not in pids, f"process reuse at {arm}")
@@ -43,7 +43,7 @@ def check_rows(rows, seed, table):
             blocks.append(dict(arm=arm,stage=stage,phase=phase,start=start+blind*TRIALS,
                                count=TRIALS,parent=arm if blind else "wrong",
                                child=None if blind else arm,pid=pid))
-            for j,cue in enumerate(order):
+            for j,cue in enumerate(sequence):
                 slot = blind*TRIALS+j
                 i = start+slot
                 r = rows[i]
@@ -60,10 +60,10 @@ def check_rows(rows, seed, table):
     return blocks
 
 
-def check_images(rows, images, reference):
+def check_images(rows, images, reference, *, lags=None):
     """Match all five full RGB images to E8b. Recompute the signed retinal maps."""
     texts = {k:reference[k] for k in ("",*lesson.TARGET,"xa","xxd")}
-    require(set(images) == set(texts.values()),"unexpected E8c display")
+    require(set(images) == set(texts.values()),"unexpected demonstration display")
     channels, changed = {}, Counter()
 
     def sensors(a,b):
@@ -78,17 +78,19 @@ def check_images(rows, images, reference):
         keys = [r[k] for k in ("before","after","stimulus","demonstration","answer")]
         require(keys == [texts[k] for k in ("","",cue,example,answer)], f"E8b image mismatch at {r['i']}")
         b,a,c,d,e = keys
-        lesson.check_spikes(r,[sensors(b,a),sensors(b,c),sensors(c,d)],sensors(b,e))
+        gap = lags[r["arm"]] if lags and r["phase"]=="lesson" else 300
+        lesson.check_spikes(r,[sensors(b,a),sensors(b,c),sensors(c,d)],sensors(b,e),gap=gap)
         changed.update(dict(cue=int(c!=b),example=int(d!=c),answer=int(e!=b)))
     return dict(displays=texts,grid=lesson.glyph_grid(texts,images),pairs=len(channels),changed=changed)
 
 
-def replay_arm(binary, source, dest, training, blind, history, images, displays, table):
+def replay_arm(binary, source, dest, training, blind, history, images, displays, table, *, lag=None):
     """Load a fresh copy for each arm. Only its trained state may enter the frozen probe."""
     chain = history.copy()
     for phase,batch,initial,save in (("lesson",training,source,dest),("blind",blind,dest,None)):
         frozen = reconstruct(chain) if phase == "blind" else None
-        with process(binary,initial,phase,save) as (decide,observe,_):
+        options = dict(lag=lag) if phase=="lesson" and lag is not None else {}
+        with process(binary,initial,phase,save,**options) as (decide,observe,_):
             for r in batch:
                 net = lesson.replay_turn(r,images,displays,table,decide,observe)
                 require(lesson.independent_drive(r,chain,frozen) == net["drive"],
@@ -137,12 +139,23 @@ def audit(parent, folder, binary=BINARY):
     source = folder/"wrong.nvm"
     wrong = journal.fingerprint(source)
     check_parent(meta,prior,blocks,wrong)
+    report,original,old = verify_recording(parent,folder,binary,binary,meta,rows,blocks,ARMS)
+    report["matched_D"] = match_original(meta["layout"],rows,old,report["checkpoints"],
+                                          original["checkpoints"]["D"])
+    return report
+
+
+def verify_recording(parent,folder,binary,previous_binary,meta,rows,blocks,arms,*,lags=None):
+    """The frozen probes always use the original clock, regardless of lesson timing."""
+    table = "ad" if meta["layout"] == "normal" else "da"
+    source = folder/"wrong.nvm"
+    wrong = journal.fingerprint(source)
     events = list(map(json.loads,(folder/"actions.jsonl").read_text().splitlines()))
     device = lesson.verify_actions(events,rows,meta["clock"])
     clock = camera(folder,meta,rows)
     # Regenerate E8b from its initial seed, including both independent blind
     # probes. Only the free calibration and 12 misleading examples are ancestors.
-    original = lesson.audit(parent,binary)
+    original = lesson.audit(parent,previous_binary)
     old = list(journal.entries(parent))
     history = [r["net"] for r in old if r["stage"] in ("calibration","mislead")]
     require(len(history) == HISTORY and original["journal"] == meta["parent_journal"]
@@ -153,21 +166,21 @@ def audit(parent, folder, binary=BINARY):
         extra = [dict(i=r["i"],before=r["stimulus"],after=r["demonstration"],answer=r["answer"])
                  for r in rows]
         images = restore(folder,rows+extra,work/"frames")
-        visual = check_images(rows,images,original["pixels"]["displays"])
-        for pos,arm in enumerate(ARMS):
+        visual = check_images(rows,images,original["pixels"]["displays"],lags=lags)
+        for pos,arm in enumerate(arms):
             start = pos*TRIALS*2
             training = rows[start:start+TRIALS]
             blind = rows[start+TRIALS:start+TRIALS*2]
             dest = work/(arm+".nvm")
-            state = replay_arm(binary,source,dest,training,blind,history,images,visual["displays"],table)
+            state = replay_arm(binary,source,dest,training,blind,history,images,visual["displays"],table,
+                               lag=lags[arm] if lags else None)
             require(state["sha256"] == meta["checkpoints"][arm] == journal.fingerprint(folder/dest.name)
                     and journal.fingerprint(source) == wrong, f"changed checkpoint at {arm}")
             checkpoints[arm] = state
-    matched = match_original(meta["layout"],rows,old,checkpoints,original["checkpoints"]["D"])
-    return dict(seed=meta["seed"],layout=meta["layout"],binary=build,parent_journal=original["journal"],
+    return dict(seed=meta["seed"],layout=meta["layout"],binary=meta["binary"],parent_journal=original["journal"],
                 journal=meta["hashes"]["journal.jsonl"],checkpoints=checkpoints,units=blocks,
-                device=device,camera=clock,pixels=visual,matched_D=matched,
-                replay=Counter(r["phase"] for r in rows),motor=dict(potentials=len(rows)*2))
+                device=device,camera=clock,pixels=visual,
+                replay=Counter(r["phase"] for r in rows),motor=dict(potentials=len(rows)*2)),original,old
 
 
 if __name__ == "__main__":

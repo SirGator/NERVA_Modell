@@ -187,14 +187,14 @@ def verify_motor(row, table):
         check_port(noise["choice"],port,issue+" spontaneous")
 
 
-def check_spikes(row, views, result):
+def check_spikes(row, views, result, *, gap=300):
     net = row["net"]
     issue = f"retinal channels at {row['i']}"
     require(net["views"] == views and net["active"] == views[1] and net["consequence"] == result, issue)
     start = net["start"]
     # The first three volleys fall within one 1,000 us refractory period.
     fired, expected = set(), []
-    for lag, cells in zip((0,300,600), views, strict=True):
+    for lag, cells in zip((0,600-gap,600), views, strict=True):
         expected.extend((start+lag,c) for c in cells if c not in fired)
         fired.update(cells)
     effect, copy = (42_000,42_440) if row["phase"] == "free" else (8_000,720)
