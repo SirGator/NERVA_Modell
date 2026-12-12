@@ -70,3 +70,31 @@ Signale überhaupt an der Motorik ankommen.
   wenigstens eines Kontrasts, der mit einer gepaarten Vergleichssperre
   erhalten bleibt. Zur Spezialisierung wären unabhängige Replikationen
   und eine funktionale Aufgabe erforderlich.
+
+## Größenvergleich nach der ersten Blockade
+
+Der reine Verschiedenheitstest ist bereits bei Schritt 0 gesättigt.
+Eine strengere Folgefrage betrifft die Stabilität gegenüber einem zweiten
+Bild derselben Anwendung. Für jedes der drei mittleren Bilder verwenden
+wir zusätzlich die Messung 25 Fenster später. Die Reize sind nur in
+der Auswertung gepaart. Aus demselben eingefrorenen Zustand wird jedes
+Bild vier Fenster lang einzeln präsentiert. Alle Belichtungen vor dem
+Einfrieren bleiben in beiden Armen identisch.
+
+* Für jedes der sechs Bilder muss die Antwort näher bei seinem Partner
+  liegen als bei beiden fremden Bildern der anderen Hälfte. Gleichstand
+  zählt als Fehlschlag. Primärmaß ist die Hamming-Distanz der vier
+  dekodierten Aktionen, zusätzlich die L1-Distanz der Motorzählungen.
+  Wir berichten auch Unterschiede ohne visuellen Eingang. Keine
+  Trainingsrückmeldung, keine Einteilung innerhalb des Modells.
+* 64, 256, 1.024 Kernzellen, 8×8 oder 16×16 RGB, Ausgradparameter 4,
+  Seeds 42–44, jeweils ab Initialisierung plastisch oder statisch.
+  Dazu bei 256 Zellen und 16×16 RGB der Ausgrad 2 bzw. 8 und ein
+  Vergleich der räumlichen Architektur bei Ausgrad 4. Gleiche
+  Bildhistorie aus dem Tastaturlauf, Auswertung bei 0, 180, 360, 540
+  Fenstern. Größen und Kontrollkombinationen einzeln ausweisen.
+* Bei einem belastbaren Effekt soll die Aktionstrennung nach Erfahrung
+  gegenüber der statischen Kontrolle über mehrere Seeds konsistent
+  steigen. Die drei Bilderpaare liegen teils in der Exposition. Sie
+  trennen auch Helligkeit und Fensterbelegung. Der Test kann weder
+  abstraktes Programmverständnis noch einen Intelligenzsprung belegen.
