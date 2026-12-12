@@ -49,6 +49,12 @@ eine eigene Forschungsfrage.
   der 32 anschließenden Versuche ohne Beispiel gelang dieselbe Wahl.
   Acht Wechsel beim Tausch von p und q betrafen nur das erste
   Auftreten eines Zeichens in der Nachrechnung mit 1.000 µs.
+* [E9e · Mehr Beispiele nach erneuten Fehlern](E9e-results.md).
+  24 von 26 Netzen behielten alle drei geübten Zuordnungen mit
+  adaptiver Wiederholung und Zeichen, keines mit je einem Beispiel.
+  Auf 28 neuen Aufgaben schnitten unmittelbar danach sechs Netze
+  besser und 14 schlechter ab. Abwechselnde Zeichen bei gleicher
+  Unterrichtsfolge ergaben dieselben Blindantworten.
 * [E7 · Terminalwirkung](E7.md). Aus einzeln geübten Übergängen
   entstanden nach einem vorgegebenen Anfangsbuchstaben 48 von 48
   vollständigen Tastenfolgen mit den erwarteten sichtbaren Folgen.
