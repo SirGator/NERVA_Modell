@@ -17,6 +17,19 @@ Steuersignal an das Netz.
 
 ## Versuchsreihen
 
+[H108 · Tasten und Lernzeit](H108-results.md) vergleicht 24
+Vorführungen je Anbindung und Lernbedingung. Die neue Anbindung
+erhöhte die Zahl verschiedener Tasten auch bei festen Gewichten.
+Kein Erfolg in 60 Aufgaben. [H109](H109-results.md) prüft die
+sichtbare Schrift. [H110](H110-results.md) weist eine Wirkung der
+eingegebenen Buchstaben auf die erste eigene Wahl in 4/16 Fällen nach.
+
+[H111 · Grenzen der Zeichenerkennung](H111.md) und
+[H112 · Helligkeit und Bildänderung](H112-results.md) untersuchen
+den Eingang aller sieben Netzgrößen. [H113](H113-results.md)
+vergleicht die realen Rezeptorimpulse vor und nach der Refraktärzeit
+mit einem unabhängigen Beobachter, der beide Bildalternativen kennt.
+
 [H106 · Sieben Größen im Debian-Terminal](H106-results.md) prüft
 zwei sichtbare Sätze mit je vier eigenen Tasten. Bei 100 Millionen
 Kernzellen brauchte der Modellprozess maximal 4,61 GB und im Mittel
