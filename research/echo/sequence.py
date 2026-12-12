@@ -75,8 +75,10 @@ def pulses(binary, initial_path, *, save=None, freeze=False, block=None, context
             raise RuntimeError("model process failed")
 
 
-def run(state, parent, folder, seed, binary=BINARY, context=False, motor_tau=300):
+def run(state, parent, folder, seed, binary=BINARY, context=False, motor_tau=300, normalize=False):
     os.umask(0o077)
+    if not context and (normalize or motor_tau != 300):
+        raise ValueError("the width intervention and motor time require a context population")
     original = json.loads((parent / "meta.json").read_text())
     if context:
         from . import context_scale as scaling
@@ -103,6 +105,8 @@ def run(state, parent, folder, seed, binary=BINARY, context=False, motor_tau=300
     if context:
         files = files + ("examples/echo/width.rs", "echo/context_scale.py", "echo/E6.md")
         equipment = scaling.prepare(parent, initial, binary, motor_tau)
+        if normalize:
+            equipment["normalize"] = True
         trials = scaling.schedule(seed)
     meta = dict(seed=seed, **equipment, layout=layout, binary=journal.fingerprint(binary),
                 parent_seed=original["seed"], parent_journal=original["hashes"]["journal.jsonl"],
@@ -148,7 +152,8 @@ def run(state, parent, folder, seed, binary=BINARY, context=False, motor_tau=300
                             journal.store(folder / "meta.json", meta)
                         query, pid = processes.enter_context(pulses(
                             binary, initial if practice else learned,
-                            save=learned if practice else None, freeze=not practice, context=context))
+                            save=learned if practice else None, freeze=not practice, context=context,
+                            block="normalize" if normalize and not practice else None))
                         resources = Resources(pid)
                     if phase != previous:
                         if phase == "shift":
@@ -292,8 +297,9 @@ if __name__ == "__main__":
     parser.add_argument("--binary", type=Path, default=BINARY)
     parser.add_argument("--context", action="store_true", help="E6 with an E2a parent")
     parser.add_argument("--motor-tau", type=int, choices=(50, 300), default=300)
+    parser.add_argument("--normalize", action="store_true", help="E6c frozen projection scaling")
     args = parser.parse_args()
-    if not args.context and args.motor_tau != 300:
-        parser.error("--motor-tau requires --context")
+    if not args.context and (args.motor_tau != 300 or args.normalize):
+        parser.error("--motor-tau and --normalize require --context")
     run(args.state.resolve(), args.parent.resolve(), args.folder.resolve(), args.seed,
-        args.binary.resolve(), args.context, args.motor_tau)
+        args.binary.resolve(), args.context, args.motor_tau, args.normalize)

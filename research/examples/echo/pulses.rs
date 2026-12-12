@@ -70,6 +70,28 @@ impl Circuit {
     fn freeze_pulses(&mut self, block: Option<&str>) -> Result<()> {
         self.sim.freeze_learning();
         self.testing = true;
+        if block == Some("normalize") {
+            let extra = COPY + 2 * self.cfg.ports;
+            let width = self.sim.network().neuron_count() - extra;
+            if width <= 256 {
+                return Ok(());
+            }
+            // E6c. Preserve the expected aggregate input of the reference
+            // population. This intervention only touches the frozen copy.
+            let gain = 256. / width as f32;
+            let mut edits = Vec::new();
+            for s in self.sim.network().synapses() {
+                if s.is_enabled()
+                    && s.is_plastic()
+                    && s.pre().0 as usize >= extra
+                    && (COPY + self.cfg.ports..extra).contains(&(s.post().0 as usize))
+                {
+                    edits.push((s.id(), Weight::new(s.weight().get() * gain)?));
+                }
+            }
+            self.sim.set_synapse_weights(&edits)?;
+            return Ok(());
+        }
         if let Some(kind) = block {
             if !matches!(kind, "motor" | "visual" | "context") {
                 return Err("unknown intervention".into());
@@ -117,7 +139,9 @@ pub(super) fn run(
             None
         }
         None => None,
-        _ => return Err("expected --save PATH or --freeze [motor|visual]".into()),
+        _ => {
+            return Err("expected --save PATH or --freeze [motor|visual|context|normalize]".into());
+        }
     };
     if args.next().is_some() || save.as_ref().is_some_and(|path| path.exists()) {
         return Err("extra option or output state already present".into());
@@ -155,6 +179,32 @@ mod tests {
             noise_seed: None,
             noise_steps: 0,
         })
+    }
+
+    #[test]
+    fn scaled_frozen_copy_only_attenuates_new_motor_afferents() -> Result<()> {
+        for width in [0, 256, 1024] {
+            let mut net = Circuit::with_width(empty()?.cfg, width, 91, 300.)?;
+            for _ in 0..8 {
+                net.timed(&[], Some(1), 600, true)?;
+                net.timed(&[], Some(2), 600, true)?;
+                net.timed(&[], Some(3), WINDOW - 1200, true)?;
+            }
+            let before = net.sim.network().clone();
+            net.freeze_pulses(Some("normalize"))?;
+            assert!(!net.sim.learning_enabled());
+            let mut changed = 0;
+            for s in before.synapses() {
+                let mut expected = s.clone();
+                if width > 256 && s.pre().0 as usize >= COPY + 8 {
+                    expected.set_weight(Weight::new(s.weight().get() / 4.)?)?;
+                    changed += 1;
+                }
+                assert_eq!(net.sim.network().synapse(s.id()), Some(&expected));
+            }
+            assert_eq!(changed > 0, width > 256);
+        }
+        Ok(())
     }
 
     #[test]

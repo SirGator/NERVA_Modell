@@ -131,9 +131,9 @@ def replay(binary, source, table, rows, images, *, block=None, live=False):
     return scores, data, ram
 
 
-def retained(binary, source, table, previous, screens):
+def retained(binary, source, table, previous, screens, *, block=None):
     from .sequence import pulses
-    with pulses(binary, source, freeze=True, context=True) as (query, _):
+    with pulses(binary, source, freeze=True, context=True, block=block) as (query, _):
         result = Counter()
         for row in previous:
             net = query(screens[row["before"]], screens[row["after"]], None, WINDOW)
@@ -215,12 +215,14 @@ def sweep(parent, folder, dest, binary=BINARY, jobs=3):
             digest = journal.fingerprint(learned)
             if live:
                 require(digest == meta["checkpoint"], "learned state differs")
-            answer, tests, memory = replay(binary, learned, table, rows[PRACTICE:], inputs, live=live)
+            treatment = "normalize" if meta.get("normalize") else None
+            answer, tests, memory = replay(binary, learned, table, rows[PRACTICE:], inputs,
+                                           live=live, block=treatment)
             tested = time.monotonic()
             blocked, control, _ = replay(binary, learned, table, rows[PRACTICE:], inputs, block="context")
             if width == 0:
                 require(tests == control, "sham changed the output")
-            prior = retained(binary, learned, table, old, previous)
+            prior = retained(binary, learned, table, old, previous, block=treatment)
             last = observations[-1]
             record = dict(width=width, neurons=last["neurons"], seed=seed, tau=tau, live=live,
                           sha_initial=before, sha_learned=digest, edges=last["synapses"],
@@ -228,7 +230,14 @@ def sweep(parent, folder, dest, binary=BINARY, jobs=3):
                           retained=prior, peak_kib=max(rss, memory), calibration_s=calibrated-start,
                           practice_s=trained-calibrated, test_s=tested-trained, scores=answer, blocked=blocked)
             raw = dest/(tag+".json.gz")
-            journal.store(raw, dict(measurements=record, training=observations, tests=tests, blocked=control))
+            audit = dict(measurements=record, training=observations, tests=tests, blocked=control)
+            if treatment:
+                plain, unscaled, _ = replay(binary, learned, table, rows[PRACTICE:], inputs)
+                if width <= 256:
+                    require(tests == unscaled, "reference width changed")
+                record.update(unscaled=plain, gain=256/max(256, width))
+                audit["unscaled"] = unscaled
+            journal.store(raw, audit)
             record["raw"] = journal.fingerprint(raw)
             print(folder.name, tag, [tuple(s[k] for k in ("forks","prefix4","prefix6"))
                                       for s in answer.values()], flush=True)
