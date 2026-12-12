@@ -11,6 +11,7 @@ Beweise erreicht das Netz. Die Versuchsleitung schreibt neue Aufträge ausschlie
 wenn die Datei sichtbar geöffnet ist. Voröffnungen sind als eigene
 Entwicklungsbedingung ausgewiesen.
 
+[Motorpausen und Dateiprüfungen ohne externen Takt](REST.md) ·
 [Sichtbare Korrektur, Demonstration und widersprüchlicher Unterricht](PACED.md) ·
 [Lernraum, lokaler Dialog und Transfer ohne Partner](SOCIAL.md) ·
 [Längere Übung und verzögerte Ausgabe](DELAY.md) ·
