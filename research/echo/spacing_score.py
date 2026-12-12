@@ -15,11 +15,15 @@ from .spacing_audit import schedule
 from .transfer_audit import archive
 
 
-def trace(rec,folder,meta,arm,rows,dest,reference):
+def relative_arrivals(interval):
+    return [[(t-r["net"]["start"],p) for t,p in r["noise"]["arrivals"]] for r in interval]
+
+
+def trace(rec,folder,meta,arm,rows,dest,reference,*,initial=None,prefix=()):
     """Fork a frozen blind probe after every example. Never resume from a probe."""
     training,tests = rows[:12],rows[12:]
-    source = rec.path("wrong")
-    states = []
+    source = initial if initial is not None else rec.path("wrong")
+    states = list(prefix)
     for r in training:
         target = rec.work/f"{arm}-{r['j']}.nvm"
         with process(rec.binary,source,"lesson",target,lag=meta["lags"][arm]) as (decide,observe,_):
@@ -36,7 +40,7 @@ def trace(rec,folder,meta,arm,rows,dest,reference):
             "wrong immediate blind result")
     save = dest/(arm+"-late.nvm")
     free = interval(rec,actual,save)
-    require([r["noise"]["arrivals"] for r in free]==[r["noise"]["arrivals"] for r in reference],
+    require(relative_arrivals(free)==relative_arrivals(reference),
             "different free background")
     journal.store(dest/(arm+".json.gz"),free)
     delayed = rec.probe(save)
