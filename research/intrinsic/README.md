@@ -15,6 +15,21 @@ lassen sich daraus nicht ableiten. Alle Bewertungen werden außerhalb
 des Lernstroms berechnet. Die Messung liefert weder Belohnung noch ein
 Steuersignal an das Netz.
 
+## Intrinsische, nutzenbasierte Zielbildung
+
+[Eigenständige Zwischenziele](Zielbildung.md) untersuchen wir
+an der Frage, wann ein Netz von sich aus eine zusätzliche
+Information beschafft und wann es ohne diese Handlung auskommt.
+
+- [H237](H237-results.md) prüft dieselben acht Buchstabenfragen
+  jeweils mit sichtbarer und fehlender Quelle. Die 16 direkten
+  Erstaufträge gelangen. In der zweiten Aufgabe gab es weder
+  eine passende Abfrage noch eine richtige Antwort.
+- [H238](H238-results.md) lokalisiert eine Grenze der räumlichen
+  Vorhersage. Die örtliche Gedächtnisspur entfernt bei gleichem
+  Auftrag alle 11 378 unterschiedlichen Feldwerte der vorherigen
+  Ausgabe. Die Signaturen des Kerns bleiben unterscheidbar.
+
 ## Lokale, bestätigungsbasierte Metaplastizität
 
 Wann stabilisiert eine wiederkehrende Erfahrung eine richtige
@@ -27,6 +42,18 @@ Die [Übersicht zur Bestätigung](Bestaetigung.md) ordnet die Befunde
 zu Selektivität, Stabilität, Erinnern, Korrektur, zeitlicher
 Zuordnung, Exploration und Manipulation ein.
 
+- [H234](H234-results.md) kreuzt acht neue Formulierungen mit
+  zwei zuvor erzeugten Ausgaben. Sechs Wortlaute gelingen nach
+  beiden Vorgängern. [H235](H235-results.md) erklärt die Grenze
+  einer gemeinsamen Toleranz. [H236](H236-results.md) trennt
+  einen sichtbaren Wechsel der Desktop-Leiste vom Aufgabentext.
+- [H230](H230-results.md) misst Folgen optischer Wirkungen im
+  Unterricht. [H231](H231-results.md) überträgt die bestätigten
+  Folgen in den Gast. Drei Folgeaufträge gelingen, zwei falsche
+  Anfänge werden zum falschen Befehl ergänzt. [H232](H232-results.md)
+  trennt zeitliche Erregung und Hemmung.
+  [H233](H233-results.md) bestätigt den bytegleichen Nachlauf mit
+  [SuccessorContact](https://github.com/SirGator/NERVA/blob/b4f8fff1225ca80003b0cdf8163cae77b7f1d20e/src/learning/successor_contact.rs).
 - [H229](H229-results.md) überträgt den lokalen Zustandsübergang
   in die [NERVA-Bibliothek](https://github.com/SirGator/NERVA/blob/947480fc19313ca9f2a15362d835542d30ba1688/src/learning/sensory_trace.rs).
   Die Bibliotheksfassung reproduziert alle 136 Beobachtungen

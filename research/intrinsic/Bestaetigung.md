@@ -118,6 +118,25 @@ zeigt. Den einzelnen Zustandsübergang kann man jetzt über
 [`nerva::learning::SensoryTrace`](H229-results.md) unabhängig
 von Bildschirm, Labor und Tasten verwenden.
 
+## Fortsetzung und der Wert einer früheren Ausgabe
+
+Die zeitliche Bestätigung aus [H230](H230-results.md) festigt
+einen gerichteten Kontakt nach zwei beobachteten Übergängen.
+[H231](H231-results.md) zeigt den Vorteil bei passendem Anfang
+und die Fortsetzung falscher Befehle. In [H232](H232-results.md)
+unterdrückt die zusätzliche Hemmung fünf unmittelbar folgende
+Tasten. Auch nach zwei unpassenden Befehlen greift sie.
+Der wiederverwendbare [Bibliothekskontakt](H233-results.md)
+ist gesättigt und enthält keine Revision.
+
+Die [neuen Formulierungen](H234-results.md) führen bei zwölf von
+16 Folgezielen zur richtigen Terminalausgabe. Deren gezielte
+Verwendung für eine andere Aufgabe bleibt offen. Der Versuch
+zur [eigenständigen Informationssuche](H237-results.md) zeigt
+eine neue Grenze. Gerade die lokal ausgeblendete frühere Ausgabe
+könnte die benötigte Information enthalten. [H238](H238-results.md)
+prüft diesen Verlust für die Bildvorhersage getrennt vom Kern.
+
 ## Quellen von Evidenz
 
 Bisher geprüft wurden die Wiederholung lokaler Aktivität und
