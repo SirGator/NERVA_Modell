@@ -175,6 +175,27 @@ Diese Bedingungen prüfen die Versuchsanordnung. Sie belegen
 weder eine konkrete Speicherform noch bereits vorhandene
 Fähigkeiten von NERVA.
 
+### Wann sich eine eigene Rückfrage lohnt
+
+Die [Gegenprobe zu selbst gestellten Fragen](Browserfragen.md)
+trennt die Entscheidung zu fragen vom späteren Nutzen der
+Antwort. Bei gleichem Ausgangszustand wird in einer lokalen
+Kontrolle die Antwort zur eigenen Frage mit einer gleich
+langen Auskunft über einen anderen Gegenstand verglichen.
+Eine zweite Bedingung liefert die benötigte Information
+schon vor der Gelegenheit zu fragen. Auch unterlassene
+Anfragen bleiben in der Auswertung.
+
+Für die echte Browserreihe erfassen wir zusätzlich je Dienst
+den erlaubten Nutzungsumfang, die geprüfte Fassung der
+Bedingungen, die freigegebenen öffentlichen Inhalte und den
+Umgang mit Aufzeichnungen. Vor einem realen Lauf werden
+diese Angaben mit Datum im Versuchsprotokoll festgehalten.
+Ohne Freigabe bleibt die betreffende Quelle gesperrt.
+Ein lokaler Vergleich zählt getrennt. Das Ergebnis des
+späteren Offline-Tests gelangt weder an den Gesprächspartner
+noch als Lernsignal an NERVA.
+
 ### Freigabe und Nachvollziehbarkeit
 
 Die aktuelle Offline-VM bleibt isoliert. Für die spätere
