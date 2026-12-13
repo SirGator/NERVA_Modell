@@ -27,6 +27,25 @@ Die [Übersicht zur Bestätigung](Bestaetigung.md) ordnet die Befunde
 zu Selektivität, Stabilität, Erinnern, Korrektur, zeitlicher
 Zuordnung, Exploration und Manipulation ein.
 
+- [H220](H220-results.md) zeigt den vollständigen Ablauf im
+  bereits geöffneten Debian-Terminal. Bei acht bekannten Aufträgen
+  gelangen der passende Befehl, Enter und die anschließende Pause
+  achtmal mit der regulären Hemmung, einmal mit zeitversetztem
+  Lernen und nie mit abgetrennter Hemmung. [H221](H221-results.md)
+  prüft ab jedem Endzustand, ob noch eine Taste möglich wäre.
+  [H222](H222-results.md) trennt die Wirkung der Terminalansicht
+  und des Zielworts auf die erste weitere Wahl.
+- [H217](H217-results.md) verbindet eine visuelle Vorhersage mit
+  den Motorzellen. Die erwarteten Ausgaben erscheinen, doch es
+  folgen weitere Tasten. [H218](H218-results.md) erklärt die ersten
+  Zusatzwahlen. [H219](H219-results.md) findet eine wiederkehrende
+  Bildspur, die auch bei unpassenden Eingaben auftreten kann.
+- [H215](H215-results.md) prüft die optische Erkennung von
+  Tastenwirkungen. [H216](H216-results.md) verbindet die sichtbaren
+  Wirkungen mit den Bildmustern unmittelbar davor.
+- [H214](H214-results.md) zeigt, wie die Forderung nach einer
+  Wiederholung vor der einzelnen Pixelstörung schützt. Sie
+  erschwert zugleich den Erwerb neuer Zuordnungen.
 - [H213](H213-results.md) prüft in der Nachrechnung einen einzelnen
   veränderten Pixel. Bei fünf von 16 zuvor erkannten Eingaben
   geht der Treffer verloren. Zwei passende Rückmeldungen stellen

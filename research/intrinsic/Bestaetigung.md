@@ -56,6 +56,41 @@ Unterschied der Motorzustände über sechs Fenster ohne Impuls
 der betroffenen Zelle erhalten bleiben kann. Eine Pause allein
 ist daher kein geeignetes Signal zur zusätzlichen Festigung.
 
+## Vom beobachteten Bild zur Hemmung
+
+Die Zusatzversuche unterscheiden drei Fragen. Sie betreffen
+verschiedene Stufen zwischen einer Erfahrung und der Handlung.
+
+1. **Wann darf ein Kontakt lernen?** In [H214](H214-results.md)
+   bewahrte eine Wiederholungsbedingung alle 16 zuvor erkannten
+   Zuordnungen bei einer einmaligen Pixelstörung. Die zweite
+   gleiche Störung kostete fünf Treffer. Bei späteren echten
+   Wirkungen war auch die Korrektur langsamer.
+2. **Welche Folge kann das Netz vorhersagen?** In
+   [H216](H216-results.md) und [H217](H217-results.md)
+   verbanden lokale Zähler ein visuelles Muster mit der
+   nachfolgenden optischen Wirkung. Wiederholte Koinzidenzen
+   stärkten den Kontakt. Ab zwei Bestätigungen bleibt er
+   gesättigt. Das ist eine eigene Assoziationsregel. Die in
+   H211 untersuchte Korrekturfähigkeit gilt dafür nicht.
+3. **Welche Wirkung hat die bestätigte Spur auf eine Handlung?**
+   [H219](H219-results.md) untersuchte, auf welche Muster in der
+   Vorführung kein sichtbarer Wechsel folgte. Die nachgeschaltete
+   Hemmung in [H220](H220-results.md) war vorgegeben. Welche
+   Bilder sie auslösten, hing vom lokalen Lernen ab. Die
+   zeitversetzte Kontrollspur hemmte oft schon vor der ersten
+   benötigten Taste.
+
+In H220 führte die reguläre Hemmung bei acht bekannten
+Aufträgen zu acht vollständigen Eingaben ohne Zusatzanschlag.
+[H221](H221-results.md) zeigt bei allen acht Endzuständen eine
+verfügbare Taste, wenn die Hemmung für ein weiteres Fenster
+ausgeschaltet wird. [H222](H222-results.md) trennt Wort- und
+Terminalpixel. Das Leeren der Ansicht löste die Hemmung in
+diesen Nachläufen. Der Wortwechsel allein genügte nie.
+Damit ist die Unterdrückung einer verfügbaren Taste untersucht.
+Das Verständnis einer Anweisung zu warten bleibt offen.
+
 ## Quellen von Evidenz
 
 Bisher geprüft wurden die Wiederholung lokaler Aktivität und
