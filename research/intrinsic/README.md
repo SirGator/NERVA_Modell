@@ -15,6 +15,14 @@ lassen sich daraus nicht ableiten. Alle Bewertungen werden außerhalb
 des Lernstroms berechnet. Die Messung liefert weder Belohnung noch ein
 Steuersignal an das Netz.
 
+## Selbstorganisierte Regionen
+
+[Emergent Functional Regionalization](../regionalization/README.md)
+untersucht, welche Zellgruppen sich aus lokalen Regeln entwickeln
+und wie sie zur Verarbeitung beitragen. Für den ersten Vergleich
+dienen dieselben Debian-Bilder aus H268 und H269 als Lern- und
+Prüfmaterial in getrennten Phasen.
+
 ## Intrinsische, nutzenbasierte Zielbildung
 
 [Eigenständige Zwischenziele](Zielbildung.md) untersuchen wir
@@ -30,6 +38,12 @@ geprüft. Der bisherige Gast bleibt isoliert.
 langen Auskünften über einen anderen Gegenstand verglichen.
 Die Auswertung ist an künstlichen Kontrollen geprüft.
 
+- [H267](H267-results.md) kalibriert die Bildränder an 136 früheren
+  Sensorbildern. [H268](H268-results.md) löst in Debian die beiden
+  bisherigen Tauschfehler und erreicht 16/16 Doppelaufgaben.
+  [H269](H269-results.md) erreicht 16/16 bei neuen Namen,
+  einem Zwischenzeichen und veränderter Spaltenbreite.
+  [H270](H270.md) prüft den Einfluss der Auslese auf die erste Taste.
 - [H260](H260-results.md) trennt vier bewegliche Bildgruppen
   und vergleicht Nachbarpixel. In [H261](H261-results.md)
   verschwinden alle zwölf Doppelanschläge aus H257. 11/12
