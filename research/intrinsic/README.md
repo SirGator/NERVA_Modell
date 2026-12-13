@@ -30,6 +30,21 @@ geprüft. Der bisherige Gast bleibt isoliert.
 langen Auskünften über einen anderen Gegenstand verglichen.
 Die Auswertung ist an künstlichen Kontrollen geprüft.
 
+- [H254](H254-results.md) lässt Gruppen gelernter Bildstellen
+  beim Abruf horizontal wandern. [H255](H255-results.md)
+  prüft den Abstand zwischen Frage und Terminal in Debian.
+  Bei 0, 22 und 44 Pixeln gelingen je 4/4 Folgen, bei 66
+  Pixeln 0/4. [H256](H256-results.md) reproduziert beim
+  Umschalten die ersten geänderten Tasten und bestätigt
+  den Erhalt der zwölf früher gelösten Verläufe.
+- [H257](H257-results.md) verlängert den ersten Ordnernamen
+  auf sechs Zeichen. Alle zwölf Antworten enthalten einen
+  Buchstaben zu viel. [H258](H258-results.md) isoliert bei
+  acht Fällen einen zusätzlichen Motorimpuls trotz aktiver
+  Hemmung. [H259](H259-results.md) prüft den Einfluss der
+  unmittelbaren Nachbarpixel. Zwei Pixel je Seite erhalten
+  in der Nachrechnung 30/30 eindeutige Ruhevorschläge.
+  Bei drei Pixeln je Seite fallen sämtliche Treffer aus.
 - [H248](H248-results.md) verbindet wechselnde Bildstellen
   mit einer beobachteten Tastenwirkung oder Ruhe. In
   [H249](H249-results.md) erzeugt das Netz die Ordnerliste
