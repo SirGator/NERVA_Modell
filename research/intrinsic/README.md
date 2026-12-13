@@ -27,6 +27,15 @@ Dokumentationen, ChatGPT und Gemini im Browser. Die Wahl der
 Quelle bleibt offen. Der Transfer wird anschließend offline
 geprüft. Der bisherige Gast bleibt isoliert.
 
+- [H239](H239-results.md) trennt vier Anfangsbuchstaben bei
+  acht bekannten und vier neuen Namen. Die Vorhersage tritt
+  auch vor der Frage auf. [H240](H240-results.md) verbindet
+  sie mit der Motorik. Die richtige Verzeichnisanzeige sinkt
+  von 8/8 auf 0/8. Keine der 16 Folgefragen gelingt.
+- [H241](H241-results.md) unterdrückt im Nachlauf die frühen
+  Vorschläge durch die Prüfung stets gemeinsam aktiver Muster.
+  Alle zwölf Buchstabenvorhersagen zur Frage bleiben erhalten.
+  Auch ein falscher Anschlag kann Ruhe auslösen.
 - [H237](H237-results.md) prüft dieselben acht Buchstabenfragen
   jeweils mit sichtbarer und fehlender Quelle. Die 16 direkten
   Erstaufträge gelangen. In der zweiten Aufgabe gab es weder
