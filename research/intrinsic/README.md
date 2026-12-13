@@ -43,7 +43,9 @@ Die Auswertung ist an künstlichen Kontrollen geprüft.
   bisherigen Tauschfehler und erreicht 16/16 Doppelaufgaben.
   [H269](H269-results.md) erreicht 16/16 bei neuen Namen,
   einem Zwischenzeichen und veränderter Spaltenbreite.
-  [H270](H270.md) prüft den Einfluss der Auslese auf die erste Taste.
+  [H270](H270-results.md) trennt den Einfluss der Auslese von einer
+  veränderten Eingangsfolge. Auf den neuen Bildern wechselte die erste
+  Taste in vier Fällen von x zu y.
 - [H260](H260-results.md) trennt vier bewegliche Bildgruppen
   und vergleicht Nachbarpixel. In [H261](H261-results.md)
   verschwinden alle zwölf Doppelanschläge aus H257. 11/12

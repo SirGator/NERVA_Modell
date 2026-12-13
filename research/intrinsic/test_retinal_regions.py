@@ -43,3 +43,21 @@ class Evaluation(unittest.TestCase):
         b,k=s.communities(src,71)
         self.assertEqual(m,k)
         np.testing.assert_array_equal(a,b)
+
+
+class Intervention(unittest.TestCase):
+    def test_minimum_overlap(self):
+        from .retinal_overlap import farthest
+        from .retinal_trace import exchange
+        rng=np.random.default_rng(42)
+        for width in (4,16,64):
+            idx=rng.permutation(np.repeat(np.arange(256),width))
+            pick=np.zeros_like(idx,dtype=bool)
+            by_pixel=np.argsort(idx).reshape(256,width)
+            k=np.arange(256)%(width+1)
+            pick[by_pixel]=np.arange(width)<k[:,None]
+            a,b=(f(pick,idx,rng) for f in (exchange,farthest))
+            for control in (a,b):
+                np.testing.assert_array_equal(control[by_pixel].sum(1),k)
+            np.testing.assert_array_equal((b & pick)[by_pixel].sum(1),np.maximum(2*k-width,0))
+            self.assertLessEqual(int((b & pick).sum()),int((a & pick).sum()))
