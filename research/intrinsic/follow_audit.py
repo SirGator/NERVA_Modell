@@ -19,7 +19,7 @@ from .provisional_audit import state, check_field
 from .sequence_origin import raster, archive
 
 
-def video(folder,camera,bands,spans):
+def video(folder,camera,bands,spans,*,task_count=26):
     """Report the original 24-level test even when the independent text check passes.
 
     The second check uses every distinct calibrated line. No phase may pass it
@@ -41,7 +41,7 @@ def video(folder,camera,bands,spans):
         for i in range(ids[0],ids[-1]+1):
             frames[i] = task
     values = {band:luma(band) for band in bands if band is not None}
-    require(len(values) == len(bands) == 26,"distinct lines")
+    require(len(values) == len(bands) == task_count,"distinct lines")
     margin = 256
     cmd = ["ffmpeg","-v","error","-nostdin","-xerror","-threads","2","-i",folder/"guest.mp4",
            "-filter_threads","1","-vf","crop=1280:55:0:80:exact=1,extractplanes=y",
@@ -67,7 +67,7 @@ def video(folder,camera,bands,spans):
     camera.update(strict=False,margin=margin,exceptions=outliers)
 
 
-def verify_run(folder,run,start,end,rows,events,last,peak,spec):
+def verify_run(folder,run,start,end,rows,events,last,peak,spec,*,typing=lab.typing):
     arm,part,trial,first,second = spec
     info = run["info"]
     recorded_budget(run["budget"],k.N,peak,info["peak"])
@@ -89,7 +89,7 @@ def verify_run(folder,run,start,end,rows,events,last,peak,spec):
             events.event("document",[trial,9,second],when,r["t"])
             if arm=="reset":
                 events.event("desktop",[trial,9,first],events.last,r["t"])
-            lab.typing(events,second,events.last,r["t"])
+            typing(events,second,events.last,r["t"])
             events.event("handover",[trial,9,role],events.last+1_000_000,r["t"])
         else:
             require(r["image"]==rows[slot-1]["after"],"unobserved transition")
