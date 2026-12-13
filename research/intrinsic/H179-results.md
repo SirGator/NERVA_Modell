@@ -66,9 +66,10 @@ gespeicherten Zustände. Für jede der 192 Kombinationen aus
 Verlauf, gerader oder ungerader Länge, Auftrag und Buchstabe
 prüft sie jedes k bis zum jeweiligen Beginn der dauerhaften
 Schranke. Sie gewinnt die letzten Koeffizienten aus drei direkten
-Werten. Insgesamt stimmen 30 292 Werte bis einschließlich der
-Schranken, 384 weitere Kontrollwerte und alle 786 432
-Kontaktbedingungen. Der späteste verwendete Beginn ist k = 3 072.
+Werten. Alle 30 292 Ratenentscheidungen bis einschließlich
+der Schranken stimmen überein. Je zwei weitere Stromwerte nach
+dem Schrankenbeginn, zusammen 384, dienen zur Rekonstruktion des
+letzten Polynoms. Alle 786 432 Kontaktbedingungen sind erfüllt. Der späteste verwendete Beginn ist k = 3 072.
 Die Rechnung findet 174 Wechsel der lokalen Rate.
 
 Über die drei Bildschirmvarianten gibt es 24 Vergleiche je

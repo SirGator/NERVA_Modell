@@ -95,9 +95,9 @@ unbeschränkte Ganzzahlen für die Zertifikate.
 | B, A | −5 281 877 196 | −7 747 405 148 |
 | B, B | −5 958 867 828 | −8 019 987 720 |
 
-Die beiden Verfahren liefern für alle 2 016 verschiedenen
-Summen dieselben ganzen Zahlen. Die zweite Rechnung prüft auch
-die vertauschten Eckpaare, insgesamt 3 456 Summen. Die größte
+Die beiden Verfahren liefern für alle 2 016 Fälle mit i ≤ j
+dieselben ganzzahligen Schranken. Die zweite Rechnung prüft auch
+die vertauschten Eckpaare, insgesamt 3 456 Fälle. Die größte
 Schranke tritt bei Aufgabe 50 auf. Dort tragen feststehende
 Vorzeichen −29 717 325 594 bei. Die verbleibenden 796 Kontakte
 dürften selbst mit zusammen +24 435 448 398 die Grenze null
