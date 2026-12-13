@@ -30,6 +30,25 @@ geprüft. Der bisherige Gast bleibt isoliert.
 langen Auskünften über einen anderen Gegenstand verglichen.
 Die Auswertung ist an künstlichen Kontrollen geprüft.
 
+- [H248](H248-results.md) verbindet wechselnde Bildstellen
+  mit einer beobachteten Tastenwirkung oder Ruhe. In
+  [H249](H249-results.md) erzeugt das Netz die Ordnerliste
+  im Gast selbst und wählt je nach Frage das Zeichen am
+  Anfang des letzten oder am Ende des ersten Namens. Mit
+  verbundenem Zusatzweg gelingen 8/8 Folgen, abgetrennt 0/8.
+  [H250](H250-results.md) findet für jede neue Ansicht genau
+  ein bekanntes Vorbild auf den 3 676 verglichenen Stellen.
+- [H251](H251-results.md) prüft den Erhalt der älteren Aufgaben
+  aus H242 im Nachlauf. Acht erste Antworten bleiben erhalten.
+  Bei Dblue und Dbell folgt zusätzlich Enter. Dies tritt nach
+  dem Unterricht auch bei abgetrenntem Zusatzweg auf.
+- [H252](H252-results.md) trennt im Gast das Verb von der
+  Textposition. Mit „Give“ gelingen 4/4 Aufgaben, mit einem
+  Leerzeichen davor 0/4. [H253](H253-results.md) untersucht
+  an den Aufnahmen, wie eine bewegliche Gruppe von Bildstellen
+  alle vier Fragen wiedererkennen könnte. Eine zu feine
+  Aufteilung lässt nach korrekter Antwort erneut einen
+  Buchstaben zu. Die Motorwirkung bleibt offen.
 - [H246](H246-results.md) untersucht vertauschte Positionen von
   „first“ und „last“ in der früheren Gastaufnahme. Einzelne Bildmuster
   sind gleich häufig. Paare im Abstand von 128 Pixeln
