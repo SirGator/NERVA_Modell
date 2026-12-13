@@ -1,0 +1,73 @@
+# Lokale, bestätigungsbasierte Metaplastizität
+
+Wann sollte eine Synapse eine eigene Erfahrung länger bewahren?
+Ein wiederkehrendes Muster kann verlässlich und zugleich
+irreführend sein. Wir prüfen deshalb getrennt, ob eine lokale
+Reaktion stabiler wird, ob sich ein Fehler korrigieren lässt und
+ob dadurch eine Aufgabe in der VM besser gelingt.
+
+## Was als Bestätigung zählt
+
+Die beiden folgenden Regeln sind getrennte Versuchsvarianten.
+Beide behalten eine Kontrolle ohne den untersuchten Zusatz.
+Keine erhält eine externe Bewertung. Die Auswertung kennt das
+erwartete Ergebnis und gibt es dem Netz nie zurück.
+
+| Regel | Wo sie geprüft wurde | Was stabilisiert wird | Was bei fehlender Bestätigung geschieht |
+|---|---|---|---|
+| Vorübergehende Festigung | [H188](H188-results.md), Nachlauf | Ein vorhandener gleichgerichteter Kontaktbeitrag bei wiederholter lokaler Aktivität | Die zusätzliche Wirksamkeit sinkt, die Grundzähler laufen weiter |
+| Vorläufige Leitung | [H201](H201-results.md), ab [H203](H203-results.md) im Gastversuch | Ein Kontakt kann schon bei der ersten Erfahrung leiten. Nach Bestätigung entscheidet auch der vorherige Leitungszustand | Bei widersprechenden Merkmalen kann die Zuordnung wechseln. [H211](H211-results.md) schützt vor Aktualisierungen bei vollständig leerer Rückmeldung |
+
+In H188 liegt der Faktor der zusätzlichen Wirkung zwischen null
+und eins. Eine wiederholte lokale Erfahrung kann auch einen
+hemmenden Beitrag stützen. In H211 bleiben Gewichte zwischen
+null und vier. Eine Kopie der eigenen ausgeführten Taste ordnet
+die sichtbare Folge lokal zu. Sie sagt nichts darüber aus, ob
+die Taste erwünscht war. Das reguläre Abklingen einzelner
+Gewichte hängt von der lokalen Beobachtung ab. Für einen Fehler
+wird keine zusätzliche Abschwächung ausgelöst.
+
+## Sieben Fragen an den Mechanismus
+
+| Frage | Befund und Grenze | Prüfung |
+|---|---|---|
+| Welche Kontakte werden verändert? | Ohne passende lokale Aktivität wächst der Zusatz in H188 nicht. In H211 kann nur die Zelle mit der eigenen Tastenkopie ihre Musterkontakte aktualisieren. Die rekurrente Plastizität läuft separat. | [H188](H188.md), [H210](H210-results.md) |
+| Kann die Festigung unbegrenzt wachsen? | Für begrenzte Grundkoeffizienten bleibt auch der Zusatz bei beliebiger Wiederholung begrenzt. Die lokale Gewichtsgrenze garantiert noch keine geeignete Aktivitätsverteilung. | [Lean zur Spur](https://github.com/SirGator/NERVA_Math/blob/3fba4acb7a9f0a33829123bff06d3a0454dd1166/research/validation/CheckConfirmation.lean) |
+| Bleibt Wissen länger erhalten? | In H213 überstanden elf bereits stärker gewichtete Antworten die einzelne Störung, fünf nur vorläufige fielen aus. In H188 sank die Zahl passender erster Wahlen von 40 auf 36 bei 48 Aufträgen. | [H213](H213-results.md), [H188](H188-results.md) |
+| Ist falsche Festigung korrigierbar? | Vier passende Kopien reichen im Kontaktmodell nach vier identischen falschen. Bei der einzelnen Pixelstörung genügten in den fünf beobachteten Fällen zwei. | [H202](H202-results.md), [Lean zur Korrektur](https://github.com/SirGator/NERVA_Math/blob/3fba4acb7a9f0a33829123bff06d3a0454dd1166/research/validation/CheckSinglePixel.lean) |
+| Welche Erfahrung erreicht eine verzögerte Spur? | Das Zeitfenster begrenzt die Zuordnung. Gleich aussehende Beobachtungen lassen mehrere Ursachen zu. Eine äußere Löschung vor dem nächsten Blick kostete in H209 vier bereits vorhandene Treffer. | [H193](H193-results.md), [H209](H209-results.md) |
+| Bleibt Exploration möglich? | Spätestens nach acht Schritten ohne Bestätigung ist der Zusatz in H188 abgebaut. Die Grundmotorik kann trotzdem stumm bleiben. Es gibt keinen Beweis dauerhafter Exploration. | [H188](H188-results.md), [H194](H194-results.md) |
+| Kann das System eine Bestätigung selbst erzeugen? | Schon doppelt angebotene Beobachtungen können die Spur auslösen. Wiederholte falsche Wirkungen können ein echtes Muster verdrängen. Gleiche Beobachtungen mit verschiedener verborgener Herkunft bleiben ununterscheidbar. | [H202](H202-results.md), [H207](H207-results.md), [H213](H213-results.md) |
+
+## Was Warten bedeuten kann
+
+Bei einer vom Labor gesperrten Ausgabe gibt es keine freie Wahl.
+Bei einer freien Pause prüfen wir zunächst die Motorimpulse und
+den Ausleser. Ein Gleichstand bei hoher Aktivität und das Fehlen
+jedes Impulses können dasselbe sichtbare Ergebnis haben. Erst
+ein Gegenversuch ab gleichem Zustand kann zeigen, ob eine
+bestimmte lokale Hemmung eine verfügbare Taste zurückgehalten hat.
+
+[H196](H196-results.md) lokalisierte solche Beiträge vor 49
+Pausen. In 36 Fällen war Warten verlangt, in 13 eine Kopie.
+[H208](H208-results.md) zeigte unter anderem eine Pause mit
+50 Motorimpulsen. [H212](H212-results.md) zeigt, wie ein
+Unterschied der Motorzustände über sechs Fenster ohne Impuls
+der betroffenen Zelle erhalten bleiben kann. Eine Pause allein
+ist daher kein geeignetes Signal zur zusätzlichen Festigung.
+
+## Quellen von Evidenz
+
+Bisher geprüft wurden die Wiederholung lokaler Aktivität und
+die zeitliche Nachbarschaft einer eigenen Taste zu einem
+Bildwechsel. Das Labor demonstriert oder stört sichtbar.
+Ob eine Wirkung wirklich selbst verursacht wurde, prüft die
+Forschung durch Kontrollversuche. Eine solche Ursachenerkennung
+im Netz selbst bleibt offen.
+
+Soziale Zustimmung müsste als sichtbare Äußerung gelernt werden.
+Treffsichere Vorhersagen, Lernfortschritt und homöostatische
+Stabilität beantworten jeweils andere Fragen. Wir führen sie
+nicht zu einem gemeinsamen Punktwert zusammen. Auch eine
+vollständige lokale Zeichenzuordnung kann mit null gelösten
+Terminalaufträgen einhergehen, wie [H211](H211-results.md) zeigt.

@@ -23,6 +23,15 @@ verwendet zwei kurze Spuren je Kontakt, einen gespeicherten
 Koeffizienten und eine begrenzte zusätzliche Wirksamkeit.
 Sie benötigt weder einen externen Punktwert noch eine Bestrafung.
 
+Die [Übersicht zur Bestätigung](Bestaetigung.md) ordnet die Befunde
+zu Selektivität, Stabilität, Erinnern, Korrektur, zeitlicher
+Zuordnung, Exploration und Manipulation ein.
+
+- [H213](H213-results.md) prüft in der Nachrechnung einen einzelnen
+  veränderten Pixel. Bei fünf von 16 zuvor erkannten Eingaben
+  geht der Treffer verloren. Zwei passende Rückmeldungen stellen
+  ihn wieder her. Eine strengere Regel schützt diese Fälle,
+  verhindert aber das Lernen einer echten Einpixelwirkung.
 - [H211](H211-results.md) erhält die lokale Zuordnung in allen
   16 Fällen, in denen eine äußere Rücktaste ein zuvor erkanntes
   Zeichen aufhebt. Bei der [bisherigen Regel](H209-results.md)
