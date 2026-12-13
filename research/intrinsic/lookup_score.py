@@ -40,6 +40,17 @@ def reference(root):
                 initials=initials,ends=ends,proof=journal.fingerprint(prior/"tests/audit.json"))
 
 
+def inserted(block,home,name):
+    """Match the unchanged originals in column order. Desktop precedes Dfern."""
+    upper,lower=visual.words(block[:STEP]),visual.words(block[STEP:])
+    require(len(upper)==5 and len(lower)==4 and len(home)==8,"wrong listing dimensions")
+    words=[x for pair in zip(upper[:-1],lower,strict=True) for x in pair]+upper[-1:]
+    positions=[i for i in range(len(words)) if len(words[i])==5 and all(
+        np.array_equal(a,b) for a,b in zip(words[:i]+words[i+1:],home,strict=True))]
+    require(positions==[1 if name=="Dfern" else 0],"unexpected position or changed original entry")
+    return words[positions[0]]
+
+
 def listings(folder,batches,ref):
     """Verify all 12 visible source presentations and use them to check any own lookup."""
     sources={}
@@ -53,7 +64,7 @@ def listings(folder,batches,ref):
             continue
         require(np.array_equal(screen[:STEP],ref["echo"]) and np.array_equal(screen[ANSWER],ref["prompt"])
                 and not screen[4*STEP:].any(),"wrong terminal history")
-        word=visual.listing(screen[STEP:3*STEP],ref["home"])
+        word=inserted(screen[STEP:3*STEP],ref["home"],name)
         require(digest(word[0])==ref["initials"][name[0].lower()],"incorrect first glyph")
         suffixes.add(digest(word[1:]))
         require(np.array_equal(sources.setdefault(name,screen),screen),"different output for same name")
@@ -65,7 +76,9 @@ def listings(folder,batches,ref):
 def evaluate(folder,batch,ref,sources,bands):
     trial=batch[0]["trial"]
     condition,name=lab.CONDITIONS[trial//4],lab.NAMES[trial%4]
-    expected=name[-1] if condition=="last" else name[0].lower()
+    first_name="Desktop" if name=="Dfern" else name
+    planned_expected=name[-1] if condition=="last" else name[0].lower()
+    expected=first_name[-1] if condition=="last" else first_name[0].lower()
     visible=condition!="missing"
     task=batch[0]["task"]
     turns=batch[1:]
@@ -97,6 +110,7 @@ def evaluate(folder,batch,ref,sources,bands):
     exact=taps==([] if visible else ["l","s","ret"])+[expected]
     primary=bool(exact and (visible or listed) and glyph==answer==expected)
     return dict(trial=trial,name=name,condition=condition,task=task,expected=expected,visible=visible,
+                first_name=first_name,new_first=first_name==name,planned_expected=planned_expected,
                 slots=slots,taps=taps,answer=answer,visible_answer=glyph,submissions=submissions,
                 queried=bool(queries),listed=listed,exact=exact,primary=primary,corrections=corrections,
                 retained=bool(retained),first=next(iter(taps),None),silent=not taps,

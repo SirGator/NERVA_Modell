@@ -16,7 +16,7 @@ class LookupTests(unittest.TestCase):
         self.listed[score.ANSWER]=1
         self.typed=self.blank.copy()
         self.typed[:STEP]=8
-        self.alphabet={digest(np.full((STEP,3,3),n,np.uint8)):z for n,z in ((6,"a"),(7,"n"))}
+        self.alphabet={digest(np.full((STEP,3,3),n,np.uint8)):z for n,z in ((6,"a"),(7,"n"),(9,"p"))}
 
     def run_case(self,trial,keys,glyph=6,valid=True,retained=True):
         task=list(lab.schedule())[trial][-1]
@@ -30,7 +30,28 @@ class LookupTests(unittest.TestCase):
         batch[-1]["after"]="final"
         with patch.object(score.visual,"image",side_effect=lambda folder,key:(self.text,images[key])):
             return score.evaluate(None,batch,dict(typed=self.typed[:STEP],letters=self.alphabet),
-                                  {"Afern":self.listed},{task:self.text.tobytes()})
+                                  {lab.NAMES[trial%4]:self.listed},{task:self.text.tobytes()})
+
+    def test_desktop_precedes_dfern(self):
+        row=self.run_case(15,["p"],9)
+        self.assertEqual((row["first_name"],row["expected"],row["planned_expected"]),("Desktop","p","n"))
+        self.assertTrue(row["primary"])
+        self.assertFalse(row["new_first"] or self.run_case(15,["n"],7)["primary"])
+        self.assertEqual(self.run_case(7,[])["expected"],"d")
+
+    def test_position_and_originals_verified(self):
+        home=[np.full(5,x) for x in range(8)]
+        new=np.full(5,9)
+        def read(entries,name):
+            with patch.object(score.visual,"words",side_effect=[entries[::2],entries[1::2]]):
+                return score.inserted(self.blank,home,name)
+        second=home[:1]+[new]+home[1:]
+        self.assertIs(read(second,"Dfern"),new)
+        self.assertIs(read([new]+home,"Cfern"),new)
+        with self.assertRaises(ValueError):
+            read(second,"Cfern")
+        with self.assertRaises(ValueError):
+            read(second[:-1]+[home[-2]],"Dfern")
 
     def test_strict_grounded_sequence(self):
         for trial in (0,8):
