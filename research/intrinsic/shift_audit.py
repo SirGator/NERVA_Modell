@@ -46,14 +46,18 @@ class Readout:
         require([len(g) for g in self.groups]==[3240,409,27] and
                 self.templates.shape==(16,3676),"unexpected H248 observations")
 
+    def locations(self,gray):
+        matches=placements(gray<=71,self.templates,self.y,self.x,self.groups,64)
+        return dict(gap=128,radius=64,groups=[len(g) for g in self.groups],matches=matches)
+
     def observe(self,gray,net,learn,connected):
         require(not learn and connected,"unexpected readout state")
-        matches=placements(gray<=71,self.templates,self.y,self.x,self.groups,64)
-        require(net["displacement"]==dict(gap=128,radius=64,groups=[len(g) for g in self.groups],
-                                           matches=matches),"wrong locations")
+        record=self.locations(gray)
+        require(net["displacement"]==record,"wrong locations")
+        matches=record["matches"]
         active={j for m in matches for j,w in self.weights[m["unit"]].items() if w==2}
         measured=dict(learn=False,connected=True,units=len(self.weights),hits=len(matches),
-                      varying=len(self.y),contacts=sum(map(len,self.weights)),changes=0,
+                      varying=sum(record["groups"]),contacts=sum(map(len,self.weights)),changes=0,
                       confirmed=sum(w==2 for row in self.weights for w in row.values()),
                       fired=sorted(active-{course.P}),quiet=course.P in active)
         require(net["binding"]==measured,"wrong displacement response")
@@ -167,7 +171,8 @@ def assess(root,rows,bands,glyphs,mask):
     return trials,listings,by_group,compare(root,rows,mask)
 
 
-def audit_study(root,protocol,study_module,design,prepare,assess_trials,extra):
+def audit_study(root,protocol,study_module,design,prepare,assess_trials,extra,*,
+                gap=128,readout=Readout,additional=(),per_protocol=False):
     folder=root/"tests"
     study=study_module.verify(root)
     meta=k.read(folder/"meta.json")
@@ -176,28 +181,33 @@ def audit_study(root,protocol,study_module,design,prepare,assess_trials,extra):
             and sorted(meta["devices"])==k.DEVICES and iso==study["iso"]
             and meta["setup"]==study["setup"] and meta["study"]==journal.fingerprint(root/"study.json")
             and meta["sources"]==study_module.sources() and meta["course"]==study["course"]
-            and (study["gap"],study["radius"])==(128,64)
+            and (study["gap"],study["radius"])==(gap,64)
             and k.read(root.parent/"H252/tests/meta.json")["completed"]<=meta["created"]<=meta["completed"]
             and meta["hashes"]=={key:journal.fingerprint(folder/key) for key in
                 ("guest.mp4","journal.jsonl","clock.jsonl","actions.jsonl")},"recording provenance")
     rows=old.history.checked_lines(folder/"journal.jsonl",meta["hashes"]["journal.jsonl"])
-    specs=list(study_module.schedule())
+    if per_protocol:
+        specs=list(study_module.schedule(protocol))
+        cases=study_module.CASES[protocol]
+    else:
+        specs=list(study_module.schedule())
+        cases=study_module.CASES
     require(len(rows)==17*len(design) and len(meta["runs"])==len(design) and study_module.START==lab.START==33840
-            and study_module.CASES==design and specs==[("joined",i,i,8,q) for i,(_,q) in enumerate(design)],
+            and cases==design and specs==[("joined",i,i,8,q) for i,(_,q) in enumerate(design)],
             "fixed design")
     screens=baseline.verified_screens(folder,rows,bands)
     shared,checks=ref.initial(root,study)
     print("verified lesson",flush=True)
     trials,listings,by_group,comparisons=assess_trials(root,rows,bands,checks["glyphs"],shared[-1].mask())
     print("compared",by_group,flush=True)
-    data=batches(root,meta,study,rows,specs,(*shared[:-1],Readout(shared[-1])),prepare)
+    data=batches(root,meta,study,rows,specs,(*shared[:-1],readout(shared[-1])),prepare)
     camera=k.camera(folder,meta["clock"],rows[0]["t"],rows[-1]["captured"],(r["decided"] for r in rows))
     old.video(folder,camera,bands,[(g["task"],g["t"],rows[g["i"]+(7 if g["slot"] else 8)]["captured"])
                                   for g in rows if g["slot"] in (0,9)],task_count=len(study_module.TASKS))
     group=dict(trials=trials,previous=sum(t["previous"]["primary"] for t in trials),
                **{f:sum(t[f] for t in trials) for f in ("primary","both","first","first_free","verified_start")},
                by_group=by_group)
-    modules=(course,score,study_module,lab,ref,old,k,baseline,optical,course.lookup_score,course.visual)
+    modules=(course,score,study_module,lab,ref,old,k,baseline,optical,course.lookup_score,course.visual,*additional)
     result=dict(protocol=protocol,role="tests",windows=len(rows),trials=len(specs),arms={"joined":group},**data,
                 comparisons=comparisons,manifest_sha256=journal.fingerprint(folder/"meta.json"),
                 source=journal.fingerprint(extra),listings=listings,reference=study["reference"],

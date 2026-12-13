@@ -29,6 +29,8 @@ def references(root,book,glyphs):
         key=t["pair"][1]
         suffixes[key]=digest(right)
         stem=digest(left[:4])
+        for char,cell in zip("Brin",left[:4],strict=True):
+            require(suffixes.setdefault(char,digest(cell))==digest(cell),"inconsistent reference stem")
         reply=image(original/"tests",r["after"])[1][3*STEP:4*STEP]
         letter=book["letters"].get(digest(reply))
         require(stem==suffixes.setdefault("Brin",stem) and letter==t["expected"],"old stem or key")
@@ -52,9 +54,9 @@ def references(root,book,glyphs):
     return suffixes,cells,single
 
 
-def listing(screen,book,pair,refs):
+def listing(screen,book,pair,refs,*,length=6):
     upper,lower=(words(screen[i*STEP:(i+1)*STEP]) for i in (1,2))
-    require(len(upper)==len(lower)==5 and len(upper[0])==6 and len(lower[-1])==5,"list geometry")
+    require(len(upper)==len(lower)==5 and len(upper[0])==length==len(pair[0]) and len(lower[-1])==5,"list geometry")
     middle=[w for a,b in zip(upper,lower,strict=True) for w in (a,b)][1:-1]
     require(len(book["home"])==8 and all(np.array_equal(a,b) for a,b in zip(middle,book["home"],strict=True))
             and np.array_equal(screen[:STEP],book["echo"])
@@ -62,8 +64,9 @@ def listing(screen,book,pair,refs):
             "old listing changed")
     left,right=upper[0],lower[-1]
     suffixes,cells,_=refs
-    require(digest(left[:4])==suffixes["Brin"] and digest(right)==suffixes[pair[1]] and
-            [digest(cell) for cell in left[4:]]==[cells[item] for item in pair[0][4:]],"wrong terminal cells")
+    letters={**suffixes,**cells}
+    require(digest(right)==suffixes[pair[1]] and [digest(cell) for cell in left]==
+            [letters[item] for item in pair[0]],"wrong terminal cells")
     return left,right
 
 
