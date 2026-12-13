@@ -23,6 +23,16 @@ verwendet zwei kurze Spuren je Kontakt, einen gespeicherten
 Koeffizienten und eine begrenzte zusätzliche Wirksamkeit.
 Sie benötigt weder einen externen Punktwert noch eine Bestrafung.
 
+- [H211](H211-results.md) erhält die lokale Zuordnung in allen
+  16 Fällen, in denen eine äußere Rücktaste ein zuvor erkanntes
+  Zeichen aufhebt. Bei der [bisherigen Regel](H209-results.md)
+  gehen vier von zwölf verloren. Beim nächsten Blick fehlten
+  sämtliche Beispiele für j, k und q. Kein Terminalauftrag gelingt.
+- [H210](H210-results.md) sagt den Wechsel von l zum Leerzeichen
+  im Lernverlauf voraus. [H212](H212-results.md) führt ihn auf
+  die Motorantwort während einer Vorführung zwölf Fenster zuvor
+  zurück. Sechs Fenster ohne Impuls der l-Zelle löschen diese
+  Wirkung nicht.
 - [H208](H208-results.md) trennt stille Motorzellen von einem
   Gleichstand trotz 50 Impulsen. In allen fünf freien Prüfpausen
   hätte das Netz ohne die lokale Eigenhemmung eine Taste wiederholt.
@@ -84,6 +94,9 @@ des Gasts. H203 übernimmt zusätzlich die Bestätigungsregel aus
 H201 in den laufenden Lernprozess. Die Nachrechnungen H204 bis
 H208 verwenden archivierte Messungen. Ihre alternativen Impulse
 und Tasten bleiben außerhalb von Gast und Lernverlauf.
+H209 und H211 sind neue Gastversuche mit demselben Anfangszustand
+aus H203. H210 prüft die geänderte Lernregel vor ihrem Einsatz.
+H212 vergleicht die Motorzustände nachträglich.
 
 ## Versuchsreihen
 
