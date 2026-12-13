@@ -23,6 +23,20 @@ verwendet zwei kurze Spuren je Kontakt, einen gespeicherten
 Koeffizienten und eine begrenzte zusätzliche Wirksamkeit.
 Sie benötigt weder einen externen Punktwert noch eine Bestrafung.
 
+- [H202](H202-results.md) prüft 1 500 irreführende Zuordnungen
+  nach dem Lernen. Vier identische falsche Beobachtungen überschreiben
+  jede geprüfte Bahn, vier passende korrigieren sie wieder.
+- [H201](H201-results.md) lässt eine erste Erfahrung vorläufig
+  zu. Die Nachrechnung ergibt nach acht Übungen über vier Verläufe
+  66 von 104 lokalen Treffern gegenüber 60 mit der Grundregel und
+  37 mit der strengen Bestätigung aus [H200](H200-results.md).
+  Die zusätzlichen Treffer betreffen keinen Befehlsbuchstaben.
+- [H199](H199-results.md) vergleicht zwei fortlaufende Lernverläufe
+  in Debian 13 mit den Kontrollen aus [H197](H197-results.md).
+  Bei lokaler Eigenhemmung sinken direkte Wiederholungen in den
+  Prüfungen von 311/360 auf 46/355. Kein Terminalauftrag gelingt.
+  [H198](H198-results.md) trennt den ersten falschen Anschlag von
+  der Rückkopplung im nächsten Fenster.
 - [H196](H196-results.md) grenzt die beteiligten Kontakte bei
   zurückgehaltenen Tasten ein. Bei 36 verlangten Pausen und 13
   Kopierfehlern hätte langsameres Abklingen eine Taste zugelassen.
@@ -49,8 +63,10 @@ Sie benötigt weder einen externen Punktwert noch eine Bestrafung.
   Kopieren. [H190](H190-results.md) prüft die Wirkung späterer
   Korrekturen bei widersprüchlichem Unterricht.
 
-Die neuen Mechanismen sind Forschungsvarianten an aufgezeichneten
-Erfahrungen. Das unveränderte System bleibt die Kontrolle.
+Die lokale Eigenhemmung lief in H199 während der Bedienung des
+Gasts. Die Bestätigungsregeln aus H200 bis H202 wurden getrennt
+an aufgezeichneten Erfahrungen geprüft. Die ursprüngliche Regel
+bleibt als Kontrolle erhalten.
 
 ## Versuchsreihen
 
