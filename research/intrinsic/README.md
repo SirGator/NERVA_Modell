@@ -23,6 +23,17 @@ verwendet zwei kurze Spuren je Kontakt, einen gespeicherten
 Koeffizienten und eine begrenzte zusätzliche Wirksamkeit.
 Sie benötigt weder einen externen Punktwert noch eine Bestrafung.
 
+- [H195](H195-results.md) vergleicht eine rein positive Festigung
+  eigener Tasteneffekte mit der Grundregel. Sie gewinnt keinen
+  Buchstabentreffer und verzögert 644 von 650 Zuordnungswechseln.
+  [H193](H193-results.md) prüft den Zeitpunkt der sensorischen
+  Rückmeldung. In der Nachrechnung gewinnt das frühere Bild fünf
+  bzw. zwei Buchstaben.
+- [H192](H192-results.md) prüft zwei Terminalfragen und das Kopieren
+  von einem oder zwei Zeichen in Debian 13. Keine vollständige Folge.
+  [H194](H194-results.md) begrenzt die erreichbaren ersten Tasten
+  bei beliebigen Kombinationen der beiden Abklingraten.
+  [H191](H191-results.md) untersucht die Hemmung nach eigener Eingabe.
 - [H185](H185-results.md) erklärt eine Grenze der Bildauslese.
   [H186](H186-results.md) prüft in Debian 13, wie zwei zusätzliche
   Leerzeichen und vertauschte Demonstrationen die Antwort verändern.
