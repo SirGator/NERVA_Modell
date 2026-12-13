@@ -23,6 +23,9 @@ verwendet zwei kurze Spuren je Kontakt, einen gespeicherten
 Koeffizienten und eine begrenzte zusätzliche Wirksamkeit.
 Sie benötigt weder einen externen Punktwert noch eine Bestrafung.
 
+- [H196](H196-results.md) grenzt die beteiligten Kontakte bei
+  zurückgehaltenen Tasten ein. Bei 36 verlangten Pausen und 13
+  Kopierfehlern hätte langsameres Abklingen eine Taste zugelassen.
 - [H195](H195-results.md) vergleicht eine rein positive Festigung
   eigener Tasteneffekte mit der Grundregel. Sie gewinnt keinen
   Buchstabentreffer und verzögert 644 von 650 Zuordnungswechseln.
