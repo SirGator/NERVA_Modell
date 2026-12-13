@@ -36,3 +36,17 @@ An tatsächlich veränderten Listenstellen waren es 52,57 %.
 Bei B und C blieb ein kleiner selektiver Ausfalleffekt auch bei
 gleichen Eingängen erhalten. Der Beitrag zur eigenen Tastenwahl
 wurde in dieser Reihe noch nicht getestet.
+
+[Neue Formulierungen in EFR2](EFR2-results.md) prüfen dieselben
+Gruppen bei verändertem Fragetext. An den tatsächlich veränderten
+Stellen fiel die Leistung weit unter den Mittelwert über das Bild.
+Die zusätzliche Kontrolle G tauscht Quellen zu denselben Zeitpunkten
+und an denselben Kontaktplätzen wie B gegen zufällige Nachbarn.
+
+[Die optische Auslese EFR3](EFR3-results.md) und
+[die Motorprüfung H274](../intrinsic/H274-results.md) trennen einen
+passenden Vorschlag von einer richtigen Taste. Beim einzigen neuen
+Treffer in [Debian](../intrinsic/H273-results.md) machte die
+Unterbrechung einer Gruppe einen Unterschied. Der direkte Sensorweg
+reproduzierte dieselben ersten Wahlen. Ein verlässlicher Vorteil
+der regionalen Schaltung für diese Aufgabe bleibt offen.

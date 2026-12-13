@@ -38,6 +38,12 @@ geprüft. Der bisherige Gast bleibt isoliert.
 langen Auskünften über einen anderen Gegenstand verglichen.
 Die Auswertung ist an künstlichen Kontrollen geprüft.
 
+- [H271](H271-results.md) erreicht bei zwei gleichen Ordnerlisten
+  und vier Fragefassungen 8/16. In [H272](H272-results.md) ergänzt
+  ein regionales Netz die sichtbare Frage zu früh. Mit zusätzlicher
+  Konkurrenz erreicht [H273](H273-results.md) im Gast 9/16.
+  [H274](H274-results.md) verfolgt Vorschläge aus 36 kleinen Netzen
+  bis zu den Motorimpulsen und prüft direkte Rezeptoren als Kontrolle.
 - [H267](H267-results.md) kalibriert die Bildränder an 136 früheren
   Sensorbildern. [H268](H268-results.md) löst in Debian die beiden
   bisherigen Tauschfehler und erreicht 16/16 Doppelaufgaben.

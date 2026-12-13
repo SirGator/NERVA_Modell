@@ -94,3 +94,28 @@ SHA-256 des lokalen Prüfberichts
 `a5a5b468b83efc0b298bac0d1509be192fe9de0352c8d9fa2c8a7e0a9ce540d3`.
 SHA-256 des Eingriffsvergleichs
 `ba9ed6c84236eae713c633efd5ea8f32e65672f0452150b681887510d4bcf120`.
+
+## Wiederholung von H271 bis H273
+
+Die Rekonstruktion benötigt die privaten, unveränderten
+Vorgängerarchive bis H269, [EFR1b](../regionalization/EFR1-results.md),
+das damals gebaute Programm `retinal_regions` und die
+[Bibliothek](https://github.com/SirGator/NERVA/tree/b4f8fff1225ca80003b0cdf8163cae77b7f1d20e)
+im passenden Stand. Für die Gastläufe sind zwei eigene,
+bereits gestartete Kopien des isolierten Debian-13-Gasts mit
+dem H252-Ausgangspunkt nötig. Die Befehle gelten ab research,
+mit privatem Zielverzeichnis und 8 GiB Grenze ohne Swap für
+Messung und Nachrechnung. Die Sensorbilder bleiben lokal.
+
+```sh
+PROGRAM="$CARGO_TARGET_DIR/release/examples/retinal_regions"
+mkdir "$INTR/H271" "$INTR/H272" "$INTR/H273"
+python -B -m intrinsic.wording_study "$INTR/H271" --guest "$GUEST271"
+python -B -m intrinsic.wording_audit "$INTR/H271"
+python -B -m intrinsic.bridge_build "$INTR/H272" "$PROGRAM"
+python -B -m intrinsic.bridge_control "$INTR/H272" "$PROGRAM"
+python -B -m intrinsic.bridge_gate "$INTR/H273" "$PROGRAM"
+python -B -m intrinsic.bridge_control "$INTR/H273" "$PROGRAM"
+python -B -m intrinsic.bridge_study "$INTR/H273" --guest "$GUEST273"
+python -B -m intrinsic.bridge_audit "$INTR/H273"
+```
