@@ -23,6 +23,22 @@ verwendet zwei kurze Spuren je Kontakt, einen gespeicherten
 Koeffizienten und eine begrenzte zusätzliche Wirksamkeit.
 Sie benötigt weder einen externen Punktwert noch eine Bestrafung.
 
+- [H208](H208-results.md) trennt stille Motorzellen von einem
+  Gleichstand trotz 50 Impulsen. In allen fünf freien Prüfpausen
+  hätte das Netz ohne die lokale Eigenhemmung eine Taste wiederholt.
+  Ein Auftrag zum Warten lag hier nicht vor.
+- [H207](H207-results.md) zeigt einen irreführenden Treffer nach
+  fünf rechnerisch kombinierten Enter-Wirkungen. Beide vorzeitigen
+  Rücksetzungen des Terminals waren dafür erforderlich.
+- [H206](H206-results.md) beweist für die beobachteten Einzelverläufe
+  eine Grenze der Lernzeit. Mit denselben eigenen Enter-Bildern
+  bleiben beide vorgeführten Wirkungen für die lokale Zelle außer
+  Reichweite. [H205](H205-results.md) prüft zusätzlich die Grenze
+  einer festen Leitung für beide Bilder.
+- [H203](H203-results.md) prüft die vorläufige Leitung während
+  der Bedienung von Debian. Sieben von 24 Prüfverläufen ändern
+  sich. Kein Terminalauftrag gelingt. [H204](H204-results.md)
+  erklärt den Wechsel von Enter zu m in einer Übung.
 - [H202](H202-results.md) prüft 1 500 irreführende Zuordnungen
   nach dem Lernen. Vier identische falsche Beobachtungen überschreiben
   jede geprüfte Bahn, vier passende korrigieren sie wieder.
@@ -63,10 +79,11 @@ Sie benötigt weder einen externen Punktwert noch eine Bestrafung.
   Kopieren. [H190](H190-results.md) prüft die Wirkung späterer
   Korrekturen bei widersprüchlichem Unterricht.
 
-Die lokale Eigenhemmung lief in H199 während der Bedienung des
-Gasts. Die Bestätigungsregeln aus H200 bis H202 wurden getrennt
-an aufgezeichneten Erfahrungen geprüft. Die ursprüngliche Regel
-bleibt als Kontrolle erhalten.
+Die lokale Eigenhemmung lief in H199 und H203 während der Bedienung
+des Gasts. H203 übernimmt zusätzlich die Bestätigungsregel aus
+H201 in den laufenden Lernprozess. Die Nachrechnungen H204 bis
+H208 verwenden archivierte Messungen. Ihre alternativen Impulse
+und Tasten bleiben außerhalb von Gast und Lernverlauf.
 
 ## Versuchsreihen
 
