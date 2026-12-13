@@ -144,6 +144,37 @@ Ohne positive Bedienkontrolle bleibt die Bedeutung eines
 Verzichts offen. Keiner dieser Messwerte fließt als Signal
 ins Netz zurück.
 
+### Formale Gegenprobe für den späteren Abruf
+
+[Der bisherige Lean-Beweis zum Gespräch](https://github.com/SirGator/NERVA_Math/blob/7004047ab68bca908f48809628274f878e6aac06/research/validation/CheckSocialTransfer.lean)
+behandelt unter anderem die Wiedergabe einer aufgezeichneten
+Unterhaltung und die Trennung von Unterricht und Test. Für
+die Browserreihe kommt ein [konkreter Übertragungstest](https://github.com/SirGator/NERVA_Math/blob/7004047ab68bca908f48809628274f878e6aac06/research/validation/CheckBrowserTransfer.lean)
+hinzu. Er ist zunächst als lokale Kontrollaufgabe vorgesehen.
+
+Eine sichtbare Anordnung hat fünf Positionen im Kreis. In
+jeder Versuchswelt verschiebt sich eine Markierung immer um
+dieselbe Anzahl von Plätzen. Diese Zahl variiert zwischen den
+Welten. Zwei Ratschläge können einander widersprechen oder
+denselben Fehler enthalten. Eine selbst gewählte Probe der
+Wirkung könnte eine Behauptung widerlegen. Nach der Pause
+startet die Markierung an einer anderen Stelle. Dann führt
+das Kopieren des früheren Endpunkts sicher zum falschen
+Ergebnis. Die Testansicht wird über die fünf Welten hinweg
+gleich gehalten. Welche Hinweise ausprobiert wurden und
+welche Welt gilt, dürfen daraus nicht abzulesen sein.
+
+Lean beweist, dass bei dieser eingeschränkten Familie eine
+unabhängige Beobachtung genügt, um die korrekte Verschiebung
+eindeutig festzulegen. Für beliebige Regeln gilt das nicht.
+Bei gleicher neuer Eingabe und gleichem Zufallsverlauf
+verlangen fünf richtige Ausgaben nach der Pause mindestens
+fünf unterscheidbare erhaltene Zustände. Könnte die Testumgebung
+die Antwort verraten, würde sogar ein einziger Zustand genügen.
+Diese Bedingungen prüfen die Versuchsanordnung. Sie belegen
+weder eine konkrete Speicherform noch bereits vorhandene
+Fähigkeiten von NERVA.
+
 ### Freigabe und Nachvollziehbarkeit
 
 Die aktuelle Offline-VM bleibt isoliert. Für die spätere
