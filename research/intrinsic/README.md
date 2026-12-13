@@ -27,6 +27,21 @@ Die [Übersicht zur Bestätigung](Bestaetigung.md) ordnet die Befunde
 zu Selektivität, Stabilität, Erinnern, Korrektur, zeitlicher
 Zuordnung, Exploration und Manipulation ein.
 
+- [H229](H229-results.md) überträgt den lokalen Zustandsübergang
+  in die [NERVA-Bibliothek](https://github.com/SirGator/NERVA/blob/947480fc19313ca9f2a15362d835542d30ba1688/src/learning/sensory_trace.rs).
+  Die Bibliotheksfassung reproduziert alle 136 Beobachtungen
+  und acht Endzustände von H227.
+- [H227](H227-results.md) prüft in Debian zwei Aufträge hintereinander.
+  Die ortsgebundene Spur ermöglicht beim zweiten Auftrag wieder
+  Tasten. Dreimal passt die erste, kein zweiter Auftrag gelingt.
+  [H228](H228-results.md) trennt erhaltene und neue Muster, die
+  nach dem ersten Anschlag die nächste Vorhersage verhindern.
+- [H223](H223-results.md) zeigt bei sichtbarem Ergebnis des ersten
+  Auftrags achtmal vollständige Stille. Ein externes Zurücksetzen
+  des Gasts ermöglicht drei vollständige Folgen. [H224](H224-results.md)
+  prüft reine Neuigkeit. [H225](H225-results.md) und
+  [H226](H226-results.md) untersuchen die Bestätigung vor und nach
+  der Zusammenfassung identischer Muster an verschiedenen Orten.
 - [H220](H220-results.md) zeigt den vollständigen Ablauf im
   bereits geöffneten Debian-Terminal. Bei acht bekannten Aufträgen
   gelangen der passende Befehl, Enter und die anschließende Pause

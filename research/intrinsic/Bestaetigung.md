@@ -91,6 +91,33 @@ diesen Nachläufen. Der Wortwechsel allein genügte nie.
 Damit ist die Unterdrückung einer verfügbaren Taste untersucht.
 Das Verständnis einer Anweisung zu warten bleibt offen.
 
+## Wann die Hemmung wieder nachlässt
+
+[H223](H223-results.md) stellte einen zweiten Auftrag bei
+weiterhin sichtbarer Ausgabe. Das Abtrennen der Hemmung
+ermöglichte im ersten Folgeschritt acht Tasten, darunter
+sieben unpassende. Das Ausbleiben einer Taste allein ist
+hier weder ein Fehlermaß noch ein Bestätigungssignal.
+
+In [H225](H225-results.md) und [H226](H226-results.md) speichert
+eine Spur nach eigener motorischer Aktivität den vorigen
+Eingangswert. Zwei aufeinanderfolgende bestätigte Vorhersagen
+sensorischer Ruhe stabilisieren diese Spur. Die Bestätigung
+betrifft das Ausbleiben einer sichtbaren Änderung. Sie sagt
+nichts über die Richtigkeit des Auftrags. In allen vorliegenden
+Folgen gab es genügend Ruhefenster. Eine Grenze von null, einer
+oder zwei Bestätigungen ergab in H225 dieselbe erste Vorhersage.
+
+Die Unterscheidung des Ortes war wesentlich. Beim Zusammenfassen
+vor der Bestätigung konnte die Regel auch Hinweise des neuen
+Textes am anderen Ort entfernen. Mit getrennter Verarbeitung
+in [H227](H227-results.md) tippte das Netz wieder. Die alte
+Wirkung und die neue Terminalzeile störten jedoch die zweite
+Vorhersage unabhängig voneinander, wie [H228](H228-results.md)
+zeigt. Den einzelnen Zustandsübergang kann man jetzt über
+[`nerva::learning::SensoryTrace`](H229-results.md) unabhängig
+von Bildschirm, Labor und Tasten verwenden.
+
 ## Quellen von Evidenz
 
 Bisher geprüft wurden die Wiederholung lokaler Aktivität und
