@@ -71,7 +71,9 @@ def runs(phase):
 def new_scene(phase,trial):
     assignments = [t for _,_,seq in runs(phase) for t,_,_ in seq]
     require(0 <= trial < len(assignments),"sequence bound")
-    return trial == 0 or desk.layout(assignments[trial]) != desk.layout(assignments[trial-1])
+    # The panel shadow can disappear after prolonged use. Match the four-trial
+    # calibration intervals and refresh only the external desktop, never the network.
+    return trial%4 == 0 or desk.layout(assignments[trial]) != desk.layout(assignments[trial-1])
 
 
 def actions(events,trial,task,fresh,start,end):
