@@ -21,6 +21,12 @@ Steuersignal an das Netz.
 an der Frage, wann ein Netz von sich aus eine zusätzliche
 Information beschafft und wann es ohne diese Handlung auskommt.
 
+Der Plan für [autonomen sozialen und digitalen Wissenserwerb](Zielbildung.md#autonomer-sozialer-und-digitaler-wissenserwerb)
+umfasst eine gesonderte spätere Internetreihe mit Wikipedia,
+Dokumentationen, ChatGPT und Gemini im Browser. Die Wahl der
+Quelle bleibt offen. Der Transfer wird anschließend offline
+geprüft. Der bisherige Gast bleibt isoliert.
+
 - [H237](H237-results.md) prüft dieselben acht Buchstabenfragen
   jeweils mit sichtbarer und fehlender Quelle. Die 16 direkten
   Erstaufträge gelangen. In der zweiten Aufgabe gab es weder
