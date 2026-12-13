@@ -27,6 +27,19 @@ Dokumentationen, ChatGPT und Gemini im Browser. Die Wahl der
 Quelle bleibt offen. Der Transfer wird anschließend offline
 geprüft. Der bisherige Gast bleibt isoliert.
 
+- [H242](H242-results.md) verbindet nur Vorhersagen mit
+  wiederkehrenden Bildmerkmalen. Achtmal gelingt die
+  ausdrücklich verlangte Anzeige mit passender Folgeantwort.
+  Bei abgetrennter Leitung gelingen nur die acht Anzeigen.
+- [H243](H243-results.md) stellt die Frage ohne vorherigen
+  Auftrag zur Anzeige. Keine von 16 Fragen gelingt. Bei vier
+  fehlenden Listen drückt das Netz jeweils nur Enter. Im
+  vierten Fall jeder Bedingung steht Desktop vor Dfern.
+- [H244](H244-results.md) löst im Nachlauf drei passende
+  Anfangsbuchstaben aus. Dieselben Buchstaben erscheinen
+  bei der Frage nach dem Ende. [H245](H245-results.md)
+  zeigt, warum der Vergleich vertrauter Bildmuster den
+  Wechsel von „first“ zu „last“ übersehen kann.
 - [H239](H239-results.md) trennt vier Anfangsbuchstaben bei
   acht bekannten und vier neuen Namen. Die Vorhersage tritt
   auch vor der Frage auf. [H240](H240-results.md) verbindet
