@@ -9,6 +9,158 @@ bereit. Neuronale Mechanismen stammen aus NERVA und dem laufenden Modell.
 [Protokolle und Methoden](dokumentation/README.md) ·
 [Ablage und Reproduktion](ARCHIVING.md) · [Modell und Versuche](../README.md)
 
+Der [schnelle synaptische Speicher](fast_memory/README.md) verbindet
+Versuche zur visuellen Übertragung mit mehrstufigem Abruf, einer
+[Textfortsetzung](fast_memory/INDEX.md) und einer
+[Lesedemo](fast_memory/READING.md). Die Auswertung trennt die
+Vorgaben des Versuchsprogramms von den gemessenen NERVA-Potenzialen.
+
+Der [deutsche Leser mit Satzbezug](sequence_memory/README.md) lernt aus
+Geschichten und vollständigen Antworten, welche Wortadressen er speichert
+und wie er die nächsten Wörter ausgibt. [Die Messungen](sequence_memory/RESULTS.md)
+zeigen, wann ein früherer Name hilft und wie die Genauigkeit bei
+frei formulierten Fragen abfällt.
+
+Der [Leser für deutsche Sachfragen](passage_memory/README.md)
+gibt Textstellen mit Zeilennummer aus. Die [Vergleiche](passage_memory/RESULTS.md)
+trennen selbst gelernte Merkmale, einen zusätzlichen Sprachencoder,
+die Entscheidung durch NERVA-Zellen und die Belegprüfung.
+
+Die [Suche in einer Textsammlung](document_memory/README.md)
+verbindet den Leser mit einer gelernten Quellenprüfung. Die
+[Auswertung](document_memory/RESULTS.md) vergleicht 3 394 Fragen
+mit und ohne gezieltes Weiterlesen.
+
+Mit [zwei Lesern](context_memory/README.md) kann NERVA die Grenzen
+einer Antwort gemeinsam auswählen und auf Wunsch kürzere Zitate
+bevorzugen. Die [Auswertung](context_memory/RESULTS.md) trennt
+Wortüberlappung, exakte Antworten und Übertragung auf neue Fragen.
+
+Mit dem [lokalen Lernspeicher](edit_memory/README.md) lassen sich
+deutsche Antworten lehren, korrigieren und nach einem Neustart
+abrufen. Die [Versuche](edit_memory/RESULTS.md) messen, wann eine
+Erinnerung zur Frage passt und wie sich die Verlässlichkeit
+widersprüchlicher Beobachtungen einschätzen lässt.
+
+Das [visuelle Arbeitsgedächtnis](working_memory/README.md) verbindet
+die Impulse des H100-Rings mit einer späteren Anweisung. Die
+[Messungen](working_memory/RESULTS.md) prüfen die Reihenfolge der
+Ausgabe, die Anpassung an eine zweite Schrift und den Nutzen einer
+gezielten zweiten Aufnahme.
+
+Der [Seitenleser](visual_reader/README.md) kann eine getippte Frage
+an Bilder und gerasterte PDF-Seiten beantworten und die Fundstelle
+markieren. Die [Vergleiche](visual_reader/RESULTS.md) trennen
+Schrifterkennung, Wahl der Seite und Auswahl der Antwort. Zwei
+Kontrollen lernen mit jeweils nur einem der beiden Eingangssignale.
+
+Der [Leser mit zeitlicher Kopplung](binding_reader/README.md) hält
+den Anfang eines Zitats in NERVA-Zellen und bewertet das Ende mit
+dem verbliebenen Potenzial. Die [Vergleiche](binding_reader/RESULTS.md)
+umfassen deutsche Texte, Bildseiten und eine externe Referenz.
+Ein [Zusatzversuch](binding_reader/CHOICE.md) untersucht, wann
+eine kurze Hemmung nach einem Quellenwechsel hilft oder schadet.
+
+Der [Satzschreiber](answer_memory/README.md) verbindet eine oder
+zwei Textstellen mit Wörtern der Frage. Die
+[Auswertung](answer_memory/RESULTS.md) trennt den Einfluss
+zweier Zellspuren von der Wahl des Belegs und der Satzqualität.
+
+Das [Forschungsprogramm für 20 Fähigkeiten](capability_lab/PROGRAMM.md)
+untersucht die Voraussetzungen von Lernen und Übertragung.
+Im [Lernlabor](capability_lab/README.md) lassen sich Zellzahl,
+Verschaltung, Erfahrung und die Hemmung zwischen zwei gelernten
+Stufen getrennt prüfen. Die [Ergebnisse](capability_lab/RESULTS.md)
+umfassen auch neue Zuordnungen, Korrekturen und Lehrfehler.
+
+Die [Versuche zu Rückfragen und Lernkapazität](corroboration/README.md)
+prüfen, welche Antworten NERVA durch zusätzliche Beobachtungen
+berichtigen kann. Die [Ergebnisse](corroboration/RESULTS.md)
+trennen die Grenze einer additiven Ablesung vom Nutzen freier
+Zellen und vom Einfluss vortrainierter Sprachmodelle.
+
+Der [Versuch zu deutschen Absichten und Ausnahmen](allocation/README.md)
+verbindet eine gelernte Zuordnung mit begrenzten Speicherplätzen.
+Die [Auswertung](allocation/RESULTS.md) trennt Erwerb, Erhalt und
+Übertragung und vergleicht die Antworten mit GELECTRA und Qwen.
+
+Der [Versuch zu Rückfragen](clarification/README.md) prüft
+zweite Formulierungen und ausdrücklich bestätigte Bedeutungen.
+Die [Messungen](clarification/RESULTS.md) trennen fehlende
+Information, begrenzten Speicher und Fehler der Lernregel.
+
+Der [Versuch zu deutschen Aufträgen](role_memory/README.md)
+verbindet Absichten mit Wortrollen und prüft, wann eine Korrektur
+auch in anderen Sätzen gelten darf. Die [Ergebnisse](role_memory/RESULTS.md)
+enthalten den Vergleich mit GELECTRA und die Grenzen der Übertragung.
+
+Der [Rückweg von den Wortrollen zur Absicht](role_feedback/README.md)
+prüft an deutschen Aufträgen, ob eine zweite Sicht die erste Wahl
+verbessert. Die [Ergebnisse](role_feedback/RESULTS.md) trennen
+richtige Vorschläge von tatsächlich gewählten Antworten.
+
+Der [Leser für eingebettete Aufträge](segment_memory/README.md)
+verbindet getrennte Satzteile und kann in einer Erinnerung einen Anruf
+mit eigener Kontaktsuche erkennen. Die [Auswertung](segment_memory/RESULTS.md)
+trennt gespeicherte Teilaufträge, neue Kombinationen und die Grenzen
+der Wortkopie.
+
+Die [Wortgruppen aus dem Satzumfeld](category_memory/README.md)
+entstehen ohne markierte Rollen. Die [Messungen](category_memory/RESULTS.md)
+zeigen, welche Information beim Zusammenfassen verloren geht und
+wann die Gruppen beim Lesen deutscher Aufträge helfen.
+
+Der [zweisprachige Leser](continual_reader/README.md) lernt im
+gespeicherten Zustand eine zweite Sprache. Die [Auswertung](continual_reader/RESULTS.md)
+zählt alte Verluste, neue Treffer und vollständig gelöste Auftragspaare.
+Ein eigener Zeichenleser erschließt die Wortgrenzen bei freier Eingabe.
+
+Der [Schreiber](response_memory/README.md) formuliert gelesene Aufträge
+und englische Dialogantworten aus vorgegebenen Angaben. Die
+[Auswertung](response_memory/RESULTS.md) prüft Wiederholungen, vertauschte
+Rollen und was ein einzelnes zusätzliches Beispiel verändern kann.
+
+Der [Leser für Satzrollen](event_memory/README.md) beantwortet verschiedene
+englische Fragen zum selben Satz. Die [Auswertung](event_memory/RESULTS.md)
+trennt die Wirkung der Eingangsbreite, der Frageform und der Wortbezüge.
+Sie prüft auch, wann ein vollständiger Tausch von drei Antworten die
+einzelnen Paarvergleiche widerlegt.
+
+Die [zweite Wahl](revision_memory/README.md) prüft bis zu acht eigene
+Antwortvorschläge zu einem Satz oder Absatz. Die [Ergebnisse](revision_memory/RESULTS.md)
+zeigen, wie viele Antworten der zweite Leser verbessert, welche er
+verschlechtert und wie oft er bei fehlenden Belegen trotzdem antwortet.
+
+Der [Belegleser](support_memory/README.md) lernt aus englischen
+Rezensionen und behält den bisherigen Leser für Sachtexte.
+Die [Messungen](support_memory/RESULTS.md) zeigen getrennt, wie oft
+er den passenden Leser wählt, die Antwort findet und sie freigibt.
+
+Der [Zahlenleser](quantity_memory/README.md) wählt für jede Frage
+zwischen Textstellen und vorgegebenen Rechenwegen. Die
+[Gegenproben](quantity_memory/RESULTS.md) prüfen geänderte Operanden
+und den Verlust früherer Antworten nach zusätzlichem Unterricht.
+
+## Selbstorganisation und synaptische Plastizität
+
+[Emergent Functional Regionalization](regionalization/README.md)
+untersucht die Entstehung funktionaler Gruppen ohne vorgegebene Rollen.
+Die [kontrollierte Reihe EFR-01](regionalization/RESULTS.md) vergleicht
+fünf Netzgrößen, gleiche Sensoren und wechselnde Umwelten. Der
+[Desktop-Versuch EFR1](regionalization/EFR1-results.md) prüft
+getrennt davon echte Bildschirmreize.
+
+Der [zeitlich verzögerte Abruf](regional_recall/README.md) prüft,
+ob ein späterer Hinweis einen von zwei gespeicherten Werten auswählt.
+Die [Gegenproben](regional_recall/RESULTS.md) trennen den Einfluss
+der Gruppengrenzen von der bloßen Zahl übertragender Kontakte.
+
+Der [Versuch zur Metaplastizität](plastic_memory/README.md)
+untersucht, wann wiederholte Impulsfolgen eine Zuordnung stabilisieren
+und wie gut sich die Zuordnung danach ändern lässt.
+
+## Beobachtung und Skalierung
+
 Die [Netzbeobachtung in Debian 13](observatory/README.md) verbindet
 ein durchgehend plastisches Modell mit einem isolierten Desktop.
 Die [Ergebnisübersicht](observatory/RESULTS.md) trennt neuronale

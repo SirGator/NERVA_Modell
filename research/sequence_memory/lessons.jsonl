@@ -1,0 +1,4 @@
+{"sentences":["Ida fährt nach Graz.","Ida nimmt den Hut mit.","Ida geht nach Linz.","Ida norkt den Hut.","Ida reist nach Wien."],"question":"Wo ist der Hut?","answer":"Der Hut ist in Wien."}
+{"sentences":["Ida fährt nach Graz.","Ida nimmt den Hut mit.","Ida geht nach Linz.","Ida femmt den Hut.","Ida reist nach Wien."],"question":"Wo ist der Hut?","answer":"Der Hut ist in Linz."}
+{"sentences":["Paul reist nach Bremen.","Den Stock nimmt Paul mit.","Paul fährt nach Kassel.","Paul norkt den Stock.","Paul geht nach Rostock."],"question":"Wo befindet sich der Stock?","answer":"Der Stock ist in Rostock."}
+{"sentences":["Paul reist nach Bremen.","Den Stock nimmt Paul mit.","Paul fährt nach Kassel.","Paul femmt den Stock.","Paul geht nach Rostock."],"question":"Wo befindet sich der Stock?","answer":"Der Stock ist in Kassel."}

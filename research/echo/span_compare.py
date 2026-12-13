@@ -31,11 +31,11 @@ def weight(cue):
     return 2 if category(cue)=="single" else 1
 
 
-def count(test):
+def count(test,items=GROUPS["fresh"]):
     """The two equally weighted contrasts share the same 12 singleton responses."""
     replies = test["replies"]
     out = {k:v for k,v in test.items() if k!="replies"}
-    for cue in GROUPS["fresh"]:
+    for cue in items:
         label = category(cue)
         spot = PLACES["".join("0" if c==" " else "1" for c in cue)]
         good = replies[cue]==mixed_audit.expected(cue)
@@ -47,7 +47,7 @@ def count(test):
                both=int(min(s+e,s+m)>12),above_single_column=int(2*s+e+m>32),
                all_correct=int(s+e+m==36))
     for k in ("a","d",None):
-        out["fresh_"+str(k)] = sum(replies[c]==k for c in GROUPS["fresh"])
+        out["fresh_"+str(k)] = sum(replies[c]==k for c in items)
     return out
 
 
@@ -180,10 +180,10 @@ def verify(task):
                 baseline=baseline,arms=arms,neural=neural,totals=check.totals)
 
 
-def changes(before,after):
+def changes(before,after,items=GROUPS["fresh"]):
     """Count switched images once, whether the change helps, hurts or preserves an error."""
     out = dict(gains=0,losses=0,switches=0,gained_points=0,lost_points=0)
-    for cue in GROUPS["fresh"]:
+    for cue in items:
         correct = mixed_audit.expected(cue)
         old,new = before["replies"][cue],after["replies"][cue]
         if old!=new:
@@ -195,7 +195,7 @@ def changes(before,after):
                 out["losses"] += 1
                 out["lost_points"] += weight(cue)
     diff = out["gained_points"]-out["lost_points"]
-    require(diff==count(after)["points"]-count(before)["points"],"inconsistent paired changes")
+    require(diff==count(after,items)["points"]-count(before,items)["points"],"inconsistent paired changes")
     return dict(**out,wins=int(diff>0),ties=int(diff==0),defeats=int(diff<0),net=diff)
 
 
@@ -215,7 +215,7 @@ def summary(cases):
                 groups=groups,pairs=pairs)
 
 
-def submit(pool,tasks,timeout):
+def submit(pool,tasks,timeout,*,worker=None):
     """Read each branch tree only after its complete results.json was atomically published."""
     pending = dict(enumerate(tasks))
     deadline = time.monotonic()+timeout
@@ -223,7 +223,7 @@ def submit(pool,tasks,timeout):
     while pending:
         for i,task in list(pending.items()):
             if (task[1]/"results.json").is_file():
-                results[i] = pool.submit(verify,task)
+                results[i] = pool.submit(worker or verify,task)
                 del pending[i]
         for future in results.values():
             if future.done():

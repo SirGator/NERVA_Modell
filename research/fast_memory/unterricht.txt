@@ -1,0 +1,23 @@
+Mara reist nach Bonn.
+Wo ist Mara? Mara ist in Bonn.
+Mara nimmt den Ball mit.
+Wo ist der Ball? Der Ball ist in Bonn.
+Mara fährt nach Kiel.
+Wo ist der Ball? Der Ball ist in Kiel.
+Wo war der Ball vor Kiel? Vor Kiel war der Ball in Bonn.
+Mara legt den Ball ab.
+Mara reist nach Jena.
+Wo ist der Ball? Der Ball ist in Kiel.
+Wo ist Mara? Mara ist in Jena.
+
+Paul fährt nach Zürich.
+Wo ist Paul? Paul ist in Zürich.
+Paul nimmt den Koffer mit.
+Wo ist der Koffer? Der Koffer ist in Zürich.
+Paul reist nach Wien.
+Wo ist der Koffer? Der Koffer ist in Wien.
+Wo war der Koffer vor Wien? Vor Wien war der Koffer in Zürich.
+Paul legt den Koffer ab.
+Paul fährt nach Graz.
+Wo ist der Koffer? Der Koffer ist in Wien.
+Wo ist Paul? Paul ist in Graz.

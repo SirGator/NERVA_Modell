@@ -1,0 +1,18 @@
+Lea fährt nach München.
+Lea nimmt den Schlüssel mit.
+Noah reist nach Hagen.
+Lea reist nach Köln.
+Lea hinterlegt den Schlüssel.
+Lea fährt nach Lübeck.
+Wo ist der Schlüssel?
+Wo sind Lea und Noah?
+Kurz, Wo ist der Schlüssel?
+Wo ist Mia?
+---
+Lea fährt nach München.
+Lea nimmt den Schlüssel mit.
+Noah reist nach Hagen.
+Lea reist nach Köln.
+Lea behält den Schlüssel.
+Lea fährt nach Lübeck.
+Wo ist der Schlüssel?

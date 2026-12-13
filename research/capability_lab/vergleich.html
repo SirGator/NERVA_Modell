@@ -1,0 +1,110 @@
+<div id="nerva-retention" lang="de">
+  <style>
+    #nerva-retention{display:grid;gap:var(--font-size-base)}
+    #nerva-retention h2{padding-inline-end:90px}
+    #nerva-retention th[scope="row"]{font-weight:400;overflow-wrap:anywhere}
+  </style>
+  <div>
+    <h2>Was bleibt nach dem Weiterlernen?</h2>
+    <div class="text-small text-muted">Treffer in Prozent · Mittel über 16 Zufallswelten</div>
+  </div>
+  <div class="viz-controls">
+    <label class="form-label">Zwischenzellen
+      <select class="form-select" name="cells">
+        <option>32</option><option>64</option><option selected>256</option>
+      </select>
+    </label>
+    <label class="form-label">Eingänge je Zelle
+      <select class="form-select" name="mode">
+        <option value="4-1-0" selected>8 · gemeinsam</option>
+        <option value="4-0-0">8 · getrennt</option>
+        <option value="2-1-0">16 · gemeinsam</option>
+        <option value="2-0-0">16 · getrennt</option>
+        <option value="8-1-0">4 · gemeinsam</option>
+        <option value="16-1-0">2 · gemeinsam</option>
+        <option value="4-1-1">8 · Sensorausfall</option>
+      </select>
+    </label>
+    <label class="form-label">Alte Reize
+      <select class="form-select" name="old">
+        <option value="4" selected>128 Reize je viermal</option>
+        <option value="1">128 Reize je einmal</option>
+      </select>
+    </label>
+    <label class="form-label">Neue Reize
+      <select class="form-select" name="recent">
+        <option value="1" selected>128 Reize je einmal</option>
+        <option value="0">32 Reize je viermal</option>
+      </select>
+    </label>
+  </div>
+  <div aria-live="polite">
+    <table class="table table-sm">
+      <thead><tr><th scope="col">Trefferquote</th><th class="text-end text-nowrap" scope="col">Paarregel</th><th class="text-end text-nowrap" scope="col">Adaptiv</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="text-small text-muted tabular-nums" data-summary></div>
+  </div>
+  <script type="application/json" id="nerva-observations">__OBSERVATIONS__</script>
+  <script>
+    (() => {
+      const root=document.getElementById("nerva-retention");
+      const data=JSON.parse(document.getElementById("nerva-observations").textContent);
+      const fields=Array.from(root.querySelectorAll("select"));
+      const body=root.querySelector("tbody");
+      const nf=new Intl.NumberFormat("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1});
+      const names=[
+        ["a","Alt vor neuem Unterricht"],
+        ["retained","Alt nach neuem Unterricht"],
+        ["acquisition","Neu gelernt"],
+        ["one","Korrigiert nach 1 Durchgang"],
+        ["four","Korrigiert nach 4 Durchgängen"],
+        ["eight","Korrigiert nach 8 Durchgängen"],
+        ["stable_eight","Übrige alte Reize danach"]
+      ];
+      function update(save){
+        const [cells,mode,old,recent]=fields;
+        for(const opt of mode.options){
+          const [b,,loss]=opt.value.split("-").map(Number);
+          opt.disabled=(b>4 && cells.value!=="256") || (loss===1 && (cells.value!=="256" || old.value!=="4" || recent.value!=="1"));
+        }
+        if(mode.selectedOptions[0].disabled)mode.value="4-1-0";
+        const [b,j,lost]=mode.value.split("-");
+        const find=rate=>data[[cells.value,b,j,rate,old.value,recent.value,lost].join("-")];
+        const left=find("native"),right=find("adaptive");
+        body.replaceChildren();
+        for(const [key,name] of names){
+          const row=body.insertRow();
+          const title=document.createElement("th");
+          title.scope="row";
+          title.textContent=name;
+          row.append(title);
+          for(const obj of [left,right]){
+            const val=row.insertCell();
+            val.className="text-end tabular-nums text-nowrap";
+            val.textContent=nf.format(100*obj[key])+" %";
+          }
+        }
+        const count=Number(cells.value);
+        root.querySelector("[data-summary]").textContent=(count+66)+" Zellen insgesamt · "+(count*(2+32/Number(b)))+" Kontakte · "+(count/(Number(b)**2))+" aktive Zwischenzellen je Reiz";
+        if(save && window.openai?.setWidgetState){
+          const state=Object.fromEntries(fields.map(f=>[f.name,f.value]));
+          window.openai.setWidgetState({modelContent:state,privateContent:null}).catch(()=>{});
+        }
+      }
+      function restore(snapshot){
+        const state=snapshot?.modelContent;
+        for(const f of fields){
+          const selected=Array.from(f.options).find(opt=>opt.value===state?.[f.name]);
+          f.value=(selected || Array.from(f.options).find(opt=>opt.defaultSelected)).value;
+        }
+        update(false);
+      }
+      fields.forEach(f=>f.addEventListener("change",()=>update(true)));
+      window.addEventListener("openai:set_globals",e=>{
+        if(e.detail?.globals && "widgetState" in e.detail.globals)restore(e.detail.globals.widgetState);
+      });
+      restore(window.openai?.widgetState);
+    })();
+  </script>
+</div>
