@@ -11,10 +11,15 @@ def shown_keys(rows):
 
 
 def evaluate(folder, rows, book, glyphs, bands):
+    pair = lab.desk.TRANSFER[rows[0]["episode"]//2]
+    return evaluate_pair(folder,rows,book,glyphs,bands,pair,rows[9]["task"],course.listing)
+
+
+def evaluate_pair(folder, rows, book, glyphs, bands, pair, canonical, listing):
+    """Apply the same terminal rubric to the original records and their calibrated wording."""
     trial, part = rows[0]["trial"], rows[0]["episode"]
-    pair = lab.desk.TRANSFER[part//2]
     question = rows[9]["task"]
-    expected = lab.desk.answer(pair,question)
+    expected = lab.desk.answer(pair,canonical)
     require(len(rows)==17 and all(r["trial"]==trial and r["slot"]==i and r["episode"]==part and
             r["task"]==(8 if i<9 else question) for i,r in enumerate(rows)), "test slots")
     initial = image(folder, rows[0]["image"])[1]
@@ -34,7 +39,7 @@ def evaluate(folder, rows, book, glyphs, bands):
         s.update(typed_line=s["text"],after=step["after"],before=step["image"])
         s["matches_line"] = False
         if s["text"]=="ls" and np.array_equal(before[:STEP],book["typed"]) and not before[STEP:].any():
-            left, right = course.listing(after,book)
+            left, right = listing(after,book)
             require((digest(left[-1]),digest(right[0]))==
                     (glyphs[0][pair[0][-1]],glyphs[1][pair[1][0].lower()]), "wrong edge letters")
             s["matches_line"] = True
