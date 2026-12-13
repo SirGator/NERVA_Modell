@@ -26,7 +26,17 @@ umfasst eine gesonderte spätere Internetreihe mit Wikipedia,
 Dokumentationen, ChatGPT und Gemini im Browser. Die Wahl der
 Quelle bleibt offen. Der Transfer wird anschließend offline
 geprüft. Der bisherige Gast bleibt isoliert.
+[Eigene Rückfragen](Browserfragen.md) werden mit gleich
+langen Auskünften über einen anderen Gegenstand verglichen.
+Die Auswertung ist an künstlichen Kontrollen geprüft.
 
+- [H246](H246-results.md) untersucht vertauschte Positionen von
+  „first“ und „last“ in der früheren Gastaufnahme. Einzelne Bildmuster
+  sind gleich häufig. Paare im Abstand von 128 Pixeln
+  unterscheiden die Fragen. [H247](H247-results.md)
+  prüft die Merkmale am optischen Lernweg. Eine Zählung
+  bis zwei verhindert bei Toleranz acht drei falsche
+  Vorschläge für Endfragen, löst aber keine davon.
 - [H242](H242-results.md) verbindet nur Vorhersagen mit
   wiederkehrenden Bildmerkmalen. Achtmal gelingt die
   ausdrücklich verlangte Anzeige mit passender Folgeantwort.
