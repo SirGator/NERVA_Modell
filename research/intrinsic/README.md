@@ -30,6 +30,21 @@ geprüft. Der bisherige Gast bleibt isoliert.
 langen Auskünften über einen anderen Gegenstand verglichen.
 Die Auswertung ist an künstlichen Kontrollen geprüft.
 
+- [H260](H260-results.md) trennt vier bewegliche Bildgruppen
+  und vergleicht Nachbarpixel. In [H261](H261-results.md)
+  verschwinden alle zwölf Doppelanschläge aus H257. 11/12
+  Doppelaufgaben gelingen. In [H262](H262-results.md) gelingen
+  14/16 bei neuen Namenslängen. Bei der Frage nach dem letzten
+  Zeichen von Brinaxy und Brinayx gewinnt immer x.
+  [H263](H263-results.md) prüft Gruppierung und Nachbarstellen
+  getrennt bis zur jeweils ersten abweichenden Motorwahl.
+- [H264](H264-results.md) und [H265](H265-results.md) zeigen,
+  wie ein zu großer Rand vertraute Treffer erhält und die
+  Übertragung auf neue Namen verhindert. [H266](H266-results.md)
+  nutzt den Unterschied der Reichweiten beider Seiten. Auf
+  den 16 Fragebildern von H262 bleibt bei Kalibrierung aus
+  H249 jeweils allein der richtige Vorschlag übrig. Dieser
+  Befund stammt aus einer nachträglichen Bildprüfung.
 - [H254](H254-results.md) lässt Gruppen gelernter Bildstellen
   beim Abruf horizontal wandern. [H255](H255-results.md)
   prüft den Abstand zwischen Frage und Terminal in Debian.
