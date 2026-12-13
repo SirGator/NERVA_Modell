@@ -15,6 +15,29 @@ lassen sich daraus nicht ableiten. Alle Bewertungen werden außerhalb
 des Lernstroms berechnet. Die Messung liefert weder Belohnung noch ein
 Steuersignal an das Netz.
 
+## Lokale, bestätigungsbasierte Metaplastizität
+
+Wann stabilisiert eine wiederkehrende Erfahrung eine richtige
+Zuordnung und wann verfestigt sie einen Fehler? Die [erste Regel](H188.md)
+verwendet zwei kurze Spuren je Kontakt, einen gespeicherten
+Koeffizienten und eine begrenzte zusätzliche Wirksamkeit.
+Sie benötigt weder einen externen Punktwert noch eine Bestrafung.
+
+- [H185](H185-results.md) erklärt eine Grenze der Bildauslese.
+  [H186](H186-results.md) prüft in Debian 13, wie zwei zusätzliche
+  Leerzeichen und vertauschte Demonstrationen die Antwort verändern.
+- [H187](H187-results.md) trennt fehlende Motoraktivität von der
+  Unterdrückung einer verfügbaren Taste im Nachlauf.
+- [H188](H188-results.md) vergleicht die Grundregel mit beiden
+  Varianten der Festigung. Die Spur senkt die Zahl passender
+  Erstentscheidungen von 40 auf 36 bei 48 Aufträgen.
+- [H189](H189-results.md) erklärt die Verschiebung in Richtung
+  Kopieren. [H190](H190-results.md) prüft die Wirkung späterer
+  Korrekturen bei widersprüchlichem Unterricht.
+
+Die neuen Mechanismen sind Forschungsvarianten an aufgezeichneten
+Erfahrungen. Das unveränderte System bleibt die Kontrolle.
+
 ## Versuchsreihen
 
 [H174 · Was ändern sichtbare Korrekturen?](H174-results.md)
