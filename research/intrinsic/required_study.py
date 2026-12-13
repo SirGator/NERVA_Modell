@@ -1,0 +1,75 @@
+"""H242. Paired desktop test of locally retained co-occurrences."""
+import argparse
+import os
+from pathlib import Path
+import time
+
+from observatory import classroom, file_choice as bench, journal
+from observatory.monitor import Resources
+from .audit import require
+from . import folder_study as old, required_build as build, terminal_audit as k
+from .hundred import budget, process
+from .local_study import capture_turn
+
+TEST, NAMES, TASKS = old.TEST, old.NAMES, old.TASKS
+desk, START = old.desk, build.END
+typing, schedule, setup, control = old.typing, old.schedule, old.setup, old.control
+verify = build.verify
+
+
+def sources():
+    return {**old.sources(),**build.sources()}
+
+
+def run(root,guest):
+    study = verify(root)
+    iso,_,_,_ = setup(root)
+    folder = root/"tests"
+    require(iso==study["iso"]==(guest/"iso.sha256").read_text().split()[0] and not folder.exists(),
+            "guest or output")
+    meta=dict(protocol="H242",role="tests",created=time.time(),runs=[],iso=iso,
+              study=journal.fingerprint(root/"study.json"),setup=study["setup"],
+              sources=sources(),course=study["course"])
+    peak = 0
+    with bench.record(guest,folder,desk.old.old.BLANK) as (device,camera,take,tmp), (folder/"journal.jsonl").open("x") as log:
+        (folder/"states").mkdir()
+        meta.update(clock=camera.start,devices=classroom.check_device(device.stream,guest,training=False))
+        journal.store(folder/"meta.json",meta)
+        for arm,part,trial,first,second in schedule():
+            before = study["parent"]["sha256"]
+            source,save = "course.nvm",f"tests/states/{arm}-{part}.nvm"
+            require(journal.fingerprint(root/source)==before and
+                    journal.fingerprint(root/arm)==study["artifacts"][arm],"invalid origin")
+            guard = budget(folder,k.N,study["dims"],peak)
+            previous = []
+            entry=dict(arm=arm,part=part,first=trial*17,previous=[],tick=START,save=save,old=source,
+                       before=before,binary=arm,budget=guard,count=17)
+            with process(root/arm,k.N,root/source,root/save,expected_tick=START) as (info,query):
+                sample = Resources(info["pid"])
+                for slot in range(17):
+                    control(device,trial,arm,first,second,slot)
+                    role = "own" if slot else "preview"
+                    obs = capture_turn(device,take,tmp,folder,query,previous,role,-1,slot,START+slot*32)
+                    row = dict(i=trial*17+slot,arm=arm,trial=trial,episode=part,task=first if slot<9 else second,
+                               stage="first" if slot<9 else "second",demo_task=-1,slot=slot,perturb=[],
+                               **obs,system=sample.read())
+                    print(journal.compact(row),file=log,flush=True)
+                    previous = row["sent"]
+            require(info["peak"]<guard["reserve"],"unexpected peak")
+            peak = max(peak,info["peak"])
+            entry.update(after=journal.fingerprint(root/save),info=info,pending=previous)
+            meta["runs"].append(entry)
+            journal.store(folder/"meta.json",meta)
+            print(arm,part,first,second,info["peak"],flush=True)
+    names = ("actions.jsonl","clock.jsonl","journal.jsonl","guest.mp4")
+    meta.update(completed=time.time(),hashes={p:journal.fingerprint(folder/p) for p in names})
+    journal.store(folder/"meta.json",meta)
+
+
+if __name__=="__main__":
+    os.umask(0o077)
+    cli=argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("archive",type=Path)
+    cli.add_argument("--guest",type=Path,required=True)
+    args=cli.parse_args()
+    run(args.archive.resolve(),args.guest.resolve())
