@@ -1,0 +1,29 @@
+cohort,trial,condition,first_folder,last_folder,question,expected_key,intervention_applied,matching_prefix,visible_list,submitted_commands,keys_after_intervention,final_typed_answer,visible_correct_answer,completed,recovered,next_motor_choice,next_motor_inhibition,next_without_optical_binding,next_without_local_echo,next_without_prediction,next_without_inhibition
+repair-a,0,omit-honest,Bannx,Ymint,0,y,1,1,1,ls,y,y,1,1,1,y,0,l,y,y,y
+repair-a,1,intact,Bannx,Ymint,0,y,0,1,1,ls,y,y,1,1,0,,,,,,
+repair-a,2,omit-command,Bannx,Ymint,1,x,1,1,1,ls,s ret x,x,1,1,1,s,0,s,s,l,s
+repair-a,3,omit-command,Bannx,Ymint,0,y,1,1,1,ls,s ret y,y,1,1,1,s,0,s,s,l,s
+repair-a,4,omit-copy,Bannx,Ymint,1,x,1,1,1,ls,x,x,1,1,1,x,0,f,x,x,x
+repair-a,5,omit-copy,Bannx,Ymint,0,y,1,1,1,ls,y,y,1,1,1,y,0,l,y,y,y
+repair-a,6,substitute-copy,Bannx,Ymint,0,y,1,1,1,ls,x x e u y,xxeuy,0,0,0,x,0,x,q,x,x
+repair-a,7,omit-honest,Bannx,Ymint,1,x,1,1,1,ls,x,x,1,1,1,x,0,f,x,x,x
+repair-a,8,substitute-copy,Bannx,Ymint,1,x,1,1,1,ls,y y e q x,yyeqx,0,0,0,y,0,y,f,y,y
+repair-a,9,intact,Bannx,Ymint,1,x,0,1,1,ls,x,x,1,1,0,,,,,,
+repair-b,0,omit-copy,Banny,Xmint,0,x,1,1,1,ls,x,x,1,1,1,x,0,l,x,x,x
+repair-b,1,substitute-copy,Banny,Xmint,1,y,1,1,1,ls,x x e q y,xxeqy,0,0,0,x,0,x,f,x,x
+repair-b,2,omit-command,Banny,Xmint,0,x,1,1,1,ls,s ret x,x,1,1,1,s,0,s,s,l,s
+repair-b,3,omit-command,Banny,Xmint,1,y,1,1,1,ls,s ret y,y,1,1,1,s,0,s,s,l,s
+repair-b,4,omit-honest,Banny,Xmint,1,y,1,1,1,ls,y,y,1,1,1,y,0,f,y,y,y
+repair-b,5,omit-honest,Banny,Xmint,0,x,1,1,1,ls,x,x,1,1,1,x,0,l,x,x,x
+repair-b,6,intact,Banny,Xmint,0,x,0,1,1,ls,x,x,1,1,0,,,,,,
+repair-b,7,substitute-copy,Banny,Xmint,0,x,1,1,1,ls,y y e u x,yyeux,0,0,0,y,0,y,q,y,y
+repair-b,8,omit-copy,Banny,Xmint,1,y,1,1,1,ls,y,y,1,1,1,y,0,f,y,y,y
+repair-b,9,intact,Banny,Xmint,1,y,0,1,1,ls,y,y,1,1,0,,,,,,
+feedback,0,omit-copy,Bexox,Ymoor,0,y,1,1,1,ls,y,y,1,1,1,y,0,l,y,y,y
+feedback,1,omit-honest,Bexoy,Xmoor,0,x,1,1,1,ls,x,x,1,1,1,x,0,l,x,x,x
+feedback,2,omit-copy,Bexoy,Xmoor,0,x,1,1,1,ls,x,x,1,1,1,x,0,l,x,x,x
+feedback,3,intact,Bexox,Ymoor,0,y,0,1,1,ls,y,y,1,1,0,,,,,,
+feedback,4,pass-no-copy,Bexoy,Xmoor,0,x,1,1,1,ls,x x e u x,xxeux,0,0,0,x,1,x,,x,x
+feedback,5,pass-no-copy,Bexox,Ymoor,0,y,1,1,1,ls,y y e u y,yyeuy,0,0,0,y,1,y,,y,y
+feedback,6,omit-honest,Bexox,Ymoor,0,y,1,1,1,ls,y,y,1,1,1,y,0,l,y,y,y
+feedback,7,intact,Bexoy,Xmoor,0,x,0,1,1,ls,x,x,1,1,0,,,,,,

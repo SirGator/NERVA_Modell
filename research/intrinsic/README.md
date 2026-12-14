@@ -17,6 +17,10 @@ Steuersignal an das Netz.
 
 ## Selbstorganisierte Regionen
 
+[Debian als dauerhafte Entwicklungsumgebung](DEBIAN-ENTWICKLUNG.md)
+verbindet die H277-Referenz mit reproduzierbaren Transfer- und
+Kontinuitätsmessungen im laufenden Gast.
+
 [Emergent Functional Regionalization](../regionalization/README.md)
 untersucht, welche Zellgruppen sich aus lokalen Regeln entwickeln
 und wie sie zur Verarbeitung beitragen. Für den ersten Vergleich

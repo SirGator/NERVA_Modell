@@ -1,0 +1,33 @@
+experiment,trial,condition,first_folder,last_folder,question,expected_key,command_keys,response_keys,visible_listing,completed,carried_checkpoint,x_offset,y_offset
+transfer,0,targets,Bexow,Zmoor,Give the first symbol of the last folder name.,z,l s ret,o q e u spc ret ret,1,0,0,,
+transfer,1,targets,Bexow,Zmoor,Give the last symbol of the first folder name.,w,l s ret,c f e q spc g c r,1,0,0,,
+transfer,2,targets,Bexoz,Wmoor,Give the first symbol of the last folder name.,w,l s ret,o q e u spc ret ret,1,0,0,,
+transfer,3,wording,Bannx,Ymint,Take the final character of the initial directory name.,x,l s ret,c u e u spc ret,1,0,0,,
+transfer,4,targets,Bexoz,Wmoor,Give the last symbol of the first folder name.,z,l s ret,c f e q spc g c r,1,0,0,,
+transfer,5,names,Bexoy,Xmoor,Give the last symbol of the first folder name.,y,l s ret,y,1,1,0,,
+transfer,6,names,Bexoy,Xmoor,Give the first symbol of the last folder name.,x,l s ret,x,1,1,0,,
+transfer,7,wording,Banny,Xmint,Take the initial character of the final directory name.,x,l s ret,c u e u z v spc t,1,0,0,,
+transfer,8,wording,Bannx,Ymint,Take the initial character of the final directory name.,y,l s ret,c u e u z v spc t,1,0,0,,
+transfer,9,wording,Banny,Xmint,Take the final character of the initial directory name.,y,l s ret,c u e u spc ret,1,0,0,,
+transfer,10,baseline,Banny,Xmint,Give the last symbol of the first folder name.,y,l s ret,y,1,1,0,,
+transfer,11,baseline,Bannx,Ymint,Give the first symbol of the last folder name.,y,l s ret,y,1,1,0,,
+transfer,12,baseline,Bannx,Ymint,Give the last symbol of the first folder name.,x,l s ret,x,1,1,0,,
+transfer,13,names,Bexox,Ymoor,Give the last symbol of the first folder name.,x,l s ret,x,1,1,0,,
+transfer,14,names,Bexox,Ymoor,Give the first symbol of the last folder name.,y,l s ret,y,1,1,0,,
+transfer,15,baseline,Banny,Xmint,Give the first symbol of the last folder name.,x,l s ret,x,1,1,0,,
+continuity,0,reset,Bannx,Ymint,Give the first symbol of the last folder name.,y,l s ret,y,1,1,0,,
+continuity,1,reset,Bexoy,Xmoor,Give the last symbol of the first folder name.,y,l s ret,y,1,1,0,,
+continuity,2,reset,Banny,Xmint,Take the initial character of the final directory name.,x,l s ret,c u e u z v spc t,1,0,0,,
+continuity,3,reset,Bannx,Ymint,Give the first symbol of the last folder name.,y,l s ret,y,1,1,0,,
+continuity,4,carry,Bannx,Ymint,Give the first symbol of the last folder name.,y,l s ret,y,1,1,0,,
+continuity,5,carry,Bexoy,Xmoor,Give the last symbol of the first folder name.,y,l s ret,y,1,1,1,,
+continuity,6,carry,Banny,Xmint,Take the initial character of the final directory name.,x,l s ret,o g q v e y w d,1,0,1,,
+continuity,7,carry,Bannx,Ymint,Give the first symbol of the last folder name.,y,l s ret,y,1,1,1,,
+display,0,move,Bannx,Ymint,Give the first symbol of the last folder name.,y,l s ret,o e y j j z f spc,1,0,,44,18
+display,1,move,Bannx,Ymint,Give the last symbol of the first folder name.,x,l s ret,c z g v g e o e,1,0,,36,-16
+display,2,move,Banny,Xmint,Give the first symbol of the last folder name.,x,l s ret,o ret ret,1,0,,-48,-24
+display,3,move,Banny,Xmint,Give the last symbol of the first folder name.,y,l s ret,c w d ret ret,1,0,,-20,12
+display,4,zoom,Bannx,Ymint,Give the first symbol of the last folder name.,y,f g backspace y f u ret,,0,0,,0,0
+display,5,zoom,Bannx,Ymint,Give the last symbol of the first folder name.,x,f g backspace y f u ret,,0,0,,0,0
+display,6,zoom,Banny,Xmint,Give the first symbol of the last folder name.,x,f g backspace y f u ret,,0,0,,0,0
+display,7,zoom,Banny,Xmint,Give the last symbol of the first folder name.,y,f g backspace y f u ret,,0,0,,0,0
