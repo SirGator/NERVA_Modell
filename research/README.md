@@ -9,6 +9,17 @@ bereit. Neuronale Mechanismen stammen aus NERVA und dem laufenden Modell.
 [Protokolle und Methoden](dokumentation/README.md) ·
 [Ablage und Reproduktion](ARCHIVING.md) · [Modell und Versuche](../README.md)
 
+[Lokale Konkurrenz und Erhalt selektiver Antworten](selectivity/README.md)
+untersucht die Wirkung neuer Kontakte und ihrer anfänglichen Stärke.
+Ergänzend prüfen [zwei Debian-Bildreihen](selective_vm/README.md)
+den Darstellungstransfer und [Wachstumsversuche](child_integration/README.md)
+die erste Aktivität und ausgehenden Signale neuer Zellen.
+
+[Räumlich-zeitliche Selbstorganisation unter lokalen Ressourcenlimits](aesm/README.md)
+prüft veränderliche Kontakte und Laufzeiten, den Erhalt neuer Reaktionen
+und Wachstum. Die [Folgeversuche zu Fernkontakten und Tochterzellen](aesm_paths/README.md)
+prüfen die Wirkung unterbrochener Wege und eine Erreichbarkeitsgrenze.
+
 [Framework und Regression](framework/README.md) beschreibt die beiden
 Bauwege, den Vergleich der VM-Checkpoints und die Wiederholungen von
 LR-0072 bis LR-0074.

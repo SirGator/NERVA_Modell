@@ -28,6 +28,50 @@ liefern keine unabhängigen neuen Aufnahmen und keine neuen Erfolge des
 Organismus. Die zusätzlichen Untersuchungen LR-0075 und LR-0076 haben
 eigene Protokolle und verwenden synthetische Reize.
 
+## Optionale Entwicklung am expliziten Graphen
+
+[LR-0077](../aesm/REPORT.md) ergänzt `GraphBuilder<PairStdp>::build_aesm`.
+Der Host bestimmt die physikalischen Eingaben und Fenster. Das Framework
+verwaltet die native Simulation, örtliche Vorräte, Aktivitätsspuren
+und die Kennungen neu angelegter Zellen und Kontakte. Die versionierte
+Konfiguration lässt sich als JSON austauschen. Der vollständige
+Zustand enthält zusätzlich die unterwegs befindlichen Impulse.
+Die [Hosttests](../tests/aesm_checkpoint.rs) prüfen den Wiederanlauf
+über mehrere Fenster mit Versetzung und Geburt.
+
+```bash
+cargo test --locked --offline --test aesm_checkpoint
+PYTHON=python3 bash aesm/verify.sh
+PYTHON=python3 bash aesm_paths/verify.sh
+```
+
+Der [Hauptversuch](../aesm/README.md) und die
+[Kontrollen für Fernverbindungen und Startkontakte](../aesm_paths/README.md)
+umfassen zusammen 3696 deterministisch wiederholte native Aufträge.
+Die Debian-Bilder stammen aus LR-0074. Die Entwicklungsregeln bleiben
+bei allen älteren Aufrufen von `build` inaktiv.
+
+## Entwicklung mit lokalen Alternativen
+
+[LR-0078](../selectivity/REPORT.md) ergänzt eine versionierte
+`DevelopmentPlan`-Konfiguration am ungestarteten AESM-Graphen.
+`with_development` liefert den vollständigen Besitzer `DevelopingTissue`.
+`run_controlled_window` kann die Freigabe von Bildung und Abbau für ein
+Fenster trennen, während lokale Evidenz weiter entsteht. Zeitwahl und
+radial kontrollierte Zufallsauswahl erlauben jeweils einen bezahlten
+Kontakttausch pro Ziel. Gewichtsbegrenzung und [mehrere Startkontakte
+bei Geburt](../child_integration/README.md) sind getrennt konfigurierbar.
+Die [Hosttests](../tests/selectivity_checkpoint.rs) prüfen JSON,
+Postcard und die Fortsetzung mit laufenden Impulsen. Alle 3.696
+LR-0077-Aufträge ergaben nach dieser Erweiterung identische Ergebnisse.
+
+```bash
+cargo test --locked --offline --test selectivity_checkpoint
+PYTHON=python3 bash selectivity/verify.sh
+PYTHON=python3 bash child_integration/verify.sh
+PYTHON=python3 bash selective_vm/verify.sh
+```
+
 ## Plan ausprobieren
 
 Befehle aus `NERVA_Modell/research` mit benachbarten Arbeitsbäumen

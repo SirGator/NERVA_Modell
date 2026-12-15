@@ -1,5 +1,10 @@
 # Modell- und Versuchscode
 
+[Lokale Konkurrenz und Erhalt selektiver Antworten](research/selectivity/README.md) ·
+[Neue Zellen](research/child_integration/README.md) ·
+[Debian-Bildreihen](research/selective_vm/README.md) ·
+[Energieabhängige Gewebeentwicklung](research/aesm/README.md) ·
+[Fernkontakte und neue Zellen](research/aesm_paths/README.md) ·
 [Framework und Regression](research/framework/README.md) ·
 [Zeitliche Verarbeitung und Erwerb](research/temporal_access/README.md) ·
 [Räumliche Skalierung](research/spatial_scaling/README.md) ·
