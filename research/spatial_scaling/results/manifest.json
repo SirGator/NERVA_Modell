@@ -1,0 +1,2290 @@
+{
+  "backend": "CpuCompute",
+  "base": {
+    "NERVA": "33cc6086212a30bb68d8ae4c9fd242e72dd69b1e",
+    "NERVA_Math": "ac4b7145dd964c83d463822b5ec967b61c7b1ae9",
+    "NERVA_Modell": "91c54cfbcd88d6eb1c68bd3432c0904b7059d8a0"
+  },
+  "binary_sha256": "8b595e879cdc73fe117799a5431b5f1592190aa575cc04231ad95cf463c6a04e",
+  "build": "cargo build --offline --locked --release --example spatial_scaling --jobs 3",
+  "gaps_us": [
+    600,
+    750
+  ],
+  "numpy": "2.5.5",
+  "observer_sha256": "b5d889dda5073edbdf4782c80cabc6f54f75975b1c2e3ae8c26b7aa014a610ed",
+  "plans": [
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": false,
+      "n": 256,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": false,
+      "n": 256,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": false,
+      "n": 256,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": false,
+      "n": 256,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": false,
+      "n": 256,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": false,
+      "n": 256,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": true,
+      "n": 256,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": true,
+      "n": 256,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": true,
+      "n": 256,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": true,
+      "n": 256,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": true,
+      "n": 256,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": true,
+      "n": 256,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": false,
+      "n": 256,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": false,
+      "n": 256,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": false,
+      "n": 256,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": false,
+      "n": 256,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": false,
+      "n": 256,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": false,
+      "n": 256,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": true,
+      "n": 256,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": true,
+      "n": 256,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": true,
+      "n": 256,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": true,
+      "n": 256,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": true,
+      "n": 256,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": true,
+      "n": 256,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": false,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": false,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": false,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": false,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": false,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": false,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": true,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": true,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": true,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": true,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": true,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": true,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": false,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": false,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": false,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": false,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": false,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": false,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": true,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": true,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": true,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": true,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": true,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": true,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7601
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7602
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7603
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7604
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7605
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 512,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "V",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 8,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7606
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7606
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": false,
+      "n": 1024,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "V",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "speed",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7606
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "flat",
+      "degree": 16,
+      "geometry": "decay",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7606
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "left",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7606
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7601
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7602
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7603
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7604
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7605
+    },
+    {
+      "birth": "right",
+      "degree": 16,
+      "geometry": "D",
+      "mixed": true,
+      "n": 1024,
+      "seed": 7606
+    }
+  ],
+  "plasticity": false,
+  "python": "3.14.10",
+  "receptor": false,
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+  "source_sha256": {
+    "NERVA/Cargo.toml": "9f4b5e58c2f0e38b2bde59f2b3e12ce5a9cdf28b204a860bd676f4e87b32b45b",
+    "NERVA/src/cell_profiles.rs": "e094c6fd9de568d574be01d90fa7c3415601a91cd184d62ac1574689e0748d45",
+    "NERVA/src/compute/backend.rs": "cecb8d5091f91b7f9eaab21c83ca026d97b160f1ad516e4aa11c2eaa6c953ca8",
+    "NERVA/src/compute/cpu.rs": "8751f5baa8ae54aa9093342a8f560eb1648a6e441a59507a6edaf8e14bd1a8bc",
+    "NERVA/src/compute/cuda.rs": "ca43d7a8071d4cad23b552c36d70f25cee37b63a24dfd6c9a2c452ef313ab7ee",
+    "NERVA/src/compute/dense.rs": "5c0c4192d3ffe62c4640440b3fdac6b1ebddf2e6b408ed72f3cb8ddc703fad4b",
+    "NERVA/src/compute/inputs.rs": "49ced7e7f91b540ed0926e474f1a9a0efa3c9cbd5909a2f6f7afb26d97849fb6",
+    "NERVA/src/compute/mod.rs": "ccbcc218920058aa41a6d89265fcb1b98febf8bd5bb4442c67b3f9f12a6b389b",
+    "NERVA/src/config/learning.rs": "76a6d977b8b235516006e5ee3efe6d07cc5e33b8decc4a48b4f77d2bc5b26660",
+    "NERVA/src/config/mod.rs": "bf8a937ccb0bae96b1f4fb25d51610f1107592dc4162dc32b4673f2b6fcaa7bd",
+    "NERVA/src/config/network.rs": "232787e7d4fabf3abc3e1b806218a03d097f11bdfb5ca9575b51b2a98e71cf0e",
+    "NERVA/src/config/runtime.rs": "7170d72b579a0b60d6f65229ff90f2a7f9e7e7fb89d1dc79953389a828d692bb",
+    "NERVA/src/core/dynamics.rs": "4d2850624d7b317c071791fd9ee2a55e2fa63432474f6f2a3577fbfa4f444b86",
+    "NERVA/src/core/event.rs": "2f1f81c4bc94a38af949b2fb2af2f9685479d089d3ad722257961eec98d3e254",
+    "NERVA/src/core/ids.rs": "89cbbe57939e802d47dd665abe58cfdc144a5792ee4c7856d0b2822809e0c0f6",
+    "NERVA/src/core/intrinsic.rs": "d35a23fdf998b0b6e3189dc43f6f3f82ea97cda5d4db3d867e59cf4b87a436eb",
+    "NERVA/src/core/mod.rs": "66bc8df4d2dce1746d059fb807a152d825f4fa8467d1ca4174db92857b13003e",
+    "NERVA/src/core/modulation.rs": "2700ff7240b7bae730cb8818e578118a0dce6781168c5f265be9d55eadf50013",
+    "NERVA/src/core/network.rs": "4b5b3faf048c0a26cb79fc2de7ffd86a9de2749dfd80cb92fabd8a27c69ad75b",
+    "NERVA/src/core/neuron.rs": "d5e932164a7f974790bb3eb244c1275a35450762900360304cf7f7900f50d0ad",
+    "NERVA/src/core/short_term.rs": "afa82ed75823a13a9a784a720f482362e4821fa20fd087fc2af03df12aa11820",
+    "NERVA/src/core/spike.rs": "37227e3243709b79e603a3ad4e0b8bf19a62678570e6092301fbb17216c141a8",
+    "NERVA/src/core/synapse.rs": "28b7e8ded6179fe657c16571c9b16ed30daa82f51695a713b4d6ec14e8c80e76",
+    "NERVA/src/debug/event_log.rs": "190316d25f4a18b70d516168162fb0d4e74b25256a07c1cc6fe1bb8dc6971934",
+    "NERVA/src/debug/mod.rs": "6af5ac805d328c84383e8b35b5065a7e9d55cf9807a63b5605256aa6ad631771",
+    "NERVA/src/debug/observer.rs": "79ca19218feef28e09a0a2ac0dba421dd1ccb6bcf05f5765d3d24ff85d5643f8",
+    "NERVA/src/debug/snapshot.rs": "e1ea9aa0983cf7b2698138d6a645de5724816a14ac9db3e54ffa9f73a0c61dc6",
+    "NERVA/src/development/candidate_search.rs": "19fa75a319c52ace3b532a31af27eb07c6bfbc015a719556ddc439ccd2dbc314",
+    "NERVA/src/development/coincidence_pool.rs": "cad6f8aab4d7d598a3430469f202928340297173ddeea88f50b18e18e2848bea",
+    "NERVA/src/development/coincident.rs": "eaaa17eae5929049ee1fa391e4e91d9f3fde8bc8dae7884186dbfb4dc0ac3954",
+    "NERVA/src/development/coincident/replacement.rs": "3946ca082da580b20781d2bcbea12d563dce9ea4b8af96a9ff538f7b4897d41d",
+    "NERVA/src/development/confirmed.rs": "8be9c9b36bc6138879fe3ef4db6ea0129927435a20a5de20fbf6956cc1c27a15",
+    "NERVA/src/development/confirmed/exclusive.rs": "1ef98a17456fc8d9322eb234c7c4ea3c7650bf82514155baec66dd633f4cfe75",
+    "NERVA/src/development/formation.rs": "1b8d7761764308053a73a9a0e83335cc1e1d4c8b0d80b43cffe5ff599cd3b6d5",
+    "NERVA/src/development/mod.rs": "8b6d1d6b08940987792d9b2d48c8142a900e69ba822298ea7fcba8588972de40",
+    "NERVA/src/development/plan.rs": "47a5719c5f0ca0496e71f0b48921eb60db160eed7936ed2a29b36914ab82091d",
+    "NERVA/src/development/pruning.rs": "a262b3da76fbb0e7e94116c63fc2c99a34966513483b1fcb9a1f731a011e0a8d",
+    "NERVA/src/development/regionalization.rs": "e5184646821f0bb9509fbe4dc8b94f6ea475aa1f0d335c53f1a372741c82ccfa",
+    "NERVA/src/development/regionalization/relay.rs": "1a10d59e8923794ac871b82a194d2085c625bc91c6b77e8f85eb39dba0d760c0",
+    "NERVA/src/development/relay.rs": "698f2be6a6933840ab3fb382ef5d5fefd43add2b6c90dc3433f5a36233e9de4f",
+    "NERVA/src/development/retina.rs": "4f21746cec5dbd1a0c70029bb71e24022440256d1188761df4c1f68265a9df3b",
+    "NERVA/src/development/sensory.rs": "7d8bcfee78671caadb870f198c6c7fe4dff826b1db947a19014070b256675c54",
+    "NERVA/src/development/sensory/circuit.rs": "bae351e90a712a5389527a9b5831fc817305180936bb350bb43b32b965549f5c",
+    "NERVA/src/development/sensory/selection.rs": "2cec4dd40228fbc4a80bdfa7622120c1108945861a51c2b78d287e69735068fd",
+    "NERVA/src/development/structural_drive.rs": "746dde144c479e2c0786099997a1607c5089a0edee330d9201f86f6da809ac41",
+    "NERVA/src/experiment/bit_world.rs": "70bfeb705889d42aba27b48a879186a5253bb9910e43df9450651c0302729463",
+    "NERVA/src/experiment/comparison.rs": "f753b7575f51b68cee1881dd257679f4bb1eca80418d71ab6e956b4c529c5911",
+    "NERVA/src/experiment/m0/bit_encoder.rs": "72d7ed849424e106867578211827e37965235376223003a1f4c91423cc7f6ccb",
+    "NERVA/src/experiment/m0/bit_world.rs": "1b36178077d47d9d45426e22ab48d356180bbcc0bb21cb0dd669cacf22d6df95",
+    "NERVA/src/experiment/m0/decoder.rs": "6900c9ccad2bfe8a48043914f4e189bbdbfbaf9308716bcf237a08cb906ba278",
+    "NERVA/src/experiment/m0/encoder.rs": "d8d5a824cecfca3ffeb0e2df8af86917994c083660fd2d138708ac6dc43c3551",
+    "NERVA/src/experiment/m0/environment.rs": "8b5a392b04e17ab88e85a4bd6d20ad0402c39d92838004bf40509e0be4de6c1e",
+    "NERVA/src/experiment/m0/mod.rs": "c2a7812ff7bb0d6a9ef967d664f9e8f0be78d9cf9b7a7bd268f467ef60c9843a",
+    "NERVA/src/experiment/m0/pattern_encoder.rs": "98c30564bd6966765ee47e6e124be8fd13c0cf673bd3a0d5a44e6bbf33a1ccf5",
+    "NERVA/src/experiment/m0/types.rs": "4109f265886362a536e0709cc637ca31076ebaa4c57978bfabe5f743d16b91a4",
+    "NERVA/src/experiment/mod.rs": "57b6851ff8977dfff28ac997075a503feaab047b318eb7add7435f4b1daf6a12",
+    "NERVA/src/experiment/runner.rs": "3da06a5ecbc2215b5b11cd67695c64b61dd12a563e30dfe075fe91962e4247c2",
+    "NERVA/src/experiment/sequence_m0.rs": "858ab015dc03b0f2358ab35535b19156dc7721c9855ed566f9a15c4b6ab5650e",
+    "NERVA/src/framework/mod.rs": "24f22e99568926a2d5be9bdcc52cc48cbdf1c5546d4a805fba7aca65dd776e93",
+    "NERVA/src/io/channel.rs": "1ad8f4c42a608dc4422679c016f645e537987fdc2f1c3dc0f737d50ff59a2ff7",
+    "NERVA/src/io/effector.rs": "2ce070c18ec88c2426413702c46e2ff96373a068f3f271b3bd8c0bbf31f4e481",
+    "NERVA/src/io/mod.rs": "bcc5e7f75998eb21d825d5a0e6b209f91018d3e0e5b99e95b007825117687a04",
+    "NERVA/src/io/receptor.rs": "4706f172b6f94a6a136ead8148ab8cb47d8a3a3262e9e7b454b37a5bb7cbc854",
+    "NERVA/src/learning/adjacent.rs": "0184cb73433bb02880ee3044cb8527936478c44e69c28d56ad4698df54d38dda",
+    "NERVA/src/learning/arrival_confirmation.rs": "f926d40528742b52e030cf22e44d6212ff26405c6f0d8b44ca3823e0ae26c219",
+    "NERVA/src/learning/bounds.rs": "7bc9ad57cd90c6d570ec35e3ac861bb97ab02e7cdba1080f17ea79ed5d7fcf87",
+    "NERVA/src/learning/competition.rs": "8975f4ec7c725736467e6598baa8d1c87265237abf955013026b8dee53b8792e",
+    "NERVA/src/learning/context_contact.rs": "48dc2cfc096d784ecc61d02d49b180c3c7f3713f4da943e5aac03ea192db526b",
+    "NERVA/src/learning/context_support.rs": "3ce8eda0d962384dc872da1813fc8dc0fc9e6a0f584ae2316a77334760e2015a",
+    "NERVA/src/learning/excitatory_utility.rs": "9cb31f10b72e0693c20e63f3c06f5dc59e1e08d5c107d1c742bf70a80d2874bc",
+    "NERVA/src/learning/homeostasis.rs": "6ae02dd00410933ee3f87c34b20548dcab792a4ad6270ba42cbefc0829e223c4",
+    "NERVA/src/learning/mod.rs": "58a4539ffc93c8f9dfea2478ba31d5b789c7568557fb99a9d7e5fc10ce2f5723",
+    "NERVA/src/learning/pair_stdp.rs": "72fe3fae844fe033dee13946dec277f321108ef966302c1447bd5c970e1c7c54",
+    "NERVA/src/learning/rule.rs": "f32e6de299c36bacaaf97879eb401e1036ee5a8ef11e2c49ed0e36409f645c91",
+    "NERVA/src/learning/sensory_trace.rs": "0914709a235a1cf8dfc5669dd2ed3d6bd3a684859c5ebbbe78e14fbd27763a0d",
+    "NERVA/src/learning/spatial.rs": "d7a8c146a50f6efeb30fe8e8d0457cc77685ace7d8c1116964ed0a204e4b9d58",
+    "NERVA/src/learning/successor_contact.rs": "44be79e9250446a9b161f50a7c2c0b3f0dcb945b1d6560958377b295a6293642",
+    "NERVA/src/learning/traces.rs": "b74f76a55f50133f04f14e4275e46aa5a915b37a0492bf69b2586d407efce25c",
+    "NERVA/src/learning/utility.rs": "fe8785f453da0b32ac61c2cb022e0426133f97832d99ea16617d2fb66db40b22",
+    "NERVA/src/learning/weight_update.rs": "ad9744049986ade8c9c86b5097da51e20028ee61b4b600618a2bdfa121d00f32",
+    "NERVA/src/lib.rs": "f9cb1d341d9d582fa8a05136654ecb45873b2cd7d2133c0a095efc4a10054d8c",
+    "NERVA/src/math/decay.rs": "7710ba24418d67d35fe66eb01a6ae1c7add72c48a805607cd32af1f37f864b2d",
+    "NERVA/src/math/mod.rs": "712d8dc1ac5bc9ab0b0ccefb416b073e108fb73d87a2f05efb1ec1b5fd77fd4b",
+    "NERVA/src/math/position.rs": "ef76679b7d33d3f2e12899aab82f3633a96da529b5d7b445fe046d53e51e46de",
+    "NERVA/src/metrics/collector.rs": "e819db56821ef2b9185a288095baeff9bf844970d0bae561a5d6f99a32a5b4f9",
+    "NERVA/src/metrics/firing.rs": "d1f99904d77d0bacab63fe4b8654f43341892b30dee4142ba5a92151d9103a69",
+    "NERVA/src/metrics/mod.rs": "d62effa1ad46ad4f195a0169c3b396864ceee74f033c722058f7f39e2add8272",
+    "NERVA/src/metrics/regions.rs": "f693cb1f06bb259e53d0b3003e178e58f12857e844f1df2320d0bed7966eb6c7",
+    "NERVA/src/metrics/sequence.rs": "3e17ec29cda0d213ae20bafc5a196b5e6dc2e9414850fa80cb9ba445ba1b40d0",
+    "NERVA/src/metrics/weights.rs": "240b03f587c0828df111dcd477e510b01e4e829bdecfe25266ba263e3bb64e4f",
+    "NERVA/src/nerves/bundle.rs": "bb24de96a12ffbe3c7f3888c19c0c54b46c2f9a35061c2698e4036a5e03da3f1",
+    "NERVA/src/nerves/fiber.rs": "8498c66a9acce709a0883a32f5c0ce92dd2a0cf5b256abe9972f78f95483dd7f",
+    "NERVA/src/nerves/mapping.rs": "21b8f25ec974762d49ffc37c4ef8dffe06a9d4df055047ad1a64056750898f3b",
+    "NERVA/src/nerves/mod.rs": "c77c689ca568d330d5aff2d46e185223e948dca158f5768cf5e8d2a6afbde635",
+    "NERVA/src/nerves/routing.rs": "147791c0e9e03b27522eeeede1be13a34116995aef7ef224aa8af397ad0d2cc4",
+    "NERVA/src/neuromodulation/mod.rs": "d354eb322e7c7c6ced901dc4b0e5e3f0ef9125d5f71e752948f2859931680a3a",
+    "NERVA/src/primitives/concentration.rs": "dabf82af2c15cdb2997e03d781df67fe25ea4b0e6d420ff0e1b6b96164102c89",
+    "NERVA/src/primitives/ids.rs": "6d10fee5a698dbcfced2691af1ce8dc03d98893f977e56f52ea1f1ba1bccdad8",
+    "NERVA/src/primitives/mod.rs": "bb8904f66cfba0b0ccc17e2f410e7a66ee5bcc98dd5866c092239df88780f4c1",
+    "NERVA/src/primitives/position.rs": "0576113a1ab44b7d7b28e13fa0666e4f3c1c77a7a3657fda42006a116f7e36ac",
+    "NERVA/src/primitives/potential.rs": "43b369c1f9bf61909f6e8d49c8080c9fd620680999a323bb1adee4c92c7e27c6",
+    "NERVA/src/primitives/signal.rs": "8bda5773fef43258338d0adfdaff2c6095dbbd942dbd35b8c145949a74a29ebd",
+    "NERVA/src/primitives/time.rs": "d9b6c2ded477baf7451f528048ae585705fb1d39b0adbe629e805d2a78905e73",
+    "NERVA/src/primitives/weight.rs": "d8250f898eb0fe4ff03afd0ee927f907bc29cf9f33ac6dfe8d42a67416455758",
+    "NERVA/src/rng.rs": "1037648986bd0f650e12231cc7e460a31ebab3d00f51802e96d77c00354eac1e",
+    "NERVA/src/roots/mod.rs": "95f408cc60fa76f6977bccf3369ccaa2e4781e9dc687b37caa403a7eb28f0659",
+    "NERVA/src/roots/motor.rs": "4c3a08e5b734d3112f1df7c284da9fb134301e8c150884080e041c16d6d5e00c",
+    "NERVA/src/roots/registry.rs": "770986fd5e2250242ec93a694d3f3bfffbae3f0b7d1c35a6680ca37056b0a7da",
+    "NERVA/src/roots/root.rs": "78897f01aa8d157dea738eddb03cd8e1053606d5dd3a98c07b35b216b5e151f5",
+    "NERVA/src/roots/sensory.rs": "ee5bb591ee4819dfcc3abf902ea16ebe27e0b8aab543f6d7cadcdb5fa8671faa",
+    "NERVA/src/runtime/competition_tests.rs": "254e5da88a439220691b0ef2b08e21defeeb30e58717d3d0a1c7a6301b4b2693",
+    "NERVA/src/runtime/event_batch.rs": "d53b0f59b8f53abfe74436b3b41f389de8c151822d6c3ad050506102f73b47ae",
+    "NERVA/src/runtime/homeostasis_booking.rs": "2ebfb4673e0d1be0bef4adf878d8c148f278d2a541874809a1c64c9fbb609203",
+    "NERVA/src/runtime/intrinsic_booking.rs": "280c07a0f7bf1f246b3a21da08fead9cf2e68e0575dfae650d2712f279a11ade",
+    "NERVA/src/runtime/learning_audit.rs": "a5ebb00fc586dd51695db8be703d11c5a38c794763eae629978f794a43d0be1c",
+    "NERVA/src/runtime/mod.rs": "357ff6c08e36d3e0ef354423ba60f88e3f7d3b6c531944f422184e300cf0bf9e",
+    "NERVA/src/runtime/profile.rs": "3518de19da08e54042d95ced5c7099cf238af77dc5f2f57d12b2363ba5e079ce",
+    "NERVA/src/runtime/propagation.rs": "338b6357fbbd7d092d1ad26a73e07fc57420b11e21ebd2f7394e457362afc43f",
+    "NERVA/src/runtime/recruitment.rs": "915a0609acd30be47f91b1f766d31a5a0049c8b51196e03fa9f102b7a28207e5",
+    "NERVA/src/runtime/scheduler.rs": "ea309c185ab90502d34e9cc86a0bd1998217dcd751495e7845e0fa39ff1be2b4",
+    "NERVA/src/runtime/simulation.rs": "3c5756f39ee7323b42fe3bf7db672c596421aec46a00dd67771de39e4593ef47",
+    "NERVA/src/runtime/simulation/checkpoint.rs": "5d1398fa0ab680c4a86a0f7633820b8ddc58e8c5a01831a8da0675ad6f3643a6",
+    "NERVA/src/runtime/simulation/chemistry.rs": "9361fe1d1a0ad542221882ff111f94ac04f17e3edb9bd18c692065d5c50a7ee3",
+    "NERVA/src/runtime/simulation/tests.rs": "9937a8fac3fe36175ef14e21ef194cfde4bc0844a966021515be4f01e03b5c81",
+    "NERVA/src/runtime/simulation/tests/coincident_development.rs": "a083ae038baa0bcbf6dd10e59c2ddd94eb8d477e933854acb65c5375d7802f87",
+    "NERVA/src/runtime/simulation/tests/confirmed_growth.rs": "f4a8b0b362116818a85634c31e3dfcd7d6577bf4da3cbad146a7d85120aa3883",
+    "NERVA/src/system/devices.rs": "4d598c913ee52f484188b431185fb8d6e4548c29a3602267d284b8cf097bcb92",
+    "NERVA/src/system/growth.rs": "cfd1fc69df2916db7d2ce1a76103de488733395124aef0cc01b327268ce5d840",
+    "NERVA/src/system/mod.rs": "2d5b647ebb4f508c493a97925fdece2eb4e9b39a4088507afe02e5adf30e7043",
+    "NERVA/src/system/region.rs": "8c1629d3577ed679e090ff42ffbd87563858973d5aec271f186c2708156cd22d",
+    "NERVA/src/system/supply.rs": "1388e76b955a442242d5bc051e69e5b437beed94bc25d0eb5610f0a9d86a454c",
+    "NERVA/src/system/topology.rs": "12f6ae7dee9e1c1c4dc4423309fad0fad0add96c5d724dfa570fd7fd01ee661b",
+    "NERVA/src/transduction/direct.rs": "fee166bcc03ecb127cf518b48d210677d2c97cb600c03b81547da688d9b11d21",
+    "NERVA/src/transduction/error.rs": "12e2b47d0d8277adfc811f11c6c7ebceb2b7d1e2a59efc1759a02d77cceb165a",
+    "NERVA/src/transduction/mod.rs": "d50781f3a9c0eceae1e5daabd218f368b968f4b53b47ddf7689e8138b8c95e3e",
+    "NERVA/src/transduction/pending.rs": "75506190d372054bdb1344737f5c87483203a1a072c45df2c4b9ede02ce2aecd",
+    "NERVA/src/transduction/poisson.rs": "4c40aa843b27a0093c3562f53785ad6bf96e55b4e1ca3733bcb9d62ed568cf20",
+    "NERVA/src/transduction/rate.rs": "407498e84523a97923d79553bf630196f2cebd076bb025c294c9a60cb157a5cf",
+    "NERVA/src/transduction/transducer.rs": "d55c8dffbdf66a79348561cff97e8183ce8f6fe17080c564ae1120b260d7837b",
+    "NERVA/src/visualization/export.rs": "b16977b2f233e96c5c84a30531789f6a3423f5512079d6c28147f1ff4ab6cc41",
+    "NERVA/src/visualization/mod.rs": "3cd55d63a2553e610019c14db16a753f6e9248ed227b8cf142c335084fcb977a",
+    "NERVA_Modell/research/Cargo.lock": "c029d169efb9098b5264f6477e2979814635ea9e70211b661f694325d934b4c8",
+    "NERVA_Modell/research/Cargo.toml": "f8dd225af4278a4580eb4f48e1b04659258de565b8669d779366c10c0733e73f",
+    "NERVA_Modell/research/examples/spatial_scaling.rs": "5805be162ac19c4447a4e463aa5248bed72b3d77cd2d69d526fb9e0fc5582c2f",
+    "NERVA_Modell/research/spatial_scaling/PLAN.md": "099ad1dd1c31d367fb9fa8a75814266b56a328258dc59c53ec3b2b13bc1fd9f5",
+    "NERVA_Modell/research/spatial_scaling/run.py": "c932278127bcbda3b6d2c6dae13ba2d67ba333cee6b5e8f90059aa4a58b55e54"
+  },
+  "sources": [
+    7611,
+    7612,
+    7613
+  ],
+  "state": "fork from initial graph for every window",
+  "window_us": 12000,
+  "workers": 4
+}

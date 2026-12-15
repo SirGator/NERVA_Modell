@@ -1,0 +1,145 @@
+{
+  "after_relations": {
+    "executables_sha256": {
+      "framework_checkpoint": "9409469bb124cabb076fd9e3c3a442f68d8d567658db6de7678500b70995a604",
+      "generalization": "4de1ec33368c45cb5d1ad3244d38c411296dccc077162de659f5494a4bcfb3b4",
+      "morphogenesis": "539955bbabdd769d5554236bc13f0e3caa199b32067aa7f825bc14af2478dca9",
+      "neural_scaling": "db343b0e69524f2cada28b387f6a279738077a919e88f0f04ce8cda95457af94",
+      "sensory_field": "8c42d40b214fb8e4941a95a1b37d697ec91257c4618fbd8428d52587906f30ed",
+      "spatial_scaling": "93a9b332e81fcd552fc7484fddc352d99253a50b368447afb7b63ff9a27deedf",
+      "temporal_pairing": "0cc07c9a001bdb1e553efeedbe114d48ffe13e5203771d32f2ef498c1e621ff2"
+    },
+    "lr72_lr73_lr74": "same verified digests as first migration",
+    "lr75_native_requests": 2688,
+    "lr76_native_graphs": 264,
+    "lr76_windows": 3168,
+    "qemu": "11.1.4, isolated VGA guest, 40 steps, 105-key layout",
+    "sources_sha256": {
+      "../../NERVA/src/framework/mod.rs": "eb8cfc0e5ff46e3bf9d0f6e36909b13532f358c1f95384bb0e43a640042e9a59",
+      "../../NERVA/src/framework/relations.rs": "591d93b4e169a66f7b3d024c7693158881b8755a969cdfba1cd3b2334f38e59a",
+      "../Modell/src/model.rs": "cba107f219936a4f7cbfa84988fc497f2b44c59ea4017975e1d9fd358fb3efd4",
+      "examples/framework_checkpoint.rs": "5aacedbef3a3fe8263d6931f28e8514ecb815c889c33a48d05e2ce4802a6bb06",
+      "examples/framework_plan.rs": "98c092a5b14c8b055e54c1fc1da726a90b5df66a6bb2a391d3e449fe850d482b",
+      "examples/morphogenesis.rs": "7e567a784c48d2075646ecaeae67f9c25b6d2138dea5ae896b8cc91dc9f1248d",
+      "examples/neural_scaling.rs": "d1b5293f5bceaaf2aee610dbe37012503c7780842787e97c84c54902760754ce",
+      "examples/neural_scaling/temporal_access.rs": "3d953d78a79d16702e6024fc3169970518a740521e0f42a39f5aee9686c4fefc",
+      "examples/sensory_field.rs": "fa904f1c5dd4f9647f4c856c526ed89b734a12ddba744af12396ab75db1add12",
+      "examples/spatial_scaling.rs": "5805be162ac19c4447a4e463aa5248bed72b3d77cd2d69d526fb9e0fc5582c2f",
+      "examples/temporal_pairing.rs": "9749b27b37890c6109179de36437236bcfeb3a01016eacf3cb0583b265c8e7fb"
+    },
+    "vm_checkpoints": "byte-identical"
+  },
+  "backend": "CPU release --offline --locked",
+  "before": {
+    "morphogenesis": "14846e2b4fa11d00dafc49c0577fc668e35fb20bc05b0a61b8149b5ed6ed1f2d",
+    "neural_scaling": "aa7d8baafadee92e2b19dd41a1fee75c71d58e89e0c743ca98a46e0dde9ded1b",
+    "sensory_field": "93aad1680c6e4c9608fd53fb82ded9a94f1424c80d44d93867ce5942674eaa74"
+  },
+  "checkpoints": {
+    "before.txt": "245e78b3fe0dda9db667025f65adc9087792ff30c0e3aceae4a20bdf20610018",
+    "direct-end.bin": "bf76a4ac6e7e82d1e86abd0adee1a2fa6cce9481037a83e7fb3f943a6495f438",
+    "direct.bin": "740ff100558dd408a742934d5eb47ac0266558d939bf6a6a359af32f55a3da15",
+    "modulated-end.bin": "297464bb9f700772330fd33d3d5cfacec3fafaaffc613afbc9087754c6b30195",
+    "modulated.bin": "ee7c8a20bda753f25dc11b605469437a6f1d33c5ebebcd17480f5a728f281c73",
+    "recurrent-end.bin": "cf288908ef951fe90d2dce24f0f05636477f8a7724bce0951160035890153534",
+    "recurrent.bin": "ebf7fc30b940d5227c05f9c83d5e53955df84c4d72ad64bce0caa6c8cf21b5c4"
+  },
+  "framework_sha256": "24f22e99568926a2d5be9bdcc52cc48cbdf1c5546d4a805fba7aca65dd776e93",
+  "host": "x86_64",
+  "lr72": {
+    "controlled": "91c34a94595e7f9b6cf353c5d34b2ffdf316c83ed4a2a00ce2b558b5759daf39",
+    "fast": "e5052a960b123f6cca73ed6ad6fa45754ae96c91a82d4bdeae7efe2f5d41b4bc",
+    "main": "9d4615181669a2bc5f1650450f3b1a7305125d3453bdc40f483d05d384ab940a",
+    "memory": "e7b174898cc3a298cc7c9fa1019156ae35fa9e6db02b1d5b9f25800d255f6db4",
+    "memory-controlled": "8c10306388235d12b7e1cc3a3e0ff013b7eb7abfe46978bad02dc15d8612d455",
+    "next": "c3e22c943fccf71c583d99dd0ac035cad79d3ec80fee0a1bfe7a9cd7251bc89e",
+    "next-controlled": "4cfaf4ad29a85fa44e48a964ba732ec0d1a76fa83d2ccc917e338ce2fb6f4523",
+    "observer": "ada064ed98786f335f55c9d9e3232ee3629cc6c19a2566ea825493bf10008fc8",
+    "slow": "1fb062628787243eae8ab6b35ca5dc5cde628b1bfc39efd775aa2f3e6324f094",
+    "wait": "b919ddf71c9a831793b405b721af340b3e5ca23e529b0be74803ce0bb8d75359",
+    "wait-controlled": "c5899017eac413b40b1c3ea3449b66310458b2b87967f800bb492e9afbdbc840"
+  },
+  "lr73": {
+    "./branches/scores.csv": "1721785e627f05be9bf52e5ca6305d89eb1837fee8d731232101eccf590aee32",
+    "./check_still/scores.csv": "379283f9b5fac0c0d9ef24069378a2c795e24cd50a84821aac18903cf150d278",
+    "./check_stimuli/scores.csv": "baf5c7b986f722faaa6c67e761c671dbd6b6467ad12ed733bcfa640018cf1dde",
+    "./control_still/scores.csv": "c0d3da0439a713af5a93cccf60e8802e2e9c0b5301f57c2c7efb19f053661d86",
+    "./control_stimuli/scores.csv": "19879593291c6de30e13a8b3b5bb534dcaa653e8e1c9ccd081c533298df63d89",
+    "./episode.csv": "322d09bc4255b9178507d9cb8953c2f36c3227f4625ad83b3728608496da857e",
+    "./fixed/scores.csv": "d959921636d959f2a70dc34234ea8f8f87cda0a6a36787b30d29df6dcc79d486",
+    "./main/scores.csv": "68f5e7b90b1198ed4ed8162fa9d45051cf3f7f9de1cca584629adc5aadeac18c",
+    "./moving/scores.csv": "f3c4a96eccc3af5659bd8513bbbbcb95c5633bb2a22a016f52f75dfb19202fd1",
+    "./observer.csv": "090d77122bbccb8537d73a71619cd2a6e69a50a74c275badf3a0ddef9fe50f7c",
+    "./observer_still.csv": "16de5ceaf1bb19e0d921d7fd332520999a277d60475902bd6b1644910d031dd5",
+    "./pairs/attention.csv": "1c83ce227aa16e0d3f1641986e90ae61eca8dffcbdf2be96b19cf573c628d30f",
+    "./summary.csv": "00337ef23a2ed1f3114eea74808256d48f3c192d3dde0a6155d97334c6fd6cbc"
+  },
+  "lr74": {
+    "calibration": {
+      "sha": "b7bc768ed0828f1c0ef6ca545bb4a053c07e486cb2457a871d830a812c6973fb",
+      "verified": 64
+    },
+    "confirm": {
+      "sha": "1d321899b593fb0a3ddd742d90f28af2e81cb9b06ebf687d3cee03dddb685a41",
+      "verified": 512
+    },
+    "contrasts": {
+      "sha": "7d63be14f40f7444fdc353d90cd7075a20f648434d6ad36821fb826555c9f826",
+      "verified": 504
+    },
+    "controls": {
+      "sha": "a53bb8e620e2394b36705c4b528816f470ca839ce7f2d38548e1e97e6a53ce04",
+      "verified": 384
+    },
+    "debian": {
+      "sha": "d1d6d711182241684defe559b69dc8135d9289b5239679aaad46f3bdf5f4ebc5",
+      "verified": 240
+    },
+    "diagnosis": {
+      "sha": "dab76fe94e5c5e5c2422613b2dfbd7998e1160e78f1c6882d2d74da7a78f8ea3",
+      "verified": 528
+    },
+    "duplicate": {
+      "sha": "aea9ff672dface35bb55da5b2ab9ea2803ad851538dd9507ca7f30dd604b7da5",
+      "verified": 2
+    },
+    "matrix": {
+      "sha": "77f81692c381a88a21c914b22cafa61e10807278df4dd7286493071764d44ff0",
+      "verified": 432
+    },
+    "pilot": {
+      "sha": "e02dd10434cae684091dc64d57d0114b443eb1d461680c47b02fd438c6eb6fcc",
+      "verified": 168
+    },
+    "regions": {
+      "sha": "84b2db499b5b9597941766f44040982b6595de4dd77bfdb88c515862c79f6bde",
+      "verified": 624
+    },
+    "replicate": {
+      "sha": "9e5b22b28b1f4b602e5a72d0ed1e3325e1cc82f52b3e530d8ecff5744931e3e4",
+      "verified": 512
+    },
+    "small": {
+      "sha": "3f3ad06676b3361f54d581748ad8fa9d045dfe2ce5e495fadb70da00022c930f",
+      "verified": 2
+    },
+    "width": {
+      "sha": "505c85fed159e3eb5c12be05138126e983531aa29d15c0ce8afaea2f2f20e40c",
+      "verified": 96
+    }
+  },
+  "migrated": {
+    "generalization": "cc1103a4114aeb4065e65bf148422f8d9673366e67559532ea69de44696f0797",
+    "morphogenesis": "cffa82fefff4d5429149d11cf4cc8c53240a5b9658ecb1f242286e2c3063a103",
+    "neural_scaling": "0a27206586dd0bf023e088e45b0b256859e1420896c41035b7a366019f95c66b",
+    "sensory_field": "595b08d8c4bdaaa55e1b1e03de0ee37a442a91ea40b0f147ef8a2fd78e5df34c"
+  },
+  "parents": {
+    "NERVA": "33cc6086212a30bb68d8ae4c9fd242e72dd69b1e",
+    "NERVA_Math": "ac4b7145dd964c83d463822b5ec967b61c7b1ae9",
+    "NERVA_Modell": "91c54cfbcd88d6eb1c68bd3432c0904b7059d8a0"
+  },
+  "python": "3.14.10",
+  "scope": "CPU migration gate and separate final replay after adding optional regional relations",
+  "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

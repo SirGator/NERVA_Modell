@@ -1,0 +1,11 @@
+cohort,arm,rate,lo95,hi95
+confirm,frozen,1.0,1.0,1.0
+confirm,no_drive,1.0,1.0,1.0
+confirm,late,1.0,1.0,1.0
+confirm,equal,1.0,1.0,1.0
+confirm,again,1.0,1.0,1.0
+repeat,frozen,1.0,1.0,1.0
+repeat,no_drive,1.0,1.0,1.0
+repeat,late,1.0,1.0,1.0
+repeat,equal,1.0,1.0,1.0
+repeat,again,1.0,1.0,1.0

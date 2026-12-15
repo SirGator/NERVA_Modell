@@ -9,6 +9,18 @@ bereit. Neuronale Mechanismen stammen aus NERVA und dem laufenden Modell.
 [Protokolle und Methoden](dokumentation/README.md) ·
 [Ablage und Reproduktion](ARCHIVING.md) · [Modell und Versuche](../README.md)
 
+[Framework und Regression](framework/README.md) beschreibt die beiden
+Bauwege, den Vergleich der VM-Checkpoints und die Wiederholungen von
+LR-0072 bis LR-0074.
+
+[Zeitliche Verarbeitung und Erwerb](temporal_access/README.md) prüft
+verschiedene Vorlaufzeiten sowie den nacheinander erfolgenden Erwerb
+zweier Impulsfolgen in einer kleinen Funktionskontrolle.
+
+[Räumliche Skalierung](spatial_scaling/README.md) vergleicht feste Dichte
+und festes Volumen. Ankunft einer Nachricht, Entladung der Zielzelle
+und Erhalt der zeitlichen Struktur werden getrennt gemessen.
+
 [Neuronale Dimensionierung und regionale Abhängigkeiten](neural_scaling/README.md)
 vergleicht Auflösung, Zellzahl, Kontaktbudget und zeitliche Auslese.
 Der [Forschungsbericht](neural_scaling/REPORT.md) enthält den vorab

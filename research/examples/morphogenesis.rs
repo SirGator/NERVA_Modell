@@ -5,10 +5,11 @@ use nerva::{
     config::NeuronConfig,
     core::{NeuronId, Polarity, SimTime, SynapseId},
     development::Burst,
+    framework::{Registry, Step, TissuePlan},
     math::Position3D,
     primitives::Weight,
     runtime::ObservationEvent,
-    system::{DevelopmentField, GrowthSupply, RadialGrowthConfig},
+    system::{GrowthSupply, RadialGrowthConfig},
 };
 use nerva_qemu::Result;
 use serde::Deserialize;
@@ -71,21 +72,24 @@ enum Request {
 }
 
 fn build(seed: u64, layout: Layout, fast: bool) -> Result<NervousSystem> {
-    let mut system = NervousSystem::new(SystemConfig {
+    let mut plan = TissuePlan::new(SystemConfig {
         seed,
         fan_in: DEGREE,
         distance_decay_length: 20.,
         ..Default::default()
-    })?
-    .with_radial_growth(RadialGrowthConfig {
+    })
+    .with(Step::RadialGrowth(RadialGrowthConfig {
         min_distance: 0.,
         max_distance: 5.5,
         replacements_per_cell: 8,
         max_active_bins: 8,
-    })?
-    .with_growth_temporal_lead()
-    .with_growth_coactivity_protection(NonZeroU16::new(1).unwrap(), NonZeroU8::new(4).unwrap())
-    .with_growth_evidence_weight(0.5)?;
+    }))
+    .with(Step::TemporalLead)
+    .with(Step::CoactivityProtection {
+        windows: NonZeroU16::new(1).unwrap(),
+        confirmations: NonZeroU8::new(4).unwrap(),
+    })
+    .with(Step::EvidenceWeight(0.5));
     if matches!(layout, Layout::Local | Layout::Centered) {
         let d = if matches!(layout, Layout::Local) {
             3.
@@ -100,15 +104,16 @@ fn build(seed: u64, layout: Layout, fast: bool) -> Result<NervousSystem> {
             [0., 0., d],
             [0., 0., -d],
         ];
-        system =
-            system.with_development_field(DevelopmentField::new(centers.map(|[x, y, z]| {
-                GrowthSupply {
+        plan.steps.push(Step::Supply(
+            centers
+                .map(|[x, y, z]| GrowthSupply {
                     center: Position3D::new(x, y, z),
                     radius: if d == 0. { 10. } else { 6.4 },
                     capacity: 2,
                     refill_per_window: 1,
-                }
-            }))?)?;
+                })
+                .to_vec(),
+        ));
     } else if !matches!(layout, Layout::Fixed | Layout::Open) {
         let offset = match layout {
             Layout::Left => -3.,
@@ -121,10 +126,8 @@ fn build(seed: u64, layout: Layout, fast: bool) -> Result<NervousSystem> {
             capacity: 2 * rate,
             refill_per_window: rate,
         };
-        system = system.with_development_field(DevelopmentField::new([
-            supply(offset, 5),
-            supply(-offset, 1),
-        ])?)?;
+        plan.steps
+            .push(Step::Supply(vec![supply(offset, 5), supply(-offset, 1)]));
     }
     let mut site = RegionConfig::new(CELLS);
     site.geometry.columns = SIDE;
@@ -154,8 +157,8 @@ fn build(seed: u64, layout: Layout, fast: bool) -> Result<NervousSystem> {
     } else {
         1.
     };
-    system.spawn_region(site)?;
-    Ok(system)
+    plan.steps.push(Step::Spawn(vec![site]));
+    Ok(plan.build(&Registry::default())?)
 }
 
 #[path = "generalization/electrodes.rs"]

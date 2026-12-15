@@ -1,5 +1,8 @@
 # Modell- und Versuchscode
 
+[Framework und Regression](research/framework/README.md) ·
+[Zeitliche Verarbeitung und Erwerb](research/temporal_access/README.md) ·
+[Räumliche Skalierung](research/spatial_scaling/README.md) ·
 [Sensorische Wahrnehmung und lokale Regulation](research/sensory_field/README.md) ·
 [Intrinsic Motivation · freie Exploration](research/intrinsic/README.md) ·
 [Dateiaufträge im Terminal](research/observatory/FILECHOICE.md) ·

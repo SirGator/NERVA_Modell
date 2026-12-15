@@ -410,31 +410,26 @@ impl Model {
             }
             _ => rule,
         };
-        let mut simulation = if config.kind == ModelKind::Recurrent {
-            Simulation::with_utility_rule(
-                network,
-                rule,
-                Box::new(ExcitatoryCausalUtility),
-                RuntimeConfig::default(),
-                config.distance_decay_length(),
-            )?
-            .with_utility_dynamics(UtilityDynamicsConfig {
-                eligibility_tau_us: 20_000.0,
-                eta: 0.1,
-                utility_tau_us: 500_000.0,
-            })?
-        } else {
-            Simulation::new(
-                network,
-                rule,
-                RuntimeConfig::default(),
-                config.distance_decay_length(),
-            )?
-        };
-        if config.neuromodulation {
-            simulation = simulation
-                .with_neuromodulation(nerva::neuromodulation::ChemicalConfig::default())?;
+        let mut builder = nerva::framework::GraphBuilder::new(
+            network,
+            rule,
+            RuntimeConfig::default(),
+            config.distance_decay_length(),
+        );
+        if config.kind == ModelKind::Recurrent {
+            builder = builder.with_utility(
+                ExcitatoryCausalUtility,
+                UtilityDynamicsConfig {
+                    eligibility_tau_us: 20_000.0,
+                    eta: 0.1,
+                    utility_tau_us: 500_000.0,
+                },
+            );
         }
+        if config.neuromodulation {
+            builder = builder.with_chemistry(nerva::neuromodulation::ChemicalConfig::default());
+        }
+        let mut simulation = builder.build()?;
         {
             let homeostasis = HomeostasisConfig {
                 enabled: config.homeostasis,

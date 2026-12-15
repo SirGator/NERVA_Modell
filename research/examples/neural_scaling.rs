@@ -4,6 +4,8 @@
 mod measure;
 #[path = "neural_scaling/source.rs"]
 mod source;
+#[path = "neural_scaling/temporal_access.rs"]
+mod temporal_access;
 
 use nerva::{
     compute::CpuCompute,
@@ -255,12 +257,13 @@ impl Engine {
             ..Default::default()
         };
         rule.validate()?;
-        let sim = Simulation::new(
+        let sim = nerva::framework::GraphBuilder::new(
             cfg.network()?,
             PairStdp::new(&rule),
             RuntimeConfig::default(),
             5.,
-        )?;
+        )
+        .build()?;
         let mut engine = Self {
             cfg,
             sim,
@@ -325,7 +328,19 @@ impl Engine {
         learn: bool,
         rest: bool,
     ) -> Result<Value> {
-        let t = self.at + ONSET;
+        self.step_timed(p, motor, learn, rest, ONSET, WINDOW)
+    }
+
+    fn step_timed(
+        &mut self,
+        p: Option<&Packet>,
+        motor: Option<usize>,
+        learn: bool,
+        rest: bool,
+        onset: u64,
+        duration: u64,
+    ) -> Result<Value> {
+        let t = self.at + onset;
         let c = self.cfg;
         self.sim.set_learning_enabled(learn && c.tissue);
         if let Some(m) = motor {
@@ -350,7 +365,7 @@ impl Engine {
                     .schedule_external_input(SimTime(t), NeuronId((i + MOTOR) as u64), w)?;
             }
         }
-        self.sim.run_until(SimTime(self.at + WINDOW))?;
+        self.sim.run_until(SimTime(self.at + duration))?;
         let spikes = self
             .sim
             .drain_event_log()
@@ -383,7 +398,7 @@ impl Engine {
             .iter()
             .map(|s| (s.time.0 - self.at, s.neuron_id.0))
             .collect::<Vec<_>>();
-        self.at += WINDOW;
+        self.at += duration;
         Ok(json!({"spikes":emitted,"currents":row,"contacts":contacts}))
     }
 }
@@ -471,6 +486,10 @@ fn run(batch: Run) -> Result<Value> {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Request {
+    Temporal {
+        batch: Run,
+        lead_us: u64,
+    },
     Generate {
         factor: usize,
         scaled: bool,
@@ -505,6 +524,7 @@ fn main() -> Result<()> {
             json!(rows)
         }
         Request::Run { batch } => run(batch)?,
+        Request::Temporal { batch, lead_us } => temporal_access::run(batch, lead_us)?,
     };
     serde_json::to_writer(io::stdout().lock(), &answer)?;
     Ok(())
@@ -513,7 +533,7 @@ fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn config() -> Config {
+    pub(super) fn config() -> Config {
         Config {
             n: 256,
             degree: 8,

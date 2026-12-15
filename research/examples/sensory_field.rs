@@ -13,9 +13,10 @@ use nerva::{
         relay::RelayGain,
         retina::{AfferentLayout, Change, Retina, RetinalProjection},
     },
+    framework::{Registry, Step, TissuePlan},
     math::Position3D,
     runtime::ObservationEvent,
-    system::{DevelopmentField, GrowthSupply, RadialGrowthConfig},
+    system::{GrowthSupply, RadialGrowthConfig},
 };
 use nerva_qemu::{Result, capture::Frame};
 use serde::Deserialize;
@@ -134,64 +135,80 @@ impl Trial {
             capacity: 6,
             refill_per_window: 3,
         };
-        let mut system = NervousSystem::new(SystemConfig {
+        let mut plan = TissuePlan::new(SystemConfig {
             seed: config.seed,
             fan_in: 16,
             distance_decay_length: 20.,
             ..Default::default()
-        })?
-        .with_radial_growth(RadialGrowthConfig {
+        })
+        .with(Step::RadialGrowth(RadialGrowthConfig {
             min_distance: 0.,
             max_distance: 10.,
             replacements_per_cell: 12,
             max_active_bins: 10,
-        })?
-        .with_growth_temporal_lead()
-        .with_growth_coactivity_protection(NonZeroU16::new(1).unwrap(), NonZeroU8::new(4).unwrap())
-        .with_growth_evidence_weight(0.35)?
-        .with_development_field(DevelopmentField::new([supply(-2.), supply(2.)])?)?;
+        }))
+        .with(Step::TemporalLead)
+        .with(Step::CoactivityProtection {
+            windows: NonZeroU16::new(1).unwrap(),
+            confirmations: NonZeroU8::new(4).unwrap(),
+        })
+        .with(Step::EvidenceWeight(0.35))
+        .with(Step::Supply(vec![supply(-2.), supply(2.)]));
         // Only initial distributions vary with depth. A single source lottery
         // and a single event queue span all sites, including nonadjacent pairs.
-        system.spawn_regions([-3., -1., 1., 3.].map(|z| {
-            let mut s = RegionConfig::new(128);
-            s.geometry.columns = 8;
-            s.geometry.rows_per_layer = NonZeroUsize::new(8);
-            s.geometry.spacing = 1.;
-            s.geometry.center.z = z;
-            s.geometry.spread = Position3D::new(5., 5., 1.4);
-            s.neurons.base = NeuronConfig {
-                threshold: 1.,
-                reset_potential: 0.,
-                resting_potential: 0.,
-                membrane_tau_us: 4_000.,
-                refractory_period_us: 6_000,
-                activity_trace_tau_us: 12_000.,
-                ..Default::default()
-            };
-            s.neurons.base.intrinsic.threshold_adaptation_gain = 0.08;
-            s.neurons.base.intrinsic.threshold_adaptation_tau_us = 12_000.;
-            s.synapses.weight = 0.36;
-            s.regulation.inhibitory_gain = 1.5;
-            let rate = if z == -1. { 0.005 } else { 0.002 };
-            s.plasticity.learning_rate = rate;
-            s.plasticity.depression_rate = rate * 1.12;
-            s.plasticity.window_us = 3_500;
-            s.plasticity.tau_us = 2_000.;
-            s.plasticity.max_weight = 0.85;
-            s.growth.length = 1.3;
-            s.growth.adaptation = 1.;
-            s
-        }))?;
+        plan.steps.push(Step::Spawn(
+            [-3., -1., 1., 3.]
+                .map(|z| {
+                    let mut s = RegionConfig::new(128);
+                    s.geometry.columns = 8;
+                    s.geometry.rows_per_layer = NonZeroUsize::new(8);
+                    s.geometry.spacing = 1.;
+                    s.geometry.center.z = z;
+                    s.geometry.spread = Position3D::new(5., 5., 1.4);
+                    s.neurons.base = NeuronConfig {
+                        threshold: 1.,
+                        reset_potential: 0.,
+                        resting_potential: 0.,
+                        membrane_tau_us: 4_000.,
+                        refractory_period_us: 6_000,
+                        activity_trace_tau_us: 12_000.,
+                        ..Default::default()
+                    };
+                    s.neurons.base.intrinsic.threshold_adaptation_gain = 0.08;
+                    s.neurons.base.intrinsic.threshold_adaptation_tau_us = 12_000.;
+                    s.synapses.weight = 0.36;
+                    s.regulation.inhibitory_gain = 1.5;
+                    let rate = if z == -1. { 0.005 } else { 0.002 };
+                    s.plasticity.learning_rate = rate;
+                    s.plasticity.depression_rate = rate * 1.12;
+                    s.plasticity.window_us = 3_500;
+                    s.plasticity.tau_us = 2_000.;
+                    s.plasticity.max_weight = 0.85;
+                    s.growth.length = 1.3;
+                    s.growth.adaptation = 1.;
+                    s
+                })
+                .to_vec(),
+        ));
+        let mut registry = Registry::default();
+        if config.regulated {
+            registry.register("relay-gain-v1", |system| Self::regulate(system, true))?;
+            plan.steps.push(Step::Registered("relay-gain-v1".into()));
+        }
         Ok(Self {
-            system: Self::regulate(system, config.regulated)?,
+            system: plan.build(&registry)?,
             retina,
             config,
         })
     }
 
-    fn regulate(system: NervousSystem, active: bool) -> Result<NervousSystem> {
+    fn regulate(
+        system: NervousSystem,
+        active: bool,
+    ) -> std::result::Result<NervousSystem, nerva::system::SystemError> {
         if active {
-            let backend = RelayGain::new(system.network(), -0.8, 1.7, 0.65, 1.6)?;
+            let backend = RelayGain::new(system.network(), -0.8, 1.7, 0.65, 1.6)
+                .map_err(nerva::system::SystemError::Invalid)?;
             Ok(system.with_compute_backend(backend))
         } else {
             Ok(system)
