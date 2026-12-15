@@ -9,6 +9,10 @@ bereit. Neuronale Mechanismen stammen aus NERVA und dem laufenden Modell.
 [Protokolle und Methoden](dokumentation/README.md) ·
 [Ablage und Reproduktion](ARCHIVING.md) · [Modell und Versuche](../README.md)
 
+[Räumliche Entwicklung im Debian-Versuch](morphogenesis/README.md)
+vergleicht überlagerte Wachstumsvorräte, den Erhalt früher Antworten
+bei weiterem Lernen und Rückwege einer nachträglich gebildeten Schicht.
+
 [Lernbare Generalisierung im Debian-Gast](generalization/README.md)
 vergleicht zeitliche Bildpaarung, fortgesetztes Lernen zweier Befehle
 und lokale Konkurrenz bei unerwarteten Tastenwirkungen. Einzelwerte,
