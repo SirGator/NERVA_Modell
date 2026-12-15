@@ -1,5 +1,12 @@
 # Framework-Migration und Regression
 
+[LR-0079 · Entwicklung an festen Zellorten](../STABLE_ORGANIZATION.md) ·
+[Mustertrennung und Gedächtnis](../separation/REPORT.md) ·
+[Archiv und Checkpoints](../stationary/README.md) ·
+[Sensorik und Rückwege](../fixed_vision/README.md) ·
+[Reifung](../maturation/README.md) ·
+[Regionale Größen](../relay_scaling/README.md)
+
 Stand 15. Dezember 2026. Der erste Umbau betrifft die Konstruktion und
 die Beobachtung. Die Ereigniswarteschlange, Zellphysik, lokalen Regeln,
 Zufallsfolgen und Zeitgrenzen bleiben bei den bisherigen Rust-Typen.
@@ -37,7 +44,10 @@ und die Kennungen neu angelegter Zellen und Kontakte. Die versionierte
 Konfiguration lässt sich als JSON austauschen. Der vollständige
 Zustand enthält zusätzlich die unterwegs befindlichen Impulse.
 Die [Hosttests](../tests/aesm_checkpoint.rs) prüfen den Wiederanlauf
-über mehrere Fenster mit Versetzung und Geburt.
+über mehrere Fenster mit Geburt an einem festen Ort. Seit LR-0079
+bleiben die räumlichen Positionen aller lebenden Zellen erhalten.
+Frühere Checkpoints mit aktiver Bewegung erfordern den
+[archivierten Stand](../stationary/README.md).
 
 ```bash
 cargo test --locked --offline --test aesm_checkpoint
@@ -47,7 +57,7 @@ PYTHON=python3 bash aesm_paths/verify.sh
 
 Der [Hauptversuch](../aesm/README.md) und die
 [Kontrollen für Fernverbindungen und Startkontakte](../aesm_paths/README.md)
-umfassen zusammen 3696 deterministisch wiederholte native Aufträge.
+umfassten im historischen Stand zusammen 3696 native Aufträge.
 Die Debian-Bilder stammen aus LR-0074. Die Entwicklungsregeln bleiben
 bei allen älteren Aufrufen von `build` inaktiv.
 
@@ -63,7 +73,7 @@ Kontakttausch pro Ziel. Gewichtsbegrenzung und [mehrere Startkontakte
 bei Geburt](../child_integration/README.md) sind getrennt konfigurierbar.
 Die [Hosttests](../tests/selectivity_checkpoint.rs) prüfen JSON,
 Postcard und die Fortsetzung mit laufenden Impulsen. Alle 3.696
-LR-0077-Aufträge ergaben nach dieser Erweiterung identische Ergebnisse.
+LR-0077-Aufträge ergaben im damaligen Stand von LR-0078 identische Ergebnisse.
 
 ```bash
 cargo test --locked --offline --test selectivity_checkpoint

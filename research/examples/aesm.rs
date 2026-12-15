@@ -9,9 +9,7 @@ use nerva::{
     development::retina::{AfferentLayout, Change, RetinalProjection},
     framework::{
         GraphBuilder,
-        aesm::{
-            Aesm, AesmConfig, Budget, Conduction, Growth, Mobility, Protection, Reservoir, Wiring,
-        },
+        aesm::{Aesm, AesmConfig, Budget, Conduction, Growth, Protection, Reservoir, Wiring},
     },
     learning::PairStdp,
     runtime::ObservationEvent,
@@ -60,6 +58,9 @@ struct Session {
 }
 
 fn initialize(cfg: Settings, restore: Option<&Network>) -> Result<Aesm> {
+    if cfg.mobile {
+        return Err("retired motion experiment: use stationary/archive.sh for LR-0077".into());
+    }
     let rule = LearningConfig {
         enabled: true,
         a_plus: 0.005,
@@ -94,7 +95,6 @@ fn initialize(cfg: Settings, restore: Option<&Network>) -> Result<Aesm> {
             prune_after: 12,
         }),
         weight_plasticity: cfg.stdp,
-        mobility: cfg.mobile.then(Mobility::default),
         growth: cfg.growth.then(Growth::default),
         reservoirs: cfg
             .center
@@ -120,12 +120,7 @@ fn initialize(cfg: Settings, restore: Option<&Network>) -> Result<Aesm> {
     };
     let mut net = graph::build(cfg.n, cfg.seed, cfg.mixed)?;
     if let Some(live) = restore {
-        if cfg.mobile
-            || cfg.growth
-            || cfg.delay
-            || cfg.wiring
-            || net.synapse_count() != live.synapse_count()
-        {
+        if cfg.growth || cfg.delay || cfg.wiring || net.synapse_count() != live.synapse_count() {
             return Err("isolated weight transfer requires an unchanged graph".into());
         }
         for edge in net.synapses_mut() {
@@ -311,6 +306,12 @@ mod tests {
             frames: vec![train, probe, train],
             restore_weights,
         }
+    }
+    #[test]
+    fn archived_motion_is_rejected() {
+        let mut job = fixed(false);
+        job.cfg.mobile = true;
+        assert!(run(job).is_err());
     }
     #[test]
     fn both_probe_paths_preserve_training() -> Result<()> {

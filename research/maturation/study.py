@@ -1,0 +1,65 @@
+"""Paired physical interventions. Rust alone advances the tissue."""
+import argparse
+import platform
+import random
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+from itertools import product
+from pathlib import Path
+
+from aesm_paths.study import CORE, LAB, checksum, run
+from neural_scaling import runner as lab
+
+HERE = Path(__file__).resolve().parent
+SCHEDULES = {"adult": (1., 0), "low2": (0.6, 2), "low8": (0.6, 8),
+             "high2": (1.3, 2), "high8": (1.3, 8)}
+
+
+def design():
+    for series, nets, patterns in (("one", range(79121, 79127), range(79321, 79324)),
+                                   ("two", range(79221, 79227), range(79421, 79424))):
+        for seed, source, learn in product(nets, patterns, (False, True)):
+            initial = dict(seed=seed, ports=random.Random(source).sample(range(128), 64),
+                           anchors=random.Random(seed ^ 0xDADA).sample(range(128), 16), learning=learn)
+            prefix = f"{series}-{seed}-{source}-{int(learn)}"
+            yield f"{prefix}-none-adult", dict(**initial, birth=None, threshold=1., duration=0)
+            for phase, birth in (("rest", 12), ("new", 20)):
+                for arm, (theta, length) in SCHEDULES.items():
+                    yield f"{prefix}-{phase}-{arm}", dict(**initial, birth=birth,
+                        threshold=theta, duration=length)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--workers", type=int, default=4)
+    args = parser.parse_args()
+    args.folder.mkdir(parents=True)
+    lab.BIN = LAB / "target/release/examples/maturation"
+    jobs = list(design())
+    files = [HERE / "study.py", HERE / "PLAN.md", LAB / "examples/maturation.rs",
+             LAB / "examples/aesm/graph.rs", LAB / "examples/aesm_paths/protocol.rs",
+             LAB / "aesm_paths/study.py", LAB / "temporal_access/study.py",
+             LAB / "neural_scaling/runner.py", LAB / "Cargo.toml", LAB / "Cargo.lock",
+             CORE / "Cargo.toml", *(CORE / "src").rglob("*.rs")]
+    metadata = dict(
+        commits={r: subprocess.check_output(["git", "-C", CORE.parent / r, "rev-parse", "HEAD"],
+                                           text=True).strip() for r in lab.REPOS},
+        source={str(f.relative_to(CORE.parent)): checksum(f) for f in files},
+        version=subprocess.check_output(["rustc", "-V"], text=True).strip(),
+        binary=checksum(lab.BIN), backend="CPU", python=platform.python_version(),
+        build="cargo build --offline --locked --release --jobs 3 --example maturation",
+        jobs=dict(jobs), workers=args.workers, wall_limit_s=90, address_limit_mib=2048,
+    )
+    lab.save(args.folder / "manifest.json.gz", metadata)
+    with ThreadPoolExecutor(args.workers) as pool:
+        costs = dict(pool.map(lambda spec: run(args.folder, spec), jobs))
+    failed = {k: v for k, v in costs.items() if v.get("reason")}
+    lab.save(args.folder / "failures.json", failed)
+    print(len(costs), "runs", len(failed), "failures")
+    if failed:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

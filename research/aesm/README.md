@@ -1,4 +1,9 @@
 # LR-0077 · Zeitlernen bei lokaler Ressourcenknappheit
+> **Archivstand vor LR-0079.** Die ursprünglichen Messdaten bleiben hier
+> erhalten. Für die damalige Simulation mit Bewegung die
+> [archivierten Revisionen](../stationary/README.md) verwenden.
+> Auf dem aktuellen Arbeitsstand prüfen die folgenden Skripte die
+> stationären Fälle und gegebenenfalls die neuen Geburtstabellen.
 
 Wie verändern sich zeitlich selektive Antworten, wenn Neuronen neben
 Gewichten auch Kontakte, Laufzeiten und räumliche Strukturen anpassen?

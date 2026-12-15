@@ -120,8 +120,12 @@ def replay(main, additional):
     for folder, label in ((main, ""), (additional, "recall_")):
         previous = lab.load(BASE / (label + "manifest.json.gz"))
         fresh = lab.load(folder / "manifest.json")
-        check(fresh["groups"] == previous["groups"], "unmatched replay design")
+        selected = {c: study.stationary(specs) for c, specs in previous["groups"].items()}
+        check(fresh["groups"] == selected, "unmatched stationary replay design")
+        expected = {s["id"] for specs in selected.values() for s in specs}
         archive = read(BASE / (label + "runs.csv.gz"))
+        archive = [r for r in archive if r["id"] in expected]
+        check(len(archive) == len(expected), "missing stationary reference")
         observed = []
         for row in archive:
             record = lab.load(folder / row["cohort"] / (row["id"] + ".json.gz"))
@@ -159,6 +163,7 @@ def smoke():
             defs = recall.design() if group == "recall" else study.design(group)
             runs = read(BASE / ("recall_runs.csv.gz" if group == "recall" else "runs.csv.gz"))
             by_id = {r["id"]: r for r in runs}
+            defs = study.stationary(defs)
             for s in (defs[0], defs[-1]):
                 cost = study.run(folder, s, bank)
                 check(cost.get("exit") == 0, "smoke run")

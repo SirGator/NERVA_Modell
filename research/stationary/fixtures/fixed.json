@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "weight_plasticity": true,
+  "prices": {
+    "cell": 1,
+    "contact": 1,
+    "per_length": 1,
+    "spike": 3,
+    "arrival": 1,
+    "weight": 1,
+    "delay": 2,
+    "formation": 8,
+    "movement": 37,
+    "birth": 16
+  },
+  "budget": {
+    "capacity": 100,
+    "initial": 80,
+    "refill": 10
+  },
+  "reservoirs": [
+    {
+      "center": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "radius": 2.0,
+      "budget": {
+        "capacity": 64,
+        "initial": 50,
+        "refill": 5
+      },
+      "transfer": 4
+    }
+  ],
+  "conduction": {
+    "min_us": 100,
+    "max_us": 3500,
+    "step_us": 100,
+    "window_us": 3500,
+    "confirmations": 2
+  },
+  "wiring": {
+    "radius": 0.9,
+    "max_in": 10,
+    "confirmations": 2,
+    "window_us": 3500,
+    "delay_us": 1500,
+    "weight": 0.4,
+    "prune_after": 12
+  },
+  "protection": {
+    "window_us": 3500,
+    "confirmations": 1,
+    "hold_windows": 16,
+    "lock": false
+  },
+  "mobility": null,
+  "growth": {
+    "min_arrivals": 1,
+    "confirmations": 1,
+    "max_children": 1,
+    "offset": 0.05,
+    "delay_us": 1000,
+    "weight": 0.4,
+    "retire_after": 32
+  }
+}

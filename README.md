@@ -1,5 +1,12 @@
 # Modell- und Versuchscode
 
+[LR-0079 · Entwicklung an festen Zellorten](research/STABLE_ORGANIZATION.md) ·
+[Mustertrennung und Gedächtnis](research/separation/REPORT.md) ·
+[Archiv und Checkpoints](research/stationary/README.md) ·
+[Sensorik und Rückwege](research/fixed_vision/README.md) ·
+[Reifung](research/maturation/README.md) ·
+[Regionale Größen](research/relay_scaling/README.md)
+
 [Lokale Konkurrenz und Erhalt selektiver Antworten](research/selectivity/README.md) ·
 [Neue Zellen](research/child_integration/README.md) ·
 [Debian-Bildreihen](research/selective_vm/README.md) ·

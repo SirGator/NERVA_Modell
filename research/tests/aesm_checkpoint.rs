@@ -4,9 +4,7 @@ use nerva::{
     core::{Network, Neuron, NeuronId, Polarity, SimTime, Synapse, SynapseId},
     framework::{
         GraphBuilder,
-        aesm::{
-            Aesm, AesmConfig, Budget, Conduction, Growth, Mobility, Protection, Reservoir, Wiring,
-        },
+        aesm::{Aesm, AesmConfig, Budget, Conduction, Growth, Protection, Reservoir, Wiring},
     },
     learning::PairStdp,
     math::Position3D,
@@ -38,10 +36,6 @@ fn recipe() -> AesmConfig {
         }),
         conduction: Some(Conduction {
             min_us: 100,
-            ..Default::default()
-        }),
-        mobility: Some(Mobility {
-            confirmations: 1,
             ..Default::default()
         }),
         protection: Some(Protection {
@@ -131,11 +125,11 @@ fn first_window() -> Aesm {
     .build_aesm(recipe())
     .unwrap();
     drive(&mut a, 0);
-    // The second spike on edge 0 arrives in the next window, after a move.
+    // The second spike on edge 0 arrives in the next window, after a birth.
     a.schedule_external_input(SimTime(900), NeuronId(0), 1.6)
         .unwrap();
     let s = a.run_window(SimTime(1_000), true).unwrap().stats;
-    assert_eq!((s.born, s.moved, s.formed), (1, 1, 1));
+    assert_eq!((s.born, s.moved, s.formed), (1, 0, 1));
     assert!(s.transferred > 0 && s.weight_changes > 0);
     assert_eq!(a.cell(NeuronId(3)).unwrap().energy, Some(0));
     assert_eq!(a.trace(SynapseId(0)).unwrap().streak, 1);
@@ -229,4 +223,40 @@ fn truncation_and_a_valid_recipe_incompatible_with_saved_balances_are_rejected()
     let invalid: Aesm = postcard::from_bytes(&bytes).unwrap();
     assert_eq!(invalid.config(), &other);
     assert!(invalid.validate_checkpoint().is_err());
+}
+
+#[test]
+fn legacy_fixed_state_continues_bit_for_bit() {
+    let bytes = include_bytes!("../stationary/fixtures/fixed.bin");
+    let mut old: Aesm = postcard::from_bytes(bytes).unwrap();
+    old.validate_checkpoint().unwrap();
+    assert_eq!(postcard::to_stdvec(&old).unwrap(), bytes);
+    let cfg: AesmConfig =
+        serde_json::from_slice(include_bytes!("../stationary/fixtures/fixed.json")).unwrap();
+    assert_eq!(old.config(), &cfg);
+    let new = serde_json::to_value(&cfg).unwrap();
+    assert!(new.get("mobility").is_none());
+    assert!(new["prices"].get("movement").is_none());
+    for t in [1000, 2000, 3000, 4000] {
+        drive(&mut old, t);
+        let stats = old.run_window(SimTime(t + 1000), true).unwrap().stats;
+        assert_eq!(stats.moved, 0);
+    }
+    old.validate_checkpoint().unwrap();
+    assert_eq!(
+        postcard::to_stdvec(&old).unwrap(),
+        include_bytes!("../stationary/fixtures/continued.bin")
+    );
+}
+
+#[test]
+fn moving_states_are_never_silently_reinterpreted() {
+    assert!(
+        postcard::from_bytes::<Aesm>(include_bytes!("../stationary/fixtures/moving.bin")).is_err()
+    );
+    let json = include_bytes!("../stationary/fixtures/moving.json");
+    assert!(serde_json::from_slice::<AesmConfig>(json).is_err());
+    let mut cfg = serde_json::from_slice::<serde_json::Value>(json).unwrap();
+    cfg["mobility"]["unknown"] = true.into();
+    assert!(serde_json::from_value::<AesmConfig>(cfg).is_err());
 }

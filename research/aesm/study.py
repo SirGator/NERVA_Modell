@@ -71,6 +71,11 @@ def design(cohort):
     return out
 
 
+def stationary(specs):
+    """The complete historical design remains available for table validation."""
+    return [s for s in specs if not s["mobile"]]
+
+
 def pilot():
     return [
         spec("pilot", n, mixed, s, f, arm, b)
@@ -257,7 +262,8 @@ def main():
     parser.add_argument("--binary", type=Path, default=BINARY)
     args = parser.parse_args()
     lab.BIN = args.binary.resolve()
-    stage(args.folder, {"pilot": pilot()} if args.pilot else {c: design(c) for c in COHORTS}, args.workers)
+    groups = {"pilot": pilot()} if args.pilot else {c: design(c) for c in COHORTS}
+    stage(args.folder, {c: stationary(specs) for c, specs in groups.items()}, args.workers)
 
 
 if __name__ == "__main__":

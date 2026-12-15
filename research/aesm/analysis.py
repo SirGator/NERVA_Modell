@@ -13,7 +13,7 @@ from neural_scaling import runner as lab
 from neural_scaling.fit_models import crossed, indices, interval
 from neural_scaling.metrics import csv_write
 
-from .study import BANK, COHORTS, design, request
+from .study import BANK, COHORTS, design, request, stationary
 
 KEY = ("cohort", "n", "mixed", "arm", "budget")
 COST = (
@@ -403,6 +403,8 @@ def analyze(folder, out):
         writer = None
         for group in COHORTS:
             specs = design(group)
+            if metadata["groups"][group] == stationary(specs):
+                specs = stationary(specs)
             if metadata["groups"][group] != specs or lab.load(folder / group / "failures.json"):
                 raise ValueError("aborted or unpaired session")
             for s in specs:

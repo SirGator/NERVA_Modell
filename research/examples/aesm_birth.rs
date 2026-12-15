@@ -5,7 +5,7 @@ mod graph;
 mod protocol;
 use nerva::{
     core::{Network, NeuronId, Polarity, SimTime, SynapseId},
-    framework::aesm::{AesmConfig, Budget, Conduction, Growth, Mobility, Wiring},
+    framework::aesm::{AesmConfig, Budget, Conduction, Growth, Wiring},
     runtime::ObservationEvent,
 };
 use protocol::N;
@@ -32,7 +32,6 @@ fn run(j: Job) -> Result<Value> {
         }),
         wiring: Some(Wiring::default()),
         conduction: Some(Conduction::default()),
-        mobility: Some(Mobility::default()),
         growth: Some(Growth {
             weight: j.starter,
             ..Default::default()
@@ -41,6 +40,11 @@ fn run(j: Job) -> Result<Value> {
     };
     let mut sys = protocol::build(j.seed, &j.ports, true, j.maximum, cfg)?;
     let start = graph::snapshot(sys.network());
+    let mut positions: BTreeMap<_, _> = sys
+        .network()
+        .neurons()
+        .map(|n| (n.id(), n.position()))
+        .collect();
     let mut children = BTreeMap::new();
     let mut train = vec![];
     let mut arrivals = vec![];
@@ -58,6 +62,14 @@ fn run(j: Job) -> Result<Value> {
             )?;
         }
         let report = sys.run_window(SimTime(t + FRAME), true)?;
+        if report.stats.moved != 0 {
+            return Err("unexpected movement".into());
+        }
+        for cell in sys.network().neurons() {
+            if *positions.entry(cell.id()).or_insert(cell.position()) != cell.position() {
+                return Err("position changed after birth".into());
+            }
+        }
         for e in report.events {
             match e {
                 ObservationEvent::SpikeEmitted(s) if s.neuron_id.0 >= N => {

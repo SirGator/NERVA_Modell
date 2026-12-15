@@ -1,4 +1,9 @@
 # LR-0077 · Neue Fernkontakte und die ersten Spikes einer Zelle
+> **Archivstand vor LR-0079.** Die ursprünglichen Messdaten bleiben hier
+> erhalten. Für die damalige Simulation mit Bewegung die
+> [archivierten Revisionen](../stationary/README.md) verwenden.
+> Auf dem aktuellen Arbeitsstand prüfen die folgenden Skripte die
+> stationären Fälle und gegebenenfalls die neuen Geburtstabellen.
 
 Die [Hauptstudie](../aesm/REPORT.md) fand keinen gemeinsamen Vorteil
 der Kontakt- und Laufzeitänderung. Zwei explorative Folgeversuche prüfen

@@ -22,10 +22,12 @@ cargo build --locked --offline --release --jobs 3 --example aesm_paths --example
 "$py" -m aesm_paths.study "$work/birth" --birth --workers "${WORKERS:-4}"
 "$py" -m aesm_paths.analyze "$work/paths" "$work/results"
 "$py" -m aesm_paths.birth "$work/birth" "$work/results"
-for name in runs windows birth_runs birth_windows children; do
+for name in runs windows; do
     cmp <(gzip -dc "aesm_paths/results/$name.csv.gz") <(gzip -dc "$work/results/$name.csv.gz")
 done
-for name in summary birth; do
-    cmp "aesm_paths/results/$name.csv" "$work/results/$name.csv"
+cmp "aesm_paths/results/summary.csv" "$work/results/summary.csv"
+for name in birth_runs birth_windows children; do
+    cmp <(gzip -dc "stationary/results/birth/$name.csv.gz") <(gzip -dc "$work/results/$name.csv.gz")
 done
-echo "LR-0077 paths and birth OK"
+cmp "stationary/results/birth/birth.csv" "$work/results/birth.csv"
+echo "LR-0077 paths and LR-0079 stationary births OK"

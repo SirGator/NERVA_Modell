@@ -1,4 +1,9 @@
 # LR-0078 · Wann feuern neu entstandene Zellen?
+> **Archivstand vor LR-0079.** Die ursprünglichen Messdaten bleiben hier
+> erhalten. Für die damalige Simulation mit Bewegung die
+> [archivierten Revisionen](../stationary/README.md) verwenden.
+> Auf dem aktuellen Arbeitsstand prüfen die folgenden Skripte die
+> stationären Fälle und gegebenenfalls die neuen Geburtstabellen.
 
 **Drei schwache lokale Kontakte ermöglichten in beiden Serien die erste
 Entladung. Eine zuverlässige Änderung der binären Antworten älterer

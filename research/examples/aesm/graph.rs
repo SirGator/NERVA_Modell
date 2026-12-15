@@ -34,7 +34,7 @@ impl Draw {
 }
 
 pub(super) fn build(n: usize, seed: u64, mixed: bool) -> Result<Network> {
-    if !matches!(n, 128 | 256) {
+    if !matches!(n, 128 | 256 | 512) {
         return Err("unsupported cell count".into());
     }
     let mut positions = Draw(seed);
@@ -152,7 +152,7 @@ mod tests {
     use std::collections::BTreeSet;
     #[test]
     fn only_two_slots_change_and_clocks_match() -> Result<()> {
-        for n in [128, 256] {
+        for n in [128, 256, 512] {
             let a = build(n, 1601, false)?;
             let b = build(n, 1601, true)?;
             assert_eq!(a.synapse_count(), n * DEGREE);

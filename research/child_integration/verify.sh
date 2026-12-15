@@ -22,9 +22,9 @@ cargo build --locked --offline --release --jobs 3 --example child_integration
 "$py" -m child_integration.study "$work/raw" --workers "${WORKERS:-4}"
 "$py" -m child_integration.analyze "$work/raw" "$work/results"
 for name in runs windows children probes pairs followup; do
-    cmp <(gzip -dc "child_integration/results/$name.csv.gz") <(gzip -dc "$work/results/$name.csv.gz")
+    cmp <(gzip -dc "stationary/results/children/$name.csv.gz") <(gzip -dc "$work/results/$name.csv.gz")
 done
 for name in summary effects; do
-    cmp "child_integration/results/$name.csv" "$work/results/$name.csv"
+    cmp "stationary/results/children/$name.csv" "$work/results/$name.csv"
 done
-echo "LR-0078 child integration OK"
+echo "LR-0079 stationary child integration OK"

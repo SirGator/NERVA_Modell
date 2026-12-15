@@ -1,5 +1,12 @@
 # Research-Harness
 
+[LR-0079 · Entwicklung an festen Zellorten](STABLE_ORGANIZATION.md) ·
+[Mustertrennung und Gedächtnis](separation/REPORT.md) ·
+[Archiv und Checkpoints](stationary/README.md) ·
+[Sensorik und Rückwege](fixed_vision/README.md) ·
+[Reifung](maturation/README.md) ·
+[Regionale Größen](relay_scaling/README.md)
+
 Der Harness führt kontrollierte Versuche mit festen Konfigurationen,
 Parameterrastern, Seeds und Kontrollgruppen aus. Er prüft Replay und
 Ergebnisintegrität und stellt externe Analysen sowie einen SQLite-Katalog

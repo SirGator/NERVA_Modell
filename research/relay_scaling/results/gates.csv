@@ -1,0 +1,5 @@
+alpha,anchor,middle,larger,receiving_sizes,functional_sizes,all_receiving,all_functional
+0.0,32,32,32,3,0,1,0
+0.5,32,38,48,3,0,1,0
+1.0,32,43,64,3,0,1,0
+1.5,32,46,77,3,0,1,0
