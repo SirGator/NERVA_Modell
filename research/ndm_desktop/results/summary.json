@@ -1,0 +1,153 @@
+{
+  "checkpoint_sha256": {
+    "100": "9f32ce06258d255f25310f3018aefc842b91a39ca6fab3aa1b2ab025e7dc3f1f",
+    "200": "0d8e208f7d79ac7bd9c67a8e8137b733999a97a92df8e84667f7262fe51aa28b"
+  },
+  "distinct_frames": 131,
+  "elapsed_us": 31355671,
+  "frozen": {
+    "actions_after_first": {
+      "b": 40,
+      "click": 50,
+      "down": 49,
+      "left": 17,
+      "right": 43
+    },
+    "after_first": {
+      "changes": 0,
+      "growth": 0,
+      "limited": 0,
+      "pixels": 531378,
+      "spikes": 6874
+    },
+    "changed_frames_after_first": 147,
+    "end_edges": 16048,
+    "first": {
+      "action": "click",
+      "active": 249,
+      "changes": 0,
+      "edges": 16048,
+      "growth": 0,
+      "hash": 10337246437058008565,
+      "limited": 0,
+      "pixels": 1023950,
+      "spikes": 250,
+      "stable": 0,
+      "step": 1
+    },
+    "remaining": 199,
+    "same_action_after_first": 70,
+    "silent_after_first": 0
+  },
+  "joint": {
+    "actions_after_first": {
+      "b": 45,
+      "click": 55,
+      "down": 44,
+      "left": 10,
+      "right": 45
+    },
+    "after_first": {
+      "changes": 14216,
+      "growth": 131,
+      "limited": 1262,
+      "pixels": 531378,
+      "spikes": 7903
+    },
+    "changed_frames_after_first": 147,
+    "end_edges": 16179,
+    "first": {
+      "action": "click",
+      "active": 249,
+      "changes": 0,
+      "edges": 16048,
+      "growth": 0,
+      "hash": 10337246437058008565,
+      "limited": 0,
+      "pixels": 1023950,
+      "spikes": 250,
+      "stable": 0,
+      "step": 1
+    },
+    "remaining": 199,
+    "same_action_after_first": 199,
+    "silent_after_first": 0
+  },
+  "passive": {
+    "actions_after_first": {
+      "b": 48,
+      "click": 45,
+      "down": 46,
+      "left": 18,
+      "right": 42
+    },
+    "after_first": {
+      "changes": 85,
+      "growth": 2,
+      "limited": 0,
+      "pixels": 0,
+      "spikes": 5018
+    },
+    "changed_frames_after_first": 0,
+    "end_edges": 16050,
+    "first": {
+      "action": "click",
+      "active": 249,
+      "changes": 0,
+      "edges": 16048,
+      "growth": 0,
+      "hash": 10337246437058008565,
+      "limited": 0,
+      "pixels": 1023950,
+      "spikes": 250,
+      "stable": 0,
+      "step": 1
+    },
+    "remaining": 199,
+    "same_action_after_first": 54,
+    "silent_after_first": 0
+  },
+  "received": 45,
+  "responses": {
+    "a": {
+      "attempts": 0,
+      "different": 0,
+      "pixels": 0
+    },
+    "b": {
+      "attempts": 45,
+      "different": 45,
+      "pixels": 46577
+    },
+    "click": {
+      "attempts": 56,
+      "different": 56,
+      "pixels": 374055
+    },
+    "down": {
+      "attempts": 44,
+      "different": 9,
+      "pixels": 20858
+    },
+    "left": {
+      "attempts": 10,
+      "different": 10,
+      "pixels": 21510
+    },
+    "right": {
+      "attempts": 45,
+      "different": 28,
+      "pixels": 69026
+    },
+    "up": {
+      "attempts": 0,
+      "different": 0,
+      "pixels": 0
+    },
+    "wait": {
+      "attempts": 0,
+      "different": 0,
+      "pixels": 0
+    }
+  }
+}

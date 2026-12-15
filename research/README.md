@@ -1,5 +1,10 @@
 # Research-Harness
 
+[LR-0085 · NDM-0](NDM-0.md) ·
+[Gemeinsames Gewebe](ndm0/README.md) ·
+[Späte Handlungswirkungen](ndm_late/README.md) ·
+[Debian und Forschungsansicht](ndm_desktop/README.md)
+
 [LR-0084 · Lokale Signalweiterleitung und Exploration](LR-0084.md) ·
 [Budget und Verkettung](flow_control/README.md) ·
 [Visuelle Regulation](field_regulation/README.md) ·

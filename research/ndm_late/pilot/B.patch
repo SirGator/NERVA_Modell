@@ -1,0 +1,13 @@
+--- ndm0.rs
++++ ndm0.rs
+@@ -211,5 +210,0 @@
+-        // run_until only processes real events. Seal the idle tail too so a
+-        // saved or forked clock denotes the exact sampling boundary.
+-        if self.sim.current_time().0 < end {
+-            self.sim.apply_geometry(SimTime(end), Default::default())?;
+-        }
+--- ndm0/development.rs
++++ ndm0/development.rs
+@@ -167 +167 @@
+-            // Sustained magnitude can include an already strong spatial contact.
++            // Only sustained, strengthened contacts can exceed the protection threshold.

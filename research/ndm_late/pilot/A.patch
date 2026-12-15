@@ -1,0 +1,33 @@
+--- ndm0.rs
++++ ndm0.rs
+@@ -103 +103 @@
+-            cfg.intrinsic.threshold_adaptation_gain = 0.20 + 0.10 * (1. - y);
++            cfg.intrinsic.threshold_adaptation_gain = 0.12 + 0.10 * (1. - y);
+@@ -127 +127 @@
+-                0.024 + 0.37 / (1. + (d / 2.5).powi(4))
++                0.033 + 0.24 / (1. + (d / 2.5).powi(4))
+@@ -141 +141 @@
+-        a_plus: 0.016,
++        a_plus: 0.032,
+@@ -145,2 +145,2 @@
+-        stdp_window_us: 750,
+-        max_weight: 0.44,
++        stdp_window_us: 1100,
++        max_weight: 0.65,
+@@ -211,5 +210,0 @@
+-        // run_until only processes real events. Seal the idle tail too so a
+-        // saved or forked clock denotes the exact sampling boundary.
+-        if self.sim.current_time().0 < end {
+-            self.sim.apply_geometry(SimTime(end), Default::default())?;
+-        }
+--- ndm0/development.rs
++++ ndm0/development.rs
+@@ -54 +54 @@
+-                limit(net.outgoing_synapse_ids(owner), 1.5 + 0.30 * field)?,
++                limit(net.outgoing_synapse_ids(owner), 2.75 + 0.5 * field)?,
+@@ -58 +58 @@
+-                limit(net.incoming_synapse_ids(owner), 1.10 + 0.30 * field)?,
++                limit(net.incoming_synapse_ids(owner), 1.5 + 0.5 * field)?,
+@@ -167 +167 @@
+-            // Sustained magnitude can include an already strong spatial contact.
++            // Only sustained, strengthened contacts can exceed the protection threshold.

@@ -1,0 +1,502 @@
+{
+  "journal_sha256": "c96083efcf2df9e16e36e73546fe75deba88a7ac3b8135915a791d506de13c82",
+  "trace": [
+    {
+      "kind": "control",
+      "us": 32088502,
+      "state": "take"
+    },
+    {
+      "kind": "text",
+      "us": 34518787,
+      "length": 2
+    },
+    {
+      "kind": "manual",
+      "us": 37230126,
+      "applied": "a",
+      "xy": [
+        640,
+        400
+      ]
+    },
+    {
+      "kind": "control",
+      "us": 40662507,
+      "state": "run"
+    },
+    {
+      "kind": "live",
+      "us": 40755257,
+      "step": 1,
+      "intended": "click",
+      "applied": "click",
+      "captured_us": 40673514,
+      "xy": [
+        640,
+        400
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 40931922,
+      "step": 2,
+      "intended": "b",
+      "applied": "b",
+      "captured_us": 40866630,
+      "xy": [
+        640,
+        400
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 41082449,
+      "step": 3,
+      "intended": "right",
+      "applied": "right",
+      "captured_us": 41043053,
+      "xy": [
+        672,
+        400
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 41229736,
+      "step": 4,
+      "intended": "down",
+      "applied": "down",
+      "captured_us": 41192438,
+      "xy": [
+        672,
+        432
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 41372461,
+      "step": 5,
+      "intended": "down",
+      "applied": "down",
+      "captured_us": 41340201,
+      "xy": [
+        672,
+        464
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 41515766,
+      "step": 6,
+      "intended": "down",
+      "applied": "down",
+      "captured_us": 41482434,
+      "xy": [
+        672,
+        496
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 41661103,
+      "step": 7,
+      "intended": "down",
+      "applied": "down",
+      "captured_us": 41627362,
+      "xy": [
+        672,
+        528
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 41800534,
+      "step": 8,
+      "intended": "click",
+      "applied": "click",
+      "captured_us": 41769366,
+      "xy": [
+        672,
+        528
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 41939276,
+      "step": 9,
+      "intended": "left",
+      "applied": "left",
+      "captured_us": 41908895,
+      "xy": [
+        640,
+        528
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 42086543,
+      "step": 10,
+      "intended": "right",
+      "applied": "right",
+      "captured_us": 42051538,
+      "xy": [
+        672,
+        528
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 42222883,
+      "step": 11,
+      "intended": "left",
+      "applied": "left",
+      "captured_us": 42195505,
+      "xy": [
+        640,
+        528
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 42364105,
+      "step": 12,
+      "intended": "click",
+      "applied": "click",
+      "captured_us": 42332287,
+      "xy": [
+        640,
+        528
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 42540343,
+      "step": 13,
+      "intended": "b",
+      "applied": "b",
+      "captured_us": 42478164,
+      "xy": [
+        640,
+        528
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 42719297,
+      "step": 14,
+      "intended": "b",
+      "applied": "b",
+      "captured_us": 42648221,
+      "xy": [
+        640,
+        528
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 42860802,
+      "step": 15,
+      "intended": "click",
+      "applied": "click",
+      "captured_us": 42828527,
+      "xy": [
+        640,
+        528
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 43004423,
+      "step": 16,
+      "intended": "down",
+      "applied": "down",
+      "captured_us": 42968987,
+      "xy": [
+        640,
+        560
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 43148689,
+      "step": 17,
+      "intended": "right",
+      "applied": "right",
+      "captured_us": 43113885,
+      "xy": [
+        672,
+        560
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 43296914,
+      "step": 18,
+      "intended": "right",
+      "applied": "right",
+      "captured_us": 43258367,
+      "xy": [
+        704,
+        560
+      ]
+    },
+    {
+      "kind": "control",
+      "us": 43397124,
+      "state": "pause"
+    },
+    {
+      "kind": "control",
+      "us": 46396855,
+      "state": "take"
+    },
+    {
+      "kind": "manual",
+      "us": 49316231,
+      "applied": "left",
+      "xy": [
+        672,
+        560
+      ]
+    },
+    {
+      "kind": "control",
+      "us": 60314220,
+      "state": "run"
+    },
+    {
+      "kind": "live",
+      "us": 60362592,
+      "step": 19,
+      "intended": "click",
+      "applied": "click",
+      "captured_us": 60328438,
+      "xy": [
+        672,
+        560
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 60528749,
+      "step": 20,
+      "intended": "click",
+      "applied": "click",
+      "captured_us": 60476266,
+      "xy": [
+        672,
+        560
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 60702807,
+      "step": 21,
+      "intended": "b",
+      "applied": "b",
+      "captured_us": 60641168,
+      "xy": [
+        672,
+        560
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 60886858,
+      "step": 22,
+      "intended": "b",
+      "applied": "b",
+      "captured_us": 60813492,
+      "xy": [
+        672,
+        560
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 61058847,
+      "step": 23,
+      "intended": "b",
+      "applied": "b",
+      "captured_us": 60996596,
+      "xy": [
+        672,
+        560
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 61211382,
+      "step": 24,
+      "intended": "click",
+      "applied": "click",
+      "captured_us": 61169240,
+      "xy": [
+        672,
+        560
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 61387375,
+      "step": 25,
+      "intended": "b",
+      "applied": "b",
+      "captured_us": 61320673,
+      "xy": [
+        672,
+        560
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 61545325,
+      "step": 26,
+      "intended": "down",
+      "applied": "down",
+      "captured_us": 61497039,
+      "xy": [
+        672,
+        592
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 61693159,
+      "step": 27,
+      "intended": "down",
+      "applied": "down",
+      "captured_us": 61657010,
+      "xy": [
+        672,
+        624
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 61843088,
+      "step": 28,
+      "intended": "down",
+      "applied": "down",
+      "captured_us": 61801975,
+      "xy": [
+        672,
+        656
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 61995581,
+      "step": 29,
+      "intended": "down",
+      "applied": "down",
+      "captured_us": 61957583,
+      "xy": [
+        672,
+        679
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 62177285,
+      "step": 30,
+      "intended": "b",
+      "applied": "b",
+      "captured_us": 62104446,
+      "xy": [
+        672,
+        679
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 62325345,
+      "step": 31,
+      "intended": "click",
+      "applied": "click",
+      "captured_us": 62285313,
+      "xy": [
+        672,
+        679
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 62476763,
+      "step": 32,
+      "intended": "down",
+      "applied": "down",
+      "captured_us": 62435334,
+      "xy": [
+        672,
+        679
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 62612469,
+      "step": 33,
+      "intended": "right",
+      "applied": "right",
+      "captured_us": 62585632,
+      "xy": [
+        704,
+        679
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 62791186,
+      "step": 34,
+      "intended": "b",
+      "applied": "b",
+      "captured_us": 62721425,
+      "xy": [
+        704,
+        679
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 62940378,
+      "step": 35,
+      "intended": "click",
+      "applied": "click",
+      "captured_us": 62900080,
+      "xy": [
+        704,
+        679
+      ]
+    },
+    {
+      "kind": "live",
+      "us": 63096793,
+      "step": 36,
+      "intended": "click",
+      "applied": "click",
+      "captured_us": 63049501,
+      "xy": [
+        704,
+        679
+      ]
+    },
+    {
+      "kind": "control",
+      "us": 63234712,
+      "state": "quit"
+    },
+    {
+      "kind": "live",
+      "us": 63234892,
+      "step": 37,
+      "intended": "right",
+      "applied": null,
+      "captured_us": 63212648,
+      "xy": [
+        704,
+        679
+      ]
+    }
+  ]
+}

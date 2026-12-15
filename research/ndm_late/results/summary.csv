@@ -1,0 +1,9 @@
+group,world,sessions,old_n,late_n,acquired,retained,available,new,apparent,cut,sham,passed
+one,open,12,60,24,49,49,21,19,19,0,70,12
+one,replace,12,60,24,49,49,21,19,19,0,68,12
+one,blocked,12,60,24,49,49,0,0,0,0,51,0
+one,frozen,12,60,24,0,0,21,0,0,0,0,0
+two,open,12,60,24,52,51,23,23,23,0,74,12
+two,replace,12,60,24,52,52,23,23,23,0,75,12
+two,blocked,12,60,24,52,51,0,0,0,0,51,0
+two,frozen,12,60,24,0,0,23,0,0,0,0,0

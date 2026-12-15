@@ -1,5 +1,10 @@
 # Modell- und Versuchscode
 
+[LR-0085 · NDM-0](research/NDM-0.md) ·
+[Gemeinsames Gewebe](research/ndm0/README.md) ·
+[Späte Handlungswirkungen](research/ndm_late/README.md) ·
+[Debian und Forschungsansicht](research/ndm_desktop/README.md)
+
 [LR-0084 · Lokale Signalweiterleitung und Exploration](research/LR-0084.md) ·
 [Budget und Verkettung](research/flow_control/README.md) ·
 [Visuelle Regulation](research/field_regulation/README.md) ·
