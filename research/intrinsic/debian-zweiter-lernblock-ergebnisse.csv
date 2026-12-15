@@ -1,0 +1,37 @@
+arm,trial,first_folder,last_folder,question_id,wording,target,command_keys,answer_keys,visible_answer,verified_list,passed,learned_fields
+recall,0,Bivox,Ymoox,2,first_block,y,l s ret,y,y,1,1,0
+recall,1,Bivox,Ymoox,3,first_block,x,l s ret,x,x,1,1,0
+recall,2,Bivox,Ymoox,0,original,y,l s ret,y,y,1,1,
+recall,3,Bivoy,Xmoox,1,original,y,l s ret,y,y,1,1,
+recall,4,Bivoy,Xmoox,0,original,x,l s ret,x,x,1,1,
+recall,5,Bivox,Ymoox,1,original,x,l s ret,x,x,1,1,
+recall,6,Bivox,Ymoox,4,second_block,y,l s ret,y,y,1,1,0
+recall,7,Bivoy,Xmoox,4,second_block,x,l s ret,x,x,1,1,0
+recall,8,Bivoy,Xmoox,2,first_block,x,l s ret,x,x,1,1,0
+recall,9,Bivoy,Xmoox,5,second_block,y,l s ret,y,y,1,1,0
+recall,10,Bivox,Ymoox,5,second_block,x,l s ret,x,x,1,1,0
+recall,11,Bivoy,Xmoox,3,first_block,y,l s ret,y,y,1,1,0
+direct,0,Bivox,Ymoox,2,first_block,y,l s ret,y,y,1,1,0
+direct,1,Bivox,Ymoox,3,first_block,x,l s ret,x,x,1,1,0
+direct,2,Bivox,Ymoox,0,original,y,l s ret,y,y,1,1,
+direct,3,Bivoy,Xmoox,1,original,y,l s ret,y,y,1,1,
+direct,4,Bivoy,Xmoox,0,original,x,l s ret,x,x,1,1,
+direct,5,Bivox,Ymoox,1,original,x,l s ret,x,x,1,1,
+direct,6,Bivox,Ymoox,4,second_block,y,l s ret,c f g v e e spc g,,1,0,
+direct,7,Bivoy,Xmoox,4,second_block,x,l s ret,c f g v e e spc g,,1,0,
+direct,8,Bivoy,Xmoox,2,first_block,x,l s ret,x,x,1,1,0
+direct,9,Bivoy,Xmoox,5,second_block,y,l s ret,c ret ret,,1,0,
+direct,10,Bivox,Ymoox,5,second_block,x,l s ret,c ret ret,,1,0,
+direct,11,Bivoy,Xmoox,3,first_block,y,l s ret,y,y,1,1,0
+frozen,0,Bivox,Ymoox,2,first_block,y,l s ret,y,y,1,1,0
+frozen,1,Bivox,Ymoox,3,first_block,x,l s ret,x,x,1,1,0
+frozen,2,Bivox,Ymoox,0,original,y,l s ret,y,y,1,1,
+frozen,3,Bivoy,Xmoox,1,original,y,l s ret,y,y,1,1,
+frozen,4,Bivoy,Xmoox,0,original,x,l s ret,x,x,1,1,
+frozen,5,Bivox,Ymoox,1,original,x,l s ret,x,x,1,1,
+frozen,6,Bivox,Ymoox,4,second_block,y,l s ret,c f g v e e spc g,,1,0,
+frozen,7,Bivoy,Xmoox,4,second_block,x,l s ret,c f g v e e spc g,,1,0,
+frozen,8,Bivoy,Xmoox,2,first_block,x,l s ret,x,x,1,1,0
+frozen,9,Bivoy,Xmoox,5,second_block,y,l s ret,c ret ret,,1,0,
+frozen,10,Bivox,Ymoox,5,second_block,x,l s ret,c ret ret,,1,0,
+frozen,11,Bivoy,Xmoox,3,first_block,y,l s ret,y,y,1,1,0

@@ -1,0 +1,100 @@
+{
+  "correct": 0.986731,
+  "iso": "99e40aa5a1602454f28042a1199852e90c283182f29ba3736cb4f3f0fe174dae",
+  "stages": {
+    "competition": {
+      "archive": "36a48c4f8b83c01bc437bc6c769165687e0922e217a4db5d273f68104aa67781",
+      "checkpoints": {
+        "active.json": "ca57cccf82ec12266d91260f481e1035b64a2c479e124be62d47bdc825fdd4b3",
+        "held.json": "e5765b6559fcfaabd7547fb7bba86705ce36639b0a404d6743223b3a81772c4b"
+      },
+      "matched": 14,
+      "observer": "4f62f4e9d56e011a0a3861bcbade28b5f4a4057acab85f59ca27d89d51b7e134",
+      "trials": 14
+    },
+    "course": {
+      "archive": "0341c1d9148e023a0646ae40bd688e8cbf9ff60f40669905325dc1e9070e0378",
+      "checkpoints": {
+        "A-freeze_b.json": "49482c821496a0bba835c40e5d71bd88ade9bde536b9b84f9e7c0fd9863ba814",
+        "A-frozen.json": "33bbda3eed4134e6eef67e0b49041450ab2f6c16f98edcbcd651876405a7759b",
+        "A-learn.json": "49482c821496a0bba835c40e5d71bd88ade9bde536b9b84f9e7c0fd9863ba814",
+        "B-freeze_b.json": "3b3500ba39a03616a258cfe1506b6c3cf5bd5e25eda350bc3621e55c3c3c834f",
+        "B-frozen.json": "a082416d488fa1aa07f449c904623aa5e3be2ea7f57ba265e1a6e7aefcacefb6",
+        "B-learn.json": "10a834e61051bd08707a6ff934bd7b8bcef67936d6c48fdab136f984235beebe"
+      },
+      "matched": 8,
+      "observer": "48d2c511f025f609913a80a3ecda1a131ef0cc51394a62ddab4224630741f06d",
+      "trials": 50
+    },
+    "early": {
+      "archive": "7b95ca969e6a332709dfc017ed67b5ce11d2f7a2c1b35ea772a6778eee93dcd8",
+      "checkpoints": {
+        "active.json": "f59a07fd8fc4d16539f521726fe9222a23474002f78afd57f09c73231dc3f761",
+        "held.json": "e5765b6559fcfaabd7547fb7bba86705ce36639b0a404d6743223b3a81772c4b"
+      },
+      "matched": 14,
+      "observer": "3bdea44d08a0befe8d52a3f2177c970e54d422807449e4057f32c88f3312e9a5",
+      "trials": 14
+    },
+    "effects": {
+      "archive": "bac55529525b68599370838b1ea085b65746a653b520226f5df897925b85dffd",
+      "checkpoints": {
+        "active.json": "c7422797d87bcc101a3d07040228282ff20202183b366f9473d7337c242efcb4",
+        "held.json": "e5765b6559fcfaabd7547fb7bba86705ce36639b0a404d6743223b3a81772c4b"
+      },
+      "matched": 20,
+      "observer": "d65ac13acbdca1bca781e5be32dbb69382b5ec9eb84c20687fbc41fa4caae947",
+      "trials": 20
+    },
+    "holdout": {
+      "archive": "723fb022400eadd154b203376cc791705e60fd91915e2b55268c9cd13d5b3687",
+      "checkpoints": {
+        "A-freeze_b.json": "49482c821496a0bba835c40e5d71bd88ade9bde536b9b84f9e7c0fd9863ba814",
+        "A-frozen.json": "33bbda3eed4134e6eef67e0b49041450ab2f6c16f98edcbcd651876405a7759b",
+        "A-learn.json": "49482c821496a0bba835c40e5d71bd88ade9bde536b9b84f9e7c0fd9863ba814",
+        "B-freeze_b.json": "3b3500ba39a03616a258cfe1506b6c3cf5bd5e25eda350bc3621e55c3c3c834f",
+        "B-frozen.json": "a082416d488fa1aa07f449c904623aa5e3be2ea7f57ba265e1a6e7aefcacefb6",
+        "B-learn.json": "10a834e61051bd08707a6ff934bd7b8bcef67936d6c48fdab136f984235beebe"
+      },
+      "matched": 12,
+      "observer": "48d2c511f025f609913a80a3ecda1a131ef0cc51394a62ddab4224630741f06d",
+      "trials": 12
+    },
+    "legacy": {
+      "archive": "9ec13006ee08043e592d730a20182956090691ed298f80187c9c88f43a6b0793",
+      "observer": "412197d796731932c7dad4db5631637aedc1fcad0d23a3bbf1a046a05008375e",
+      "state": "967fa0172c57b30636143ec8bc7a845056e85f16ae3198b2715a8ffaeaef20fc"
+    },
+    "optics": {
+      "archive": "97279c4c1a3397b91e74cfcef4bbad74bc507b65c2c0a1999b54379337d46cd4"
+    },
+    "replication": {
+      "archive": "8f8f96c88954230f4e5939b2a4c080df3a9a25dd43f7072daf2ecd465f46b272",
+      "checkpoints": {
+        "A-freeze_b.json": "49482c821496a0bba835c40e5d71bd88ade9bde536b9b84f9e7c0fd9863ba814",
+        "A-frozen.json": "33bbda3eed4134e6eef67e0b49041450ab2f6c16f98edcbcd651876405a7759b",
+        "A-learn.json": "49482c821496a0bba835c40e5d71bd88ade9bde536b9b84f9e7c0fd9863ba814",
+        "B-freeze_b.json": "3b3500ba39a03616a258cfe1506b6c3cf5bd5e25eda350bc3621e55c3c3c834f",
+        "B-frozen.json": "a082416d488fa1aa07f449c904623aa5e3be2ea7f57ba265e1a6e7aefcacefb6",
+        "B-learn.json": "10a834e61051bd08707a6ff934bd7b8bcef67936d6c48fdab136f984235beebe"
+      },
+      "matched": 36,
+      "observer": "48d2c511f025f609913a80a3ecda1a131ef0cc51394a62ddab4224630741f06d",
+      "trials": 36
+    },
+    "retrieval": {
+      "archive": "065070600385eade70ac1d42d6051a87d5878094f0b09a55b3aa9442d6fbe74f"
+    }
+  },
+  "tables": {
+    "competition.csv": "65f0259458d5bc2481e3ae2e2505327f1c7d291029c11585c67bc41d1a39c4f7",
+    "course.csv": "de668a1e6b71644424716de03d70d3dc3544b677b3e770b2f561e32e8fd07ace",
+    "early.csv": "ed1ca7e3162c2cbef44146518fb5389565a8b1ba0306108831e5aba301b0a308",
+    "effects.csv": "6786317e701d4108327fba2ae8d90e705c93a8a059c3c5d0fb6a48d3e08a3a8b",
+    "holdout.csv": "7e1ea86e2f4a531382774c0d3a9fbad5c423d5d0398ae6b1e323ba3dd1f7a80a",
+    "permutations.csv": "905e25ef160822d11811135a37295a86311d0a62171ee513261063ee3ddcfc60",
+    "replication.csv": "a34853e5f740e654333e2828e908a95af3776005da4cae687b664f3697cd0583",
+    "retrieval.csv": "197d08200d35f0c5d2330ad5a198e3b6d3960e3d5c6b1399786ad9337a42d997"
+  },
+  "wrong": 0.994147
+}

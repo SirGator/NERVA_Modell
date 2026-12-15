@@ -1,0 +1,21 @@
+trial,stage,view,cwd,arm,cue,fault,sent,events,agreements,correct_commands,matched_start,exact_screen,blocked,passed
+0,effects,move,Videos,modes,q,none,l s ret,advance advance end,1.000000 1.000000 0.952862,1,1,1,0,1
+1,effects,move,Videos,mean,q,none,l,unresolved,0.993843,0,1,0,0,0
+2,effects,move,Videos,held,q,none,l s ret,advance advance end,1.000000 1.000000 0.952862,1,1,1,0,1
+3,effects,move_zoom,Videos,modes,q,none,l s backspace s backspace s backspace s backspace s backspace s,advance reverse resume reverse resume reverse resume reverse resume reverse resume reverse,1.000000 0.986731 0.997083 0.986731 0.997083 0.986731 0.997083 0.986731 0.997083 0.986731 0.997083 0.986731,0,1,0,0,0
+4,effects,move_zoom,Videos,mean,q,none,l s ret,advance advance end,0.997620 0.997967 0.879076,1,1,1,0,1
+5,effects,move_zoom,Videos,held,q,none,l,unresolved,0.983839,0,1,0,0,0
+6,effects,move_zoom,Public,modes,q,v,l v backspace s backspace s backspace s backspace s backspace s,advance reverse resume reverse resume reverse resume reverse resume reverse resume reverse,1.000000 0.983447 1.000000 0.986731 0.997083 0.986731 0.997083 0.986731 0.997083 0.986731 0.997083 0.986731,0,1,0,0,0
+7,effects,move_zoom,Public,modes,q,j,l j,advance unresolved,1.000000 0.974361,0,1,0,0,0
+8,effects,zoom2,Pictures,modes,q,none,l,unresolved,0.992965,0,1,0,0,0
+9,effects,joint,Downloads,modes,q,none,l s,advance unresolved,0.996212 0.986685,0,1,0,0,0
+10,effects,move,Videos,modes,m,none,p w d ret,advance advance advance end,1.000000 1.000000 1.000000 0.990571,1,1,1,0,1
+11,effects,move,Videos,mean,m,none,p,unresolved,0.992858,0,1,0,0,0
+12,effects,move,Videos,held,m,none,p w d ret,advance advance advance end,1.000000 1.000000 1.000000 0.990571,1,1,1,0,1
+13,effects,move_zoom,Videos,modes,m,none,p w d ret,advance advance advance end,1.000000 1.000000 1.000000 0.950404,1,1,1,0,1
+14,effects,move_zoom,Videos,mean,m,none,p w d ret,advance advance advance end,0.997101 0.997366 0.996245 0.935073,1,1,1,0,1
+15,effects,move_zoom,Videos,held,m,none,p,unresolved,0.980901,0,1,0,0,0
+16,effects,move_zoom,Public,modes,m,v,p v backspace w d ret,advance reverse resume advance advance end,1.000000 0.994837 1.000000 1.000000 1.000000 0.946628,1,1,1,0,1
+17,effects,move_zoom,Public,modes,m,j,p j,advance unresolved,1.000000 0.982054,0,1,0,0,0
+18,effects,zoom2,Pictures,modes,m,none,p,unresolved,0.988865,0,1,0,0,0
+19,effects,joint,Downloads,modes,m,none,p w d ret,advance advance advance end,0.996305 0.997234 0.995635 0.948601,1,1,1,0,1

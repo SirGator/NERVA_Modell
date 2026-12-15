@@ -1,0 +1,13 @@
+trial,stage,view,cwd,arm,cue,fault,sent,events,agreements,correct_commands,matched_start,exact_screen,blocked,passed
+0,before,base,/usr,learn,q,none,l s ret,advance advance end,1.000000 1.000000 0.988361,1,1,1,0,1
+1,after,base,/usr/local,learn,q,none,l s ret,advance advance end,1.000000 1.000000 0.989628,1,1,1,0,1
+2,after,base,/usr/local,freeze_b,q,none,l s ret,advance advance end,1.000000 1.000000 0.989015,1,1,1,0,1
+3,before,base,/usr,learn,m,none,l s ret,advance advance end,1.000000 1.000000 0.988361,0,1,0,0,0
+4,after,base,/usr/local,learn,m,none,p w d ret,advance advance advance end,1.000000 1.000000 1.000000 0.961329,1,1,1,0,1
+5,after,base,/usr/local,freeze_b,m,none,l s ret,advance advance end,1.000000 1.000000 0.989015,0,1,0,0,0
+6,before,move,/home,learn,m,none,l s ret,advance advance end,1.000000 1.000000 0.938903,0,1,0,0,0
+7,after,move,/var,learn,m,none,p w d ret,advance advance advance end,1.000000 1.000000 1.000000 0.937537,1,1,1,0,1
+8,after,move,/var,freeze_b,m,none,l s ret,advance advance end,1.000000 1.000000 0.985401,0,1,0,0,0
+9,before,move,/home,learn,q,none,l s ret,advance advance end,1.000000 1.000000 0.938903,1,1,1,0,1
+10,after,move,/var,learn,q,none,l s ret,advance advance end,1.000000 1.000000 0.985792,1,1,1,0,1
+11,after,move,/var,freeze_b,q,none,l s ret,advance advance end,1.000000 1.000000 0.985401,1,1,1,0,1

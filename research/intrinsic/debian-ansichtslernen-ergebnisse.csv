@@ -1,0 +1,17 @@
+arm,trial,first_folder,last_folder,question_id,wording,target,command_keys,answer_keys,visible_answer,verified_list,passed,learned_fields
+plastic,0,Bexox,Ymoor,3,new,x,l s ret,x,x,1,1,0
+plastic,1,Bexox,Ymoor,1,old,x,l s ret,x,x,1,1,
+plastic,2,Bexoy,Xmoor,3,new,y,l s ret,y,y,1,1,0
+plastic,3,Bexoy,Xmoor,1,old,y,l s ret,y,y,1,1,
+plastic,4,Bexox,Ymoor,2,new,y,l s ret,y,y,1,1,0
+plastic,5,Bexoy,Xmoor,0,old,x,l s ret,x,x,1,1,
+plastic,6,Bexox,Ymoor,0,old,y,l s ret,y,y,1,1,
+plastic,7,Bexoy,Xmoor,2,new,x,l s ret,x,x,1,1,0
+frozen,0,Bexox,Ymoor,3,new,x,l s ret,c a q q g k r e,,1,0,
+frozen,1,Bexox,Ymoor,1,old,x,l s ret,x,x,1,1,
+frozen,2,Bexoy,Xmoor,3,new,y,l s ret,c a q q g k r e,,1,0,
+frozen,3,Bexoy,Xmoor,1,old,y,l s ret,y,y,1,1,
+frozen,4,Bexox,Ymoor,2,new,y,l s ret,c f q spc g u v r,,1,0,
+frozen,5,Bexoy,Xmoor,0,old,x,l s ret,x,x,1,1,
+frozen,6,Bexox,Ymoor,0,old,y,l s ret,y,y,1,1,
+frozen,7,Bexoy,Xmoor,2,new,x,l s ret,c f q spc g u v r,,1,0,

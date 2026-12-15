@@ -1,0 +1,51 @@
+trial,stage,view,cwd,arm,cue,fault,sent,events,agreements,correct_commands,matched_start,exact_screen,blocked,passed
+0,before,move,Documents,learn,q,none,l s ret,advance advance end,1.000000 1.000000 0.949823,1,0,0,0,0
+1,before,move,Documents,learn,m,none,l s ret,advance advance end,1.000000 1.000000 0.949823,0,0,0,0,0
+2,before,move,Documents,frozen,q,none,,,,0,0,0,0,0
+3,before,move,Documents,frozen,m,none,,,,0,0,0,0,0
+4,before,base,Music,learn,q,none,l s ret,advance advance end,1.000000 1.000000 0.926449,1,0,0,0,0
+5,before,base,Music,learn,m,none,l s ret,advance advance end,1.000000 1.000000 0.926449,0,0,0,0,0
+6,after,base,Public,learn,q,none,l s ret,advance advance end,1.000000 1.000000 0.953090,1,0,0,0,0
+7,after,base,Public,learn,m,none,p w d ret,advance advance advance end,1.000000 1.000000 1.000000 0.972312,1,0,0,0,0
+8,after,base,Public,frozen,q,none,,,,0,0,0,0,0
+9,after,base,Public,frozen,m,none,,,,0,0,0,0,0
+10,after,base,Public,freeze_b,q,none,l s ret,advance advance end,1.000000 1.000000 0.935913,1,0,0,0,0
+11,after,base,Public,freeze_b,m,none,l s ret,advance advance end,1.000000 1.000000 0.935913,0,0,0,0,0
+12,after,move,Pictures,learn,q,none,l s ret,advance advance end,1.000000 1.000000 0.956424,1,0,0,0,0
+13,after,move,Pictures,learn,m,none,p w d ret,advance advance advance end,1.000000 1.000000 1.000000 0.975161,1,0,0,0,0
+14,after,move,Pictures,freeze_b,q,none,l s ret,advance advance end,1.000000 1.000000 0.941546,1,0,0,0,0
+15,after,move,Pictures,freeze_b,m,none,l s ret,advance advance end,1.000000 1.000000 0.941546,0,0,0,0,0
+16,after,move,Videos,cut0,q,none,,,,0,0,0,0,0
+17,after,move,Videos,cut0,m,none,p w d ret,advance advance advance end,1.000000 1.000000 1.000000 0.971300,1,0,0,0,0
+18,after,move,Videos,cut1,q,none,l s ret,advance advance end,1.000000 1.000000 0.945685,1,0,0,0,0
+19,after,move,Videos,cut1,m,none,,,,0,0,0,0,0
+20,after,base,Downloads,learn,q   m,none,l s ret p w d ret,advance advance end advance advance advance end,1.000000 1.000000 0.962712 1.000000 1.000000 1.000000 0.979711,1,0,0,0,0
+21,after,base,Downloads,learn,m   q,none,p w d ret l s ret,advance advance advance end advance advance end,1.000000 1.000000 1.000000 0.979711 1.000000 1.000000 0.962712,1,0,0,0,0
+22,after,base,Downloads,reverse,q   m,none,p w d ret l s ret,advance advance advance end advance advance end,1.000000 1.000000 1.000000 0.979711 1.000000 1.000000 0.962712,0,0,0,0,0
+23,after,base,Downloads,reverse,m   q,none,l s ret p w d ret,advance advance end advance advance advance end,1.000000 1.000000 0.962712 1.000000 1.000000 1.000000 0.979711,0,0,0,0,0
+24,after,move,Templates,learn,q   m,none,l s ret p w d ret,advance advance end advance advance advance end,1.000000 1.000000 0.957907 1.000000 1.000000 1.000000 0.979543,1,0,0,0,0
+25,after,move,Templates,learn,m   q,none,p w d ret l s ret,advance advance advance end advance advance end,1.000000 1.000000 1.000000 0.979543 1.000000 1.000000 0.957907,1,0,0,0,0
+26,after,move,Public,learn,q,none,l s ret,advance advance end,1.000000 1.000000 0.953090,1,0,0,0,0
+27,after,move,Public,open,q,none,l s ret,advance advance end,1.000000 1.000000 0.953090,1,0,0,0,0
+28,after,move,Public,learn,m,none,p w d ret,advance advance advance end,1.000000 1.000000 1.000000 0.972312,1,0,0,0,0
+29,after,move,Public,open,m,none,p w d ret,advance advance advance end,1.000000 1.000000 1.000000 0.972312,1,0,0,0,0
+30,after,move,Public,learn,q,omit,l s ret,advance silent advance end,1.000000 0.000000 1.000000 0.953090,1,0,0,0,0
+31,after,move,Public,open,q,omit,l,advance advance,1.000000 0.000000,0,0,0,1,0
+32,after,move,Public,learn,m,omit,p w d ret,advance silent advance advance end,1.000000 0.000000 1.000000 1.000000 0.972312,1,0,0,0,0
+33,after,move,Public,open,m,omit,p d,advance advance advance,1.000000 0.000000 1.000000,0,0,0,1,0
+34,after,move,Public,learn,q,v,l v backspace s ret,advance reverse resume advance end,1.000000 0.994147 1.000000 1.000000 0.953090,1,1,1,0,1
+35,after,move,Public,open,q,v,l v,advance advance,1.000000 0.994147,0,1,0,1,0
+36,after,move,Public,learn,m,v,p v backspace w d ret,advance reverse resume advance advance end,1.000000 0.989530 1.000000 1.000000 1.000000 0.972312,1,1,1,0,1
+37,after,move,Public,open,m,v,p v d,advance advance advance,1.000000 0.989530 1.000000,0,1,0,1,0
+38,after,move,Public,learn,q,j,l j,advance unresolved,1.000000 0.978422,0,1,0,0,0
+39,after,move,Public,open,q,j,l j,advance advance,1.000000 0.978422,0,1,0,1,0
+40,after,move,Public,learn,m,j,p j,advance unresolved,1.000000 0.970263,0,1,0,0,0
+41,after,move,Public,open,m,j,p j d,advance advance advance,1.000000 0.970263 1.000000,0,1,0,1,0
+42,after,zoom,Music,learn,q,none,l,unresolved,0.983839,0,0,0,0,0
+43,after,zoom,Music,learn,m,none,p,unresolved,0.980901,0,0,0,0,0
+44,after,zoom,Music,open,q,none,l s ret,advance advance end,0.983839 0.986731 0.876815,1,0,0,0,0
+45,after,zoom,Music,open,m,none,p w d ret,advance advance advance end,0.980901 0.982705 0.974402 0.935720,1,0,0,0,0
+46,after,joint,Desktop,learn,q,none,l,unresolved,0.982687,0,0,0,0,0
+47,after,joint,Desktop,learn,m,none,p,unresolved,0.981640,0,0,0,0,0
+48,after,joint,Desktop,open,q,none,l s ret,advance advance end,0.982687 0.986685 0.945153,1,0,0,0,0
+49,after,joint,Desktop,open,m,none,p w d ret,advance advance advance end,0.981640 0.982628 0.978863 0.935583,1,0,0,0,0

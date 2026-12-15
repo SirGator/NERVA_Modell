@@ -1,5 +1,12 @@
 # Debian als dauerhafte Entwicklungsumgebung
 
+Die [Ansichtslernreihe](DEBIAN-ANSICHTSLERNEN.md) prüft den Neuerwerb
+einer optischen Zuordnung bei fortgesetztem Zustand und den Transfer
+gegen eine eingefrorene Kontrolle.
+Der [zweite Lernblock](DEBIAN-ZWEITER-LERNBLOCK.md) prüft, ob der Abruf
+dieser Zuordnungen weiteres Lernen tragen kann und ob frühere Aufgaben
+weiterhin gelöst werden.
+
 Grundlagenversuche in NERVA und NERVA_Math liefern überprüfbare
 Mechanismen. Die Debian-VM misst ihre Wirkung auf sichtbares Verhalten.
 Die Stationen Wahrnehmen, Handeln, Assoziieren, Sequenzen, Orientierung,

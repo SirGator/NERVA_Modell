@@ -76,7 +76,10 @@ def present(device, question):
     if question < 2:
         tolerance_study.present(device, 49 + question)
         return
-    sentence = QUESTIONS[question]
+    write_question(device, QUESTIONS[question])
+
+
+def write_question(device, sentence):
     instruction.validate(sentence)
     device.tap(["alt", "tab"])
     time.sleep(.65)
@@ -89,7 +92,7 @@ def present(device, question):
     time.sleep(1)
 
 
-def calibrate(device, take, tmp, folder, cases):
+def calibrate(device, take, tmp, folder, cases, present_question=present):
     """Record independent listing and question references after the last model exits."""
     screen = tmp / "reference.ppm"
 
@@ -109,7 +112,7 @@ def calibrate(device, take, tmp, folder, cases):
     questions = {}
     for question in sorted({question for _, _, question in cases}):
         device.log(dict(t=now(), origin="extern", type="oracle-question", values=[question]))
-        present(device, question)
+        present_question(device, question)
         questions[question] = frame()
     return dict(listings=listings, questions=questions)
 

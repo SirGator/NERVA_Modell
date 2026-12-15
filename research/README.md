@@ -9,6 +9,11 @@ bereit. Neuronale Mechanismen stammen aus NERVA und dem laufenden Modell.
 [Protokolle und Methoden](dokumentation/README.md) ·
 [Ablage und Reproduktion](ARCHIVING.md) · [Modell und Versuche](../README.md)
 
+[Lernbare Generalisierung im Debian-Gast](generalization/README.md)
+vergleicht zeitliche Bildpaarung, fortgesetztes Lernen zweier Befehle
+und lokale Konkurrenz bei unerwarteten Tastenwirkungen. Einzelwerte,
+Gegenproben und die Nachrechnung der Sensorverläufe sind enthalten.
+
 Der [schnelle synaptische Speicher](fast_memory/README.md) verbindet
 Versuche zur visuellen Übertragung mit mehrstufigem Abruf, einer
 [Textfortsetzung](fast_memory/INDEX.md) und einer
