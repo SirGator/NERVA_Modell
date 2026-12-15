@@ -1,5 +1,6 @@
 # Modell- und Versuchscode
 
+[Sensorische Wahrnehmung und lokale Regulation](research/sensory_field/README.md) ·
 [Intrinsic Motivation · freie Exploration](research/intrinsic/README.md) ·
 [Dateiaufträge im Terminal](research/observatory/FILECHOICE.md) ·
 [Neuronale Netzbeobachtung in Debian 13](research/observatory/README.md) ·

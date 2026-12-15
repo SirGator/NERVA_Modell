@@ -9,6 +9,11 @@ bereit. Neuronale Mechanismen stammen aus NERVA und dem laufenden Modell.
 [Protokolle und Methoden](dokumentation/README.md) ·
 [Ablage und Reproduktion](ARCHIVING.md) · [Modell und Versuche](../README.md)
 
+[Sensorische Wahrnehmung und lokale Regulation](sensory_field/README.md)
+vergleicht adressierte RGB-Änderungen, räumlich wiederholte Rezeptorfelder,
+Lernen in einer fortlaufenden Debian-Sitzung und kausale Unterbrechungen
+der Rückwege im selben Gewebe.
+
 [Räumliche Entwicklung im Debian-Versuch](morphogenesis/README.md)
 vergleicht überlagerte Wachstumsvorräte, den Erhalt früher Antworten
 bei weiterem Lernen und Rückwege einer nachträglich gebildeten Schicht.
