@@ -1,0 +1,21 @@
+--- examples/density_links.rs
++++ examples/density_links.rs
+@@ -30 +30 @@
+-pub(crate) struct Job {
++struct Job {
+@@ -209,4 +209 @@
+-pub(crate) fn run_with(
+-    job: Job,
+-    mut before_window: impl FnMut(&mut Tissue, u64) -> Result<()>,
+-) -> Result<Value> {
++fn run(job: Job) -> Result<Value> {
+@@ -233 +229,0 @@
+-    let mut previous = None;
+@@ -235,4 +230,0 @@
+-        if previous != Some(at) {
+-            before_window(&mut sim, at)?;
+-            previous = Some(at);
+-        }
+@@ -261 +253 @@
+-    serde_json::to_writer(std::io::stdout().lock(), &run_with(job, |_, _| Ok(()))?)?;
++    serde_json::to_writer(std::io::stdout().lock(), &run(job)?)?;

@@ -1,0 +1,10 @@
+--- examples/contact_loss.rs
++++ examples/contact_loss.rs
+@@ -30 +30 @@
+-    for row in enabled.as_chunks_mut::<64>().0 {
++    for row in enabled.chunks_exact_mut(64) {
+@@ -100,3 +100 @@
+-            m.as_chunks::<64>()
+-                .0
+-                .iter()
++            m.chunks_exact(64)

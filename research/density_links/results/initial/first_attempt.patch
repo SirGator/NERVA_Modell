@@ -1,0 +1,12 @@
+--- examples/density_links.rs
++++ examples/density_links.rs
+@@ -170,8 +170,7 @@
+             .filter(|e| f.cut.contains(&e.pre().0))
+         {
+             if sim.has_pending_arrival(edge.id()) {
+-                // Skip the whole diagnostic fork. A queued delivery would confound this cut.
+-                return Ok(json!({"at": at, "pending": true}));
++                return Err("pending pulse across cut".into());
+             }
+             muted += 1;
+             muted_exc += usize::from(

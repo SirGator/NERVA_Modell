@@ -1,5 +1,11 @@
 # Research-Harness
 
+[LR-0081 bis LR-0083 · Robuste Verkettung](LINK_ROBUSTNESS.md) ·
+[Grad und Masse](density_links/README.md) ·
+[Überlappung](overlap_learning/README.md) ·
+[Zeitliche Übertragung](timing_links/README.md) ·
+[Zwischenantworten](dense_transfer/REENTRY.md)
+
 [LR-0080 · Fortgesetzter Erwerb und Verkettung](LR-0080.md) ·
 [Getrennt gelernte Reizpaare](link_learning/README.md) ·
 [Erwerb und Erhalt](experience_ladder/README.md) ·

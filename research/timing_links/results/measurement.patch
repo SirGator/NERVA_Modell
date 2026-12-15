@@ -1,0 +1,22 @@
+--- examples/timing_links.rs
++++ examples/timing_links.rs
+@@ -98 +98 @@
+-    for (post, row) in sources.as_chunks::<DEGREE>().0.iter().enumerate() {
++    for (post, row) in sources.chunks_exact(DEGREE).enumerate() {
+@@ -137,2 +137,2 @@
+-    Direct(Box<Simulation<PairStdp>>),
+-    Local(Box<Aesm>),
++    Direct(Simulation<PairStdp>),
++    Local(Aesm),
+@@ -179 +179 @@
+-                    sim.as_mut()
++                    sim
+@@ -242 +242 @@
+-        Engine::Direct(Box::new(sim))
++        Engine::Direct(sim)
+@@ -251 +251 @@
+-        Engine::Local(Box::new(Aesm::new(
++        Engine::Local(Aesm::new(
+@@ -258 +258 @@
+-        )?))
++        )?)

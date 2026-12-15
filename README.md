@@ -1,5 +1,11 @@
 # Modell- und Versuchscode
 
+[LR-0081 bis LR-0083 · Robuste Verkettung](research/LINK_ROBUSTNESS.md) ·
+[Grad und Masse](research/density_links/README.md) ·
+[Überlappung](research/overlap_learning/README.md) ·
+[Zeitliche Übertragung](research/timing_links/README.md) ·
+[Zwischenantworten](research/dense_transfer/REENTRY.md)
+
 [LR-0080 · Fortgesetzter Erwerb und Verkettung](research/LR-0080.md) ·
 [Getrennt gelernte Reizpaare](research/link_learning/README.md) ·
 [Erwerb und Erhalt](research/experience_ladder/README.md) ·
