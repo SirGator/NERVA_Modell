@@ -1,0 +1,17 @@
+group,train,test,arm,n,clean1,clean2,clean4,omit4,strict1,strict2,strict
+common1,all,all,learn,72,69,54,33,28,59,40,20
+common1,all,exclusive,learn,72,66,59,42,22,48,18,8
+common1,exclusive,all,learn,72,67,49,26,11,50,13,4
+common1,exclusive,exclusive,learn,72,64,43,23,7,44,4,3
+common1,reduced,all,learn,72,50,21,11,5,25,6,3
+common1,reduced,exclusive,learn,72,31,14,3,0,5,0,0
+common1,exclusive,exclusive,scramble,72,0,0,0,0,0,0,0
+common1,exclusive,exclusive,frozen,72,0,0,0,0,0,0,0
+common2,all,all,learn,72,71,59,35,23,59,39,20
+common2,all,exclusive,learn,72,63,48,33,20,40,19,10
+common2,exclusive,all,learn,72,63,33,17,9,43,16,8
+common2,exclusive,exclusive,learn,72,61,29,13,5,38,11,2
+common2,reduced,all,learn,72,47,15,5,1,20,1,0
+common2,reduced,exclusive,learn,72,26,7,3,0,1,0,0
+common2,exclusive,exclusive,scramble,72,0,0,0,0,0,0,0
+common2,exclusive,exclusive,frozen,72,0,0,0,0,0,0,0

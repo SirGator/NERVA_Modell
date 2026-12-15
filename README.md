@@ -1,5 +1,11 @@
 # Modell- und Versuchscode
 
+[LR-0080 · Fortgesetzter Erwerb und Verkettung](research/LR-0080.md) ·
+[Getrennt gelernte Reizpaare](research/link_learning/README.md) ·
+[Erwerb und Erhalt](research/experience_ladder/README.md) ·
+[Hemmung beim Abruf](research/recall_switch/README.md) ·
+[Übertragung bei konkurrierenden Zeichen](research/local_vision/README.md)
+
 [LR-0079 · Entwicklung an festen Zellorten](research/STABLE_ORGANIZATION.md) ·
 [Mustertrennung und Gedächtnis](research/separation/REPORT.md) ·
 [Archiv und Checkpoints](research/stationary/README.md) ·

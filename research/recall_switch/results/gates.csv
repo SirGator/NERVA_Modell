@@ -1,0 +1,3 @@
+series,separation,gain,retention,joint,aa,random,frozen,passed
+one,False,False,True,True,False,False,True,False
+two,False,False,True,True,True,False,True,False

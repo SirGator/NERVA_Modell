@@ -1,5 +1,11 @@
 # Research-Harness
 
+[LR-0080 · Fortgesetzter Erwerb und Verkettung](LR-0080.md) ·
+[Getrennt gelernte Reizpaare](link_learning/README.md) ·
+[Erwerb und Erhalt](experience_ladder/README.md) ·
+[Hemmung beim Abruf](recall_switch/README.md) ·
+[Übertragung bei konkurrierenden Zeichen](local_vision/README.md)
+
 [LR-0079 · Entwicklung an festen Zellorten](STABLE_ORGANIZATION.md) ·
 [Mustertrennung und Gedächtnis](separation/REPORT.md) ·
 [Archiv und Checkpoints](stationary/README.md) ·
