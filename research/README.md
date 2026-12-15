@@ -9,6 +9,12 @@ bereit. Neuronale Mechanismen stammen aus NERVA und dem laufenden Modell.
 [Protokolle und Methoden](dokumentation/README.md) ·
 [Ablage und Reproduktion](ARCHIVING.md) · [Modell und Versuche](../README.md)
 
+[Neuronale Dimensionierung und regionale Abhängigkeiten](neural_scaling/README.md)
+vergleicht Auflösung, Zellzahl, Kontaktbudget und zeitliche Auslese.
+Der [Forschungsbericht](neural_scaling/REPORT.md) enthält den vorab
+festgelegten Vorhersagetest, die frischen Debian-Aufnahmen und die
+Gegenproben zu lokaler Entwicklung und Gedächtnis.
+
 [Sensorische Wahrnehmung und lokale Regulation](sensory_field/README.md)
 vergleicht adressierte RGB-Änderungen, räumlich wiederholte Rezeptorfelder,
 Lernen in einer fortlaufenden Debian-Sitzung und kausale Unterbrechungen

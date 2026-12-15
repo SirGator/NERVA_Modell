@@ -122,6 +122,7 @@ dependencies = [
  "nerva",
  "nerva-qemu",
  "nerva-vm",
+ "postcard",
  "serde",
  "serde_json",
 ]
