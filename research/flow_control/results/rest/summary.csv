@@ -1,0 +1,11 @@
+group,mode,windows,cases,impulses,spikes,changes,starts,sequences,strict
+one,quiet,42,24,0,0,0,0,0,24
+one,fast,42,24,185,190,186,0,0,24
+one,fast_shuffle,42,24,185,187,212,0,0,24
+one,slow,42,24,1024,1773,21274,0,0,24
+one,slow_shuffle,42,24,1024,2056,26772,2,1,24
+two,quiet,42,24,0,0,0,0,0,23
+two,fast,42,24,208,222,331,0,0,23
+two,fast_shuffle,42,24,208,233,357,0,0,23
+two,slow,42,24,1010,1595,16604,0,0,23
+two,slow_shuffle,42,24,1010,1832,21813,2,1,23

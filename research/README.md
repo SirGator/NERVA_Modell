@@ -1,5 +1,10 @@
 # Research-Harness
 
+[LR-0084 · Lokale Signalweiterleitung und Exploration](LR-0084.md) ·
+[Budget und Verkettung](flow_control/README.md) ·
+[Visuelle Regulation](field_regulation/README.md) ·
+[Motorik und Gewöhnung](action_loop/README.md)
+
 [LR-0081 bis LR-0083 · Robuste Verkettung](LINK_ROBUSTNESS.md) ·
 [Grad und Masse](density_links/README.md) ·
 [Überlappung](overlap_learning/README.md) ·

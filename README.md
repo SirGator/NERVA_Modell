@@ -1,5 +1,10 @@
 # Modell- und Versuchscode
 
+[LR-0084 · Lokale Signalweiterleitung und Exploration](research/LR-0084.md) ·
+[Budget und Verkettung](research/flow_control/README.md) ·
+[Visuelle Regulation](research/field_regulation/README.md) ·
+[Motorik und Gewöhnung](research/action_loop/README.md)
+
 [LR-0081 bis LR-0083 · Robuste Verkettung](research/LINK_ROBUSTNESS.md) ·
 [Grad und Masse](research/density_links/README.md) ·
 [Überlappung](research/overlap_learning/README.md) ·
