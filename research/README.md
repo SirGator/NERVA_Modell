@@ -1,5 +1,10 @@
 # Research-Harness
 
+[LR-0086 · Handlungsauswahl und Baby-0](NDM-1.md) ·
+[Messungen und Replay](ndm_choice/README.md) ·
+[Isolierte Entwicklungsumgebung](baby0/README.md) ·
+[Skalierung bis 65.536 Zellen](ndm_scale/README.md)
+
 [LR-0085 · NDM-0](NDM-0.md) ·
 [Gemeinsames Gewebe](ndm0/README.md) ·
 [Späte Handlungswirkungen](ndm_late/README.md) ·

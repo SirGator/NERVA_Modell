@@ -7,11 +7,11 @@ use std::io::{BufRead, Read, Write};
 use std::path::PathBuf;
 
 const MAGIC: &[u8] = b"NDM0\x01";
-const MAX_STATE: u64 = 64 * 1024 * 1024;
+pub(super) const MAX_STATE: u64 = 64 * 1024 * 1024;
 
 #[derive(Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
-enum Request {
+pub(super) enum Request {
     Image {
         width: usize,
         height: usize,
@@ -22,7 +22,7 @@ enum Request {
     },
 }
 
-fn regular(path: PathBuf, limit: u64) -> Result<Vec<u8>> {
+pub(super) fn regular(path: PathBuf, limit: u64) -> Result<Vec<u8>> {
     if !path.is_file() {
         return Err("regular input file required".into());
     }

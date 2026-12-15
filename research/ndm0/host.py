@@ -52,7 +52,7 @@ def metadata(workers, limit):
     }
 
 
-def execute(job, limit):
+def execute(job, limit, binary=BIN):
     """Use wait4 so concurrent trials cannot be billed to one another."""
     with TemporaryFile() as inp, TemporaryFile() as out, TemporaryFile() as err:
         inp.write(lab.encode(job) + b"\n")
@@ -64,7 +64,7 @@ def execute(job, limit):
                 "-c",
                 'ulimit -c 0; ulimit -v "$2"; exec "$1"',
                 "ndm0",
-                BIN,
+                binary,
                 str(ADDRESS_MIB * 1024),
             ],
             stdin=inp,

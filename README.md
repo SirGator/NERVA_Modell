@@ -1,5 +1,10 @@
 # Modell- und Versuchscode
 
+[LR-0086 · Handlungsauswahl und Baby-0](research/NDM-1.md) ·
+[Messungen und Replay](research/ndm_choice/README.md) ·
+[Isolierte Entwicklungsumgebung](research/baby0/README.md) ·
+[Skalierung bis 65.536 Zellen](research/ndm_scale/README.md)
+
 [LR-0085 · NDM-0](research/NDM-0.md) ·
 [Gemeinsames Gewebe](research/ndm0/README.md) ·
 [Späte Handlungswirkungen](research/ndm_late/README.md) ·

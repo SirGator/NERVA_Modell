@@ -45,7 +45,7 @@ fn snapshot(
     Ok(result)
 }
 
-fn probe(model: &Model, ports: &[Vec<usize>]) -> Result<Value> {
+pub(super) fn probe(model: &Model, ports: &[Vec<usize>]) -> Result<Value> {
     let s = &model.sim;
     let blank = snapshot(s, &[], 1000, None)?;
     let natural = snapshot(s, &[], 1500, None)?;

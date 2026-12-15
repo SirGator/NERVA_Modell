@@ -1,0 +1,141 @@
+{
+  "manifest": {
+    "arm": "joint",
+    "dimensions": [
+      1280,
+      800
+    ],
+    "environment": {
+      "binary": "85fca31ce9933d624d609082d987443cd63900757f9c8c2d04db12744a7be566",
+      "boot": "eda01b9162dd10497d549cddfb446a2004f505151a7fe89e159b9c3cb176abe6",
+      "guest": "cd74f79e641b9635d0821d47dd38b71b6f41b355e7c483e1d4586776f24cc54d",
+      "iso": "99e40aa5a1602454f28042a1199852e90c283182f29ba3736cb4f3f0fe174dae",
+      "qemu": "30e4df64e659597827b767a67e6442fbab6f76e20040484027c6917b71f8eb08"
+    },
+    "functions": [
+      "color",
+      "count",
+      "shape",
+      "pattern",
+      "light",
+      "draw",
+      "book",
+      "erase",
+      "write",
+      "read",
+      "post",
+      "page"
+    ],
+    "seed": 86000,
+    "sensor": 8600,
+    "step_us": 100000,
+    "version": 1
+  },
+  "trials": {
+    "live": {
+      "sha256": "9e39953de89b5cbf201953b3f0b94f536d510cc24643861bb8c4b982b7e96ef3",
+      "status": {
+        "ok": false,
+        "reason": "ValueError"
+      }
+    },
+    "live2": {
+      "audit": {
+        "actions": {
+          "a": 32,
+          "b": 13,
+          "click": 36,
+          "down": 31,
+          "left": 15,
+          "right": 27,
+          "up": 25,
+          "wait": 1
+        },
+        "arm": "joint",
+        "counts": {
+          "blocked": 0,
+          "capture_us": 17484262,
+          "changed": 178,
+          "changes": 35807,
+          "checkpoint": 3,
+          "clipped": 0,
+          "extra_reads": 29,
+          "growth": 210,
+          "live": 180,
+          "spikes": 11065,
+          "start": 2
+        },
+        "first": {
+          "book": 2,
+          "page": 145,
+          "post": 130
+        },
+        "host_seconds": 58.745477,
+        "journal": "abd69ef65aefdcf332416daf8a07e67a4a4626f204798c0717becb6b75e22e6b",
+        "model_seconds": 18.0,
+        "seen": 3136,
+        "steps": 180,
+        "tick_hz": 10.294972701735995,
+        "uncommitted_bytes": 0,
+        "uses": {
+          "book": 26,
+          "page": 6,
+          "post": 3
+        }
+      },
+      "sha256": "abd69ef65aefdcf332416daf8a07e67a4a4626f204798c0717becb6b75e22e6b",
+      "status": {
+        "ok": true,
+        "step": 180
+      }
+    },
+    "operator": {
+      "audit": {
+        "actions": {
+          "a": 13,
+          "b": 4,
+          "click": 13,
+          "down": 11,
+          "left": 6,
+          "right": 10,
+          "up": 11,
+          "wait": 1
+        },
+        "arm": "joint",
+        "counts": {
+          "blocked": 0,
+          "capture_us": 7634455,
+          "changed": 68,
+          "changes": 6158,
+          "checkpoint": 1,
+          "clipped": 0,
+          "control": 5,
+          "extra_reads": 32,
+          "growth": 92,
+          "live": 69,
+          "manual": 2,
+          "spikes": 3416,
+          "start": 1
+        },
+        "first": {
+          "book": 2
+        },
+        "host_seconds": 58.799692,
+        "journal": "6e84c4dac1997ab833b5e3fab486431e21a764164c33375dfe07c247ee0a5dc2",
+        "model_seconds": 6.9,
+        "seen": 64,
+        "steps": 69,
+        "tick_hz": 9.03797324104995,
+        "uncommitted_bytes": 0,
+        "uses": {
+          "book": 13
+        }
+      },
+      "sha256": "6e84c4dac1997ab833b5e3fab486431e21a764164c33375dfe07c247ee0a5dc2",
+      "status": {
+        "ok": true,
+        "step": 69
+      }
+    }
+  }
+}

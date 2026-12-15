@@ -1,0 +1,99 @@
+"""Deterministic tests of the external laboratory. No display or running QEMU needed."""
+
+import hashlib
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from .control import Operator, valid
+from .guest import Toys
+from .run import record_use
+from .state import Journal, detach, locked
+from .vm import DIRECTIONS, FUNCTIONS, motion
+
+
+class Lab(unittest.TestCase):
+    def test_guest_semantics(self):
+        with TemporaryDirectory() as tmp:
+            note = Path(tmp) / "Notiz.txt"
+            app = Toys(note)
+            state = {"seen": 0, "uses": {}}
+
+            def tap(i):
+                e = app.click(180 + (i % 4) * 300, 180 + (i // 4) * 200)
+                self.assertEqual(e["click"], FUNCTIONS[i])
+                return e
+
+            for i in (7, 8, 9, 10):
+                self.assertFalse(tap(i)["used"])
+            for i in (0, 1, 2, 3, 4, 5, 6, 11):
+                self.assertEqual(record_use(state, {"event": tap(i)}), FUNCTIONS[i])
+                self.assertIsNone(record_use(state, {"event": tap(i)}))
+            for ch in "ab":
+                self.assertEqual(app.press(ch), {"key": ch})
+            for i in (8, 7, 9):
+                self.assertEqual(record_use(state, {"event": tap(i)}), FUNCTIONS[i])
+            self.assertEqual(app.text, "ab")
+            self.assertEqual(note.read_text(), "ab")
+            post = tap(10)
+            self.assertEqual(post["post"], "ab")
+            self.assertEqual(app.text, "")
+            self.assertEqual(record_use(state, {"event": post}), "post")
+            self.assertEqual(state["seen"], (1 << len(FUNCTIONS)) - 1)
+            self.assertEqual(app.letter("Hello"), {"received": 5})
+            with self.assertRaises(ValueError):
+                app.letter("x\n")
+            with self.assertRaises(ValueError):
+                app.press("enter")
+
+    def test_relative_motion(self):
+        point = (640, 400)
+        for key in DIRECTIONS:
+            for _ in range(60):
+                after, clipped, blocked = motion(point, key)
+                self.assertLessEqual(sum(abs(a - b) for a, b in zip(after, point)), 32)
+                self.assertTrue(80 <= after[0] <= 1199 and 120 <= after[1] <= 679)
+                self.assertEqual(blocked, after == point)
+                point = after
+            self.assertTrue(clipped and blocked)
+
+    def test_operator(self):
+        with TemporaryDirectory() as tmp:
+            op = Operator(Path(tmp), True)
+            self.assertFalse(op.accept("a"))
+            self.assertFalse(op.accept("text hi"))
+            op.mode = "pause"
+            self.assertFalse(op.accept("click"))
+            self.assertTrue(op.accept("text hi"))
+            op.mode = "take"
+            self.assertTrue(op.accept("left"))
+            for bad in ("enter", "text \n", "left right", "text " + "x" * 49):
+                self.assertFalse(valid(bad))
+            op.close()
+        with patch("baby0.state.exchange", return_value={"detached": True}) as request:
+            detach(SimpleNamespace(proc=8))
+            request.assert_called_once_with(8, {"detach": True})
+
+    def test_committed_prefix(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp) / "run"
+            with locked(root, False):
+                with self.assertRaises(BlockingIOError), locked(root, True):
+                    self.fail("duplicate owner")
+                data = b"abc"
+                saved = {"offset": 3, "journal": hashlib.sha256(data).hexdigest()}
+                path = root / "test"
+                path.write_bytes(data + b"def")
+                with path.open("r+b") as f:
+                    Journal(root, f, saved)
+                self.assertEqual(path.read_bytes(), data)
+                self.assertEqual((root / "interrupted.jsonl").read_bytes(), b"def")
+                path.write_bytes(b"bad")
+                with self.assertRaises(ValueError), path.open("r+b") as f:
+                    Journal(root, f, saved)
+
+
+if __name__ == "__main__":
+    unittest.main()
