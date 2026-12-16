@@ -1,0 +1,9 @@
+stage,seed,family,hits,base,shuffle,frozen,gate
+pilot,87101,8711,6,0,0,6,True
+pilot,87102,8712,7,0,0,7,True
+replication,87201,8721,7,0,0,6,True
+replication,87201,8722,7,0,0,7,True
+replication,87202,8721,6,0,0,6,True
+replication,87202,8722,6,0,0,6,True
+replication,87203,8721,5,0,0,5,True
+replication,87203,8722,7,0,0,6,True

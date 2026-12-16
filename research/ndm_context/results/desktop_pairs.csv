@@ -1,0 +1,9 @@
+start,seed,sensor,control,joint,reference,delta,win
+1,87401,8741,frozen,4,4,0,0
+2,87402,8742,frozen,3,5,-2,0
+3,87403,8743,frozen,4,3,1,1
+4,87404,8744,frozen,2,2,0,0
+1,87401,8741,random,4,6,-2,0
+2,87402,8742,random,3,6,-3,0
+3,87403,8743,random,4,4,0,0
+4,87404,8744,random,2,5,-3,0

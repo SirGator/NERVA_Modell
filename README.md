@@ -1,5 +1,10 @@
 # Modell- und Versuchscode
 
+[LR-0087 · Kontextabhängige Handlungsauswahl mit NDM-2](research/NDM-2.md) ·
+[Daten und Prüfung](research/ndm_context/README.md) ·
+[Baby-0-Referenz](research/baby_reference/README.md) ·
+[Sensorische Anbindung](research/sensor_transfer/README.md)
+
 [LR-0086 · Handlungsauswahl und Baby-0](research/NDM-1.md) ·
 [Messungen und Replay](research/ndm_choice/README.md) ·
 [Isolierte Entwicklungsumgebung](research/baby0/README.md) ·
