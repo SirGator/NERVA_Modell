@@ -77,6 +77,13 @@ der Verlust schwacher Signale. So lässt sich auch der Fall erkennen,
 in dem eine scheinbar schärfere Auswahl eigentlich relevante Antworten
 unterdrückt.
 
+[LR-0090-A](LR-0090-A.md) hat diesen Vergleich auf dem
+LR-0089-Gewebe ausgeführt. Die ausgewählte Nachbarhemmung
+verbesserte die strikte Zuordnung im Raster bei Konkurrenz.
+Der vorab festgelegte Margengewinn wurde verfehlt. Eine gezielte
+Gegenprobe zeigte die Unterdrückung eines schwachen Signals
+durch den verbundenen Pool.
+
 ### B · Lokale Aktivitätsregulation
 
 Einzelne Zellen können ihre Schwelle anhand ihrer eigenen

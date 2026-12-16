@@ -1,5 +1,8 @@
 # Modell- und Versuchscode
 
+[LR-0090-A · Laterale Hemmung](research/LR-0090-A.md) ·
+[Daten und Wiederholung](research/lateral_inhibition/README.md)
+
 [LR-0089 · Schwache Signale im Direktweg und im Relay](research/LR-0089.md) ·
 [Daten und Wiederholung](research/relay_transfer/README.md)
 

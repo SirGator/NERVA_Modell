@@ -1,0 +1,3 @@
+kind,offset,strength,delay_us,input,gain,low,high,weak_preserved,strong_preserved,passed
+desktop,2,100,180,1.0,0.0025584543327284008,-0.0008964234553924602,0.006048614975881675,False,True,False
+raster,2,100,180,1.0,0.0024343767716272008,0.00014543548785590784,0.00468389344247334,True,True,False
