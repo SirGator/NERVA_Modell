@@ -1,0 +1,5 @@
+C,D_learned,pairs,before_correct,after_correct,after_rounded_correct,identical_control_correct,cue_abstention,empty_abstention,distinct_test_traces,distinct_test_sets
+competition,True,10,0,0,0,0,8,10,10,5
+competition,False,10,0,0,0,0,10,10,10,5
+frozen,True,10,0,0,0,0,8,10,10,6
+frozen,False,10,0,0,0,0,10,10,10,6

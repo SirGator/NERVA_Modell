@@ -108,6 +108,11 @@ dieselben Zuordnungen. Der Versuch bestätigt damit
 Signalzugang bei gleichem Zell- und Synapsenbudget.
 Die Bildung erfahrungsspezifischer Gruppen bleibt offen.
 
+Die [einheitliche Schwellenkontrolle](uniform_threshold/README.md)
+erreichte dieselben Zuordnungen für die schwachen Debian-Reize
+mit der festen Grundschwelle 0,73. Unter Konkurrenz blieb
+das strengere Trennkriterium offen.
+
 ### C · Neuronale Spezialisierung
 
 Wiederholte gemeinsame Aktivität kann funktionale Gruppen entstehen
@@ -117,6 +122,12 @@ gemeinsame Eingänge. Überlappende Reizfamilien prüfen, ob bereits
 entwickelte Merkmale in neuen Kontexten wiederverwendbar bleiben.
 Eine eingefrorene Vergleichsgruppe zeigt, welcher Teil der
 Trennbarkeit durch Anfangsstruktur und Dynamik bereits vorhanden ist.
+
+[LR-0090-C](LR-0090-C.md) prüft den Einfluss von Pair-STDP und
+lokaler Gewichtskonkurrenz bei identischen Sensor- und Relay-Spikes.
+Die Gewichte werden anschließend in den Ausgangszustand
+übernommen. Die Zuordnung wird auf neuen Rastervarianten
+und dem separaten Debian-Replay geprüft.
 
 ### D · Kontextabhängige Gedächtnisbildung
 
@@ -137,6 +148,15 @@ eine Erfahrung ihre Wirkung verloren hat oder vorübergehend nicht
 erreichbar ist. Eine geschlossene Handlungsschleife prüft schließlich,
 ob derselbe Befehl je nach gelerntem Kontext unterschiedlich gewählt
 wird und ob sich die Wahl nach einer veränderten Wirkung erholt.
+
+[LR-0090-D](LR-0090-D.md) zeigt kontextabhängigen Abruf mit
+nativen Gewichten für zwei sensorisch vorgeführte Folgen.
+Der Abruf blieb nach kurzer Ruhe und disjunkter Interferenz
+erhalten. Der Erwerb einer neuen Zuordnung im selben
+fortgesetzten Zustand gelang unter diesen Bedingungen nicht.
+Das [C→D-Replay](native_context_bridge/README.md) erhielt
+die frühen Spikes aus C und blieb bei 0/10 vollständigen
+Kontextwechseln je Arm.
 
 ### Nachweise und Entscheidung
 

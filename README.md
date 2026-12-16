@@ -1,5 +1,9 @@
 # Modell- und Versuchscode
 
+[LR-0090-C · Neuronale Spezialisierung](research/LR-0090-C.md) ·
+[LR-0090-D · Nativer kontextabhängiger Abruf](research/LR-0090-D.md) ·
+[Einheitliche Schwellenkontrolle](research/uniform_threshold/README.md)
+
 [LR-0090-B · Lokale Aktivitätsregulation](research/LR-0090-B.md) ·
 [Daten und Wiederholung](research/activity_regulation/README.md)
 
