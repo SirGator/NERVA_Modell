@@ -1,5 +1,11 @@
 # Modell- und Versuchscode
 
+[LR-0089 · Schwache Signale im Direktweg und im Relay](research/LR-0089.md) ·
+[Daten und Wiederholung](research/relay_transfer/README.md)
+
+[LR-0088 · Lokale sensorische Adaptation](research/LR-0088.md) ·
+[Forschungsfolge zur Wahrnehmung](research/PERCEPTION_ROADMAP.md)
+
 [LR-0087 · Kontextabhängige Handlungsauswahl mit NDM-2](research/NDM-2.md) ·
 [Daten und Prüfung](research/ndm_context/README.md) ·
 [Baby-0-Referenz](research/baby_reference/README.md) ·

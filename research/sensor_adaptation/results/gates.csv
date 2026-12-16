@@ -1,0 +1,4 @@
+name,strict,separated,wins,passed
+raster-24,32,32,,True
+raster-90,32,32,,True
+desktop-cursor,24,5,4,False

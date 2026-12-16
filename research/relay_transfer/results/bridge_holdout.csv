@@ -1,0 +1,9 @@
+kind,weak,layout,trials,correct,separated,silent,mean_output_spikes,probes_with_late_spikes,blank_trials_with_late_spikes,relay_effect,effect_lower,effect_upper,relay_fraction_of_spikes,passed
+raster,False,direct,36,36,0,0,658.3888888888889,0,0,0.0,0.0,0.0,0.14176018901358534,True
+raster,False,relay,36,36,28,0,93.33333333333333,0,0,0.0,0.0,0.0,0.14176018901358534,True
+raster,True,direct,36,36,0,0,589.25,0,0,0.0,0.0,0.0,0.13043888181775326,True
+raster,True,relay,36,36,1,0,76.86111111111111,0,0,0.0,0.0,0.0,0.13043888181775326,True
+desktop,False,direct,36,36,0,0,588.2222222222222,0,0,0.0,0.0,0.0,0.1447865508122403,True
+desktop,False,relay,36,36,1,0,85.16666666666667,0,0,0.0,0.0,0.0,0.1447865508122403,True
+desktop,True,direct,36,36,0,0,578.0833333333334,0,0,0.0,0.0,0.0,0.14458699726106383,True
+desktop,True,relay,36,36,0,0,83.58333333333333,0,0,0.0,0.0,0.0,0.14458699726106383,True
