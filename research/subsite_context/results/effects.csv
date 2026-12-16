@@ -1,0 +1,5 @@
+window_us,control,effect,lower95,upper95,passes
+4000,D_frozen,0.0,0.0,0.0,False
+4000,C_baseline,0.0,0.0,0.0,False
+24000,D_frozen,0.0,0.0,0.0,False
+24000,C_baseline,0.0,0.0,0.0,False

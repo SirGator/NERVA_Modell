@@ -1,0 +1,5 @@
+metric,success,denominator,pass
+new,11,24,False
+anchor,24,24,True
+anchor_rest,24,24,
+new_rest,11,11,

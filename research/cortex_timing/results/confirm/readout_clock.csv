@@ -1,0 +1,17 @@
+regime,offset_us,matched_bin_offsets,correct,clear,n
+baseline,0,True,0,0,96
+baseline,0,False,0,0,96
+baseline,62,True,0,0,96
+baseline,62,False,0,0,96
+baseline,125,True,0,0,96
+baseline,125,False,0,0,96
+baseline,187,True,0,0,96
+baseline,187,False,0,0,96
+delay_lane,0,True,93,34,96
+delay_lane,0,False,93,34,96
+delay_lane,62,True,90,32,96
+delay_lane,62,False,69,4,96
+delay_lane,125,True,95,34,96
+delay_lane,125,False,39,0,96
+delay_lane,187,True,89,33,96
+delay_lane,187,False,24,0,96

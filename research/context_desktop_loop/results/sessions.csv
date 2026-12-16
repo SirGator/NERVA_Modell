@@ -1,0 +1,13 @@
+seed,context,arm,ticks,visible,delivered,used,distinct_tiles,movements,blocked,wait_changes,changes,fields,left,right,up,down,a,b,click,wait,intervention_step,spike_effect,action_effect
+90501,color,joint,96,95,37,12,2,59,0,0,6893,7,16,13,12,18,15,8,14,0,12,True,False
+90501,color,frozen,96,91,47,13,3,49,1,0,0,0,10,13,8,18,19,11,17,0,12,True,True
+90501,color,random,96,84,45,8,2,51,0,0,0,0,16,11,8,16,13,11,21,0,12,True,False
+90501,shape,joint,96,96,38,11,2,58,0,0,6160,7,17,12,15,14,14,13,11,0,12,True,False
+90501,shape,frozen,96,96,44,15,3,52,0,0,0,0,14,12,12,14,20,9,15,0,12,True,False
+90501,shape,random,96,84,45,8,2,51,0,0,0,0,16,11,8,16,13,11,21,0,12,True,False
+90502,color,joint,96,95,53,17,2,42,0,0,6578,7,14,9,8,11,16,20,17,1,12,True,True
+90502,color,frozen,96,88,49,9,1,46,0,0,0,0,15,10,8,13,16,16,17,1,12,True,False
+90502,color,random,96,96,45,17,2,51,0,0,0,0,11,14,14,12,16,12,17,0,12,True,False
+90502,shape,joint,96,95,44,14,2,51,0,0,6321,7,15,16,10,10,18,12,14,1,12,True,False
+90502,shape,frozen,96,95,44,10,1,51,0,0,0,0,17,13,9,12,18,15,11,1,12,True,False
+90502,shape,random,96,96,45,17,2,51,0,0,0,0,11,14,14,12,16,12,17,0,12,True,False

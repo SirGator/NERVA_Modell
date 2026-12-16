@@ -1,5 +1,7 @@
 # Modell- und Versuchscode
 
+[LR-0090-F · Zeitübertragung, Kontextabruf, Umlernen und geschlossene Debian-Schleife](research/LR-0090-F.md)
+
 [LR-0090-E · Sensorik, Cortexmasse und nutzbare Information](research/LR-0090-E.md) ·
 [Versuchsmatrix und Messdaten](research/representation_capacity/README.md)
 

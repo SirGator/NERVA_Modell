@@ -1,0 +1,13 @@
+source,time,span,gap,learned,pairs,before_correct,pair_correct,conjunction,copied_correct,isolated_context_abstention,isolated_cue_abstention,blank_abstention,probe_correct,probe_undecided,probe_wrong,distinct_replays,distinct_carriers,silent_replays,pulse_count
+E_frozen,native,4000,250,True,8,0,4,0,0,3,7,8,11,5,0,8,8,0,287
+E_frozen,native,4000,250,False,8,0,0,0,0,8,8,8,0,16,0,8,8,0,287
+E_frozen,integration,4000,250,True,8,0,4,0,0,3,7,8,10,6,0,8,8,0,287
+E_frozen,integration,4000,250,False,8,0,0,0,0,8,8,8,0,16,0,8,8,0,287
+E_plastic,native,4000,250,True,8,0,3,0,0,3,6,8,10,5,1,8,8,0,316
+E_plastic,native,4000,250,False,8,0,0,0,0,8,8,8,0,16,0,8,8,0,316
+E_plastic,integration,4000,250,True,8,0,2,0,0,3,6,8,9,6,1,8,8,0,316
+E_plastic,integration,4000,250,False,8,0,0,0,0,8,8,8,0,16,0,8,8,0,316
+F_plastic,native,4000,250,True,8,0,5,0,0,3,5,8,12,4,0,8,8,0,300
+F_plastic,native,4000,250,False,8,0,0,0,0,8,8,8,0,16,0,8,8,0,300
+F_plastic,integration,4000,250,True,8,0,3,1,0,4,6,8,9,7,0,8,8,0,300
+F_plastic,integration,4000,250,False,8,0,0,0,0,8,8,8,0,16,0,8,8,0,300

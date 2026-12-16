@@ -168,6 +168,18 @@ Echte Feinmerkmale blieben als Zeitspuren bis zur
 Empfängerbank unterscheidbar. Ihre stabile Nutzung und
 der Übergang zum Kontextabruf bleiben Entwicklungsziele.
 
+### F · Zeitübertragung, Kontextabruf und Umlernen
+
+[LR-0090-F](LR-0090-F.md) prüft Integrationszeit, Laufzeit
+und Hemmung bei identischen Empfängerspikes. Ein
+Laufzeitversatz zwischen den beiden physischen
+Rezeptor-Teilpositionen stellte die Trennung im Cortex
+wieder her. Die Wirkung neuer visueller Codeformen
+auf den Kontextabruf und das Umlernen wurde separat
+geprüft. Ein geschlossener Debian-Versuch erfasst zudem
+die Auswirkungen eigener Aktionen mit einer
+eingefrorenen und einer zufälligen Kontrolle.
+
 ### Nachweise und Entscheidung
 
 Die Versuchspläne legen Proben, Vergleichsarme und Entscheidungskriterien

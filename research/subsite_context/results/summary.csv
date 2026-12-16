@@ -1,0 +1,9 @@
+Cortex,window_us,D_plastic,pairs,before_correct,both_correct,conjunction,copied_correct,isolated_context_abstention,isolated_cue_abstention,blank_abstention,probe_correct,probe_undecided,probe_wrong,distinct_replays,distinct_carriers,silent_replays,sparse_replays,pulse_count
+baseline,4000,True,8,0,0,0,0,6,5,8,5,6,5,1,1,0,2,148
+baseline,4000,False,8,0,0,0,0,8,8,8,0,16,0,1,1,0,2,148
+baseline,24000,True,8,0,0,0,0,8,4,8,6,5,5,2,2,0,0,448
+baseline,24000,False,8,0,0,0,0,8,8,8,0,16,0,2,2,0,0,448
+delay_lane,4000,True,8,0,0,0,0,4,4,8,7,5,4,8,6,0,2,151
+delay_lane,4000,False,8,0,0,0,0,8,8,8,0,16,0,8,6,0,2,151
+delay_lane,24000,True,8,0,0,0,0,8,4,8,4,9,3,8,7,0,0,430
+delay_lane,24000,False,8,0,0,0,0,8,8,8,0,16,0,8,7,0,0,430

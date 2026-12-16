@@ -1,0 +1,13 @@
+source,time,span,gap,learned,control,effect,lower95,upper95,transfer_gate,conjunction_gate
+E_frozen,native,4000,250,True,frozen,0.5,0.0,1.0,False,False
+E_frozen,native,4000,250,True,baseline,0.0,0.0,0.0,,False
+E_frozen,integration,4000,250,True,frozen,0.5,0.0,1.0,False,False
+E_frozen,integration,4000,250,True,baseline,0.0,-0.5,0.5,,False
+E_plastic,native,4000,250,True,frozen,0.375,0.0,1.0,False,False
+E_plastic,native,4000,250,True,baseline,0.0,0.0,0.0,,False
+E_plastic,integration,4000,250,True,frozen,0.25,0.0,0.75,False,False
+E_plastic,integration,4000,250,True,baseline,-0.125,-0.5,0.0,,False
+F_plastic,native,4000,250,True,frozen,0.625,0.25,1.0,True,False
+F_plastic,native,4000,250,True,baseline,0.0,0.0,0.0,,False
+F_plastic,integration,4000,250,True,frozen,0.375,0.0,0.7531250000000114,False,False
+F_plastic,integration,4000,250,True,baseline,-0.25,-0.75,0.0,,False
