@@ -1,22 +1,275 @@
-# Forschungsfolge LR-0088 bis LR-0093
+# NERVA · Forschungs- und Entwicklungsplan bis Baby-1
 
-Jede Reihe testet zunächst einen isolierten Mechanismus. Lean hält
-Voraussetzungen und Grenzen fest. Beobachter messen aus denselben
-Rohdaten für alle Kontrollarme. Die geschlossene Baby-Simulation
-folgt erst auf die getrennten Prüfungen.
+*Ausgangsstand LR-0089, 16. Dezember 2026*
 
-| Reihe | Prüfgegenstand | Vergleich und Bedingung für die nächste Integration |
-|---|---|---|
-| [LR-0088](LR-0088.md) | Rezeptoradaptation | Absolute, zeitliche und räumliche Signale aus demselben RGB-Bild. Rasterprüfung bestanden. Debian-Prüfung an der festen Schwelle verfehlt. |
-| [LR-0089](LR-0089.md) | Thalamusähnliche Weiterleitung | Gleiche Reize, gleiche Gesamtzellzahl und gleiches Kontaktbudget. Direkter Weg, Übergangsgewebe mit festen Gewichten, lokale Regulation und gezielte Rückwegunterbrechung. Relay im Hauptversuch schwächer. Bei angepasster Kontaktstärke gleiche Zuordnung mit weniger Spikes beim Empfänger. Die Trennung an der festen Ähnlichkeitsschwelle bleibt offen. |
-| LR-0090 | Neuronale Kontextrepräsentation | NDM-2 mit Kosinus und lokalen Zweigen bleibt die Referenz. Je Versuch genau eine Funktion in das Gewebe überführen. Erwerb in überlappenden Kontexten, Rückkehr und Umlernen getrennt prüfen. Abrufpfade gezielt unterbrechen. |
-| LR-0091 | Selbst entwickelte Verschaltung | Eingefrorene, räumlich vorgegebene, zufällige und lokal wachsende Varianten bei vergleichbarer Kontakt- und Ressourcenmasse. Feststehende Zellorte. Lokalen Nutzen an der Übertragung und am Erhalt alter Antworten messen. |
-| LR-0092 | Bedingte Skalierung | 256, 1.024, 4.096, 16.384 und 65.536 Zellen. Auflösung, mittleren Grad, Zielmasse und Eingangsstärke in getrennten Kontrasten variieren. Regionale Größenverhältnisse bleiben optionale Modellfunktionen. Neue Größen und Reizfamilien für die Vorhersage zurückhalten. |
-| LR-0093 | Baby-1 | Getrennt geprüfte Mechanismen zusammenführen. Frische Debian-Gäste mit eingefrorener und Zufallskontrolle vergleichen. Exploration, Erhalt, Umlernen, Verlassen von Schleifen und mehrstündige Stabilität als getrennte Ziele prüfen. |
+NERVA soll in einer isolierten Linux-Umgebung durch eigene Erfahrungen
+dauerhaft Fähigkeiten entwickeln. Die nächste Forschungsphase untersucht,
+wie die bereits erprobten Mechanismen in einem gemeinsamen Gewebe
+zusammenwirken. **LR-0090 hat Vorrang.** Es prüft, ob Erfahrung eine
+native neuronale Repräsentation verbessert und ob diese Repräsentation
+später beim Lernen und bei der Handlungsauswahl nutzbar ist.
 
-Der Vorabplan für LR-0089 legt Übertragungsgewinne, zulässige
-Stille und Sättigung sowie Zahl und Auswahl der Netzstarts fest. Eine konstruierte Verstärkung
-darf im Vergleich als Faktor vorkommen. Eine lernfähige Alternative
-muss sich durch die lokale Dynamik und ihre Kontrollarme erklären
-lassen. Einzelne positive Antworten auf gehaltenen Bildern reichen
-für keinen der nachfolgenden Entwicklungsmeilensteine.
+## Ausgangslage
+
+Die [mathematische Wissenskarte](https://github.com/SirGator/NERVA_Math/blob/c267a4a54e2d7b53cd2a7490c8bab1866ddb2859/research/KNOWLEDGE_MAP.md)
+zählt für diesen Stand 2.406 Lean-Sätze. Davon gehören 123 zur
+Bibliotheksverifikation und 2.283 zum Forschungsbereich einschließlich
+Hilfssätzen. Die Wissenskarte enthält 1.754 katalogisierte Einträge,
+darunter 683 auf der Ebene der allgemeinen Systemgesetze.
+
+| Funktion | Ergebnis und Reichweite |
+|---|---|
+| Synaptische Plastizität | Nachgewiesen in den untersuchten Modellen. Die Wirkung hängt von Eingang und Konnektivität ab. |
+| Strukturelle Plastizität | Lokale Kontaktänderungen sind nachgewiesen. Die selbstständige Bildung komplexer funktionaler Wege bleibt offen. |
+| Assoziation, Rekombination und Vorhersage | Nachgewiesen für kontrollierte Reizfamilien und Aufgabenklassen. |
+| Konsolidierung | Unter kontrollierten Bedingungen wirksam. Langfristiger Erhalt im integrierten Gewebe bleibt zu prüfen. |
+| Erfahrungsverkettung | Teilweise erfolgreich. Überlappung und zeitliche Verteilung begrenzen die Übertragung. |
+| Kontextlernen | NDM-2 lernt kontextabhängige Handlungseffekte. Die Auswahl und Speicherung nutzen bis zu 86.016 Gewichte außerhalb des Graphen. |
+| Wahrnehmung | Der passende visuelle Zustand kann in der Rangfolge vorne liegen, während ähnliche Alternativen noch dieselbe Ähnlichkeitsschwelle überschreiten. |
+| Motorik und Exploration | Motorische Ausgaben funktionieren. Planung bleibt unzuverlässig. Zufallskontrollen waren bei der Vielfalt genutzter Funktionen teilweise überlegen. |
+
+Drei Ergebnisse setzen die Ausgangsbedingungen für die nächsten Versuche.
+
+- **Wahrnehmung.** Bei LR-0088 lag der korrekte Zustand in 24 von 24
+  Debian-Proben vorne. An der bisherigen Schwelle von 0,85 waren fünf
+  Fälle eindeutig getrennt. Das vorab gesetzte Ziel lag bei zwölf.
+  Die zusätzliche Helligkeitsverschiebung in der Wiedergabe ergab
+  dieselbe Zählung für die räumlich zentrierte Darstellung.
+  [LR-0088](LR-0088.md)
+- **Weiterleitung.** Bei je 1.248 Zellen und 3.456 aktiven Synapsen
+  gewann der Direktweg den Hauptvergleich für schwache Reize. Ein
+  manuell gewählter Gewichtsfaktor von 1,5 zwischen den Bänken stellte
+  in der Nachprüfung bei beiden Wegen dieselbe Trefferrate her.
+  Der Relay-Empfänger feuerte seltener. Die Spikezahl über das ganze
+  Gewebe war beim Banktausch gleich. Die feste Ähnlichkeitsschwelle
+  blieb für schwache Reize unzuverlässig. [LR-0089](LR-0089.md)
+- **Verschaltung.** Bei 16.384 Zellen ergab die ursprüngliche
+  Verschaltung 0 von 42 Treffern. Räumliche Bündelung erreichte 38 von
+  42, mit eingefrorenen Gewichten 36 von 42. Das setzt eine starke
+  Referenz für späteres Kontaktlernen. [LR-0087](sensor_transfer/README.md)
+
+## Zielarchitektur
+
+Sensorische Zellen erhalten absolute, zeitliche und räumliche Signale.
+Ein thalamusähnlicher Bereich reguliert die Weiterleitung. Cortexähnliche
+Bereiche bilden und verknüpfen Merkmale. Gedächtnisbereiche tragen
+Erwerb, Abruf und Konsolidierung. Motorische Bereiche wählen Handlungen
+und führen sie aus. Plastizität, Homöostase, Kontaktwachstum,
+Ressourcenregulation und Langstreckenverbindungen wirken in diesem
+gemeinsamen Gewebe.
+
+Die Bereiche sind funktionale Organisationszonen mit fließenden
+Übergängen und Querverbindungen. Die Kopplung erfolgt über neuronale
+Aktivität und lokale Kontakte. Das Framework lässt unterschiedliche
+Anordnungen, Größen, Zusammensetzungen und Verdrahtungen zu.
+
+## LR-0090 · Native Wahrnehmung und Kontextbildung
+
+### A · Laterale Hemmung
+
+Aktive Gruppen können konkurrierende Gruppen hemmen. Stärke, Laufzeit
+und räumliche Reichweite der Hemmung werden getrennt variiert. Der
+Vergleich beginnt mit identischen Reizen, Startzuständen und
+Ressourcenbudgets. Innerhalb derselben Bildpaare werden kleine
+Darstellungsänderungen von echten Zustandswechseln unterschieden.
+Ausgewertet werden Trennbarkeit, erhaltene Gemeinsamkeiten, Stille und
+der Verlust schwacher Signale. So lässt sich auch der Fall erkennen,
+in dem eine scheinbar schärfere Auswahl eigentlich relevante Antworten
+unterdrückt.
+
+### B · Lokale Aktivitätsregulation
+
+Einzelne Zellen können ihre Schwelle anhand ihrer eigenen
+Aktivitätsgeschichte verändern. Ein mögliches Referenzmodell ist
+
+$$
+\theta_i(t+1) = \theta_i(t) + \eta\bigl(a_i(t)-a_i^*\bigr).
+$$
+
+Dabei ist $a_i^*$ ein optionaler lokaler Referenzwert. Zu prüfen ist,
+ob die Regel dauerhaft dominierende oder inaktive Zellen reduziert,
+während seltene und schwache Signale abrufbar bleiben. Verglichen
+werden feste Schwellen, Adaption allein und ihr Zusammenspiel mit der
+Hemmung aus A. Passende Aktivitätskontrollen helfen, veränderte
+Feuerraten von besserer Trennbarkeit zu unterscheiden.
+
+### C · Neuronale Spezialisierung
+
+Wiederholte gemeinsame Aktivität kann funktionale Gruppen entstehen
+lassen. Zu messen sind Entstehung, Überlappung und Stabilität der
+Gruppen, die Rekrutierung weiterer Zellen und die Konkurrenz um
+gemeinsame Eingänge. Überlappende Reizfamilien prüfen, ob bereits
+entwickelte Merkmale in neuen Kontexten wiederverwendbar bleiben.
+Eine eingefrorene Vergleichsgruppe zeigt, welcher Teil der
+Trennbarkeit durch Anfangsstruktur und Dynamik bereits vorhanden ist.
+
+### D · Kontextabhängige Gedächtnisbildung
+
+[NDM-2](NDM-2.md) bleibt die Referenz. Seine Verfahren werden einzeln
+mit einer neuronalen Alternative verglichen.
+
+| NDM-2-Verfahren | Neuronale Zielvariante |
+|---|---|
+| Kosinusvergleich | Konkurrenz zwischen aktiven Gruppen |
+| Gespeicherte Kontextvektoren | Verteilte neuronale Repräsentationen |
+| Feste Ähnlichkeitsschwelle | Dynamische lokale Auswahl |
+| Vorgegebene Schreibzweige | Durch Aktivität adressierte Lernpfade |
+| Externe Gedächtnisspuren | Native synaptische Konsolidierung |
+
+Frühe und späte Abrufproben messen Erwerb, Erhalt und Umlernen separat.
+Gezielte Unterbrechungen eines Abrufwegs helfen zu unterscheiden, ob
+eine Erfahrung ihre Wirkung verloren hat oder vorübergehend nicht
+erreichbar ist. Eine geschlossene Handlungsschleife prüft schließlich,
+ob derselbe Befehl je nach gelerntem Kontext unterschiedlich gewählt
+wird und ob sich die Wahl nach einer veränderten Wirkung erholt.
+
+### Nachweise und Entscheidung
+
+Die Versuchspläne legen Proben, Vergleichsarme und Entscheidungskriterien
+vor der Auswertung fest. Bekannte Zustände sollen bei verändertem
+Grundpegel, Zeigerposition und kleinen Bildstörungen wiedererkennbar
+bleiben. Verschiedene Zustände müssen weiterhin unterscheidbar sein.
+Neben der Trennbarkeit zählt der nachgewiesene Nutzen für Erwerb,
+Abruf oder Handlungsauswahl. Ein guter externer Kosinuswert dient
+dabei als diagnostischer Messwert.
+
+Lean untersucht notwendige und hinreichende Bedingungen für
+Trennbarkeit, Grenzen lateraler Hemmung, Stabilität funktionaler
+Gruppen, Wiedererkennung und Abruf aus überlappenden Eingängen.
+Gegenbeispiele zu Überhemmung und falscher Spezialisierung prüfen,
+wie Aktivitätsdichte, gespeicherter Zustand und erreichbarer Abruf
+auseinanderfallen können. Rust prüft die tatsächliche Dynamik
+der untersuchten Konfigurationen.
+
+## LR-0091 · Selbstorganisierende Verschaltung
+
+Wiederkehrende lokale Aktivitätsbeziehungen können Kontaktwachstum
+und Konkurrenz um Ressourcen auslösen. Pruning soll langfristig
+wenig wirksame Kontakte entfernen. Kontrollierte seltene Abrufe prüfen,
+ob wichtige selten genutzte Wege geschützt werden. Wiederkehrende
+Beziehungen über mehrere Bereiche können Langstreckenverbindungen
+begünstigen. Die Zellpositionen bleiben fest.
+
+Ein optionales Referenzmodell für Kontaktkosten ist
+
+$$
+C_e = c_0 + c_L L_e + c_S S_e.
+$$
+
+$c_0$ bezeichnet Grundkosten, $L_e$ die Länge und $S_e$ die Zahl
+übertragener Signale im Messintervall. Die Koeffizienten definieren
+ein vereinfachtes Kostenmaß. Übertragungsdauer, Zahl der
+Zwischenstationen und Zuverlässigkeit werden zusätzlich gemessen.
+Das Kostenmaß hat keine physikalisch bestätigten Energieeinheiten.
+
+Für den thalamusähnlichen Übergang ist Faktor 1,5 aus LR-0089 eine
+**feste Vergleichsbedingung**. Ein eigener Mechanismus soll prüfen,
+ob lokale Regulation verlässliche Kontaktstärken selbst entwickelt.
+Zu kontrollieren sind schwache und seltene Eingänge, Sättigung,
+wechselnde Eingangsstärke, Rückwirkung cortexähnlicher Bereiche
+sowie spärliche Antworten bei erhaltener Unterscheidbarkeit.
+
+Lokal wachsende Varianten treten gegen eingefrorene, zufällige und
+räumlich vorgegebene Varianten an. Kontakt- und Ressourcenbudgets
+werden erfasst und möglichst gepaart abgeglichen. Der Nachweis
+erfordert bessere Übertragung auf neuen Reizfamilien sowie den
+Erhalt zuvor gespeicherter Repräsentationen innerhalb des Budgets.
+Anfangsverdrahtung und Änderungen während der Erfahrung werden
+getrennt ausgewertet.
+
+## LR-0092 · Mathematische neuronale Skalierung
+
+Eine Region lässt sich bedingt durch
+$R_i=(N_i,V_i,k_i,a_i,B_i)$ beschreiben.
+
+| Größe | Bedeutung |
+|---|---|
+| $N_i$ | Neuronenanzahl |
+| $V_i$ | Volumen oder abstrakte Ausdehnung |
+| $k_i$ | Verbindungsgrad |
+| $a_i$ | Aktivitätsdichte |
+| $B_i$ | Ressourcenbudget |
+
+Beziehungen wie $N_B=f(N_A,k_A,a_A,B_A)$ sind optionale
+Modellfunktionen. Ihre Gültigkeit hängt von der jeweiligen Geometrie,
+Konnektivität, Dynamik und Aufgabe ab. Die geplanten Größenstufen
+sind **256, 1.024, 4.096, 16.384 und 65.536 Zellen**.
+Auflösung, Zellzahl, Eingangs- und Ausgangsgrad, Empfängergröße,
+synaptische Gesamtmasse, Laufzeit und Aktivitäts- sowie
+Energieversorgung werden zunächst einzeln variiert. Erst dann
+werden wichtige Wechselwirkungen gemeinsam untersucht.
+
+Eine eigene Sammlung in Lean soll Bedingungen für Aktivierungswellen,
+sensorische Eingangsdichte, Übertragungskapazität, Gedächtnis,
+Ressourcen und Gegenbeispiele zu unzureichenden Skalierungsgesetzen
+zusammenführen. Empirische Funktionen werden möglichst an kleineren
+Konfigurationen bestimmt und an einer zurückgehaltenen größeren
+Stufe sowie einer neuen Reizfamilie geprüft.
+
+## LR-0093 · Baby-1
+
+Die integrierte Architektur nutzt eine isolierte Linux-VM mit direktem
+visuellem Eingang, Maus, Tastatur, lokalen Programmen, Dateisystem
+und einem lokalen Messenger. Browser, komplexe Entwicklungswerkzeuge
+und offene Netzwerkzugänge gehören zu späteren Entwicklungsstufen.
+
+| Vergleichsarm | Aufbau |
+|---|---|
+| Baby-0 | Bestehende Referenz |
+| Baby-1 | Integrierte lernende Architektur |
+| Eingefroren | Gleiche Architektur ohne Lernen |
+| Zufall | Zufällige Aktionsauswahl |
+| Teilkontrollen | Einzelne Mechanismen gezielt deaktiviert |
+
+Startzustände, Aktionsmöglichkeiten, Laufzeiten und Umweltbedingungen
+werden vergleichbar gehalten. Die primäre funktionale Messung ist
+die Vielfalt tatsächlich genutzter Funktionen. Daneben zählen
+unterscheidbare Umgebungszustände, Zeit bis zur Entdeckung,
+Wiederverwendung von Erfahrungen, wirkungslose Schleifen, Umlernen
+und Retention. Neuronale Aktivität, Ressourcenverbrauch und
+Stabilität werden separat erfasst. Bildschirmänderungen dienen
+als Beobachtung der Umgebung.
+
+| Stufe | Dauer | Ziel |
+|---|---:|---|
+| A | 10 Minuten | Grundlegende Interaktion und Fehlererkennung |
+| B | 1 Stunde | Kontinuierliches Lernen |
+| C | 6 Stunden | Entwicklung und Gedächtniserhalt |
+| D | 24 Stunden | Stabilität und eigenständige Exploration |
+| E | Mehrere Tage | Fortgesetzte Entwicklung |
+
+Auch längere Stufen erhalten Kontrollläufe und unabhängige Starts.
+Der angestrebte Meilenstein ist, dass das lernende Gewebe Fähigkeiten
+aus selbst erzeugten Erfahrungen erwirbt, sie später erneut nutzt,
+auf geänderte Effekte reagiert und die eingefrorene Variante
+sowie die Zufallskontrolle auf den vorab gewählten funktionalen
+Messgrößen übertrifft.
+
+## Weitere Meilensteine
+
+| Phase | Schwerpunkt |
+|---|---|
+| Baby-2 | Handlungsfolgen, Kausalitätslernen und Wiederverwendung von Erfahrungen |
+| Baby-3 | Planung, Generalisierung und komplexere Desktopaufgaben |
+| Baby-4 | Kommunikation und kontextabhängiges Sprachlernen |
+| Baby-5 | Browser, VS Code und lokale Wissensquellen |
+| Baby-6 | Kontrolliert erweiterte Wissensumgebung mit externen Diensten |
+
+Die Bezeichnungen sind vorgeschlagene Entwicklungsmeilensteine.
+Die nächsten Schritte richten sich nach den Ergebnissen der
+kontrollierten Vergleiche.
+
+## Grundsätze
+
+- Lernsteuerung entsteht über lokale Dynamik und lokale Plastizität.
+  Backpropagation, ein globaler Loss und fest programmierte
+  Aufgabenstrategien sind ausgeschlossen.
+- Externe Bewertungen dienen der Forschung. Aufgabe, Zielzustand
+  und Ergebnislabels bleiben dem Versuchsbeobachter vorbehalten.
+- Synaptische Struktur darf sich bei feststehenden Zellpositionen
+  entwickeln. Regionale Modellfunktionen bleiben optional.
+- Mechanismen werden einzeln, in Kombination und mit passenden
+  Kontrollarmen geprüft. Positive und negative Ergebnisse werden
+  dokumentiert.
+- Lean hält Modellannahmen, Folgerungen und Gegenbeispiele fest.
+  Rust-Versuche liefern die getrennte empirische Prüfung.
