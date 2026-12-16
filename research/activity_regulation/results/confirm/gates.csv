@@ -1,0 +1,5 @@
+kind,offset,rate,quiet_correct,quiet_signal,gain,low,high,competing_protected,blank_silent,passed,gain_vs_shuffled,low_vs_shuffled
+desktop,0,8,1.0,1.0,1.0,1.0,1.0,True,True,True,0.0,0.0
+desktop,2,8,1.0,1.0,1.0,1.0,1.0,True,True,True,0.0,0.0
+raster,0,8,0.9791666666666666,1.0,0.9791666666666666,0.9375,1.0,True,True,True,-0.013888888888888888,-0.04861111111111111
+raster,2,8,1.0,1.0,1.0,1.0,1.0,False,True,False,0.0,0.0

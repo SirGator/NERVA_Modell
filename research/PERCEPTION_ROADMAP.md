@@ -100,6 +100,14 @@ werden feste Schwellen, Adaption allein und ihr Zusammenspiel mit der
 Hemmung aus A. Passende Aktivitätskontrollen helfen, veränderte
 Feuerraten von besserer Trennbarkeit zu unterscheiden.
 
+[LR-0090-B](LR-0090-B.md) stellte mit langsamer
+Schwellenanpassung die Unterscheidbarkeit schwacher
+Debian-Reize in der Empfängerbank wieder her. Eine
+räumliche Umordnung der erreichten Schwellen lieferte
+dieselben Zuordnungen. Der Versuch bestätigt damit
+Signalzugang bei gleichem Zell- und Synapsenbudget.
+Die Bildung erfahrungsspezifischer Gruppen bleibt offen.
+
 ### C · Neuronale Spezialisierung
 
 Wiederholte gemeinsame Aktivität kann funktionale Gruppen entstehen

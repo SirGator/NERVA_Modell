@@ -1,0 +1,7 @@
+kind,offset,rate,quiet_correct,quiet_signal,gain,low,high,competing_protected,blank_silent,passed,gain_vs_shuffled,low_vs_shuffled
+raster,0,4,0.9444444444444444,1.0,0.9444444444444444,0.8333333333333334,1.0,True,True,True,,
+raster,0,8,1.0,1.0,1.0,1.0,1.0,True,True,True,,
+raster,0,16,1.0,1.0,1.0,1.0,1.0,True,True,True,,
+raster,2,4,1.0,1.0,1.0,1.0,1.0,True,True,True,,
+raster,2,8,1.0,1.0,1.0,1.0,1.0,True,True,True,,
+raster,2,16,1.0,1.0,1.0,1.0,1.0,True,True,True,,

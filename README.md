@@ -1,5 +1,8 @@
 # Modell- und Versuchscode
 
+[LR-0090-B · Lokale Aktivitätsregulation](research/LR-0090-B.md) ·
+[Daten und Wiederholung](research/activity_regulation/README.md)
+
 [LR-0090-A · Laterale Hemmung](research/LR-0090-A.md) ·
 [Daten und Wiederholung](research/lateral_inhibition/README.md)
 
