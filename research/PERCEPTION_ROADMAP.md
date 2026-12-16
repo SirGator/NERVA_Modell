@@ -158,6 +158,16 @@ Das [C→D-Replay](native_context_bridge/README.md) erhielt
 die frühen Spikes aus C und blieb bei 0/10 vollständigen
 Kontextwechseln je Arm.
 
+### E · Auflösung und nutzbare Information
+
+[LR-0090-E](LR-0090-E.md) variiert Auflösung, Zellmasse,
+Verbindungsgrad, räumliches Layout und Entwicklungsfolge
+mit gepaarten Kontrollen. Die Kopie bestehender Sensorwerte
+erhöhte die Spikezahl bei unveränderten Cortex-Antworten.
+Echte Feinmerkmale blieben als Zeitspuren bis zur
+Empfängerbank unterscheidbar. Ihre stabile Nutzung und
+der Übergang zum Kontextabruf bleiben Entwicklungsziele.
+
 ### Nachweise und Entscheidung
 
 Die Versuchspläne legen Proben, Vergleichsarme und Entscheidungskriterien

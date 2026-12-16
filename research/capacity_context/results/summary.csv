@@ -1,0 +1,9 @@
+shape,cortex,D_plastic,cases,before_correct,after_correct,copied_correct,context_only_abstention,cue_only_abstention,blank_abstention,probe_correct,probe_undecided,probe_wrong,distinct_traces,distinct_carriers,silent_traces,sparse_carriers,kept_spikes,full_spikes
+E,frozen,True,8,0,3,0,2,4,8,10,4,2,8,8,0,0,221,567
+E,frozen,False,8,0,0,0,8,8,8,0,16,0,8,8,0,0,221,567
+E,plastic,True,8,0,1,0,0,4,8,8,6,2,8,8,0,0,246,668
+E,plastic,False,8,0,0,0,8,8,8,0,16,0,8,8,0,0,246,668
+F,frozen,True,8,0,3,0,2,4,8,10,4,2,8,8,0,0,221,567
+F,frozen,False,8,0,0,0,8,8,8,0,16,0,8,8,0,0,221,567
+F,plastic,True,8,0,2,0,2,4,8,10,4,2,8,8,0,0,230,599
+F,plastic,False,8,0,0,0,8,8,8,0,16,0,8,8,0,0,230,599

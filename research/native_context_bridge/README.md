@@ -54,6 +54,10 @@ Die Beiträge der drei Faktoren wurden hier gemeinsam
 gemessen. Eine gemeinsame neuronale Architektur und
 der geschlossene motorische Einsatz bleiben offen.
 
+Die [synthetische Faktordiagnose](../native_context_factors/README.md)
+prüft anschließend Dosis, Trägerüberlappung und Spikezeit
+im gleichen D-Graphen getrennt.
+
 ## Wiederholen
 
 Aus `NERVA_Modell/research` ausführen.

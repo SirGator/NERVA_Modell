@@ -1,5 +1,8 @@
 # Modell- und Versuchscode
 
+[LR-0090-E · Sensorik, Cortexmasse und nutzbare Information](research/LR-0090-E.md) ·
+[Versuchsmatrix und Messdaten](research/representation_capacity/README.md)
+
 [LR-0090-C · Neuronale Spezialisierung](research/LR-0090-C.md) ·
 [LR-0090-D · Nativer kontextabhängiger Abruf](research/LR-0090-D.md) ·
 [Einheitliche Schwellenkontrolle](research/uniform_threshold/README.md)
