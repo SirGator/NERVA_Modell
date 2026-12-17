@@ -10,8 +10,8 @@ const MAX_CONTEXT_AGE: u64 = 70_000;
 const EARLY_GUARD: u64 = 2_000;
 const DEADLINE: u64 = 12_000;
 const STEP: f32 = 0.20;
-const FLOOR: f32 = 0.02;
-const CAP: f32 = 1.10;
+pub(crate) const FLOOR: f32 = 0.02;
+pub(crate) const CAP: f32 = 1.10;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 struct Contact {
@@ -74,6 +74,47 @@ pub(crate) struct LocalFeedback {
     contacts: Vec<Contact>,
 }
 
+#[derive(Serialize)]
+pub(crate) struct PendingEvidence {
+    contexts: usize,
+    open: usize,
+    saw_effect: usize,
+}
+
+impl LocalFeedback {
+    pub(crate) fn checkpoint_evidence(
+        &self,
+        time: SimTime,
+        learning: bool,
+        copy_enabled: bool,
+    ) -> crate::Result<PendingEvidence> {
+        if self.contacts.len() != BRAKE_COUNT {
+            return Err("checkpoint local-contact count differs from the native rule".into());
+        }
+        let mut evidence = PendingEvidence {
+            contexts: 0,
+            open: 0,
+            saw_effect: 0,
+        };
+        for contact in &self.contacts {
+            if !learning && *contact != Contact::default()
+                || contact.context.is_some_and(|context| context > time)
+            {
+                return Err("checkpoint has invalid local context evidence".into());
+            }
+            evidence.contexts += usize::from(contact.context.is_some());
+            if let Some(open) = contact.open {
+                if !copy_enabled || contact.context.is_none() || open.copied >= time {
+                    return Err("checkpoint has invalid pending motor evidence".into());
+                }
+                evidence.open += 1;
+                evidence.saw_effect += usize::from(open.saw_effect);
+            }
+        }
+        Ok(evidence)
+    }
+}
+
 impl Default for LocalFeedback {
     fn default() -> Self {
         Self {
@@ -99,6 +140,10 @@ fn subject(edge: &Synapse) -> Option<(usize, Arrival)> {
         return None;
     };
     Some((index, kind))
+}
+
+pub(crate) fn is_adaptive_contact(edge: &Synapse) -> bool {
+    matches!(subject(edge), Some((_, Arrival::Context)))
 }
 
 impl PlasticityRule for LocalFeedback {

@@ -1,4 +1,5 @@
 mod brain;
+mod checkpoint;
 mod learning;
 
 use brain::{
@@ -10,7 +11,10 @@ use nerva::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::io::{BufRead, Write};
+use std::{
+    io::{BufRead, Write},
+    path::PathBuf,
+};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 type Pulse = (u64, usize);
@@ -23,7 +27,7 @@ const COPY_US: u64 = 65_000;
 const FEEDBACK_US: u64 = 68_500;
 const LATE_US: u64 = 79_000;
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 struct GroupMap {
     a: [usize; GROUP],
@@ -86,23 +90,57 @@ enum Request {
     },
     Propose {
         tonic: Vec<Pulse>,
+        expected_opportunity: Option<u64>,
     },
     Feedback {
         motor: Action,
         pulses: Vec<Pulse>,
+        expected_opportunity: Option<u64>,
     },
     Probe {
         tonic: Vec<Pulse>,
+    },
+    Save {
+        path: PathBuf,
+        expected_completed: u64,
+    },
+    Resume {
+        path: PathBuf,
+        seed: u64,
+        mode: Mode,
+        motor_groups: GroupMap,
+        expected_completed: u64,
+        checkpoint_hash: String,
     },
 }
 
 struct Session {
     brain: Tissue,
+    seed: u64,
     groups: GroupMap,
     mode: Mode,
     opportunity: u64,
     pending: bool,
     failed: bool,
+}
+
+impl Session {
+    fn next_opportunity(&self) -> Result<u64> {
+        let next = self
+            .opportunity
+            .checked_add(1)
+            .ok_or("opportunity exhausted")?;
+        next.checked_mul(FRAME_US)
+            .ok_or("simulation time exhausted")?;
+        Ok(next)
+    }
+}
+
+fn expect_opportunity(expected: Option<u64>, actual: u64) -> Result<()> {
+    if expected.is_some_and(|number| number != actual) {
+        return Err(format!("expected opportunity {actual}").into());
+    }
+    Ok(())
 }
 
 fn validate(pulses: &[Pulse]) -> Result<()> {
@@ -268,6 +306,7 @@ fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
         let contacts = brain.network().synapse_count();
         *current = Some(Session {
             brain,
+            seed,
             mode,
             groups: motor_groups,
             opportunity: 0,
@@ -278,12 +317,40 @@ fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
             json!({"op":"init", "cells":cells, "contacts":contacts, "frame_us":FRAME_US, "quorum":QUORUM}),
         );
     }
+    if let Request::Resume {
+        path,
+        seed,
+        mode,
+        motor_groups,
+        expected_completed,
+        checkpoint_hash,
+    } = request
+    {
+        if current.is_some() {
+            return Err("session already initialized".into());
+        }
+        motor_groups.validate()?;
+        let (session, receipt) = checkpoint::resume(
+            &path,
+            seed,
+            mode,
+            &motor_groups,
+            expected_completed,
+            &checkpoint_hash,
+        )?;
+        *current = Some(session);
+        return Ok(receipt);
+    }
     let session = current.as_mut().ok_or("initialize a session first")?;
     if session.failed {
         return Err("session stopped after a failed simulation transition".into());
     }
     match request {
-        Request::Init { .. } => unreachable!("handled above"),
+        Request::Init { .. } | Request::Resume { .. } => unreachable!("handled above"),
+        Request::Save {
+            path,
+            expected_completed,
+        } => checkpoint::save(session, &path, expected_completed),
         Request::Probe { tonic } => {
             validate(&tonic)?;
             if session.pending {
@@ -292,17 +359,22 @@ fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
             read(
                 &mut session.brain.diagnostic_fork()?,
                 &session.groups,
-                session.opportunity + 1,
+                session.next_opportunity()?,
                 &tonic,
                 "probe",
             )
         }
-        Request::Propose { tonic } => {
+        Request::Propose {
+            tonic,
+            expected_opportunity,
+        } => {
             validate(&tonic)?;
             if session.pending {
                 return Err("finish the pending experience before advancing".into());
             }
-            session.opportunity += 1;
+            let next = session.next_opportunity()?;
+            expect_opportunity(expected_opportunity, next)?;
+            session.opportunity = next;
             let result = read(
                 &mut session.brain,
                 &session.groups,
@@ -314,11 +386,16 @@ fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
             session.failed = result.is_err();
             result
         }
-        Request::Feedback { motor, pulses } => {
+        Request::Feedback {
+            motor,
+            pulses,
+            expected_opportunity,
+        } => {
             validate(&pulses)?;
             if !session.pending {
                 return Err("an opportunity must precede its feedback".into());
             }
+            expect_opportunity(expected_opportunity, session.opportunity)?;
             let result = feedback(
                 &mut session.brain,
                 session.mode,
