@@ -35,7 +35,7 @@ ordnete den größeren Schritt in **4/15** Fällen richtig ein, in den übrigen
 elf Fällen entstand ein Gleichstand. Die gleich große Scheinkontrolle
 erhielt die Schrittweitenordnung in **15/15** Fällen. Beide Varianten
 lieferten in diesem Vergleich **30/30** richtige Richtungszeichen.
-[Rust-Host und Wiederholung der Schrittweitenkontrolle](https://github.com/SirGator/NERVA_Modell/blob/fbb09df0c1179ee6fa6fed08df7608d9b4dd283c/research/action_effect/active_blender/local_motion/parallax_forecast/MAGNITUDE_CARRY.md) · [Lean-Modell für Betrag und Rang](https://github.com/SirGator/NERVA_Math/blob/62d6bbc7f7ba39b9687e7dbf91687b84d825c092/research/investigations/Baby1StepTransfer.md) · [Gemeinsamer nativer Lauf beider Pfade](DUAL.md)
+[Rust-Host und Wiederholung der Schrittweitenkontrolle](https://github.com/SirGator/NERVA_Modell/blob/79a695eb5d9e840ae51049f76986262a9ead389a/research/action_effect/active_blender/local_motion/parallax_forecast/MAGNITUDE_CARRY.md) · [Lean-Modell für Betrag und Rang](https://github.com/SirGator/NERVA_Math/blob/62d6bbc7f7ba39b9687e7dbf91687b84d825c092/research/investigations/Baby1StepTransfer.md) · [Gemeinsamer nativer Lauf beider Pfade](DUAL.md)
 
 ## Wiederholung
 

@@ -5,7 +5,7 @@ In einem gemeinsamen nativen Gewebe blieb der erlernte Betragsweg bei
 parallele Weg mit lokal erhaltenem Vorgängerbetrag traf auf den neuen
 Blender-Formen **8/8** relative Tiefenordnungen und **4/4** gesamte
 Tiefentausche. Beide Wege nutzen dieselben erworbenen Routen. Sie
-erreichen unterschiedliche lokale Empfänger. [Vorabplan](DUAL_PLAN.md) · [Antworten des gemeinsamen Gewebes](results/native-dual.json.gz) · [Kontrolle mit getrenntem Parallelweg](results/native-dual-sham.json.gz)
+erreichen unterschiedliche lokale Empfänger. [Vorabplan](DUAL_PLAN.md) · [Antworten des gemeinsamen Gewebes](results/native-dual.json.gz) · [Kontrolle mit getrenntem Parallelweg](results/native-dual_sham.json.gz)
 
 | Prüfung | Erlernter Betragsweg | Paralleler Weg |
 | --- | ---: | ---: |
@@ -27,13 +27,26 @@ Mit eingefrorenen Gewichten, getrennter sensorischer Bestätigung oder
 geschnittenem Vorgängerpfad fehlte die blinde Tiefenvorhersage. Die
 Wartefenster blieben stumm. Die Drehpaare mit identischer Eingabe
 erzeugten identische Vorhersagen.
-[Rust-Host, ältere Replay-Paare und Regressionsprüfungen](https://github.com/SirGator/NERVA_Modell/blob/50c1d66082dd02643d35f98bcb2cc641239598c6/research/action_effect/active_blender/local_motion/parallax_forecast/DUAL_READOUT.md)
+[Rust-Host, ältere Replay-Paare und Regressionsprüfungen](https://github.com/SirGator/NERVA_Modell/blob/4f6d9c00cfd48961946436bc5c3e302a85330c55/research/action_effect/active_blender/local_motion/parallax_forecast/DUAL_READOUT.md)
 
 Damit sind die Informationen gleichzeitig in einem nativen Netz
 verfügbar. Die Bewertungen der beiden Pfade blieben außerhalb des
 Gewebes. Die Sichtweisen wurden während der Datenerfassung durch ein
 vorgegebenes Programm erzeugt. Eine nachgelagerte Auswahlhandlung auf
 Grundlage beider Pfade wurde in diesem Replay nicht geprüft.
+
+## Laufzeit und Speicher
+
+Je zwei lokale Prozesse erhielten dieselben 96 Erwerbsepisoden und 18
+blinden Formproben. Der einzelne Betragsweg benötigte **36,3 bis 37,6 s**
+reale Laufzeit und maximal **663 MiB** Speicher. Das gemeinsame Gewebe
+benötigte **36,1 bis 37,0 s** und maximal **772 MiB**. Die gleich große
+Scheinkontrolle lag bei **33,6 bis 36,1 s** und maximal **768 MiB**.
+Der Vergleich misst den Host-Prozess einschließlich Graphinitialisierung,
+Prüfkopien und Ergebnisausgabe. Pro Konfiguration stimmte die native
+Ausgabe in beiden Läufen bytegenau überein. Die Zeiten stammen aus
+zwei Messungen auf demselben lokalen Rechner.
+[Rohmessungen und Ausgabeprüfsummen](results/dual-bench.json)
 
 ## Wiederholung
 
