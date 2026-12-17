@@ -20,6 +20,8 @@ Bei der aktuellen Architektur lernt jede örtliche Gruppe gemeinsam weiterleiten
 
 Bei der kurzen Linksfahrt blieb das örtliche Frühfeld auch beim systematischen vertikalen Verschieben des Eingangsrasters stumm. Ein nachträglich verschobenes Beobachtungsfenster erfasste Bewegung aus dem bereits aktiven Nachbarfeld. Die Rekonstruktion ordnete dort **50** Vorhersagen einem Ursprung auf der linken Fläche zu, **27** davon trafen den späteren nativen Versatz exakt. Am fehlenden Feldort lag die rekonstruierte stärkste Gewichtung bei rund **0,0436** unter der Schwelle **0,050**. Die betroffene kleine Linksfahrt erhielt in **6/24** Erwerbsfenstern eine langsame Bestätigung im erwarteten Vorzeichen und in **18/24** dort keine bestätigende Feldantwort. [Örtliche Rekonstruktion](step_transfer/SITE_AUDIT.md) · [Synthetische Ortsgegenprobe](STEP_POSITION_DIAGNOSIS.md)
 
+Ein diagnostischer Wiederholungslauf auf demselben Material schaltete die Abschwächung bei fehlender Bestätigung aus. Er stellte alle acht fehlenden örtlichen Antworten wieder her und unterschied die Schrittweite in **16/16** Paaren. Gleichzeitig stieg die Mehrfachweiterleitung auf **43,8 %**. [Ablation der lokalen Abschwächung](STEP_CONFIRM_ONLY.md)
+
 ## Wiederholung
 
 Alle Kohortenarme verwendeten **166.892 Zellen, 513.732 Kontakte und 40 Feldorte**. Mehrere Aufnahmen teilen physische Schritte. Die Prüfung umfasst eine zurückgehaltene Bildfamilie mit zwei Tiefenanordnungen und ein deterministisch initialisiertes Netzwerk. Die drei Rust-Tests prüfen den synthetischen Erwerb, den Wechsel der vorhergesagten Größe, Eingangsschnitte und die adressgebundene Referenz. Die komplette physische Wiederholung reproduzierte alle nativen Antworten.

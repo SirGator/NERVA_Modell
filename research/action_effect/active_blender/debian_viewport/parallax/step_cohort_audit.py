@@ -12,7 +12,7 @@ from neural_scaling import runner
 from . import step_forecast as study
 
 
-def measure(binary, dataset, worlds):
+def measure(binary, dataset, worlds, alternate):
     training = study.training_cases(dataset, worlds["source"])
     labels = worlds["heldout"]
     probes = [study.spec(row, dataset) for row in labels]
@@ -39,7 +39,7 @@ def measure(binary, dataset, worlds):
                               "multi_route_boundary_passed": 10 * multiple <= carriers}
 
     with ThreadPoolExecutor(max_workers=2) as workers:
-        return dict(workers.map(assess, ("cohort", "cohort_permuted")))
+        return dict(workers.map(assess, ("cohort", alternate)))
 
 
 def main():
@@ -47,18 +47,22 @@ def main():
     for arg in ("archive", "binary", "reference", "output"):
         parser.add_argument(f"--{arg}", type=Path, required=True)
     parser.add_argument("--verify-against", type=Path)
+    parser.add_argument("--confirm-only-sha256")
     args = parser.parse_args()
     ref = runner.load(args.reference)
-    require(fingerprint(args.archive) == ref["archive"] and fingerprint(args.binary) == ref["binary"],
+    signature = args.confirm_only_sha256 or ref["binary"]
+    require(len(signature) == 64 and fingerprint(args.archive) == ref["archive"] and
+            fingerprint(args.binary) == signature,
             "capture or binary differs from the blind primary runs")
     binary = args.binary.resolve()
     dataset = runner.load(args.archive)
-    assays = measure(binary, dataset, study.prepare(dataset))
+    alternate = "cohort_confirm_only" if args.confirm_only_sha256 else "cohort_permuted"
+    assays = measure(binary, dataset, study.prepare(dataset), alternate)
     require(all(report["inventory"] == ref["inventory"] for report in assays.values()), "unequal cohort inventories")
     rows = [{k: v for k, v in row.items() if k != "routing"} for row in assays["cohort"]["rows"]]
     require(runner.encode(rows) == runner.encode(ref["controls"]["intact"]["early"]["rows"]),
             "primary forecasts diverge with diagnostic extraction")
-    output = {"archive": ref["archive"], "binary": ref["binary"], "assays": assays}
+    output = {"archive": ref["archive"], "binary": signature, "assays": assays}
     if args.verify_against:
         require(runner.encode(output) == runner.encode(runner.load(args.verify_against)), "different cohort audit replay")
     require(not args.output.exists(), "preserve previous measurement")
