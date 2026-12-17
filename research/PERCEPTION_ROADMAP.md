@@ -267,6 +267,15 @@ zugänglich. Der Vergleich motiviert eine Prüfung der blinden Tiefenordnung
 mit neuen Formen und Farben sowie einer Kontrolle mit reiner Drehung.
 [Innenraum-Replay](action_effect/active_blender/debian_viewport/parallax/step_confirmation/INTERIOR.md)
 
+In einer neu aufgenommenen Blender-Familie wechselte die physisch
+schnellere Bildseite bei gleicher zentraler Ansicht und gleicher
+Aktion in **4/4** Tiefenpaaren. Das Gewebe sagte **8/8** Richtungen
+voraus. Blind wechselte die Tiefenordnung in **0/4** vollständigen
+Paaren und nach Einlesen des tatsächlichen Folgebildes in **4/4**.
+Vorrang hat damit die lokale Erhaltung der bereits beobachteten
+Relativgeschwindigkeit beim Aufbau einer neuen Vorhersage.
+[Unabhängige Formen und Farben](action_effect/active_blender/debian_viewport/parallax/shape_transfer/NATIVE.md)
+
 ### Nachweise und Entscheidung
 
 Die Versuchspläne legen Proben, Vergleichsarme und Entscheidungskriterien
