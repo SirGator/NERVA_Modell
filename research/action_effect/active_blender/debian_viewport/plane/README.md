@@ -20,6 +20,8 @@ In einem neuen physischen Netzstart konnte eine lokal gelernte Wiederholungshemm
 
 Im vollständigen Replay der beiden physischen Übergangssammlungen verfehlte die gestaffelte Wiederholungshemmung das Erkundungskriterium in allen sechs Netzstarts. Pro Aufnahme entstanden in der intakten Bedingung **150** Wartefälle bei 384 Entscheidungen. In **18/36** gepaarten Proben veränderte allein die lernende Hemmung eine eindeutige Wahl zu Warten, während die Vorbereitung und die Wirkungsvorhersage gleich blieben. Die Auswertung rekonstruierte die lokalen Gewichtsänderungen unabhängig aus den bestätigten sensorischen Eingängen. [Vollständiger nativer Vergleich](recency_replay/README.md)
 
+Eine getrennte frühe Freigabe hielt dem betroffenen Anschluss seinen späten Weg offen. In seiner Replay-Serie entstanden **0/384** knappe Entscheidungen pro Übergangstabelle. In **34/72** gepaarten Proben änderte die gelernte Hemmung die Wahl bei weiter verfügbarem spätem Weg. Der Vorteil gegenüber der Zufallskontrolle blieb aus. Im physischen Paar erreichte die intakte Regel bei je 16 Bewegungen **6 Positionen und 10 neue Wege**, gegenüber **5 Positionen und 4 neuen Wegen** mit unterbrochenem Hemmungsweg. Beide blieben ohne Wartefälle. [Vollständiger Vergleich](recency_release/README.md) · [Physischer Pilot](recency_release_live/README.md)
+
 | Taste | Bewegungen mit passender Bildverschiebung | Absoluter Betrag Cyan | Absoluter Betrag Bernstein |
 | --- | ---: | ---: | ---: |
 | Links | 14/14 | 49,83–50,54 px | 26,88–27,80 px |

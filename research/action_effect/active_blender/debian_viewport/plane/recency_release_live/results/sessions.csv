@@ -1,0 +1,3 @@
+arm,steps,views,edges,new_edges,unique_x,unique_y,moved,blocked,repeat_blocked,wait,return,optical,elapsed_us,display_us,left,right,down,up,pulses_moving,pulses_static,static_pixels,brake,changes,trace_changed,near_wait,horizontal_new_edges
+intact,32,6,12,10,3,3,16,16,0,0,4,32,54499467,33589660,3,10,3,16,16,0,0,15,1115695,12,0,6
+cut,32,5,5,4,3,3,16,16,0,0,6,32,53698057,33120729,6,18,0,8,16,0,0,15,971280,16,0,3
