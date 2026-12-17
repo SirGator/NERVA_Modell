@@ -1,5 +1,6 @@
 mod graph;
 mod outcome;
+mod recency;
 
 use graph::{ADDRESSES, COPY_US, FEEDBACK_US, FRAME_US, Layout, Native, READ_US};
 use nerva::{core::SimTime, runtime::ObservationEvent};
@@ -54,6 +55,7 @@ enum Request {
         #[serde(default)]
         early_vote_requires_forecast: bool,
         outcome: Option<outcome::Mode>,
+        recency: Option<recency::Mode>,
     },
     Experience {
         tonic: Vec<Pulse>,
@@ -74,6 +76,8 @@ enum Request {
         relay: Option<bool>,
         #[serde(default)]
         cut_outcome: bool,
+        #[serde(default)]
+        cut_recency: bool,
     },
 }
 
@@ -122,6 +126,8 @@ struct Proposal {
     changes: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
     outcome: Option<outcome::Readout>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    recency: Option<recency::Readout>,
 }
 
 fn choose(votes: &[Option<u64>]) -> Motor {
@@ -162,6 +168,10 @@ fn read(native: &mut Native, start: u64, tonic: &[Pulse], pre: &Predecessor) -> 
             weights: path.weights(native.tissue.network()),
             ..Default::default()
         }),
+        recency: native.recency.as_ref().map(|_| recency::Readout {
+            features: 0,
+            inhibition: vec![0.; layout.ports],
+        }),
     };
     for event in native.tissue.drain_event_log().into_events() {
         match event {
@@ -201,6 +211,30 @@ fn read(native: &mut Native, start: u64, tonic: &[Pulse], pre: &Predecessor) -> 
                         .brake
                         .push((at, port));
                 }
+                if let Some(path) = &native.recency
+                    && path.is_feature(cell)
+                {
+                    proposal
+                        .recency
+                        .as_mut()
+                        .expect("registered context")
+                        .features += 1;
+                }
+            }
+            ObservationEvent::SynapticArrival {
+                synapse_id,
+                amplitude,
+                ..
+            } => {
+                if let Some(path) = &native.recency
+                    && let Some(port) = path.contact_port(synapse_id, layout)
+                {
+                    proposal
+                        .recency
+                        .as_mut()
+                        .expect("registered context")
+                        .inhibition[port] -= amplitude;
+                }
             }
             _ => {}
         }
@@ -217,6 +251,8 @@ struct Receipt {
     changes: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
     outcome_weights: Option<Vec<f32>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    recency: Option<recency::Receipt>,
 }
 
 fn finish(native: &mut Native, start: u64, motor: Motor, pulses: &[Pulse]) -> Result<Receipt> {
@@ -235,10 +271,25 @@ fn finish(native: &mut Native, start: u64, motor: Motor, pulses: &[Pulse]) -> Re
             .outcome
             .as_ref()
             .map(|path| path.weights(native.tissue.network())),
+        recency: native.recency.as_ref().map(|_| recency::Receipt {
+            changes: vec![0; layout.ports],
+            weight: vec![0.; layout.ports],
+        }),
     };
     for event in native.tissue.drain_event_log().into_events() {
         match event {
-            ObservationEvent::WeightChanged { .. } => receipt.changes += 1,
+            ObservationEvent::WeightChanged { synapse_id, .. } => {
+                receipt.changes += 1;
+                if let Some(path) = &native.recency
+                    && let Some(port) = path.contact_port(synapse_id, layout)
+                {
+                    receipt
+                        .recency
+                        .as_mut()
+                        .expect("registered context")
+                        .changes[port] += 1;
+                }
+            }
             ObservationEvent::SpikeEmitted(spike) => {
                 let at = spike
                     .time
@@ -253,6 +304,21 @@ fn finish(native: &mut Native, start: u64, motor: Motor, pulses: &[Pulse]) -> Re
                 }
             }
             _ => {}
+        }
+    }
+    if let Some(path) = &native.recency {
+        let report = receipt.recency.as_mut().expect("registered context");
+        for &id in path.output_edges() {
+            let port = path
+                .contact_port(id, layout)
+                .expect("registered context output");
+            report.weight[port] += native
+                .tissue
+                .network()
+                .synapse(id)
+                .expect("registered context contact")
+                .weight()
+                .get();
         }
     }
     Ok(receipt)
@@ -295,6 +361,7 @@ fn apply_request(current: &mut Option<Session>, request: Request) -> Result<Valu
         ports,
         early_vote_requires_forecast,
         outcome,
+        recency,
     } = request
     {
         if current.is_some() || !(2..=4).contains(&ports) {
@@ -307,6 +374,7 @@ fn apply_request(current: &mut Option<Session>, request: Request) -> Result<Valu
             relay,
             early_vote_requires_forecast,
             outcome,
+            recency,
         )?;
         let cells = native.tissue.network().neuron_count();
         let contacts = native.tissue.network().synapse_count();
@@ -388,6 +456,7 @@ fn apply_request(current: &mut Option<Session>, request: Request) -> Result<Valu
             trace_motor,
             relay,
             cut_outcome,
+            cut_recency,
         } => {
             validate(&tonic)?;
             if session.pending.is_some() {
@@ -412,6 +481,9 @@ fn apply_request(current: &mut Option<Session>, request: Request) -> Result<Valu
             }
             if cut_outcome {
                 probe.cut_outcome_relay()?;
+            }
+            if cut_recency {
+                probe.cut_recency()?;
             }
             let proposal = read(&mut probe, start, &tonic, &pre)?;
             tagged("probe", session.opportunity + 1, &proposal)
@@ -483,5 +555,50 @@ mod tests {
             request(&mut session, json!({"op":"probe", "tonic":[]}))["outcome"]["brake"],
             json!([])
         );
+    }
+
+    #[test]
+    fn local_recency_credits_only_the_confirmed_context_and_cut_changes_only_the_race() {
+        let mut session = None;
+        request(
+            &mut session,
+            json!({"op":"init", "seed":17,"ports":2,"learning":true,
+            "relay":true,"early_vote_requires_forecast":true,"outcome":"intact","recency":"intact"}),
+        );
+        let tonic: Vec<_> = (0..ADDRESSES)
+            .step_by(2)
+            .map(|address| (1_500, address))
+            .collect();
+        let first = request(&mut session, json!({"op":"propose","tonic":tonic}));
+        assert!(first["recency"]["features"].as_u64().unwrap() > 0);
+        let port = first["action"].as_u64().unwrap() as usize;
+        let seen = request(
+            &mut session,
+            json!({"op":"feedback","motor":port,"pulses":[[1420,0]]}),
+        );
+        assert!(seen["recency"]["changes"][port].as_u64().unwrap() > 0);
+        assert_eq!(seen["recency"]["changes"][1 - port], json!(0));
+        let same = request(&mut session, json!({"op":"probe","tonic":tonic}));
+        let cut = request(
+            &mut session,
+            json!({"op":"probe","tonic":tonic,"cut_recency":true}),
+        );
+        let empty = request(&mut session, json!({"op":"probe","tonic":[]}));
+        assert!(same["recency"]["inhibition"][port].as_f64().unwrap() > 0.);
+        assert_eq!(same["recency"]["inhibition"][1 - port], json!(0.));
+        assert_eq!(cut["recency"]["inhibition"], json!([0., 0.]));
+        assert_eq!(empty["recency"]["features"], json!(0));
+        assert_eq!(same["prepared_us"], cut["prepared_us"]);
+        assert_eq!(same["forecast"], cut["forecast"]);
+        request(&mut session, json!({"op":"propose","tonic":tonic}));
+        let waited = request(
+            &mut session,
+            json!({"op":"feedback","motor":"wait","pulses":[[1420,0]]}),
+        );
+        assert!(
+            waited["recency"]["weight"][port].as_f64().unwrap()
+                < seen["recency"]["weight"][port].as_f64().unwrap()
+        );
+        assert_eq!(waited["recency"]["weight"][1 - port], json!(0.));
     }
 }
