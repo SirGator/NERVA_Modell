@@ -1,0 +1,5 @@
+mode,n,valid,visible,novel,changes,spikes,brakes,observations,waits,ineffective,unique,edges,pages,documents,revisits
+local,256,256,158,30,27538,14464,325,158,18,80,34,56,13,9,128
+frozen,256,256,145,43,0,15701,0,145,26,85,47,84,19,12,102
+copy_off,256,256,145,43,0,15701,0,145,26,85,47,84,19,12,102
+uniform,256,256,161,39,0,0,0,0,0,95,43,76,13,7,122

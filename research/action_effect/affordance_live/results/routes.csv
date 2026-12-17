@@ -1,0 +1,13 @@
+seed,mode,slots,useful,ineffective,useful_braked,ineffective_braked,all_useful_braked,observed_visible,observed_static
+94811,local,64,153,103,2,16,0,39,0
+94811,frozen,64,154,102,0,0,0,36,0
+94811,copy_off,64,154,102,0,0,0,36,0
+94812,frozen,64,161,95,0,0,0,34,0
+94812,local,64,150,106,77,73,20,29,0
+94812,copy_off,64,161,95,0,0,0,34,0
+94813,local,64,137,119,42,54,0,42,0
+94813,copy_off,64,155,101,0,0,0,35,0
+94813,frozen,64,155,101,0,0,0,35,0
+94814,copy_off,64,170,86,0,0,0,40,0
+94814,frozen,64,170,86,0,0,0,40,0
+94814,local,64,160,96,23,38,0,48,0
