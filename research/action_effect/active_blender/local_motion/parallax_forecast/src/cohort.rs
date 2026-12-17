@@ -14,12 +14,19 @@ use nerva::{
     math::Position3D,
     runtime::{ObservationEvent, Simulation},
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 pub const PORTS: usize = 4;
 const OFFSETS: [i32; 4] = [-1, 1, -2, 2];
 const CLASSES: usize = OFFSETS.len();
 const RECEIPT_CLOCK_US: u64 = 36_700;
+
+#[derive(Clone, Copy, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum MagnitudeRelay {
+    Carry,
+    Sham,
+}
 
 fn class(dx: i32) -> usize {
     (dx.unsigned_abs() as usize - 1) * DIRECTIONS + usize::from(dx > 0)
@@ -145,20 +152,22 @@ impl Graph {
     pub(crate) fn build_evidence(
         permuted: bool,
         policy: evidence::Policy,
+        magnitude_relay: Option<MagnitudeRelay>,
     ) -> Result<(Self, Simulation<evidence::Rule>)> {
-        Self::build_evidence_mode(permuted, policy, None)
+        Self::build_evidence_mode(permuted, policy, None, magnitude_relay)
     }
 
     pub(crate) fn build_prospective(
         readout: prospective_motor::Readout,
     ) -> Result<(Self, Simulation<evidence::Rule>)> {
-        Self::build_evidence_mode(false, evidence::Policy::ThreeState, Some(readout))
+        Self::build_evidence_mode(false, evidence::Policy::ThreeState, Some(readout), None)
     }
 
     fn build_evidence_mode(
         permuted: bool,
         policy: evidence::Policy,
         readout: Option<prospective_motor::Readout>,
+        magnitude_relay: Option<MagnitudeRelay>,
     ) -> Result<(Self, Simulation<evidence::Rule>)> {
         let (mut graph, mut net, sites) = Self::parts(permuted, readout.is_some())?;
         graph.competing_teachers = true;
@@ -192,6 +201,9 @@ impl Graph {
                 CLASSES,
                 readout,
             )?);
+        }
+        if let Some(relay) = magnitude_relay {
+            graph.add_magnitude_relay(&mut net, relay)?;
         }
         let rule = evidence::Rule::new(policy, observed_sites)?;
         Ok((
@@ -369,6 +381,67 @@ impl Graph {
                     )?;
                 }
             }
+        }
+        Ok(())
+    }
+
+    fn add_magnitude_relay(&self, net: &mut Network, mode: MagnitudeRelay) -> Result<()> {
+        let layout = &self.layout;
+        let first = net.neuron_count();
+        let carry = mode == MagnitudeRelay::Carry;
+        let relay = |tile, prior, sign| first + (tile * CLASSES + prior) * DIRECTIONS + sign;
+        for (tile, &(x, y)) in self.centres.iter().enumerate() {
+            for prior in 0..CLASSES {
+                for sign in 0..DIRECTIONS {
+                    let output = relay(tile, prior, sign);
+                    neuron(net, site(x, y), 1.)?;
+                    // Sum the two learned next offsets of this sign before the carrier's
+                    // B-anchor coincidence. One relay spike suffices in either case.
+                    for next in [sign, sign + DIRECTIONS] {
+                        wire(
+                            net,
+                            layout.route(tile, prior, 0, next),
+                            output,
+                            1.25,
+                            50,
+                            false,
+                        )?;
+                    }
+                }
+            }
+        }
+        let mut masked_routes = Vec::new();
+        for (index, carrier) in self.carriers.iter().enumerate() {
+            let target = layout.carrier + index;
+            if carry {
+                masked_routes.extend(
+                    net.incoming_synapse_ids(NeuronId(target as u64))
+                        .iter()
+                        .copied()
+                        .filter(|&id| {
+                            net.synapse(id).is_some_and(|edge| {
+                                (layout.route..layout.sign).contains(&(edge.pre().0 as usize))
+                            })
+                        }),
+                );
+            }
+            let prior = self.features[carrier.prior].dx;
+            if prior.abs() == carrier.output.dx.abs() {
+                let source = relay(
+                    carrier.tile,
+                    class(prior),
+                    class(carrier.output.dx) % DIRECTIONS,
+                );
+                let edge = wire(net, source, target, 0.62, 50, false)?;
+                if !carry {
+                    masked_routes.push(edge);
+                }
+            }
+        }
+        for edge in masked_routes {
+            net.synapse_mut(edge)
+                .ok_or("missing carry-control contact")?
+                .set_enabled(false);
         }
         Ok(())
     }

@@ -94,6 +94,7 @@ struct Job {
     #[serde(default)]
     architecture: Architecture,
     evidence: Option<evidence::Policy>,
+    magnitude_relay: Option<cohort::MagnitudeRelay>,
     training: Vec<Triple>,
     probes: Vec<Triple>,
 }
@@ -158,6 +159,8 @@ struct Record {
     architecture: Architecture,
     #[serde(skip_serializing_if = "Option::is_none")]
     evidence: Option<evidence::Policy>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    magnitude_relay: Option<cohort::MagnitudeRelay>,
     cells: usize,
     contacts: usize,
     regions: usize,
@@ -224,6 +227,12 @@ fn run_with_options(job: Job, options: &checkpoint::Options) -> Result<Record> {
     {
         return Err("acquisition needs a third frame and no probe cut".into());
     }
+    if job.magnitude_relay.is_some()
+        && (!matches!(job.architecture, Architecture::Cohort)
+            || !matches!(job.evidence, Some(evidence::Policy::ThreeState)))
+    {
+        return Err("magnitude relay requires the standard three-state cohort".into());
+    }
     if let Some(policy) = job.evidence {
         if job.architecture.is_address() || options.requested() {
             return Err(
@@ -245,11 +254,13 @@ fn run_evidence(job: Job, policy: evidence::Policy) -> Result<Record> {
     let (graph, mut tissue) = cohort::Graph::build_evidence(
         matches!(job.architecture, Architecture::CohortPermuted),
         policy,
+        job.magnitude_relay,
     )?;
     let mut record = Record {
         control: job.control,
         architecture: job.architecture,
         evidence: Some(policy),
+        magnitude_relay: job.magnitude_relay,
         cells: tissue.network().neuron_count(),
         contacts: tissue.network().synapse_count(),
         regions: graph.field_count(),
@@ -291,6 +302,7 @@ fn run_path(
         control: job.control,
         architecture: job.architecture,
         evidence: None,
+        magnitude_relay: None,
         cells: tissue.network().neuron_count(),
         contacts: tissue.network().synapse_count(),
         regions: graph.regions(),
@@ -368,6 +380,7 @@ mod tests {
             control: Control::Intact,
             architecture: Architecture::Address,
             evidence: None,
+            magnitude_relay: None,
             training: (0..3)
                 .flat_map(|_| [first.clone(), reverse.clone()])
                 .collect(),
@@ -430,6 +443,7 @@ mod tests {
                 control,
                 architecture: Architecture::Address,
                 evidence: None,
+                magnitude_relay: None,
                 training: vec![fixture(0); 3],
                 probes: vec![fixture(0)],
             })?;
@@ -465,6 +479,7 @@ mod tests {
             control: Control::Intact,
             architecture: Architecture::Cohort,
             evidence: None,
+            magnitude_relay: None,
             training: training.clone(),
             probes: vec![
                 short.clone(),
@@ -515,6 +530,7 @@ mod tests {
                 control,
                 architecture: Architecture::Cohort,
                 evidence: None,
+                magnitude_relay: None,
                 training: training.clone(),
                 probes: vec![long.clone()],
             })?;
@@ -523,6 +539,83 @@ mod tests {
                 null.probes[0].forecast.is_empty() && null.probes[0].early == Fields::default()
             );
             assert_eq!(null.probes[0].late, early.late);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn carried_magnitude_retains_its_local_prior_and_needs_learned_direction() -> Result<()> {
+        use cohort::MagnitudeRelay::{Carry, Sham};
+
+        let onward = fixture(0);
+        let back = fixture(1);
+        let short = Triple {
+            c: Some(frame(6, 23)),
+            motor: Some(2),
+            ..onward.clone()
+        };
+        let long = Triple {
+            c: Some(frame(7, 24)),
+            motor: Some(3),
+            ..onward.clone()
+        };
+        let examples = [onward, back, short, long];
+        let training = examples
+            .iter()
+            .cloned()
+            .cycle()
+            .take(12)
+            .collect::<Vec<_>>();
+        let mut probes = examples
+            .iter()
+            .map(|case| Triple {
+                c: None,
+                ..case.clone()
+            })
+            .collect::<Vec<_>>();
+        probes.push(Triple {
+            cut: Cut::Copy,
+            ..probes[0].clone()
+        });
+        probes.extend(examples.iter().cloned());
+        let run_arm = |control, relay| {
+            run(Job {
+                control,
+                architecture: Architecture::Cohort,
+                evidence: Some(evidence::Policy::ThreeState),
+                magnitude_relay: Some(relay),
+                training: training.clone(),
+                probes: probes.clone(),
+            })
+        };
+        let carry = run_arm(Control::Intact, Carry)?;
+        let sham = run_arm(Control::Intact, Sham)?;
+        assert_eq!((carry.cells, carry.contacts), (sham.cells, sham.contacts));
+        for (i, sign) in [1, -1, 1, 1].into_iter().enumerate() {
+            let blind = &carry.probes[i];
+            assert!(!blind.early.fast.is_empty() && !blind.early.slow.is_empty());
+            assert!(
+                blind
+                    .forecast
+                    .iter()
+                    .all(|feature| feature.time_us == 20_300
+                        && feature.dx == sign * if feature.x == 5 { 1 } else { 2 })
+            );
+            assert_eq!(blind.forecast, carry.probes[5 + i].forecast);
+            assert_eq!(blind.early, carry.probes[5 + i].early);
+            assert_eq!(carry.probes[5 + i].outcome, sham.probes[5 + i].outcome);
+            assert_eq!(carry.probes[5 + i].late, sham.probes[5 + i].late);
+        }
+        assert!(carry.probes[4].forecast.is_empty());
+        assert_ne!(
+            carry.probes[2].early, sham.probes[2].early,
+            "fixed carry must forgo the learned smaller step where the prior was fast"
+        );
+        assert_ne!(sham.probes[2].early, sham.probes[3].early);
+        for control in [Control::Frozen, Control::CutReceipt] {
+            let null = run_arm(control, Carry)?;
+            assert_eq!((carry.cells, carry.contacts), (null.cells, null.contacts));
+            assert!(null.probes.iter().all(|row| row.forecast.is_empty()));
         }
         Ok(())
     }
