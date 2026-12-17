@@ -1,5 +1,6 @@
 mod checkpoint;
 mod cohort;
+mod evidence;
 #[allow(dead_code)]
 #[path = "../../native/src/graph.rs"]
 mod feature_graph;
@@ -91,6 +92,7 @@ struct Job {
     control: Control,
     #[serde(default)]
     architecture: Architecture,
+    evidence: Option<evidence::Policy>,
     training: Vec<Triple>,
     probes: Vec<Triple>,
 }
@@ -144,6 +146,8 @@ struct Trace {
     weight_changes: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
     cohort_audit: Option<cohort::Audit>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    local_evidence: Option<evidence::Counts>,
 }
 
 #[derive(Serialize)]
@@ -151,6 +155,8 @@ struct Record {
     control: Control,
     #[serde(skip_serializing_if = "Architecture::is_address")]
     architecture: Architecture,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    evidence: Option<evidence::Policy>,
     cells: usize,
     contacts: usize,
     regions: usize,
@@ -217,7 +223,14 @@ fn run_with_options(job: Job, options: &checkpoint::Options) -> Result<Record> {
     {
         return Err("acquisition needs a third frame and no probe cut".into());
     }
-    if job.architecture.is_address() {
+    if let Some(policy) = job.evidence {
+        if job.architecture.is_address() || options.requested() {
+            return Err(
+                "the local evidence variant requires a cohort without checkpoint flags".into(),
+            );
+        }
+        run_evidence(job, policy)
+    } else if job.architecture.is_address() {
         let (graph, tissue) = Graph::build()?;
         run_path(graph, tissue, job, options)
     } else {
@@ -225,6 +238,39 @@ fn run_with_options(job: Job, options: &checkpoint::Options) -> Result<Record> {
             cohort::Graph::build(matches!(job.architecture, Architecture::CohortPermuted))?;
         run_path(graph, tissue, job, options)
     }
+}
+
+fn run_evidence(job: Job, policy: evidence::Policy) -> Result<Record> {
+    let (graph, mut tissue) = cohort::Graph::build_evidence(
+        matches!(job.architecture, Architecture::CohortPermuted),
+        policy,
+    )?;
+    let mut record = Record {
+        control: job.control,
+        architecture: job.architecture,
+        evidence: Some(policy),
+        cells: tissue.network().neuron_count(),
+        contacts: tissue.network().synapse_count(),
+        regions: graph.field_count(),
+        training: Vec::with_capacity(job.training.len()),
+        probes: Vec::with_capacity(job.probes.len()),
+        checkpoint: None,
+    };
+    tissue.set_learning_enabled(job.control.learns());
+    let receipts = !matches!(job.control, Control::CutReceipt);
+    for (n, triple) in job.training.iter().enumerate() {
+        let before = tissue.plasticity_rule().counts();
+        let mut trace = graph.episode_with(&mut tissue, n as u64 * WINDOW_US, triple, receipts)?;
+        trace.local_evidence = Some(tissue.plasticity_rule().counts().since(before));
+        record.training.push(trace);
+    }
+    tissue.freeze_learning();
+    for triple in &job.probes {
+        let mut trace = graph.probe_with(&tissue, job.training.len() as u64 * WINDOW_US, triple)?;
+        trace.local_evidence = Some(evidence::Counts::default());
+        record.probes.push(trace);
+    }
+    Ok(record)
 }
 
 fn run_path(
@@ -243,6 +289,7 @@ fn run_path(
     let mut record = Record {
         control: job.control,
         architecture: job.architecture,
+        evidence: None,
         cells: tissue.network().neuron_count(),
         contacts: tissue.network().synapse_count(),
         regions: graph.regions(),
@@ -315,6 +362,7 @@ mod tests {
         let trials = run(Job {
             control: Control::Intact,
             architecture: Architecture::Address,
+            evidence: None,
             training: (0..3)
                 .flat_map(|_| [first.clone(), reverse.clone()])
                 .collect(),
@@ -376,6 +424,7 @@ mod tests {
             let trials = run(Job {
                 control,
                 architecture: Architecture::Address,
+                evidence: None,
                 training: vec![fixture(0); 3],
                 probes: vec![fixture(0)],
             })?;
@@ -410,6 +459,7 @@ mod tests {
         let trials = run(Job {
             control: Control::Intact,
             architecture: Architecture::Cohort,
+            evidence: None,
             training: training.clone(),
             probes: vec![
                 short.clone(),
@@ -459,6 +509,7 @@ mod tests {
             let null = run(Job {
                 control,
                 architecture: Architecture::Cohort,
+                evidence: None,
                 training: training.clone(),
                 probes: vec![long.clone()],
             })?;

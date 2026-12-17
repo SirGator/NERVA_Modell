@@ -5,7 +5,7 @@ use nerva::{
     config::{LearningConfig, NeuronConfig, RuntimeConfig},
     core::{Network, Neuron, NeuronId, Polarity, SimTime, Synapse, SynapseId},
     framework::GraphBuilder,
-    learning::{ArrivalConfirmationConfig, ArrivalConfirmationSite, PairStdp},
+    learning::{ArrivalConfirmationConfig, ArrivalConfirmationSite, PairStdp, PlasticityRule},
     math::Position3D,
     primitives::Weight,
     runtime::{ObservationEvent, Simulation},
@@ -330,15 +330,15 @@ impl Graph {
     }
 }
 
-pub(crate) fn blind_episode(
-    tissue: &mut Tissue,
+pub(crate) fn blind_episode<R: PlasticityRule>(
+    tissue: &mut Simulation<R>,
     base: u64,
     triple: &Triple,
     copy: usize,
     receipt: Option<(usize, u64)>,
-    audit: impl Fn(&mut Tissue, &mut Trace) -> Result<()>,
+    audit: impl Fn(&mut Simulation<R>, &mut Trace) -> Result<()>,
 ) -> Result<Trace> {
-    let input = |tissue: &mut Tissue, at, cell, magnitude| -> Result<()> {
+    let input = |tissue: &mut Simulation<R>, at, cell, magnitude| -> Result<()> {
         tissue.schedule_external_input(SimTime(base + at), NeuronId(cell as u64), magnitude)?;
         Ok(())
     };

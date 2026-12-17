@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::evidence;
 use crate::feature_graph::{AFTER_LATCH, CHANNELS, Feature, Native, WIDTH};
 use crate::graph::{Tissue, address, blind_episode, neuron, wire};
 use crate::pools::{self, DIRECTIONS, Regional};
@@ -8,9 +9,9 @@ use nerva::{
     config::{LearningConfig, RuntimeConfig},
     core::{Network, NeuronId, SynapseId},
     framework::GraphBuilder,
-    learning::{ArrivalConfirmationConfig, ArrivalConfirmationSite, PairStdp},
+    learning::{ArrivalConfirmationConfig, ArrivalConfirmationSite, PairStdp, PlasticityRule},
     math::Position3D,
-    runtime::ObservationEvent,
+    runtime::{ObservationEvent, Simulation},
 };
 use serde::Serialize;
 
@@ -46,6 +47,8 @@ pub(crate) struct Audit {
     pub(super) distinct_field_phases: usize,
     active_carriers: usize,
     pub(super) multi_route_carriers: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    competitor_receipts: Option<usize>,
 }
 
 struct Cuts {
@@ -114,10 +117,62 @@ pub(crate) struct Graph {
     slow: usize,
     field_end: usize,
     cuts: Cuts,
+    competing_teachers: bool,
 }
 
 impl Graph {
     pub(crate) fn build(permuted: bool) -> Result<(Self, Tissue)> {
+        let (graph, net, sites) = Self::parts(permuted)?;
+        let rule = PairStdp::new(&LearningConfig::default()).with_arrival_confirmation(
+            ArrivalConfirmationConfig {
+                window_us: 20_000,
+                potentiation: 0.030,
+                depression: 0.022,
+                sites,
+            },
+        )?;
+        Ok((
+            graph,
+            GraphBuilder::new(net, rule, RuntimeConfig::default(), 5.).build()?,
+        ))
+    }
+
+    pub(crate) fn build_evidence(
+        permuted: bool,
+        policy: evidence::Policy,
+    ) -> Result<(Self, Simulation<evidence::Rule>)> {
+        let (mut graph, mut net, sites) = Self::parts(permuted)?;
+        graph.competing_teachers = true;
+        let mut observed_sites = Vec::with_capacity(sites.len());
+        for site in sites {
+            let matching = net
+                .synapse(site.observation)
+                .ok_or("missing matching teacher contact")?
+                .pre()
+                .0 as usize;
+            let local = matching - graph.layout.teacher;
+            let tile = local / CLASSES;
+            let next_class = local % CLASSES;
+            let mut teachers = [site.observation; CLASSES];
+            for (offset, id) in teachers.iter_mut().enumerate().skip(1) {
+                let source =
+                    graph.layout.teacher + tile * CLASSES + (next_class + offset) % CLASSES;
+                *id = wire(&mut net, source, site.target.0 as usize, 0., 100, false)?;
+            }
+            observed_sites.push(evidence::Site {
+                target: site.target,
+                teachers,
+                candidates: site.candidates,
+            });
+        }
+        let rule = evidence::Rule::new(policy, observed_sites)?;
+        Ok((
+            graph,
+            GraphBuilder::new(net, rule, RuntimeConfig::default(), 5.).build()?,
+        ))
+    }
+
+    fn parts(permuted: bool) -> Result<(Self, Network, Vec<ArrivalConfirmationSite>)> {
         let Regional {
             motion:
                 Native {
@@ -143,6 +198,7 @@ impl Graph {
             fast,
             slow,
             field_end: fast_flag,
+            competing_teachers: false,
             cuts: Cuts {
                 prior: Vec::new(),
                 anchor: Vec::new(),
@@ -152,18 +208,7 @@ impl Graph {
         graph.add_base_cells(&mut net)?;
         graph.add_carriers(&mut net)?;
         let sites = graph.wire_local_routes(&mut net, permuted)?;
-        let rule = PairStdp::new(&LearningConfig::default()).with_arrival_confirmation(
-            ArrivalConfirmationConfig {
-                window_us: 20_000,
-                potentiation: 0.030,
-                depression: 0.022,
-                sites,
-            },
-        )?;
-        Ok((
-            graph,
-            GraphBuilder::new(net, rule, RuntimeConfig::default(), 5.).build()?,
-        ))
+        Ok((graph, net, sites))
     }
 
     fn add_base_cells(&self, net: &mut Network) -> Result<()> {
@@ -351,9 +396,17 @@ impl Graph {
         Ok(sites)
     }
 
-    fn audit(&self, tissue: &mut Tissue, base: u64, trace: &mut Trace) -> Result<()> {
+    fn audit<R: PlasticityRule>(
+        &self,
+        tissue: &mut Simulation<R>,
+        base: u64,
+        trace: &mut Trace,
+    ) -> Result<()> {
         let l = &self.layout;
         let audit = trace.cohort_audit.get_or_insert_with(Audit::default);
+        if self.competing_teachers {
+            audit.competitor_receipts.get_or_insert(0);
+        }
         let mut route_per_carrier = BTreeMap::new();
         let mut destination = BTreeSet::new();
         let mut predictions = BTreeSet::new();
@@ -435,7 +488,17 @@ impl Graph {
                     {
                         return Err("mistimed or nonlocal receipt contact".into());
                     }
-                    trace.receipt_count += 1;
+                    let source_class = (source.0 as usize - l.teacher) % CLASSES;
+                    let target_class = (target.0 as usize - l.route) % CLASSES;
+                    if source_class == target_class {
+                        trace.receipt_count += 1;
+                    } else if let Some(count) = &mut audit.competitor_receipts {
+                        *count += 1;
+                    } else {
+                        return Err(
+                            "historical graph received unexpected competing evidence".into()
+                        );
+                    }
                 }
                 ObservationEvent::WeightChanged { time, .. } => {
                     if time.0 - base != 20_200 {
@@ -459,16 +522,13 @@ impl Graph {
         );
         Ok(())
     }
-}
-
-impl Pathway for Graph {
-    fn regions(&self) -> usize {
+    pub(crate) fn field_count(&self) -> usize {
         self.centres.len()
     }
 
-    fn episode(
+    pub(crate) fn episode_with<R: PlasticityRule>(
         &self,
-        tissue: &mut Tissue,
+        tissue: &mut Simulation<R>,
         base: u64,
         triple: &Triple,
         receipts: bool,
@@ -485,6 +545,9 @@ impl Pathway for Graph {
             return Err("missing cohort audit".into());
         };
         if trace.receipt_count != audit.active_teacher_fields * CLASSES
+            || audit
+                .competitor_receipts
+                .is_some_and(|count| count != audit.active_teacher_fields * CLASSES * (CLASSES - 1))
             || trace.early.fast.len() + trace.early.slow.len() != audit.distinct_field_phases
         {
             return Err("inconsistent native receipt or field phases".into());
@@ -492,7 +555,12 @@ impl Pathway for Graph {
         Ok(trace)
     }
 
-    fn probe(&self, tissue: &Tissue, base: u64, triple: &Triple) -> Result<Trace> {
+    pub(crate) fn probe_with<R: PlasticityRule + Clone>(
+        &self,
+        tissue: &Simulation<R>,
+        base: u64,
+        triple: &Triple,
+    ) -> Result<Trace> {
         let mut fork = tissue.diagnostic_fork()?;
         let cut = match triple.cut {
             Cut::None => &[][..],
@@ -503,6 +571,26 @@ impl Pathway for Graph {
         if !cut.is_empty() {
             fork.disable_synapses_and_cancel_arrivals(cut)?;
         }
-        self.episode(&mut fork, base, triple, true)
+        self.episode_with(&mut fork, base, triple, true)
+    }
+}
+
+impl Pathway for Graph {
+    fn regions(&self) -> usize {
+        self.field_count()
+    }
+
+    fn episode(
+        &self,
+        tissue: &mut Tissue,
+        base: u64,
+        triple: &Triple,
+        receipts: bool,
+    ) -> Result<Trace> {
+        self.episode_with(tissue, base, triple, receipts)
+    }
+
+    fn probe(&self, tissue: &Tissue, base: u64, triple: &Triple) -> Result<Trace> {
+        self.probe_with(tissue, base, triple)
     }
 }

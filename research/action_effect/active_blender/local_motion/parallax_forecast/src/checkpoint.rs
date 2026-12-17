@@ -63,6 +63,10 @@ impl Options {
         self.output.is_some()
     }
 
+    pub(crate) fn requested(&self) -> bool {
+        self.output.is_some() || self.resume.is_some()
+    }
+
     pub(crate) fn start(
         &self,
         architecture: Architecture,
