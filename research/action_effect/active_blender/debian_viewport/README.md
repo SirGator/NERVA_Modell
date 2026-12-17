@@ -19,6 +19,8 @@ Zwei weitere physische Szenen prüften die Übertragung des Bewegungssignals. Di
 
 In acht folgenden Blender-Gästen prüften wir dieselbe lokale Anpassung während der laufenden Anwendung. Über je 64 freie Gelegenheiten bewegte die intakte Regel die Kamera **44**-mal, mit getrenntem Hemmweg **36**-mal, eingefroren **4**-mal und bei Zufallswahl **56**-mal. Direkte Wiederholungen wirkungsloser Tasten sanken von **16** auf **0** gegenüber dem getrennten Weg. Beide intakten Verläufe pendelten anschließend an derselben Grenze und besuchten je drei Positionen. [Tatsächliche freie Kamerawahl mit lokaler Anpassung](outcome_live/README.md)
 
+Eine weitere Blender-Umgebung erlaubt über vier Pfeiltasten Seitwärts- und Höhenbewegungen der Kamera. Der technische Gast erreichte mit festgelegten Tasten alle **25** Positionen. Beide sichtbaren Körper folgten bei allen **40** Bewegungen der jeweils erwarteten Projektionsachse. Der native Differenzpfad reagierte bei allen 40 Bewegungen und blieb bei vier Randanschlägen und vier Wartefenstern stumm. Die größere Umgebung bietet 80 gerichtete Nachbarübergänge für freie Auswahlversuche. [Physischer Test der zwei Kameraachsen](plane/README.md)
+
 ## Wiederholung
 
 Das Startprofil des separaten Gasts verwendet den KVM-Hostprozessor für die von Blender benötigten CPU-Merkmale. Das zuvor verwendete virtuelle Standardprozessormodell brach mit fehlendem SSE4.2 ab. Ein zweiter Starttest öffnete den Einrichtungshinweis über der Szene. Die geprüfte Konfiguration lädt eigens vorbereitete Benutzereinstellungen aus dem schreibgeschützten privaten Startaufbau und verwendet die softwaregerenderte Blender-Ansicht. Der dauerhafte Debian-Gast dient dabei weder als Bildquelle noch als Eingabeziel.
