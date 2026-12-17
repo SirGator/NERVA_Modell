@@ -20,12 +20,14 @@ UPSTREAM = ("before", "after", "paired", "evidence")
 DOWNSTREAM = ("fast", "slow", "fast_flags", "slow_flags", "mixed")
 
 
-def measure(binary, cases, data):
+def measure(binary, cases, data, relay=None):
     def replay(mode):
         order = ("after", "before") if mode == "reversed" else ("before", "after")
         pairs = [{"before": data["stimuli"][row[order[0]]], "after": data["stimuli"][row[order[1]]]}
                  for _, row in cases]
         payload = {"mode": "intact" if mode == "reversed" else mode, "pairs": pairs}
+        if relay is not None:
+            payload["relay"] = relay
         child = run([binary], input=json.dumps(payload), text=True, capture_output=True, timeout=360)
         require(child.returncode == 0, f"{mode} failed: {child.stderr}")
         result = json.loads(child.stdout)

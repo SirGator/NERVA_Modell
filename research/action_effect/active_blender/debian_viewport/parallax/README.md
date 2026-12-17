@@ -37,6 +37,21 @@ In den nachgelagerten Gruppen erreichte nur der Arm mit der näheren Fläche rec
 
 Die Trennung der Eingänge zu den Feldern ließ deren frühere Bewegungsantworten unverändert und beseitigte die Feldantworten. Beim Schnitt des Folgebildwegs entfiel die lokale Korrespondenz. Bei Umkehr der Bildreihenfolge kehrte jede lokale Antwort ihren gerichteten Versatz um. Das Budget betrug in allen Kontrollen **74.087 Zellen, 142.532 Kontakte und 40 Feldorte**. Eine zweite Ausführung reproduzierte sämtliche nativen Antworten exakt. [Prüfplan](READOUT_PLAN.md) · [Native Einzelmessungen](results/readout.json) · [Referenzgraph](https://github.com/SirGator/NERVA_Modell/blob/8d218ba91ea6cdf39b8ecaf040ad858f34515f61/research/action_effect/active_blender/local_motion/downstream/README.md)
 
+## Weiterleitung mit zeitlich gestaffelten Ankünften
+
+Eine optionale lokale Staffelung gab bei **16/16** seitlichen Fahrten den größeren relativen Versatz der näheren Fläche im nachgelagerten Feld wieder. Sie traf in beiden Tiefenanordnungen und bei beiden Fahrtrichtungen **8/8**. Die gleich starke Simultankontrolle gab an beiden Flächen Aktivität weiter und lag bei allen **16** Fahrten gleichauf. Beide Varianten erhielten dieselben **7.096** erregenden Ankünfte, hatten identische Zell- und Kontaktbudgets und erzeugten unveränderte vorgelagerte Bewegungsantworten. Die Staffelung führte zu **7.096** Feldspikes gegenüber **908** bei simultaner Ankunft. Die größte lokale Charge sank von 32 gleichzeitigen Ankünften auf eine. [Prüfplan zum Staffelvergleich](RELAY_PLAN.md) · [Einzelwerte und Prüfsummen](results/graded.json) · [Nativer Staffelgraph](https://github.com/SirGator/NERVA_Modell/blob/41351f536c4d407e7583bf71b032d28b9712c497/research/action_effect/active_blender/local_motion/downstream/RELAY.md)
+
+Die Eingänge wurden anhand fester lokaler Abstände, Zeilen und Rezeptorkanäle in 40-µs-Phasen verteilt. Die beiden Kontrollarme besaßen dieselben neuen Gewichte und neuronalen Zeitkonstanten. Bei identischen Drehbildern nach Tiefentausch blieb die Ausgabe in beiden Armen gleich. Die Staffelung allein konnte auch den kleinen optischen Unterschied der Schwenkbewegungen keiner Tiefenordnung zuordnen. Die räumliche Zuordnung zu den Flächen und das zu erwartende Vorzeichen standen weiterhin nur in der Auswertung. Der Nachweis betrifft die Weiterleitung relativer Bewegungsinformation in diesem Aufbau. Der Erwerb von Laufzeiten und die erlernte Nutzung dieser Information vor einem späteren Bild wurden hier noch nicht gemessen.
+
+Alle **960** graphischen Durchläufe, einschließlich der Eingriffskontrollen, stimmten in einer vollständigen Wiederholung exakt überein. Für die Wiederholung im verlinkten Staffel-Commit `cargo build --release --locked` im Verzeichnis `research/action_effect/active_blender/local_motion/downstream` ausführen und aus `NERVA_Modell/research` die Erfassung starten.
+
+```bash
+python3 -B -m action_effect.active_blender.debian_viewport.parallax.graded \
+  --binary /pfad/zum/nerva-active-blender-motion-downstream \
+  --output /pfad/zur/neuen/graded.json --verify-against \
+  action_effect/active_blender/debian_viewport/parallax/results/graded.json
+```
+
 ## Aussagebereich
 
 Die Farbe der tatsächlich näheren Fläche wechselt beim Tausch. Feste Form, Textur, Position und Tastensequenz erlauben weiterhin einfache Wiedererkennung. Die vier Sitzungen sind jeweils eine Messreihe unter einer Bedingung. Der native Graph nutzt feste Gewichte. Erlernte Tiefenwahrnehmung, selbstständige Aktionswahl und Übertragung auf neue Objekte bleiben offen.
