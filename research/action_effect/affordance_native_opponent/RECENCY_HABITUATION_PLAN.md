@@ -18,9 +18,11 @@ Die vier nativen Arme behalten Zellen, Kontakte, Verzögerungen, Initialisierung
 Reizweg und Auslese. Die zusätzliche Spur benötigt 4 Byte pro hemmendem Kontakt.
 
 Sechs neue Netzstarts 95841 bis 95846 in zwei physisch aufgezeichneten
-Blender-Umgebungen, jeweils 16 identische motorische Ausgangserfahrungen und
-64 freie Gelegenheiten. Die transferierte Szene unterscheidet sich abseits
-der gemeinsamen Vorlaufansichten. Jede Szene liefert eine physische Tabelle.
+Blender-Umgebungen, jeweils 16 identische motorische Ausgangserfahrungen aus
+der Originalszene und 64 freie Gelegenheiten. Die transferierte Szene beginnt
+an derselben Kamerakoordinate mit einer neuen Optik. Der Transferarm wechselt
+direkt nach dem Vorlauf von der Originalszene zur gespiegelten Szene. Jede Szene
+liefert eine physische Tabelle.
 Die Positionen sind nur der Versuchsauswertung zugänglich. Die unveränderte
 Zufallskontrolle verwendet alle vier Pfeile. Warten bleibt möglich.
 
