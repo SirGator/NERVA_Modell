@@ -36,3 +36,15 @@ Die unveränderten drei Lernarme unterschieden die nächste Schrittweite vor C a
 | Abschwächung nur bei eindeutigem Widerspruch | 15/15 | 2.105/5.843 (36,0 %) |
 
 Beide Ausführungen waren exakt reproduzierbar. Die Grenze von zehn Prozent wurde in keinem lernenden Arm erfüllt. [Physische Neuaufnahme](step_confirmation/README.md) · [Vollständige bestätigende Messungen](step_confirmation/results/evidence.json)
+
+## Lokaler Bewegungskontext
+
+Eine optionale Konkurrenzschaltung nutzte die unmittelbar vorher beobachtete Verteilung langsamer und schneller Ereignisse im selben räumlichen Feld. Je nach Aktivität öffnete sie unterschiedliche örtliche Lernwege. Bei einem zu kleinen Abstand zwischen den Antwortgrößen blieb die Vorhersage an diesem Ort stumm. Dazu kamen ein Arm mit gemeinsam genutztem Lernweg und ein Arm mit der Kontextaktivität aus dem jeweiligen Nachbarfeld. Alle drei Varianten enthielten **182.892 Zellen, 673.620 Kontakte und 40 Feldorte**.
+
+| Lokaler Kontextpfad | Richtige Schrittweitenpaare | Mehrfach genutzte Träger |
+| --- | ---: | ---: |
+| Verteilung im eigenen Feld | 14/16 | 905/5.427 (16,7 %) |
+| Geteilter Pfad für beide Verteilungen | 15/16 | 1.686/5.795 (29,1 %) |
+| Verteilung aus dem Nachbarfeld | 8/16 | 793/4.023 (19,7 %) |
+
+Der zusätzliche Kontext senkte die Mehrfachweiterleitung gegenüber dem gleich großen gemeinsamen Pfad. Er verlor zugleich eine korrekte Paarantwort, weil örtliche Antworten ausblieben. Die Grenze von höchstens zehn Prozent verfehlten alle drei Varianten. Der Vergleich verwendete die bereits ausgewertete Diagnosefamilie. Die neue Bestätigungsfamilie blieb für diese Variante vollständig unbenutzt. Die synthetische Kontrolle und das gesamte physische Replay wurden exakt geprüft. [Native Kontextschaltung und Ergebnisarchiv](https://github.com/SirGator/NERVA_Modell/blob/4d9d5d3aecb810980acadd55e8f9a592d47544c0/research/action_effect/active_blender/local_motion/parallax_forecast/PRIOR_CONTEXT.md)

@@ -28,6 +28,8 @@ Alle Kohortenarme verwendeten **166.892 Zellen, 513.732 Kontakte und 40 Feldorte
 
 Ein getrennter Prozessneustart nach **48** der **96** Erwerbsepisoden reproduzierte die restlichen Lernspuren, alle **32** Primärproben und den exakten finalen Zustand des ununterbrochenen Laufs. [Kalter Neustart auf den Blender-Aufnahmen](FORECAST_RESTART.md)
 
+In einer frisch gestarteten Blender-VM sagte der wiederhergestellte Graph den größeren Versatz in beiden live ausgeführten Vergleichspaaren bereits vor dem zweiten Tastendruck voraus. A und B waren je Paar bytegleich. Die vier Antworten waren **14,338 bis 17,972 ms** vor der protokollierten Tastenauslösung vollständig. Die Bewegungsauswahl folgte im zeitlichen Kontrollversuch derselben vorab geplanten Reihenfolge. [Live-Vergleich und unabhängige Wiederholung](step_live/README.md)
+
 Den verlinkten Host im Verzeichnis `research/action_effect/active_blender/local_motion/parallax_forecast` mit `cargo build --release --locked` bauen. Ab `research` im Hauptzweig gilt der folgende Reproduktionsbefehl.
 
 ```bash
