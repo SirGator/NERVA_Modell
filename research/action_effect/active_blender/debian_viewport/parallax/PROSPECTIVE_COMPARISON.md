@@ -52,6 +52,22 @@ ausgewerteten Präfixe verwendet. Der vorab geforderte vollständige
 Umschlag wurde verfehlt. Eine neue Reizfamilie, eine bislang ungesehene
 Folgeansicht und eine längere freie Handlungsfolge bleiben getrennte Tests.
 
+## Gegenhemmung bei unveränderter Erregung und Schwelle
+
+Mit deaktivierten hemmenden Spiegelkontakten, unveränderter
+Erregungsstärke **0,125** und unveränderter Schwelle **0,18** erreichten
+beide Anschlüsse in allen gelernten Fällen gleichzeitig **22.000 µs**.
+Beide Erwerbsbindungen warteten in **4/4** Situationen. Mit aktiver
+Gegenhemmung blieben die **3/4** gepaarten Umschläge erhalten. Ihre
+Ausgaben waren bis auf den Build-Hash mit dem vorherigen Replay identisch.
+Gelieferte Erregungsbeträge, Vorbereitungszeiten, Vorhersagespikezahlen
+und Zell- und Kontaktzahl wurden in allen Vergleichen exakt abgeglichen.
+Die sieben Rust-Einzeltests und der Kaltstarttest bestanden. Zwei
+vollständige Läufe reproduzierten das komprimierte Archiv bytegleich.
+Das isoliert den Beitrag der Gegenhemmung für diese vier vorhandenen
+Präfixe bei den gewählten Schwellen und Eingangsstärken.
+[Vorabplan und Rust-Host](https://github.com/SirGator/NERVA_Modell/blob/b44344973d523046305808b5beae9d103918cca3/research/action_effect/active_blender/local_motion/parallax_forecast/MIRROR_ABLATION_PLAN.md) · [Einzelantworten der Hemmungskontrolle](step_confirmation/results/prospective_mirror_ablation.json.gz)
+
 ## Wiederholung
 
 Den verlinkten Host mit `cargo build --release --locked` erstellen. Die
@@ -75,4 +91,18 @@ for mode in balanced or; do
     --motor-readout "$mode" --output "/pfad/zur/neuen/$expected" \
     --verify-against "$lab/step_confirmation/results/$expected"
 done
+```
+
+Für die Einzelkontrolle mit dem separat verlinkten Host und einer neuen
+Ausgabedatei ausführen.
+
+```bash
+lab=action_effect/active_blender/debian_viewport/parallax
+python3 -B -m action_effect.active_blender.debian_viewport.parallax.mirror_ablation \
+  --source "$lab/step_transfer/results/observations.json.gz" \
+  --confirmation "$lab/step_confirmation/results/observations.json.gz" \
+  --binary /pfad/zum/nerva-active-blender-parallax-forecast \
+  --binary-sha256 f38be7e3cb2346404bba357d208d4e1123f9b6c919f05144107b8a2ae32a313e \
+  --output /pfad/zur/neuen/mirror-ablation.json.gz \
+  --verify-against "$lab/step_confirmation/results/prospective_mirror_ablation.json.gz"
 ```
