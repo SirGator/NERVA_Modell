@@ -1,0 +1,5 @@
+arm,steps,views,edges,new_edges,unique_x,unique_y,moved,blocked,repeat_blocked,wait,return,optical,elapsed_us,display_us,left,right,down,up,pulses_moving,pulses_static,static_pixels,brake,changes,trace_changed
+intact,32,3,3,2,1,3,22,10,0,0,10,32,50752419,31514263,0,0,22,10,22,0,1,10,716158,20
+cut,32,3,3,2,1,3,19,13,4,0,8,32,50376127,31557568,0,0,23,9,19,0,1,13,714876,18
+frozen,32,3,2,1,1,3,2,30,29,0,0,32,45505721,31413213,0,0,32,0,2,0,1,0,0,0
+uniform,32,10,16,13,4,4,26,6,0,0,5,32,32838374,31400501,6,8,13,5,26,0,2,,,

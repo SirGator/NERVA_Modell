@@ -10,6 +10,8 @@ lieferte bei allen 40 Bewegungen Differenzimpulse und blieb bei
 allen acht stationären Gelegenheiten stumm. [Vorabplan](PLAN.md) ·
 [Hardware- und Sensorsummen](results/summary.json)
 
+Im anschließenden gepaarten Pilot mit freier Vier-Tasten-Wahl bewegte die intakte Motorplastizität die Kamera **22/32**-mal, der unterbrochene Hemmweg **19/32**-mal und die eingefrorene Kontrolle **2/32**-mal. Diese drei Netze besuchten je drei Positionen. Die Zufallskontrolle erreichte **26/32** Bewegungen und zehn Positionen. Beide horizontalen Motorwege hatten im intakten Lauf in allen 32 Entscheidungen ein Quorum. Die vertikalen Quoren gewannen jedes Mal. [Freie native Vier-Tasten-Wahl](live_choice/README.md)
+
 | Taste | Bewegungen mit passender Bildverschiebung | Absoluter Betrag Cyan | Absoluter Betrag Bernstein |
 | --- | ---: | ---: | ---: |
 | Links | 14/14 | 49,83–50,54 px | 26,88–27,80 px |
