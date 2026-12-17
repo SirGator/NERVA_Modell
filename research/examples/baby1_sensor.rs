@@ -99,22 +99,36 @@ fn step(
 }
 
 fn options(args: &[String]) -> Result<(Grid, bool)> {
-    let (columns, rows, bands) = match args {
-        [] => (8, 8, false),
-        [arg] if arg == "--diagnose-bands" => (8, 8, true),
-        [arg, shape] if arg == "--geometry" => {
+    let (columns, rows, bands, variable_budget) = match args {
+        [] => (8, 8, false, false),
+        [arg] if arg == "--diagnose-bands" => (8, 8, true, false),
+        [arg, shape] if arg == "--geometry" || arg == "--retina" => {
             let (x, y) = shape.split_once('x').ok_or("expected columnsxrows")?;
-            (x.parse::<usize>()?, y.parse::<usize>()?, false)
+            (
+                x.parse::<usize>()?,
+                y.parse::<usize>()?,
+                false,
+                arg == "--retina",
+            )
         }
-        _ => return Err("expected --diagnose-bands or --geometry columnsxrows".into()),
+        _ => {
+            return Err(
+                "expected --diagnose-bands, --geometry columnsxrows, or --retina columnsxrows"
+                    .into(),
+            );
+        }
     };
-    if columns.checked_mul(rows) != Some(64)
-        || !W.is_multiple_of(columns)
-        || !H.is_multiple_of(rows)
-    {
+    let grid = Grid::new(columns, rows)?;
+    if !variable_budget && columns.checked_mul(rows) != Some(64) {
         return Err("expected 64 equal-area receptor fields".into());
     }
-    Ok((Grid::new(columns, rows)?, bands))
+    if !W.is_multiple_of(columns) || !H.is_multiple_of(rows) {
+        return Err(
+            "expected a grid that divides the RGB framebuffer into equal-area receptor fields"
+                .into(),
+        );
+    }
+    Ok((grid, bands))
 }
 
 fn main() -> Result<()> {
@@ -152,6 +166,21 @@ mod tests {
             assert!(geometry(invalid).is_err());
         }
         assert!(options(&["--diagnose-bands".into()])?.1);
+        Ok(())
+    }
+
+    #[test]
+    fn retina_override_keeps_the_same_signed_transducer() -> Result<()> {
+        let frame = vec![255; W * H * 3];
+        let (fine, bands) = options(&["--retina".into(), "32x20".into()])?;
+        assert!(!bands);
+        assert_eq!(fine.pool(&frame, W, H)?, vec![1.; 32 * 20 * 3]);
+        let (coarse, _) = options(&["--retina".into(), "8x8".into()])?;
+        let (default, _) = options(&[])?;
+        assert_eq!(coarse.pool(&frame, W, H)?, default.pool(&frame, W, H)?);
+        for invalid in ["0x8", "8x0", "32x19", "6400x800"] {
+            assert!(options(&["--retina".into(), invalid.into()]).is_err());
+        }
         Ok(())
     }
 
