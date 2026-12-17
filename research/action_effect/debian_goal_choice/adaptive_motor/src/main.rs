@@ -2,8 +2,10 @@ mod brain;
 mod learning;
 
 use brain::{
-    ADDRESSES, COPY, EFFECT, EFFECT_CELL, MOTOR, MOTOR_BRAKE, MOTORS, OBSERVE, TONIC, Tissue,
+    ADDRESSES, COPY, EFFECT, EFFECT_CELL, MOTOR, MOTOR_BRAKE, MOTORS, OBSERVE, OBSERVE_TILE,
+    OBSERVE_TILE_END, TONIC, Tissue,
 };
+use learning::Scope;
 use nerva::{
     core::{NeuronId, SimTime},
     runtime::ObservationEvent,
@@ -56,6 +58,20 @@ enum Mode {
     CopyOff,
     Legacy,
     Late,
+    Field,
+    FieldGlobal,
+    FieldRaw,
+}
+
+impl Mode {
+    fn scope(self) -> Scope {
+        match self {
+            Self::Field => Scope::TileObserved,
+            Self::FieldGlobal => Scope::GlobalObserved,
+            Self::FieldRaw => Scope::TileUnqualified,
+            _ => Scope::Base,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq, Eq)]
@@ -229,6 +245,7 @@ fn feedback(
     advance(brain, start + FRAME_US)?;
     let mut native_effects = Vec::new();
     let mut observations = Vec::new();
+    let mut tile_observations = Vec::new();
     let mut motor_copy = Vec::new();
     for event in brain.drain_event_log().into_events() {
         if let ObservationEvent::SpikeEmitted(spike) = event {
@@ -241,15 +258,20 @@ fn feedback(
             match id {
                 EFFECT_CELL..MOTOR => native_effects.push((time, id - EFFECT_CELL)),
                 OBSERVE => observations.push(time),
+                OBSERVE_TILE..OBSERVE_TILE_END => tile_observations.push((time, id - OBSERVE_TILE)),
                 COPY..OBSERVE => motor_copy.push((time, id - COPY)),
                 _ => {}
             }
         }
     }
-    Ok(json!({
+    let mut response = json!({
         "op":"feedback", "opportunity":n, "motor":motor, "effect_packets":native_effects.len(),
         "native_effects":native_effects, "observations":observations, "motor_copy":motor_copy,
-    }))
+    });
+    if mode.scope().adds_observers() {
+        response["tile_observations"] = json!(tile_observations);
+    }
+    Ok(response)
 }
 
 fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
@@ -263,7 +285,12 @@ fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
             return Err("session already initialized".into());
         }
         motor_groups.validate()?;
-        let brain = brain::build(seed, &motor_groups, mode != Mode::Frozen)?;
+        let scope = mode.scope();
+        let brain = if scope == Scope::Base {
+            brain::build(seed, &motor_groups, mode != Mode::Frozen)?
+        } else {
+            brain::build_with_scope(seed, &motor_groups, true, scope)?
+        };
         let cells = brain.network().neuron_count();
         let contacts = brain.network().synapse_count();
         *current = Some(Session {

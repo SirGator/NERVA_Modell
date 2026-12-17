@@ -1,4 +1,4 @@
-use crate::brain::{BRAKE, BRAKE_COUNT, COPY, OBSERVE, TONIC};
+use crate::brain::{BRAKE, BRAKE_COUNT, COPY, OBSERVE, OBSERVE_TILE, TONIC, feature_tile};
 use nerva::{
     core::{Neuron, Polarity, SimTime, Synapse},
     learning::PlasticityRule,
@@ -14,9 +14,36 @@ const FLOOR: f32 = 0.02;
 const CAP: f32 = 1.10;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub(crate) enum Scope {
+    #[default]
+    Base,
+    GlobalObserved,
+    TileObserved,
+    TileUnqualified,
+}
+
+impl Scope {
+    pub(crate) fn adds_observers(self) -> bool {
+        self != Self::Base
+    }
+
+    pub(crate) fn observation_source(self, candidate: usize) -> usize {
+        match self {
+            Self::TileObserved | Self::TileUnqualified => OBSERVE_TILE + feature_tile(candidate),
+            Self::Base | Self::GlobalObserved => OBSERVE,
+        }
+    }
+
+    fn requires_observation_history(self) -> bool {
+        matches!(self, Self::GlobalObserved | Self::TileObserved)
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 struct Contact {
     context: Option<SimTime>,
     open: Option<Observation>,
+    seen_effect: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -42,8 +69,9 @@ impl Contact {
         Some(if open.saw_effect { -STEP } else { STEP })
     }
 
-    fn accept_copy(&mut self, time: SimTime) {
+    fn accept_copy(&mut self, time: SimTime, require_history: bool) {
         if self.open.is_none()
+            && (!require_history || self.seen_effect)
             && self.context.is_some_and(|earlier| {
                 time.duration_since(earlier)
                     .is_some_and(|age| (1..=MAX_CONTEXT_AGE).contains(&age))
@@ -57,6 +85,7 @@ impl Contact {
     }
 
     fn accept_effect(&mut self, time: SimTime) {
+        self.seen_effect = true;
         if let Some(open) = &mut self.open
             && time
                 .duration_since(open.copied)
@@ -72,17 +101,25 @@ pub(crate) struct LocalFeedback {
     // Each entry belongs to a postsynaptic brake cell.  A cell sees only
     // arrivals on its own three afferents.  Group votes are never consulted.
     contacts: Vec<Contact>,
+    scope: Scope,
 }
 
 impl Default for LocalFeedback {
     fn default() -> Self {
+        Self::new(Scope::Base)
+    }
+}
+
+impl LocalFeedback {
+    pub(crate) fn new(scope: Scope) -> Self {
         Self {
             contacts: vec![Contact::default(); BRAKE_COUNT],
+            scope,
         }
     }
 }
 
-fn subject(edge: &Synapse) -> Option<(usize, Arrival)> {
+fn subject(edge: &Synapse, scope: Scope) -> Option<(usize, Arrival)> {
     let target = usize::try_from(edge.post().0).ok()?;
     let index = target.checked_sub(BRAKE)?;
     if index >= BRAKE_COUNT {
@@ -93,7 +130,7 @@ fn subject(edge: &Synapse) -> Option<(usize, Arrival)> {
         Arrival::Context
     } else if source == COPY + index % 2 {
         Arrival::Copy
-    } else if source == OBSERVE {
+    } else if source == scope.observation_source(TONIC + index / 2) {
         Arrival::Effect
     } else {
         return None;
@@ -103,11 +140,11 @@ fn subject(edge: &Synapse) -> Option<(usize, Arrival)> {
 
 impl PlasticityRule for LocalFeedback {
     fn accepts(&self, edge: &Synapse, polarity: Polarity) -> bool {
-        polarity == Polarity::Excitatory && edge.is_enabled() && subject(edge).is_some()
+        polarity == Polarity::Excitatory && edge.is_enabled() && subject(edge, self.scope).is_some()
     }
 
     fn on_pre_arrival(&mut self, edge: &mut Synapse, _: &Neuron, time: SimTime) {
-        let Some((index, kind)) = subject(edge) else {
+        let Some((index, kind)) = subject(edge, self.scope) else {
             return;
         };
         let contact = &mut self.contacts[index];
@@ -119,7 +156,7 @@ impl PlasticityRule for LocalFeedback {
                         .expect("a bounded local weight is valid");
                 }
             }
-            Arrival::Copy => contact.accept_copy(time),
+            Arrival::Copy => contact.accept_copy(time, self.scope.requires_observation_history()),
             Arrival::Effect => contact.accept_effect(time),
         }
     }
@@ -153,7 +190,7 @@ mod tests {
         ] {
             let mut contact = Contact::default();
             contact.accept_context(SimTime(100));
-            contact.accept_copy(SimTime(65_000));
+            contact.accept_copy(SimTime(65_000), false);
             contact.accept_effect(SimTime(65_000 + lag));
             assert_eq!(contact.accept_context(SimTime(94_100)), Some(expected));
             assert_eq!(contact.accept_context(SimTime(95_000)), None);
@@ -163,9 +200,20 @@ mod tests {
     #[test]
     fn expired_context_and_unmatched_copy_do_not_arm() {
         let mut contact = Contact::default();
-        contact.accept_copy(SimTime(1));
+        contact.accept_copy(SimTime(1), false);
         assert_eq!(contact.accept_context(SimTime(5)), None);
-        contact.accept_copy(SimTime(70_006));
+        contact.accept_copy(SimTime(70_006), false);
         assert_eq!(contact.accept_context(SimTime(94_000)), None);
+    }
+
+    #[test]
+    fn unobserved_field_cannot_infer_absence() {
+        let mut contact = Contact::default();
+        contact.accept_context(SimTime(100));
+        contact.accept_copy(SimTime(65_000), true);
+        assert_eq!(contact.accept_context(SimTime(94_100)), None);
+        contact.accept_effect(SimTime(100_000));
+        contact.accept_copy(SimTime(140_000), true);
+        assert_eq!(contact.accept_context(SimTime(188_100)), Some(STEP));
     }
 }

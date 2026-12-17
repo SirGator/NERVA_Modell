@@ -1,4 +1,7 @@
-use crate::{GroupMap, Result, learning::LocalFeedback};
+use crate::{
+    GroupMap, Result,
+    learning::{LocalFeedback, Scope},
+};
 use nerva::{
     config::{NeuronConfig, RuntimeConfig},
     core::{Neuron, NeuronId, Polarity, SimTime, Synapse, SynapseId},
@@ -31,6 +34,8 @@ pub(crate) const BRAKE: usize = OBSERVE + 1;
 pub(crate) const BRAKE_COUNT: usize = 2 * (COPY - TONIC);
 pub(crate) const MOTOR_BRAKE: usize = BRAKE + BRAKE_COUNT;
 const CELLS: usize = MOTOR_BRAKE + 2;
+pub(crate) const OBSERVE_TILE: usize = CELLS;
+pub(crate) const OBSERVE_TILE_END: usize = OBSERVE_TILE + TILES;
 
 #[allow(dead_code)]
 mod feedback_front {
@@ -63,6 +68,14 @@ fn at_tile(tile: usize, depth: f32) -> Position3D {
     )
 }
 
+pub(crate) fn feature_tile(candidate: usize) -> usize {
+    if candidate < COMBINATION {
+        (candidate - TONIC) / CHANNELS
+    } else {
+        (candidate - COMBINATION) / PER_TILE
+    }
+}
+
 fn position(id: usize) -> Position3D {
     match id {
         MOTOR..TONIC => Position3D::new((id - MOTOR) as f32 * 0.012, 0.10, 0.11),
@@ -79,13 +92,10 @@ fn position(id: usize) -> Position3D {
         COMBINATION..COPY => at_tile((id - COMBINATION) / PER_TILE, 0.025),
         BRAKE..MOTOR_BRAKE => {
             let candidate = TONIC + (id - BRAKE) / 2;
-            let tile = if candidate < COMBINATION {
-                (candidate - TONIC) / CHANNELS
-            } else {
-                (candidate - COMBINATION) / PER_TILE
-            };
+            let tile = feature_tile(candidate);
             at_tile(tile, 0.060 + (id % 2) as f32 * 0.001)
         }
+        OBSERVE_TILE..OBSERVE_TILE_END => at_tile(id - OBSERVE_TILE, 0.080),
         _ => Position3D::new(0.10, 0.10, 0.09 + (id % 2) as f32 * 0.002),
     }
 }
@@ -122,15 +132,30 @@ fn parameters(id: usize, seed: &mut u64) -> NeuronConfig {
             cfg.refractory_period_us = 4_000;
         }
         MOTOR_BRAKE..CELLS => cfg.refractory_period_us = 6_000,
+        OBSERVE_TILE..OBSERVE_TILE_END => cfg.refractory_period_us = 14_000,
         _ => {}
     }
     cfg
 }
 
-pub(crate) fn build(mut seed: u64, groups: &GroupMap, learning: bool) -> Result<Tissue> {
+pub(crate) fn build(seed: u64, groups: &GroupMap, learning: bool) -> Result<Tissue> {
+    build_with_scope(seed, groups, learning, Scope::Base)
+}
+
+pub(crate) fn build_with_scope(
+    mut seed: u64,
+    groups: &GroupMap,
+    learning: bool,
+    scope: Scope,
+) -> Result<Tissue> {
     let mut net = feedback_front::graph(seed)?;
-    for cell in EFFECT_CELL..CELLS {
-        let polarity = if cell >= MOTOR_BRAKE {
+    let tally = if scope.adds_observers() {
+        OBSERVE_TILE_END
+    } else {
+        CELLS
+    };
+    for cell in EFFECT_CELL..tally {
+        let polarity = if (MOTOR_BRAKE..CELLS).contains(&cell) {
             Polarity::Inhibitory
         } else {
             Polarity::Excitatory
@@ -183,13 +208,22 @@ pub(crate) fn build(mut seed: u64, groups: &GroupMap, learning: bool) -> Result<
             false,
         )?;
         add(EFFECT_CELL + address, OBSERVE, 1.5, 180, false)?;
+        if scope.adds_observers() {
+            add(
+                EFFECT_CELL + address,
+                OBSERVE_TILE + address / CHANNELS,
+                1.7,
+                180,
+                false,
+            )?;
+        }
     }
     for source in TONIC..COPY {
         for action in 0..2 {
             let target = BRAKE + 2 * (source - TONIC) + action;
             add(source, target, 0.04, 110, true)?;
             add(COPY + action, target, 0.0008, 280, false)?;
-            add(OBSERVE, target, 0.0008, 290, false)?;
+            add(scope.observation_source(source), target, 0.0008, 290, false)?;
             add(target, MOTOR_BRAKE + action, 1.2, 170, false)?;
         }
     }
@@ -199,7 +233,7 @@ pub(crate) fn build(mut seed: u64, groups: &GroupMap, learning: bool) -> Result<
         }
     }
     let mut tissue =
-        GraphBuilder::new(net, LocalFeedback::default(), RuntimeConfig::default(), 4.).build()?;
+        GraphBuilder::new(net, LocalFeedback::new(scope), RuntimeConfig::default(), 4.).build()?;
     tissue.set_learning_enabled(learning);
     Ok(tissue)
 }
