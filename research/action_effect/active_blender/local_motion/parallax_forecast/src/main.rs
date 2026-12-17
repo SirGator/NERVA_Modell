@@ -39,6 +39,7 @@ enum Architecture {
     Address,
     Cohort,
     CohortPermuted,
+    CohortConfirmOnly,
 }
 
 impl Architecture {
@@ -204,8 +205,13 @@ fn run(job: Job) -> Result<Record> {
         let (graph, tissue) = Graph::build()?;
         run_path(graph, tissue, job)
     } else {
-        let (graph, tissue) =
-            cohort::Graph::build(matches!(job.architecture, Architecture::CohortPermuted))?;
+        let permuted = matches!(job.architecture, Architecture::CohortPermuted);
+        let depression = if matches!(job.architecture, Architecture::CohortConfirmOnly) {
+            0.0
+        } else {
+            0.022
+        };
+        let (graph, tissue) = cohort::Graph::build(permuted, depression)?;
         run_path(graph, tissue, job)
     }
 }
@@ -354,6 +360,80 @@ mod tests {
                 }
             );
         }
+        Ok(())
+    }
+
+    #[test]
+    fn confirmation_only_retains_positive_evidence_through_unconfirmed_arrivals() -> Result<()> {
+        let short = Triple {
+            c: Some(frame(6, 23)),
+            ..fixture(0)
+        };
+        let blank = Triple {
+            c: Some(Vec::new()),
+            ..short.clone()
+        };
+        let withheld = Triple {
+            c: None,
+            ..short.clone()
+        };
+        let training = vec![
+            short.clone(),
+            blank.clone(),
+            blank.clone(),
+            short.clone(),
+            blank.clone(),
+        ];
+        let study = |control, architecture, training: Vec<Triple>| {
+            run(Job {
+                control,
+                architecture,
+                training,
+                probes: vec![short.clone(), withheld.clone()],
+            })
+        };
+        let legacy = study(Control::Intact, Architecture::Cohort, training.clone())?;
+        let ablated = study(
+            Control::Intact,
+            Architecture::CohortConfirmOnly,
+            training.clone(),
+        )?;
+        let frozen = study(Control::Frozen, Architecture::CohortConfirmOnly, training)?;
+        let unconfirmed = study(
+            Control::Intact,
+            Architecture::CohortConfirmOnly,
+            vec![blank; 5],
+        )?;
+        for arm in [&ablated, &frozen, &unconfirmed] {
+            assert_eq!(arm.cells, legacy.cells);
+            assert_eq!(arm.contacts, legacy.contacts);
+            assert_eq!(arm.regions, legacy.regions);
+        }
+        for arm in [&legacy, &ablated, &frozen] {
+            assert_eq!(arm.training[0].receipt_count, arm.training[3].receipt_count);
+            assert!(arm.training[0].receipt_count > 0);
+            assert!(
+                arm.training[1..3]
+                    .iter()
+                    .all(|trial| trial.receipt_count == 0)
+            );
+            assert_eq!(arm.training[4].receipt_count, 0);
+            assert!(arm.probes.iter().all(|trial| trial.weight_changes == 0));
+        }
+        for arm in [&legacy, &frozen, &unconfirmed] {
+            assert_eq!(arm.probes[0].early, Fields::default());
+        }
+        assert!(ablated.probes[0].early.fast.is_empty());
+        assert!(!ablated.probes[0].early.slow.is_empty());
+        assert_eq!(ablated.probes[0].forecast, ablated.probes[1].forecast);
+        assert_eq!(ablated.probes[0].early, ablated.probes[1].early);
+        assert!(ablated.probes[1].outcome.is_empty());
+        assert!(
+            unconfirmed
+                .training
+                .iter()
+                .all(|trial| trial.weight_changes == 0)
+        );
         Ok(())
     }
 

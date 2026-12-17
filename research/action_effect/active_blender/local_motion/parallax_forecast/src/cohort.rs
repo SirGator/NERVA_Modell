@@ -117,7 +117,7 @@ pub(crate) struct Graph {
 }
 
 impl Graph {
-    pub(crate) fn build(permuted: bool) -> Result<(Self, Tissue)> {
+    pub(crate) fn build(permuted: bool, depression: f32) -> Result<(Self, Tissue)> {
         let Regional {
             motion:
                 Native {
@@ -156,7 +156,7 @@ impl Graph {
             ArrivalConfirmationConfig {
                 window_us: 20_000,
                 potentiation: 0.030,
-                depression: 0.022,
+                depression,
                 sites,
             },
         )?;
