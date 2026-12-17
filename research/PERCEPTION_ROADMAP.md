@@ -225,11 +225,13 @@ Bewegungsordnung vor dem neuen Bild ist beim Fortsetzen noch unzuverlässig.
 Getrennte Pfadschnitte und die nur geringe Deckung mit lokal bestätigten
 Vorgängerbeziehungen grenzen die Ursache ein. [Blinder Vorhersageversuch](action_effect/active_blender/debian_viewport/parallax/FORECAST.md)
 
-Die nächste Prüfung hält die bisherige visuelle Folge konstant und ändert
-die physische Schrittweite der zweiten bestätigten Aktion. Nach zuverlässiger
-Nutzung in beiden Tiefenanordnungen folgt die geschlossene freie Wahl der
-Kameraaktion. Dort gelten erneut das Lern- und das Erkundungskriterium mit
-eingefrorenen und zufälligen Vergleichsarmen. [Prüfung unterschiedlicher Schrittweiten](action_effect/active_blender/debian_viewport/parallax/STEP_FORECAST_PLAN.md)
+Bei konstantem visuellem Präfix und geänderter Schrittweite gelang die
+blinde Vorhersage in acht von 16 Paaren. Fehlende Feldantworten bei der
+kurzen Linksfahrt und mehrfach weitergeleitete Träger bestimmen den nächsten
+kontrollierten Eingriff. Nach zuverlässiger Nutzung in beiden Tiefenanordnungen
+folgt die geschlossene freie Wahl der Kameraaktion. Dort gelten erneut das
+Lern- und das Erkundungskriterium mit eingefrorenen und zufälligen
+Vergleichsarmen. [Erwerb und Kontrolle bei unterschiedlicher Schrittweite](action_effect/active_blender/debian_viewport/parallax/STEP_FORECAST.md)
 
 ### Nachweise und Entscheidung
 

@@ -106,13 +106,17 @@ def late_probe(binary, dataset, family, relay):
             "cells": baseline["cells"], "contacts": baseline["contacts"], "regions": baseline["regions"]}
 
 
-def acquire(binary, dataset, worlds):
+def training_cases(dataset, source):
     training = []
     for seed in range(68131, 68134):
-        order = list(worlds["source"])
+        order = list(source)
         Random(seed).shuffle(order)
         training.extend(spec(row, dataset) for row in order)
+    return training
 
+
+def acquire(binary, dataset, worlds):
+    training = training_cases(dataset, worlds["source"])
     heldout = worlds["heldout"]
     probes = [spec(row, dataset) for row in heldout]
     treatments = ("intact", "frozen", "cut_receipt")
@@ -121,11 +125,7 @@ def acquire(binary, dataset, worlds):
     def search(control):
         controls = [probe | ({"c": None} if kind == "no_c" else {"cut": kind})
                     for kind in variants for probe in probes] if control == "intact" else []
-        payload = {"architecture": "cohort", "control": control, "training": training,
-                   "probes": probes + controls}
-        child = run([binary], input=json.dumps(payload), text=True, capture_output=True, timeout=900)
-        require(child.returncode == 0, f"{control} Rust trial failed: {child.stderr}")
-        return control, json.loads(child.stdout)
+        return control, run_native(binary, "cohort", control, training, probes + controls)
 
     with ThreadPoolExecutor(max_workers=2) as workers:
         native = dict(workers.map(search, treatments))
@@ -169,6 +169,13 @@ def acquire(binary, dataset, worlds):
     return {"inventory": {"cells": cells, "contacts": contacts, "regions": regions},
             "controls": reports, "diagnostic": diagnostic, "primarily_sufficient": passed,
             "native_sha256": runner.digest(native)}
+
+
+def run_native(binary, architecture, control, training, probes):
+    payload = {"architecture": architecture, "control": control, "training": training, "probes": probes}
+    child = run([binary], input=json.dumps(payload), text=True, capture_output=True, timeout=900)
+    require(child.returncode == 0, f"{architecture}/{control} Rust trial failed: {child.stderr}")
+    return json.loads(child.stdout)
 
 
 def main():

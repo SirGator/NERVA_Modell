@@ -63,6 +63,8 @@ Für die Vorhersage sind die beiden Portkennungen getrennte Ereignisse. Zulässi
 
 Der unveränderte serielle Graph unterscheidet nach Eintreffen des dritten Bildes beide Schrittweiten in **16/16** Paaren der Erwerbsfamilie und **16/16** der Prüffamilie. Die simultane Kontrolle erreicht **0/16** und **1/16**. Der ursprüngliche Graph erreicht **5/16** und **10/16**. Die beiden gleichbudgetigen Staffelarme unterscheiden sich in der Ankunftszeit derselben lokalen Afferenzen. Die Auswertung nutzt in beiden Bewegungsvarianten dieselbe räumliche Apertur im mittleren Bild und das gleiche Richtungszeichen. Die vollständige Wiederholung reproduzierte alle nativen Antworten. [Natives Relay und Quellen](../README.md#weiterleitung-mit-zeitlich-gestaffelten-ankünften) · [Vorher festgelegte Auswertung und Einzelwerte](results/relay.json)
 
+Vor Bild C unterschied ein lokal lernendes Gewebe die beiden Schrittweiten in **8/16** blinden Paaren. Eingefrorene und ohne Bestätigung erwerbende Kontrollen erreichten **0/16**. Die acht Ausfälle betrafen die kürzere Linksfahrt und zeigten das Ausbleiben einer der beiden örtlichen Flächenantworten. [Erwerb und Diagnoseschnitte](../STEP_FORECAST.md)
+
 ## Wiederholung
 
 Die SHA256 des komprimierten Archivs lautet `b1440113927f1415bd127d84e9c075fc0fb2d5b7312c2179ee3fb5cb5b0b348f`. Die komplette zweite Auslese aus den privaten RGB-Dateien stimmte mit dem Archiv überein. Die öffentlichen Prüfungen laufen ab `NERVA_Modell/research`.
