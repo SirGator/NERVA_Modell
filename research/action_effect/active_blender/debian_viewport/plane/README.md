@@ -22,6 +22,10 @@ Im vollständigen Replay der beiden physischen Übergangssammlungen verfehlte di
 
 Eine getrennte frühe Freigabe hielt dem betroffenen Anschluss seinen späten Weg offen. In seiner Replay-Serie entstanden **0/384** knappe Entscheidungen pro Übergangstabelle. In **34/72** gepaarten Proben änderte die gelernte Hemmung die Wahl bei weiter verfügbarem spätem Weg. Der Vorteil gegenüber der Zufallskontrolle blieb aus. Im physischen Paar erreichte die intakte Regel bei je 16 Bewegungen **6 Positionen und 10 neue Wege**, gegenüber **5 Positionen und 4 neuen Wegen** mit unterbrochenem Hemmungsweg. Beide blieben ohne Wartefälle. [Vollständiger Vergleich](recency_release/README.md) · [Physischer Pilot](recency_release_live/README.md)
 
+Von 416 verfügbaren neuen Ausgängen erreichten 350 ihr erstes Quorum spät. Bei diesen Ausgängen stammten 75,48 % der ankommenden Hemmung aus Merkmalen, die an allen 25 Kamerapositionen aktiv waren. Im gezielten Schnitt wurden 32 frühe Angebote wiederhergestellt, während unmittelbar gewählte neue Wege von neun auf sieben fielen. Damit werden die Spezifität der Hemmung und die zeitliche Auswahl zwischen freigegebenen Wegen getrennt prüfbar. [Rekonstruktion der lokalen Kontaktgewichte](recency_locality/README.md)
+
+Zwei weitere physische Debian-Gäste erfassten das vollständige Feld mit gespiegelter Szene. Die Messung bestätigte 200 physische Tastenquittungen, 160 ortsverändernde Schritte und 90 stationäre Fenster. Alle 25 Positionen besaßen stabile zeitliche Eingangscodes, auch an der einzigen Kollision der bloßen 8×8-Adressmengen. Die beiden Umläufe derselben Szene ergaben dieselben sensorischen Impulsfolgen. [Gespiegelte Übergangssammlung](transition_transfer/README.md)
+
 | Taste | Bewegungen mit passender Bildverschiebung | Absoluter Betrag Cyan | Absoluter Betrag Bernstein |
 | --- | ---: | ---: | ---: |
 | Links | 14/14 | 49,83–50,54 px | 26,88–27,80 px |
