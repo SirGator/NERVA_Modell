@@ -21,6 +21,12 @@ Beim Drehen verändert sich das Bild innerhalb derselben Szene. Zwischen den Tie
 
 Die vorhergehende physische Bewegung von links oder rechts in die Mitte liefert in den beiden Tiefenanordnungen unterschiedliche Rezeptorimpulse. Der mittlere Bildschirm danach ist identisch. Bei anschließender Wiederholung derselben Richtung unterscheidet sich die nächste Wirkung wieder. Damit kann eine neuronale Vorgängerspur grundsätzlich unterscheiden, was eine Abbildung allein aus aktuellem Bild und Aktionskopie in diesen Fällen nicht eindeutig vorhersagen kann. Die Analyse misst die Sensorinformation. Sie prüft noch nicht ihre Speicherung, die neuronale Verwendung oder die Wiedererkennung eines Objekts aus neuen Perspektiven. [Prüfung der ungleichen Vorgeschichte](history.py)
 
+Mit dem gleichen Standard-Gain und derselben Impulsschwelle erfassen **32×20** Rezeptororte für die vorangegangene Translation **22 bis 39** szenenspezifische signierte Adressen pro Anordnung, gegenüber **2 bis 4** bei **8×8**. Die beiden Drehzustände liefern bei beiden Auflösungen weiterhin keine exklusiven Adressen. Dieser Vergleich verändert nur die Zahl der Rezeptororte in derselben Rust-Transduktion. Der Vorhersageversuch verwendet weiterhin seine bisherige 8×8-Anbindung. [Auflösungsvergleich und vollständige Messung](results/grid_probe.json)
+
+## Anzeige und Kamerasteuerung in Debian
+
+Fünf gerenderte Kameraansichten wurden über einen bildschirmfüllenden Betrachter in einem flüchtigen, netzlosen Debian-Gast angezeigt. Jeder abgegriffene RGB-Kanalwert stimmte mit den dekodierten Blender-Dateien überein. Zehn Tastendrücke wurden von der emulierten Tastatur und der Anwendung bestätigt. Acht Ansichtswechsel lösten Sensorimpulse aus, während zwei Wartefälle und zwei Randanschläge sensorisch still blieben. Die vier physischen Rückwege kehrten das zeitliche Vorzeichenmuster exakt um. Die Tasten bedienten den Betrachter mit vorgerenderten Szenen. Das Blender-Programm lief beim Rendern außerhalb des Gasts. [Debian-Gastprüfung und Reproduktion](debian/README.md)
+
 ## Reproduktion
 
 Die Geometrie wurde in Blender 4.5.3 LTS mit Cycles auf der CPU gerendert. Das offizielle Linux-Archiv wurde gegen die veröffentlichte SHA-256-Prüfsumme verifiziert. Die Rohbilder bleiben außerhalb des Repositorys. Ein unabhängiger Rendervorgang reproduzierte alle **20** dekodierten RGB-Bilder und alle **36** Rezeptorübergänge exakt. Blender schreibt Datum und Laufzeit in die PNG-Metadaten. Beim Rerender ändern sich daher die PNG-Dateihashes, während die separaten RGB-Hashes unverändert bleiben. [Offizielle Version](https://download.blender.org/release/Blender4.5/) · [Blender-Handbuch zum Hintergrundrendering](https://docs.blender.org/manual/en/latest/advanced/command_line/render.html)
@@ -33,4 +39,5 @@ blender --background --factory-startup --python-exit-code 1 \
 python3 -B -m action_effect.active_blender.sensor verify
 python3 -B -m action_effect.active_blender.render_replay --rendered /pfad/zur/neuen/ausgabe
 python3 -B -m action_effect.active_blender.history
+python3 -B -m action_effect.active_blender.grid_probe replay --rendered /pfad/zur/neuen/ausgabe
 ```
