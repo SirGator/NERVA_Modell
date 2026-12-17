@@ -98,9 +98,27 @@ fn step(
     Ok(result)
 }
 
+fn options(args: &[String]) -> Result<(Grid, bool)> {
+    let (columns, rows, bands) = match args {
+        [] => (8, 8, false),
+        [arg] if arg == "--diagnose-bands" => (8, 8, true),
+        [arg, shape] if arg == "--geometry" => {
+            let (x, y) = shape.split_once('x').ok_or("expected columnsxrows")?;
+            (x.parse::<usize>()?, y.parse::<usize>()?, false)
+        }
+        _ => return Err("expected --diagnose-bands or --geometry columnsxrows".into()),
+    };
+    if columns.checked_mul(rows) != Some(64)
+        || !W.is_multiple_of(columns)
+        || !H.is_multiple_of(rows)
+    {
+        return Err("expected 64 equal-area receptor fields".into());
+    }
+    Ok((Grid::new(columns, rows)?, bands))
+}
+
 fn main() -> Result<()> {
-    let bands = std::env::args().nth(1).as_deref() == Some("--diagnose-bands");
-    let grid = Grid::new(8, 8)?;
+    let (grid, bands) = options(&std::env::args().skip(1).collect::<Vec<_>>())?;
     let mut history = Vec::new();
     let mut previous: Option<Vec<u8>> = None;
     let mut out = std::io::stdout().lock();
@@ -121,6 +139,22 @@ fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn full_frame_geometry_keeps_budget() -> Result<()> {
+        let geometry = |shape: &str| options(&["--geometry".into(), shape.into()]);
+        let rgb = vec![255; W * H * 3];
+        for shape in ["8x8", "16x4", "4x16", "32x2", "2x32"] {
+            let (grid, bands) = geometry(shape)?;
+            assert!(!bands);
+            assert_eq!(grid.pool(&rgb, W, H)?, vec![1.; 192]);
+        }
+        for invalid in ["7x8", "0x0", "16x8", "1x64", "8", "8x8x8"] {
+            assert!(geometry(invalid).is_err());
+        }
+        assert!(options(&["--diagnose-bands".into()])?.1);
+        Ok(())
+    }
+
     #[test]
     fn signs_and_delays() {
         assert_eq!(

@@ -1,0 +1,2 @@
+grid,split,mode,step,n,strict,quiet,passed
+16x4,transfer,difference_8,1,16,0,16,False
