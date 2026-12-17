@@ -15,7 +15,7 @@ ARMS = (("negative_on_absence", "intact"), ("confirm_only", "intact"), ("three_s
         ("three_state", "frozen"), ("three_state", "cut_receipt"))
 
 
-def compare(binary, dataset, reference):
+def compare(binary, dataset, reference, confirmation=False):
     families = study.prepare(dataset)
     training = study.training_cases(dataset, families["source"])
     labels = families["heldout"]
@@ -30,7 +30,7 @@ def compare(binary, dataset, reference):
                 "incomplete evidence replay")
         return arm, record
 
-    with ThreadPoolExecutor(max_workers=2) as workers:
+    with ThreadPoolExecutor(max_workers=len(ARMS)) as workers:
         native = dict(workers.map(run, ARMS))
     budgets = {tuple(record[k] for k in ("cells", "contacts", "regions")) for record in native.values()}
     require(len(budgets) == 1, "evidence conditions use unequal budgets")
@@ -48,7 +48,7 @@ def compare(binary, dataset, reference):
         for exposure in record["training"]:
             changes["changed_weights"] += exposure["weight_changes"]
             changes.update(exposure["local_evidence"])
-        if (learning, control) == ("negative_on_absence", "intact"):
+        if not confirmation and (learning, control) == ("negative_on_absence", "intact"):
             heldout = reference["assays"]["cohort"]["rows"]
             require(all(r["result"] == h["result"] and
                         all(r["cohort"][key] == value for key, value in h["routing"].items())
@@ -70,11 +70,27 @@ def compare(binary, dataset, reference):
     return {"inventory": {"cells": cells, "contacts": contacts, "regions": regions}, "arms": output}
 
 
+def confirmation_corpus(original, new):
+    require(len(new["triples"]) == 32 and all(r["family"] == "confirmation" for r in new["triples"]),
+            "incomplete independent confirmation family")
+    data = {"triples": [r for r in original["triples"] if r["family"] == "source"] +
+                      [r | {"family": "heldout"} for r in new["triples"]]}
+    for key in ("stimuli", "coarse", "panels"):
+        require(not (set(original[key]) & set(new[key])), "confirmation reuses captured RGB")
+        data[key] = original[key] | new[key]
+    for key in ("stimuli", "coarse"):
+        old, fresh = (study.forecast.picture_sets(corpus[key].values()) for corpus in (original, new))
+        require(not (old[0] & fresh[0] or old[1] & fresh[1]), "confirmation reuses captured sensor codes")
+    return data
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("archive", "binary", "reference", "output"):
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--binary-sha256", required=True)
+    parser.add_argument("--confirmation-archive", type=Path)
+    parser.add_argument("--confirmation-sha256")
     parser.add_argument("--verify-against", type=Path)
     opts = parser.parse_args()
     old = runner.load(opts.reference)
@@ -82,7 +98,17 @@ def main():
     require(len(opts.binary_sha256) == 64 and fingerprint(binary) == opts.binary_sha256 and
             fingerprint(opts.archive) == old["archive"] and not opts.output.exists(),
             "changed archive or binary, or result exists")
-    results = compare(binary, runner.load(opts.archive), old) | {"binary": opts.binary_sha256, "archive": old["archive"]}
+    dataset = runner.load(opts.archive)
+    if opts.confirmation_archive:
+        require(opts.confirmation_sha256 and fingerprint(opts.confirmation_archive) == opts.confirmation_sha256,
+                "confirmation archive has a different signature")
+        dataset = confirmation_corpus(dataset, runner.load(opts.confirmation_archive))
+    else:
+        require(not opts.confirmation_sha256, "choose the matching independent archive")
+    results = compare(binary, dataset, old, opts.confirmation_archive is not None) | {
+        "binary": opts.binary_sha256, "archive": old["archive"]}
+    if opts.confirmation_archive:
+        results["confirmation_archive"] = opts.confirmation_sha256
     if opts.verify_against:
         require(runner.encode(results) == runner.encode(runner.load(opts.verify_against)), "different evidence replay")
     runner.save(opts.output, results)
