@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from dataclasses import dataclass
 from itertools import product
 from multiprocessing import get_context
 from pathlib import Path
@@ -28,30 +29,61 @@ ARMS = ("paired", "frozen", "trace_off", "mixed", "swapped", "random")
 GOALS = ("a", "b", "wait")
 
 
-def load_views():
+@dataclass(frozen=True)
+class Panel:
+    binary: Path
+    results: Path
+    seeds: range
+    arms: tuple[str, ...]
+    acquisition_prefix: str
+    probe_prefixes: tuple[str, ...]
+    timing: bool = False
+
+
+STANDARD = Panel(BINARY, RESULTS, SEEDS, ARMS, "", ("", ""))
+TIMING = Panel(
+    HERE.parents[1] / "target/release/nerva-debian-timing-goal-choice",
+    HERE / "timing_results",
+    range(92721, 92725),
+    (*ARMS, "collapsed"),
+    "a",
+    ("baa", "ababa"),
+    timing=True,
+)
+
+
+def load_views(panel=STANDARD):
     manifest = capture.verify(runner.load(sensor.RESULTS / "physical.json"))
     pulses = runner.load(sensor.RESULTS / "pulses.json.gz")
     patterns = transfer.stimuli(manifest, pulses)
     inputs = {
-        tile: patterns[tile, "acquire", "", None]
-        for tile in (*transfer.TRAIN_SCENES, *SCENES)
+        tile: patterns[tile, "acquire", panel.acquisition_prefix, None]
+        for tile in transfer.TRAIN_SCENES
     }
+    prefixes = dict(zip(SCENES, panel.probe_prefixes, strict=True))
+    phase = "transfer" if panel.timing else "acquire"
     images = {}
     for run in manifest["runs"]:
-        if run["scene"] not in SCENES:
+        tile = run["scene"]
+        if tile not in prefixes:
             continue
-        initial = run["groups"][0]
-        require(initial["prefix"] == "", "unexpected first recorded state")
+        prefix = prefixes[tile]
+        inputs[tile] = patterns[tile, phase, prefix, None]
+        initial = next(
+            group
+            for group in run["groups"]
+            if group["prefix"] == prefix and group["split"] == phase
+        )
         successors = {}
         for branch in initial["branches"]:
             first = branch["steps"][0]
             successors[first["action"]] = first["after"]
-        images[run["scene"]] = {"before": initial["before"], "targets": successors}
+        images[tile] = {"before": initial["before"], "targets": successors}
     require(len(images) == 2, "incomplete real target reference")
     return inputs, images
 
 
-def choices(case, inputs):
+def choices(case, inputs, panel=STANDARD):
     seed, arm = case
     rng = Random(seed ^ 0x1504F6A2)
     ordered = rng.sample(range(16), 16)
@@ -77,6 +109,8 @@ def choices(case, inputs):
             for scene, goal in designed
         ],
     }
+    if panel.timing:
+        job["collapsed_delays"] = arm == "collapsed"
     if arm == "random":
         rng = Random(seed ^ 0x7B2B4CE0)
         answer = {
@@ -84,7 +118,7 @@ def choices(case, inputs):
             "after": [{"choice": rng.choice("ab")} for _ in designed],
         }
     else:
-        answer, cost = execute(job, 120, BINARY)
+        answer, cost = execute(job, 120, panel.binary)
         require(answer is not None, f"native goal learner failed {case}: {cost}")
     previews = {}
     for phase in ("before", "after"):
@@ -105,7 +139,7 @@ def choices(case, inputs):
     }
 
 
-def physical(folder, scene, target_images, predictions):
+def physical(folder, scene, target_images, predictions, prefix=""):
     folder.mkdir(mode=0o700)
     frames = folder / "frames"
     frames.mkdir(mode=0o700)
@@ -119,6 +153,8 @@ def physical(folder, scene, target_images, predictions):
         )
         capture.place(vm, capture.ERASE)
         capture.erase(vm, used=False)
+        for action in prefix:
+            capture.key(vm, action)
         before = capture.Image.save(frames, capture.stable(vm))
         require(
             before.key == target_images["before"],
@@ -166,8 +202,8 @@ def physical(folder, scene, target_images, predictions):
     return outcome
 
 
-def summarize(bundle):
-    expected_cases = list(product(SEEDS, ARMS))
+def summarize(bundle, panel=STANDARD):
+    expected_cases = list(product(panel.seeds, panel.arms))
     predictions = bundle["decisions"]
     require(
         [(r["seed"], r["arm"]) for r in predictions] == expected_cases,
@@ -192,7 +228,7 @@ def summarize(bundle):
                     before[outcome["arm"]] += (
                         trace["goal"] in "ab" and trace["motor"] == trace["goal"]
                     )
-    totals = {arm: Counter() for arm in ARMS}
+    totals = {arm: Counter() for arm in panel.arms}
     require(
         tuple(r["scene"] for r in bundle["physical"]) == SCENES,
         "missing physical guests",
@@ -238,9 +274,13 @@ def summarize(bundle):
             "missing physical case",
         )
     summary = [
-        {"arm": arm, "before_keys_correct": before[arm], **totals[arm]} for arm in ARMS
+        {"arm": arm, "before_keys_correct": before[arm], **totals[arm]}
+        for arm in panel.arms
     ]
     goal = totals["paired"]
+    controls = ("frozen", "trace_off", "mixed")
+    if panel.timing:
+        controls = (*controls, "collapsed")
     gate = {
         "correct": goal["key_correct"],
         "trials": 16,
@@ -252,9 +292,7 @@ def summarize(bundle):
             and goal["key_correct"] - totals["random"]["key_correct"] >= 6
             and goal["wait_correct"] >= 7
             and before["paired"] <= 2
-            and all(
-                totals[a]["key_correct"] <= 2 for a in ("frozen", "trace_off", "mixed")
-            )
+            and all(totals[a]["key_correct"] <= 2 for a in controls)
         ),
     }
     return summary, gate
@@ -264,13 +302,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("run", "verify", "native-replay"))
     parser.add_argument("--private", type=Path)
+    parser.add_argument(
+        "--timing",
+        action="store_true",
+        help="test equal-dose goal codes at nonempty prefixes",
+    )
     args = parser.parse_args()
+    panel = TIMING if args.timing else STANDARD
     root = args.private.resolve() if args.private else None
-    archive = RESULTS / "observations.json.gz"
-    inputs, images = load_views()
+    archive = panel.results / "observations.json.gz"
+    inputs, images = load_views(panel)
     if args.command == "run":
         require(
-            root is not None and not RESULTS.exists(),
+            root is not None and not panel.results.exists(),
             "fresh private destination required",
         )
         root.mkdir(mode=0o700)
@@ -282,20 +326,27 @@ def main():
             "reference changed",
         )
     if args.command != "verify":
-        binary = fingerprint(BINARY)
+        binary = fingerprint(panel.binary)
         with ThreadPoolExecutor(max_workers=4) as pool:
             decisions = list(
-                pool.map(lambda case: choices(case, inputs), product(SEEDS, ARMS))
+                pool.map(
+                    lambda case: choices(case, inputs, panel),
+                    product(panel.seeds, panel.arms),
+                )
             )
-        require(fingerprint(BINARY) == binary, "planner changed during the experiment")
+        require(
+            fingerprint(panel.binary) == binary, "planner changed during the experiment"
+        )
     if args.command == "run":
         runner.save(root / "decisions.json", decisions)
         with ProcessPoolExecutor(
             max_workers=2, mp_context=get_context("spawn")
         ) as pool:
             jobs = [
-                pool.submit(physical, root / scene, scene, images[scene], decisions)
-                for scene in SCENES
+                pool.submit(
+                    physical, root / scene, scene, images[scene], decisions, prefix
+                )
+                for scene, prefix in zip(SCENES, panel.probe_prefixes, strict=True)
             ]
             actual = [job.result() for job in jobs]
         bundle = {
@@ -305,13 +356,13 @@ def main():
             "source": runner.digest(inputs),
             "binary": binary,
         }
-        RESULTS.mkdir()
+        panel.results.mkdir()
         runner.save(archive, bundle)
     else:
         bundle = published
         if args.command == "native-replay":
             require(decisions == bundle["decisions"], "native decision replay differs")
-    rows, gate = summarize(bundle)
+    rows, gate = summarize(bundle, panel)
     if root is not None:
         for run in bundle["physical"]:
             frames = {
@@ -320,17 +371,18 @@ def main():
             for frame in sorted(frames):
                 desktop.read_rgb(root / run["scene"] / "frames", frame)
     if args.command == "run":
-        write(RESULTS / "summary.csv", rows)
-        runner.save(RESULTS / "decision.json", gate)
+        write(panel.results / "summary.csv", rows)
+        runner.save(panel.results / "decision.json", gate)
     else:
         require(
-            gate == runner.load(RESULTS / "decision.json"), "outcome decision differed"
+            gate == runner.load(panel.results / "decision.json"),
+            "outcome decision differed",
         )
         with TemporaryDirectory() as work:
             computed = Path(work) / "summary.csv"
             write(computed, rows)
             require(
-                computed.read_bytes() == (RESULTS / "summary.csv").read_bytes(),
+                computed.read_bytes() == (panel.results / "summary.csv").read_bytes(),
                 "outcome table differed",
             )
     print(

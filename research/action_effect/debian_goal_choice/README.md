@@ -27,3 +27,25 @@ CARGO_TARGET_DIR="$PWD/target" cargo build --offline --locked --release --manife
 python3 -B -m action_effect.debian_goal_choice.physical verify
 python3 -B -m action_effect.debian_goal_choice.physical native-replay --private ../../Messungen/LR-0090-I-debian-goal-choice
 ```
+
+## Zielwahl bei gleicher Reizladung und vorhandenem Text
+
+Vier neue Netzstarts erwarben an der realen Schreibposition nach `a` ihre Zielzuordnung. In beiden neuen Offline-Gästen wurde vor der Motorentscheidung der Anfangszustand mit `baa` bzw. `ababa` physisch nachgestellt und am vollständigen RGB-Hash geprüft. An diesen beiden Positionen liefern A und B **je drei Impulse an denselben Adressen**. Die relativen Impulszeiten reichen für unterschiedliche zeitliche Koinzidenzzellen im nativen Graphen aus. Zielpulse wurden wie im Ausgangsversuch aus real aufgezeichneten Bildern abgeleitet. Sie waren trotz der anderen sichtbaren Präfixe bereits aus dem Erwerb bekannt.
+
+| Erwerb/Entscheidung | Zielbild A/B erreicht | Gegenbild erreicht | Wartebild erreicht |
+| --- | ---: | ---: | ---: |
+| Zeitlich passende Lernfolge | 16/16 | 0/16 | 8/8 |
+| Eingefroren | 0/16 | 0/16 | 8/8 |
+| Verzögerte Motorspur stumm | 0/16 | 0/16 | 8/8 |
+| Ausbalanciert gemischte Zuordnung | 0/16 | 0/16 | 8/8 |
+| Gleichgesetzte Koinzidenzlaufzeiten | 0/16 | 0/16 | 8/8 |
+| Vertauschte Zuordnung | 0/16 | 16/16 | 8/8 |
+| Zufall zwischen A und B | 5/16 | 11/16 | 0/8 |
+
+Das Kriterium wurde mit den **168** real ausgeführten Zielproben erfüllt. Die exakte native Wiederholung stellte alle Entscheidungen wieder her. Die privaten RGB-Rohdaten bestätigten die Bildhashes der Ziel- und Rückkehrzustände. Die Gleichlaufkontrolle war bei gleichem Graphbudget stumm. Sie prüft die Bedeutung der vorgegebenen Timingbasis für die nachfolgend erlernte inverse Zuordnung. Der Erfolg gilt für vorgegebene Ziele, passende Ausgangslagen und die beobachteten Pulsfolgen. [Timing-Vorabplan](TIMING_PLAN.md) · [Native Gleichdosiskontrollen](timing_native/README.md) · [Physische Prüfmessung](timing_results/observations.json.gz)
+
+```bash
+CARGO_TARGET_DIR="$PWD/target" cargo build --offline --locked --release --manifest-path action_effect/debian_goal_choice/timing_native/Cargo.toml
+python3 -B -m action_effect.debian_goal_choice.physical verify --timing
+python3 -B -m action_effect.debian_goal_choice.physical native-replay --timing --private ../../Messungen/LR-0090-I-debian-timing-goal-choice
+```
