@@ -61,7 +61,7 @@ Der Vergleich verwendet den veröffentlichten Vorläufer als
 unabhängig ausführbare Referenz. Sein SHA-256 lautet
 `76c2475f40b7c248eec0db6a1dd4f4ec10d1040d7f5ede61678f7b97d9a5f791`.
 Das Dual-Release-Binary ausgehend von Quellcommit
-`7c8c0e15cfa3dab72793e7281ba93a72f3db0734`, mit NERVA-Kern
+`589b11610ec2eb658536a8ea8020755107ef24c0`, mit NERVA-Kern
 `6080dca17177925178b4e64656757a212420207e`, hat SHA-256
 `5c66ce2179874a23b9e89267448903fb469dd8e850a6112275219874d48e0062`.
 Das Ergebnisarchiv hat SHA-256
