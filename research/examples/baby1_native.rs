@@ -1,6 +1,10 @@
 //! Native relay, associative tissue, and physically read motor populations.
 
 #[allow(dead_code)]
+#[path = "../baby1_copy/native.rs"]
+pub(crate) mod action_copy;
+
+#[allow(dead_code)]
 mod sensory {
     include!("../relay_transfer/circuit.rs");
     include!("../activity_regulation/circuit.rs");
@@ -316,6 +320,17 @@ impl Agent {
     }
 
     fn observe(&mut self, rgb: &[u8], width: usize, height: usize, timing: bool) -> Result<Value> {
+        self.observe_with_events(rgb, width, height, timing, |_| false)
+    }
+
+    fn observe_with_events(
+        &mut self,
+        rgb: &[u8],
+        width: usize,
+        height: usize,
+        timing: bool,
+        mut handles: impl FnMut(&ObservationEvent) -> bool,
+    ) -> Result<Value> {
         let origin = self.clock.checked_mul(STEP_US).ok_or("frame clock")?;
         let pulses = transduce(rgb, width, height)?;
         for &(t, a) in &pulses {
@@ -336,6 +351,9 @@ impl Agent {
         let mut first_inhibitor = [None; EFFECTORS];
         let mut seen = [false; EFFECTORS * PER_ACTION];
         for event in self.tissue.drain_event_log().into_events() {
+            if handles(&event) {
+                continue;
+            }
             match event {
                 ObservationEvent::SpikeEmitted(spike) => {
                     let id = spike.neuron_id.0 as usize;
