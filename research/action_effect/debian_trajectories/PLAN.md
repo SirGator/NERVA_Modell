@@ -1,0 +1,15 @@
+# Wiederholte Handlungswirkungen in Debian
+
+LR-0090-H lieferte sechs gepaarte Einzelübergänge und lokalisierte einen Verlust der Unterscheidbarkeit zwischen Effektgewebe und Motorik. Diese Reihe prüft, welche physisch beobachteten Übergänge sich nach einem echten Rückweg des Gastes wiederholen lassen und welche sensorischen Spuren bei wechselnder Textposition vorliegen. Die resultierenden Sequenzen dienen als Eingänge für den Erwerb und als zurückgehaltene Abrufproben.
+
+## Vorgehen
+
+Vier neue netzlose Debian-Gäste beginnen je in einer sichtbaren Konfiguration der vorhandenen Oberfläche. Für jeden Gast werden die folgenden fünf Folgen ausgeführt: `AA`, `AB`, `BA`, `BB` und zweimal Warten. A und B werden mit dem QEMU-Tastaturgerät ausgeführt. Die VM liefert jeweils vollständiges RGB. Die Textzeile wird durch echte Klicks auf die vorhandene Löschkachel auf das Vorbild zurückgeführt. Der Zeiger bleibt an einer festen Stelle. Wiederholte erste Aktionen und beide Wartebilder müssen bytegleiche Bilder liefern. Die sichtbaren A-, B- und Wartewirkungen einer Position müssen verschieden sein. Für den zweiten Schritt werden alle vier Tastenkombinationen aufgezeichnet.
+
+Die Startfolgen `leer`, `a`, `b` und `ab` bilden den Erwerbsteil. `baa`, `bab`, `ababa` und `bbaba` bleiben als spätere Transferproben zurückgehalten. Jeder Gast nutzt eine eigene vorab festgelegte Permutation der Branch-Reihenfolge. Die Aufnahmen werden unmittelbar vor und nach jeder Handlung aus demselben fortgesetzten Gast erzeugt. Die Prüfung umfasst die Gleichheit des sichtbaren Zustands. Andere interne Gastzustände können sich während einer Sitzung unterscheiden.
+
+## Aufzeichnung und Entscheidung
+
+Erfasst werden Kennung der Konfiguration, Folge, Handlung, Bestätigung, Bildhash und vollständige RGB-Frames im privaten Messverzeichnis. Ein Lauf ist technisch gültig, wenn alle 32 Anfangszustände aus vier Gästen ihren exakten sichtbaren Zustand nach jeder Folge wiederherstellen und die 160 Sequenzzweige in der festgelegten Reihenfolge journalisiert sind. RGB-Pixelzahlen und die Rezeptorcodes stammen aus der Messung. Die Zuordnung zu A, B oder Warten bleibt im externen Journal. Ein späterer Lerner erhält nur tatsächlich gemeldete motorische Aktivität und RGB oder die daraus abgeleiteten lokalen Sensoreingänge.
+
+Der Sensorvergleich verwendet den bestehenden `baby1_sensor` mit vollständigem RGB und ohne Ausschnitt. Aus demselben Verlauf werden voller räumlicher Kontrast und die zeitliche Differenz mit Faktor 8 berichtet. Gemessen werden pro Startzustand und Schritttiefe die Unterscheidbarkeit von A, B und Warten bei exakter Zeit, 250-µs-Bins, lokaler Impulszahl und aktiven Adressen. Beim ersten Schritt stammt das Wartebild aus der tatsächlichen Wartefolge. Beim zweiten Schritt ist die Kontrolle eine unveränderte Wiederholung des jeweils gemeinsamen Vorbildes im Sensorfork. Ein Unterschied zwischen zwei Pulsfolgen weist eine unterscheidbare Sensorausgabe nach. Gelernte Erwartungen und die Auswahl nützlicher Aktionen erfordern eigene Proben.
