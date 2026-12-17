@@ -640,7 +640,7 @@ mod tests {
         let (reversed, _) = run(Readout::Balanced, 1, &partial, Control::Intact)?;
         let (saturated, saturation_budget) = run(Readout::Or, 0, &partial, Control::Intact)?;
         let (tied, _) = run(Readout::Balanced, 0, &full, Control::Intact)?;
-        let (one_extra, _) = run(Readout::Balanced, 0, &near_tie, Control::Intact)?;
+        let (one_extra, near_tie_budget) = run(Readout::Balanced, 0, &near_tie, Control::Intact)?;
         let (unopposed, ablation_budget) =
             run(Readout::ExcitationOnly, 0, &near_tie, Control::Intact)?;
         let (frozen, _) = run(Readout::Balanced, 0, &partial, Control::Frozen)?;
@@ -660,7 +660,7 @@ mod tests {
             "training_observations",
         ] {
             assert_eq!(budget[key], saturation_budget[key]);
-            assert_eq!(budget[key], ablation_budget[key]);
+            assert_eq!(near_tie_budget[key], ablation_budget[key]);
         }
         assert_eq!(balanced.action, Motor::Port(0), "{balanced:?}");
         assert_eq!(reversed.action, Motor::Port(1), "{reversed:?}");
