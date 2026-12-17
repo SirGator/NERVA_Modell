@@ -9,14 +9,15 @@ from pathlib import Path
 
 LAB = Path(__file__).resolve().parents[1]
 BIN = LAB / "target/release/examples/baby1_copy"
+LEGACY = LAB / "target/release/examples/baby1_native"
 MOTORS = ("left", "right", "up", "down", "click", "a", "b")
 COPY_BASE = 1539
 
 
 @contextmanager
-def process(*args):
+def process(*args, binary=BIN):
     with subprocess.Popen(
-        [BIN, *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
+        [binary, *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
     ) as child:
 
         def request(**fields):
@@ -107,6 +108,23 @@ class CopyStreamTests(unittest.TestCase):
                 )
                 self.assertEqual(request(**self.frames[2])["copy"]["spikes"], [])
         self.assertEqual(len(set(topology.values())), 1)
+
+    def test_no_direct_return_without_native_effect_spikes(self):
+        blank = self.root / "blank.rgb"
+        blank.write_bytes(bytes([96, 96, 96]) * (18 * 12))
+        stimulus = {"width": 18, "height": 12, "path": str(blank)}
+        with process("--stream", "90601", "test", "random", binary=LEGACY) as request:
+            baseline = request(**stimulus)
+        with start("immediate") as request:
+            expanded = request(**stimulus)
+            copy = expanded.pop("copy")
+            self.assertEqual(copy["spikes"], [])
+            self.assertEqual(copy["effect_spikes"], 0)
+            self.assertEqual(copy["feedback_arrivals"], 0)
+            for key in ("cells", "edges", "topology"):
+                baseline.pop(key)
+                expanded.pop(key)
+            self.assertEqual(expanded, baseline)
 
     def test_pending_and_accepted_ack_checkpoint_with_random_controller(self):
         pending = str(self.root / "pending.postcard")

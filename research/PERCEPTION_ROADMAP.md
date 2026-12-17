@@ -190,6 +190,20 @@ vergleichbare Zuordnungen. Der native Kontext- und
 Baby-1-Teil prüft getrennt, wie oft die unterscheidbaren
 visuellen Antworten in selektive Ausgaben münden.
 
+### H · Aktionskopie und Motorik
+
+[LR-0090-H](LR-0090-H.md) prüft den Erwerb von Handlungswirkungen
+in einer Miniwelt mit nativen Motor-Spikes und zurückgehaltener
+sensorischer Folge beim Abruf. Bei festem Hintergrund ist die
+Wirkungszuordnung reproduzierbar gelernt. Der kontextabhängige
+Abruf und die reine Beschleunigung der konkurrierenden Hemmung
+verfehlen die jeweiligen vorab festgelegten Kriterien. Die
+[Debian-Vergleichsreihe](baby1_action_copy/PLAN.md) untersucht,
+welchen Beitrag eine quittierte Aktion zur Verarbeitung echter
+Folgebilder und zur freien Aktionswahl leistet. Für den frühen
+motorischen Wettlauf sind afferente Dosis und zeitliche Bündelung
+getrennte Versuchsgrößen.
+
 ### Nachweise und Entscheidung
 
 Die Versuchspläne legen Proben, Vergleichsarme und Entscheidungskriterien

@@ -1,0 +1,6 @@
+against,sessions,effect_wins,effect_difference,repeat_reduction_pp,wait_increase_pp
+no-copy,6,0,0,0.0,0.0
+delayed,6,0,0,0.0,0.0
+frozen,6,4,14,-3.8194,-19.0972
+random,6,1,-53,-5.9028,12.5
+baseline,6,3,11,2.4306,-2.0833
