@@ -31,6 +31,19 @@ worden war. Damit ist eine veränderte Wirkungserwartung gemessen. Die
 selbstständige Anwendung bei frei gewählten nächsten Handlungen bleibt eine
 weitere Prüfung. [Geprüfte Speicherung des Modellzustands](FORECAST_RESTART.md) · [Echte live vor dem Tastendruck erfasste Vorhersage](step_live/README.md)
 
+## Fortgesetzter Erwerb im laufenden Blender-Gast
+
+Ein anschließender Live-Lauf vertauschte die beiden Rechtswirkungen in
+einem frischen isolierten Gast. Alle acht Erfahrungen gingen unmittelbar nach
+der tatsächlich quittierten Taste und der frischen Bildaufnahme in den
+nativen Graphen ein. Nach sechs Erfahrungen kehrte sich bei demselben
+Rohbildpräfix die Vorhersage der Schrittweiten um. Die unbeeinflusste
+Linksordnung blieb erhalten. Die acht gespeicherten Zustände nach Episode
+96 bis 104 enthielten **431** protokollierte Gewichtsänderungen. Bei der
+vollständigen Wiederholung stimmten native Antworten und Checkpoints exakt
+überein. Dieser Versuch betrifft einen bekannten visuellen Kontext mit
+vorab festgelegter Tastenfolge. [Live-Erwerb mit physischer Rückmeldung](step_live_learning/README.md)
+
 ## Wiederholung
 
 Das Prüfskript verwendet den bytegenau reproduzierten Zustand nach 96

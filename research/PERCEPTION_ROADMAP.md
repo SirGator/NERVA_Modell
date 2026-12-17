@@ -226,12 +226,32 @@ Getrennte Pfadschnitte und die nur geringe Deckung mit lokal bestätigten
 Vorgängerbeziehungen grenzen die Ursache ein. [Blinder Vorhersageversuch](action_effect/active_blender/debian_viewport/parallax/FORECAST.md)
 
 Bei konstantem visuellem Präfix und geänderter Schrittweite gelang die
-blinde Vorhersage in acht von 16 Paaren. Fehlende Feldantworten bei der
-kurzen Linksfahrt und mehrfach weitergeleitete Träger bestimmen den nächsten
-kontrollierten Eingriff. Nach zuverlässiger Nutzung in beiden Tiefenanordnungen
-folgt die geschlossene freie Wahl der Kameraaktion. Dort gelten erneut das
-Lern- und das Erkundungskriterium mit eingefrorenen und zufälligen
-Vergleichsarmen. [Erwerb und Kontrolle bei unterschiedlicher Schrittweite](action_effect/active_blender/debian_viewport/parallax/STEP_FORECAST.md)
+blinde Vorhersage in der neuen Bestätigungsfamilie bei **15/15** exakt
+gematchten Paaren nach Erwerb, in den beiden Erwerbskontrollen bei **0/15**.
+Der wiederhergestellte Graph sagte in einer frischen Blender-VM beide
+beobachteten Schrittweitenpaare vor dem physischen Tastendruck richtig
+voraus. In einem fortgesetzten Replay erwarb er **7/7** veränderte
+Rechtswirkungen und behielt **8/8** unveränderte Linkswirkungen. [Unabhängige Familie](action_effect/active_blender/debian_viewport/parallax/STEP_EVIDENCE.md#bestätigung-auf-einer-neuen-bildfamilie) · [Live-Vergleich](action_effect/active_blender/debian_viewport/parallax/step_live/README.md) · [Selektives Umlernen](action_effect/active_blender/debian_viewport/parallax/STEP_RELEARNING.md)
+
+Im laufenden Blender-Gast kehrte sich die erwartete Rechtsordnung nach sechs
+tatsächlich bestätigten Erfahrungen um. Die Erwartung für links blieb bei
+fortgesetztem Lernen erhalten. Der native Graph erhielt die tatsächlichen
+Bildfolgen erst nach Ausführung der jeweils vorab festgelegten Taste.
+[Live-Erwerb mit Zustandsfortsetzung](action_effect/active_blender/debian_viewport/parallax/step_live_learning/README.md)
+
+Mehrfach weitergeleitete Träger sind der Engpass beim aktuellen
+Bewegungskontext. Der lokale Kontextvergleich senkte ihren Anteil bei
+gleichem Budget von **29,1 auf 16,7 Prozent** und verlor eine richtige
+Paarantwort. Die geschlossene freie Wahl muss zudem die gelernte Erwartung
+über native Verbindungen nutzen. Ein Langlauf setzt reproduzierbaren
+Gedächtniserhalt unter weiterer Plastizität und einen Vorteil gegenüber
+eingefrorenen und zufälligen Vergleichsarmen voraus. [Kontrollierter Kontextvergleich](action_effect/active_blender/debian_viewport/parallax/STEP_EVIDENCE.md#lokaler-bewegungskontext)
+
+Der nächste Integrationsversuch verbindet zwei parallel vorbereitete
+Vorhersagen ausschließlich über native Synapsen mit den Motorquoren.
+Zwei Erwerbszuordnungen und ein gezielter Schnitt zeigen, ob die erworbene
+Wirkungserwartung die Wahl bei identischem aktuellen Eingangspräfix ändert.
+[Vorabplan der nativen Motorwahl](action_effect/active_blender/debian_viewport/parallax/PROSPECTIVE_CHOICE_PLAN.md)
 
 ### Nachweise und Entscheidung
 
