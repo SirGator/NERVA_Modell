@@ -99,11 +99,11 @@ Die [Merkmalsanalyse](feature_diagnostic.py) findet über die 21
 zugeordneten Zustände einen medianen Jaccard-Überlapp der aktiven
 direkten Eingänge von 0,955 bzw. 0,688 gegenüber dem Original.
 Bei zeitlichen Koinzidenzen fällt er bereits auf 0,071 bzw. 0,045.
-Die gleiche Beobachtung bei allen nativen Armen und der Erfolg beim
-Farb- und Schriftwechsel lassen offen, welche Kontakte den Verlust
-verursachen. Ein gezielter Folgetest könnte bei identischem Vorzustand
-getrennt die Wirkung der direkten und der zeitlich kombinierten
-Eingänge auf die motorischen Bremszellen unterbrechen.
+Der anschließende [Kausaleingriff](../affordance_feature_intervention/README.md)
+unterbrach beide Wege zur motorischen Bremse getrennt. Bei verschobenem
+Inhalt stieg die Reserve auf 96/126 wirksame Entscheidungen, wenn die
+Kontakte der Laufzeitkombinationen im Probe-Fork unterbrochen waren.
+Im Original blieb der Abruf bei 119/126.
 
 Hier wird die Wahl eines sichtbar wirksamen Einzelschritts nach
 vollständiger kontrollierter Erfahrung geprüft. Die Ergebnisse erlauben
