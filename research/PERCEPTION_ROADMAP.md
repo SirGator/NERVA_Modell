@@ -258,6 +258,15 @@ Beide Quittungen wurden dem laufenden Gewebe zurückgemeldet. Ein Lauf
 über mehrere selbst gewählte Ansichten bleibt offen.
 [Gepaarter Motorvergleich](action_effect/active_blender/debian_viewport/parallax/PROSPECTIVE_COMPARISON.md) · [Physischer Live-Versuch](action_effect/active_blender/debian_viewport/parallax/step_live_choice/README.md)
 
+Mit gleicher Vorgeschichte und zwei tatsächlich wirksamen Alternativen
+sagte das Gewebe an Kamerainnenpositionen die Bewegungsrichtung für
+**6/6** Rückkehren und **6/6** Fortsetzungen voraus. Die relative
+Nah-Fern-Feldordnung stimmte blind nur in je **1/6** Fällen. Sie war mit
+dem tatsächlich eingelesenen Folgebild in **5/6** bzw. **6/6** Fällen
+zugänglich. Der Vergleich motiviert eine Prüfung der blinden Tiefenordnung
+mit neuen Formen und Farben sowie einer Kontrolle mit reiner Drehung.
+[Innenraum-Replay](action_effect/active_blender/debian_viewport/parallax/step_confirmation/INTERIOR.md)
+
 ### Nachweise und Entscheidung
 
 Die Versuchspläne legen Proben, Vergleichsarme und Entscheidungskriterien
