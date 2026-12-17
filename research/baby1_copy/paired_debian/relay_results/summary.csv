@@ -1,0 +1,17 @@
+stage,code,pairs,a_b,a_wait,b_wait,all_distinct
+sensor,exact_spikes,18,18,18,18,18
+sensor,count,18,0,18,18,0
+relay,exact_spikes,18,18,18,18,18
+relay,count,18,0,18,18,0
+receiver,exact_spikes,18,18,18,18,18
+receiver,count,18,0,18,18,0
+inhibition,exact_spikes,18,18,18,18,18
+inhibition,count,18,0,18,18,0
+association,exact_spikes,18,10,18,18,10
+association,count,18,0,12,12,0
+motor,exact_spikes,18,2,9,9,2
+motor,count,18,0,6,6,0
+effect,exact_spikes,18,18,18,18,18
+effect,count,18,0,18,18,0
+quorum,decision,18,1,5,5,1
+action,decision,18,0,2,2,0
