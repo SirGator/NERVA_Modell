@@ -25,8 +25,8 @@ def pair_key(row):
     return row["scene"], row["kind"], row["port1"], 1 if signed_step > 0 else -1
 
 
-def prepare(bundle):
-    families = {name: [r for r in bundle["triples"] if r["family"] == name] for name in FAMILIES}
+def prepare(bundle, allow_observed_prefix_mismatch=False):
+    families = {name: [dict(r) for r in bundle["triples"] if r["family"] == name] for name in FAMILIES}
     require(len(bundle["triples"]) == sum(map(len, families.values())), "unexpected capture family")
     codes = {}
     triples = bundle["stimuli"]
@@ -41,10 +41,14 @@ def prepare(bundle):
             require(len(pair) == 2, "unmatched next action codes")
             short, long = sorted(pair, key=lambda row: abs(PORTS[row["port2"]]))
             require([abs(PORTS[row["port2"]]) for row in (short, long)] == [2, 3], "different action sizes")
+            exact = True
             for grid in ("stimuli", "coarse"):
-                require(all(bundle[grid][short[k]] == bundle[grid][long[k]] for k in "ab") and
-                        bundle[grid][short["c"]] != bundle[grid][long["c"]],
-                        "size manipulation changed the precursor or retained C")
+                exact &= all(bundle[grid][short[k]] == bundle[grid][long[k]] for k in "ab")
+                require(bundle[grid][short["c"]] != bundle[grid][long["c"]], "size manipulation retained C")
+            if family == "heldout" and allow_observed_prefix_mismatch:
+                short["prefix_exact"] = long["prefix_exact"] = exact
+            else:
+                require(exact, "size manipulation changed the precursor")
         codes[family] = forecast.picture_sets(triples[r[k]] for r in rows for k in "abc")
     require(not any(a & b for a, b in zip(codes["source"], codes["heldout"], strict=True)),
             "acquisition and held-out images overlap")
@@ -88,9 +92,12 @@ def pairs(rows):
         else:
             small, large = Fraction(*a), Fraction(*b)
             verdict = "larger" if large > small else "tie" if large == small else "reversed"
-        results.append({"scene": key[0], "kind": key[1], "prior_port": key[2], "direction": key[3],
-                        "ports": [short["port2"], long["port2"]], "verdict": verdict,
-                        "steps": [short["steps"], long["steps"]]})
+        comparison = {"scene": key[0], "kind": key[1], "prior_port": key[2], "direction": key[3],
+                      "ports": [short["port2"], long["port2"]], "verdict": verdict,
+                      "steps": [short["steps"], long["steps"]]}
+        if "prefix_exact" in short:
+            comparison["prefix_exact"] = short["prefix_exact"] and long["prefix_exact"]
+        results.append(comparison)
     return results
 
 

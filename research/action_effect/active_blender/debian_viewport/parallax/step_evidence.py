@@ -16,7 +16,7 @@ ARMS = (("negative_on_absence", "intact"), ("confirm_only", "intact"), ("three_s
 
 
 def compare(binary, dataset, reference, confirmation=False):
-    families = study.prepare(dataset)
+    families = study.prepare(dataset, allow_observed_prefix_mismatch=confirmation)
     training = study.training_cases(dataset, families["source"])
     labels = families["heldout"]
     probes = [study.spec(row, dataset) for row in labels]
@@ -60,13 +60,16 @@ def compare(binary, dataset, reference, confirmation=False):
                         "forecast depended on the later image")
         scored = study.pairs(rows)
         multiple, total = routes["multi_route_carriers"], routes["active_carriers"]
-        by_depth = {depth: sum(row["scene"] == depth and row["verdict"] == "larger" for row in scored)
+        by_depth = {depth: sum(row["scene"] == depth and row["verdict"] == "larger" and
+                               row.get("prefix_exact", True) for row in scored)
                     for depth in study.DEPTHS}
         output[f"{learning}/{control}"] = {"rows": rows, "pairs": scored, "by_depth": by_depth,
                                            "routing": dict(routes), "learning": dict(changes),
                                            "multi_route_fraction": multiple / total if total else None,
                                            "gate": min(by_depth.values()) >= 6 and 10 * multiple <= total,
                                            "native_sha256": runner.digest(record)}
+        if confirmation:
+            output[f"{learning}/{control}"]["observational_pairs"] = [row for row in scored if not row["prefix_exact"]]
     return {"inventory": {"cells": cells, "contacts": contacts, "regions": regions}, "arms": output}
 
 

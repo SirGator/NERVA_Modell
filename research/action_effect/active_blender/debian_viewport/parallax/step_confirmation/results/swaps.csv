@@ -1,0 +1,17 @@
+direction,kind,port1,port2,shared,a_rgb,a_coarse,a_coarse_support,a_stimuli,a_stimuli_support,b_rgb,b_coarse,b_coarse_support,b_stimuli,b_stimuli_support,c_rgb,c_coarse,c_coarse_support,c_stimuli,c_stimuli_support,ab_pulse,ab_old,bc_pulse,bc_old,role_match
+left,inner,1,1,b,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,1
+left,inner,1,2,b,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,1
+left,inner,2,1,b,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,1
+left,inner,2,2,b,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,1
+left,outer,1,1,a,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1
+left,outer,1,2,a,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1
+left,outer,2,1,a,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1
+left,outer,2,2,a,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1
+right,inner,0,0,b,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,1
+right,inner,0,3,b,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,1
+right,inner,3,0,b,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,1
+right,inner,3,3,b,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,1
+right,outer,0,0,a,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1
+right,outer,0,3,a,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1
+right,outer,3,0,a,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1
+right,outer,3,3,a,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1
