@@ -1,0 +1,13 @@
+context,arm,n,useful,ineffective,wait,invalid,spikes,changes
+a,copy_off,80,35,38,7,0,2522,0
+a,frozen,80,35,38,7,0,2522,0
+a,late,80,32,47,1,0,2006,3612
+a,legacy,80,32,47,1,0,2006,3612
+a,local,80,61,15,4,0,2194,4804
+a,random,80,35,23,22,0,0,0
+b,copy_off,64,25,37,2,0,2005,0
+b,frozen,64,25,37,2,0,2005,0
+b,late,64,38,26,0,0,1562,1947
+b,legacy,64,38,26,0,0,1562,1947
+b,local,64,51,13,0,0,1769,4259
+b,random,64,29,13,22,0,0,0

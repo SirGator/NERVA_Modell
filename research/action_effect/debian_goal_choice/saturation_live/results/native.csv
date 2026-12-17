@@ -1,0 +1,10 @@
+arm,proposals,same_action_as_local,same_spikes_as_local,brake_a,brake_b,feedback,copies,downstream_spikes,observations
+local,144,144,144,77,67,144,140,336,112
+frozen,144,72,17,0,0,144,135,180,60
+copy_off,144,72,17,0,0,144,0,180,60
+legacy,144,82,25,123,123,144,143,0,0
+late,144,82,25,123,123,144,143,210,70
+yoked_frozen,144,72,17,0,0,144,140,336,112
+yoked_copy_off,144,72,17,0,0,144,0,336,112
+yoked_legacy,144,82,25,123,123,144,140,0,0
+yoked_late,144,82,25,123,123,144,140,336,112

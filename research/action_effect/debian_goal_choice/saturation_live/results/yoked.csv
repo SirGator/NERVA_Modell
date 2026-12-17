@@ -1,0 +1,9 @@
+context,arm,n,useful,ineffective,wait,invalid,spikes,changes
+a,yoked_copy_off,80,35,38,7,0,2522,0
+a,yoked_frozen,80,35,38,7,0,2522,0
+a,yoked_late,80,32,47,1,0,2006,3306
+a,yoked_legacy,80,32,47,1,0,2006,3306
+b,yoked_copy_off,64,25,37,2,0,2005,0
+b,yoked_frozen,64,25,37,2,0,2005,0
+b,yoked_late,64,38,26,0,0,1562,2219
+b,yoked_legacy,64,38,26,0,0,1562,2219
