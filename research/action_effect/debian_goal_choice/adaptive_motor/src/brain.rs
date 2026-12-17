@@ -1,6 +1,6 @@
 use crate::{
     GROUP, GroupMap, Result,
-    learning::{LocalFeedback, Scope},
+    learning::{EffectProtection, LocalFeedback, Scope},
 };
 use nerva::{
     config::{NeuronConfig, RuntimeConfig},
@@ -182,6 +182,7 @@ pub(crate) fn build(
     groups: &GroupMap,
     learning: bool,
     scope: Scope,
+    protection: EffectProtection,
     layout: Layout,
 ) -> Result<Tissue> {
     let mut net = feedback_front::graph(seed)?;
@@ -276,11 +277,26 @@ pub(crate) fn build(
     }
     let mut tissue = GraphBuilder::new(
         net,
-        LocalFeedback::new(scope, layout),
+        LocalFeedback::new(scope, layout, protection),
         RuntimeConfig::default(),
         4.,
     )
     .build()?;
     tissue.set_learning_enabled(learning);
     Ok(tissue)
+}
+
+pub(crate) fn cut_motor_brakes(tissue: &mut Tissue, layout: Layout) -> Result<()> {
+    let network = tissue.network();
+    let mut cut = Vec::new();
+    for cell in layout.motor_brake..layout.observe_tile {
+        cut.extend(
+            network
+                .outgoing_synapses(NeuronId(cell as u64))?
+                .filter(|edge| (MOTOR..layout.tonic).contains(&(edge.post().0 as usize)))
+                .map(Synapse::id),
+        );
+    }
+    tissue.disable_synapses_and_cancel_arrivals(&cut)?;
+    Ok(())
 }

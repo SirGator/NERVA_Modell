@@ -2,7 +2,7 @@ mod brain;
 mod learning;
 
 use brain::{ADDRESSES, EFFECT, EFFECT_CELL, Layout, MOTOR, Tissue};
-use learning::Scope;
+use learning::{EffectProtection, Scope};
 use nerva::{
     core::{NeuronId, SimTime},
     runtime::ObservationEvent,
@@ -149,6 +149,8 @@ enum Request {
         seed: u64,
         mode: Mode,
         motor_groups: GroupMap,
+        #[serde(default)]
+        effect_protection: EffectProtection,
     },
     Propose {
         tonic: Vec<Pulse>,
@@ -159,6 +161,8 @@ enum Request {
     },
     Probe {
         tonic: Vec<Pulse>,
+        #[serde(default)]
+        cut_brakes: bool,
     },
 }
 
@@ -359,6 +363,7 @@ fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
         seed,
         mode,
         motor_groups,
+        effect_protection,
     } = request
     {
         if current.is_some() {
@@ -371,6 +376,7 @@ fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
             &motor_groups,
             mode != Mode::Frozen,
             mode.scope(),
+            effect_protection,
             layout,
         )?;
         let cells = brain.network().neuron_count();
@@ -394,13 +400,17 @@ fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
     }
     match request {
         Request::Init { .. } => unreachable!("handled above"),
-        Request::Probe { tonic } => {
+        Request::Probe { tonic, cut_brakes } => {
             validate(&tonic)?;
             if session.pending {
                 return Err("finish the pending experience before probing".into());
             }
+            let mut probe = session.brain.diagnostic_fork()?;
+            if cut_brakes {
+                brain::cut_motor_brakes(&mut probe, session.layout)?;
+            }
             read(
-                &mut session.brain.diagnostic_fork()?,
+                &mut probe,
                 &session.groups,
                 session.layout,
                 session.opportunity + 1,
