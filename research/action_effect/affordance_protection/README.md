@@ -16,6 +16,12 @@ Je zwölf unabhängige Netzstarts trafen 64 fortlaufende Entscheidungen. Die nä
 
 Die Reserve senkte den Anteil gehemmter wirksamer Kandidaten relativ zur Standardregel um rund 23 Prozent und erfüllte das vorab festgelegte Schutzkriterium. Beide Varianten verfehlten das Erkundungskriterium. In jeweils null von zwölf Starts übertraf eine Variante beide Kontrollen bei der Zahl besuchter Ansichten. Die Reserve lag im Median um eine Ansicht hinter eingefroren und um 1,5 Ansichten hinter der gleichverteilten Wahl. [Ergebnis je Netzstart](results/policy_summary.json) · [Entscheidungstraces](results/policy.json.gz)
 
+## Nachträgliche Diagnose der Zustandswege
+
+Nach **253/477** sichtbaren Änderungen mit Reserve kehrte die Ansicht zum Ausgangspunkt der vorherigen sichtbaren Änderung zurück. Davon folgten **196** auf die unmittelbar nächste Gelegenheit. Bei gleichverteilter Wahl waren es **172/477** Rückkehrbewegungen, davon **115** unmittelbar. Die Reserve nutzte **170** verschiedene gerichtete Übergänge, je Netzstart getrennt gezählt. Bei Zufall waren es **234**. In **63** Rückkehrsituationen war eine ungehemmte Route zu einer bisher ungesehenen Ansicht verfügbar. In **117** Situationen gab es keine andere ungehemmte wirksame Route. Der Befund spricht für eine Prüfung zustandsabhängiger Rückkehr und verlangt eine Kontrolle, die notwendige Rückkehr auf einem Sackgassenweg zulässt.
+
+Die Rezeptorpulse jedes der **40** im Archiv in beiden Richtungen vermessenen gerichteten Übergänge stimmen beim Rückweg bis auf umgekehrtes Vorzeichen mit denselben Adressen und Zeiten überein. Bei **58** sichtbaren Fortsetzungen in eine dritte Ansicht betrug der mediane Jaccard-Überlapp mit dem umgepolten Vorgängersignal **0,116**, maximal **0,5**. Das ist eine Beobachtung auf Sensorebene. Ein späterer Test muss erst zeigen, dass der native Graph die gerichtete Wirkung vor der Motoraktion vorhersagen und nachgelagert verwenden kann. [Begrenzte Schutzdauer und Mehrdeutigkeit an einem lokalen Kontakt in Lean](https://github.com/SirGator/NERVA_Math/blob/190dd1587b72a54ca505fbe4fd85c677ac090551/research/investigations/Baby1EffectProtection.md)
+
 ## Kontrollierte Änderung der Tastenwirkung
 
 Vier separate Netzstarts je Regel erlebten dieselben 336 Bild-Tasten-Kombinationen. Die mittlere Prüfphase verwendete die aufgezeichneten Wirkungen von Hoch und Runter vertauscht. Danach galt wieder die ursprüngliche Zuordnung. Beide Varianten ließen mehr tatsächlich wirksame umgestellte Wege frei als die Standardregel. Nach der Vertauschung entstanden Bremsereignisse auf je **71/80** der nun wirkungslosen Wege. Die Standardregel traf **80/80**. Beide verfehlten die vorab erlaubte Abweichung von acht Fällen. Die unveränderten Eingabe- und Escape-Wege erfüllten die Interferenztoleranz. Gemessen wurden Bremsereignisse an Probe-Forks mit festgelegter Exposition. Die Fähigkeit, geänderte Effekte selbstständig zu entdecken und nachher situationsgerecht zu nutzen, bleibt unbestätigt. [Ergebnis je Phase und Netzstart](results/turnover_summary.json) · [Verläufe und Probeantworten](results/turnover.json.gz)
@@ -27,6 +33,7 @@ Den Host aus dem verlinkten Mechanismusversuch separat bauen. Im `research`-Verz
 ```bash
 python3 -B -m action_effect.affordance_protection.study verify policy
 python3 -B -m action_effect.affordance_protection.study verify turnover
+python3 -B -m action_effect.affordance_protection.paths
 python3 -B -m action_effect.affordance_protection.study replay policy --binary /pfad/zum/nerva-contextual-motor
 python3 -B -m action_effect.affordance_protection.study replay turnover --binary /pfad/zum/nerva-contextual-motor
 ```
