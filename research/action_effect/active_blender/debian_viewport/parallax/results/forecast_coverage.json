@@ -1,0 +1,1 @@
+{"coverage":{"primary":{"matched_events":214,"predicted_events":520,"trials":8,"true_events":1261,"true_with_confirmed_candidate":285,"true_with_previous_endpoint":1006},"reversal":{"matched_events":500,"predicted_events":716,"trials":8,"true_events":1248,"true_with_confirmed_candidate":522,"true_with_previous_endpoint":1248}},"total_confirmed_contact_types":4363}

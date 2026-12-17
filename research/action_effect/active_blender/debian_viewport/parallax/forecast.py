@@ -183,6 +183,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--raw-output", type=Path)
     parser.add_argument("--verify-against", type=Path)
     args = parser.parse_args()
     require(fingerprint(readout.ARCHIVE) == readout.OBSERVATIONS and fingerprint(HOLDOUT) == HOLDOUT_SHA,
@@ -201,7 +202,10 @@ def main():
                                               "holdout": HOLDOUT_SHA, "native_sha256": runner.digest(records)}
     if args.verify_against:
         require(runner.encode(report) == runner.encode(runner.load(args.verify_against)), "different blind replay")
-    require(not args.output.exists(), "preserve previous measurement")
+    require(not args.output.exists() and (args.raw_output is None or not args.raw_output.exists()),
+            "preserve previous measurement")
+    if args.raw_output is not None:
+        runner.save(args.raw_output, records)
     runner.save(args.output, report)
     print(report["groups"], flush=True)
 
