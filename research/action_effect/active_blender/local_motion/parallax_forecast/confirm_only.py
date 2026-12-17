@@ -47,7 +47,7 @@ def summarize(heldout, record, dataset):
     rows = []
     for label, probe, withheld in zip(heldout, probes[:size], probes[size:], strict=True):
         require(probe["forecast"] == withheld["forecast"] and probe["early"] == withheld["early"]
-                and not withheld["outcome"] and not withheld["late"] and withheld["receipt_count"] == 0,
+                and not withheld["outcome"] and not any(withheld["late"].values()) and withheld["receipt_count"] == 0,
                 "withholding C changed early prediction or left late evidence")
         require(probe["weight_changes"] == withheld["weight_changes"] == 0, "probe updated weights")
         require(all(spike["time_us"] <= step.forecast.EARLY_US

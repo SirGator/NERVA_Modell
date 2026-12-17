@@ -32,6 +32,11 @@ Bedeutung. Im Kohortenmodus werden die lokalen Vorhersageereignisse über
 überlappende Felder vereinigt. Die tatsächlichen Feldspikes und
 Transportphasen bleiben separat sichtbar.
 
+`architecture: "cohort_confirm_only"` setzt den Depressionsbetrag der
+lokalen Ankunftsbestätigung auf null. Die optionale Variante wurde
+explorativ an den bereits ausgewerteten Blender-Aufnahmen geprüft.
+[Protokoll und Messdaten](CONFIRM_ONLY.md)
+
 Jede Kohortenspur ergänzt `cohort_audit`. `anchored_features` zählt bestätigte
 frühere Korrespondenzen, `active_routes` die zustande gekommenen
 Versatzvorhersagen auf Feldebene und `active_teacher_fields` die tatsächlichen
