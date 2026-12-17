@@ -1,4 +1,4 @@
-use crate::brain::Layout;
+use crate::{Result, brain::Layout};
 use nerva::{
     core::{Neuron, Polarity, SimTime, Synapse},
     learning::PlasticityRule,
@@ -179,6 +179,59 @@ impl LocalFeedback {
             scope,
             layout,
             protection,
+        }
+    }
+
+    pub(crate) fn validate_checkpoint(
+        &self,
+        time: SimTime,
+        learning: bool,
+        copy_enabled: bool,
+        layout: Layout,
+        scope: Scope,
+        protection: EffectProtection,
+    ) -> Result<()> {
+        if self.layout != layout
+            || self.scope != scope
+            || self.protection != protection
+            || self.contacts.len() != layout.motor_brake - layout.brake
+        {
+            return Err("checkpoint local rule differs from the native template".into());
+        }
+        for contact in &self.contacts {
+            if !learning && *contact != Contact::default()
+                || contact.context.is_some_and(|context| context > time)
+                || contact.reserve.credits > RESERVE_CAP
+                || contact.reserve.credits > 0 && contact.reserve.last_effect.is_none()
+                || contact.reserve.last_effect.is_some_and(|last| last > time)
+                || protection != EffectProtection::LocalReserve
+                    && contact.reserve != EffectReserve::default()
+            {
+                return Err("checkpoint has invalid local context or reserve evidence".into());
+            }
+            if let Some(open) = contact.open {
+                if !copy_enabled
+                    || contact.context.is_none()
+                    || open.copied >= time
+                    || open.effect.is_some_and(|effect| {
+                        effect > time
+                            || effect
+                                .duration_since(open.copied)
+                                .is_none_or(|age| age <= EARLY_GUARD || age >= DEADLINE)
+                    })
+                {
+                    return Err("checkpoint has invalid local motor evidence".into());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) fn accepts_saved_weight(&self, source: &Synapse, loaded: &Synapse) -> bool {
+        if source.is_enabled() && matches!(self.subject(source), Some((_, Arrival::Context))) {
+            (FLOOR..=CAP).contains(&loaded.weight().get())
+        } else {
+            loaded.weight() == source.weight()
         }
     }
 

@@ -1,4 +1,5 @@
 mod brain;
+mod checkpoint;
 mod learning;
 
 use brain::{ADDRESSES, EFFECT, EFFECT_CELL, Layout, MOTOR, Tissue};
@@ -10,6 +11,7 @@ use nerva::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::io::{BufRead, Write};
+use std::path::PathBuf;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 type Pulse = (u64, usize);
@@ -142,7 +144,7 @@ enum Action {
     Indexed(usize),
 }
 
-#[derive(Clone, Copy, Default, Deserialize)]
+#[derive(Clone, Copy, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 enum MotorFeatureInput {
     #[default]
@@ -175,13 +177,32 @@ enum Request {
         cut_brakes: bool,
         cut_features: Option<brain::FeaturePath>,
     },
+    Save {
+        path: PathBuf,
+        expected_completed: u64,
+    },
+    Resume {
+        path: PathBuf,
+        seed: u64,
+        mode: Mode,
+        motor_groups: GroupMap,
+        #[serde(default)]
+        effect_protection: EffectProtection,
+        #[serde(default)]
+        motor_feature_input: MotorFeatureInput,
+        expected_completed: u64,
+        checkpoint_hash: String,
+    },
 }
 
 struct Session {
     brain: Tissue,
+    seed: u64,
     groups: GroupMap,
     layout: Layout,
     mode: Mode,
+    effect_protection: EffectProtection,
+    motor_feature_input: MotorFeatureInput,
     opportunity: u64,
     pending: bool,
     failed: bool,
@@ -369,6 +390,28 @@ fn feedback(
     Ok(response)
 }
 
+fn build_tissue(
+    seed: u64,
+    groups: &GroupMap,
+    mode: Mode,
+    effect_protection: EffectProtection,
+    motor_feature_input: MotorFeatureInput,
+    layout: Layout,
+) -> Result<Tissue> {
+    let mut tissue = brain::build(
+        seed,
+        groups,
+        mode != Mode::Frozen,
+        mode.scope(),
+        effect_protection,
+        layout,
+    )?;
+    if motor_feature_input == MotorFeatureInput::Direct {
+        brain::cut_feature_path(&mut tissue, layout, brain::FeaturePath::Coincidence)?;
+    }
+    Ok(tissue)
+}
+
 fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
     if let Request::Init {
         seed,
@@ -383,24 +426,24 @@ fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
         }
         motor_groups.validate()?;
         let layout = Layout::new(motor_groups.len());
-        let mut brain = brain::build(
+        let brain = build_tissue(
             seed,
             &motor_groups,
-            mode != Mode::Frozen,
-            mode.scope(),
+            mode,
             effect_protection,
+            motor_feature_input,
             layout,
         )?;
-        if matches!(motor_feature_input, MotorFeatureInput::Direct) {
-            brain::cut_feature_path(&mut brain, layout, brain::FeaturePath::Coincidence)?;
-        }
         let cells = brain.network().neuron_count();
         let contacts = brain.network().synapse_count();
         *current = Some(Session {
             brain,
+            seed,
             mode,
             layout,
             groups: motor_groups,
+            effect_protection,
+            motor_feature_input,
             opportunity: 0,
             pending: false,
             failed: false,
@@ -409,12 +452,43 @@ fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
             json!({"op":"init", "cells":cells, "contacts":contacts, "frame_us":FRAME_US, "quorum":QUORUM}),
         );
     }
+    if let Request::Resume {
+        path,
+        seed,
+        mode,
+        motor_groups,
+        effect_protection,
+        motor_feature_input,
+        expected_completed,
+        checkpoint_hash,
+    } = request
+    {
+        if current.is_some() {
+            return Err("session already initialized".into());
+        }
+        motor_groups.validate()?;
+        let identity = checkpoint::Identity::new(
+            seed,
+            mode,
+            &motor_groups,
+            effect_protection,
+            motor_feature_input,
+            expected_completed,
+        );
+        let (session, receipt) = checkpoint::resume(&path, identity, &checkpoint_hash)?;
+        *current = Some(session);
+        return Ok(receipt);
+    }
     let session = current.as_mut().ok_or("initialize a session first")?;
     if session.failed {
         return Err("session stopped after a failed simulation transition".into());
     }
     match request {
-        Request::Init { .. } => unreachable!("handled above"),
+        Request::Init { .. } | Request::Resume { .. } => unreachable!("handled above"),
+        Request::Save {
+            path,
+            expected_completed,
+        } => checkpoint::save(session, &path, expected_completed),
         Request::Probe {
             tonic,
             cut_brakes,
