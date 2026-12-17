@@ -2,8 +2,12 @@
 
 import argparse
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
+import json
 from pathlib import Path
+from random import Random
+from subprocess import run
 
 from baby0.state import fingerprint
 from baby0.vm import require
@@ -102,32 +106,110 @@ def late_probe(binary, dataset, family, relay):
             "cells": baseline["cells"], "contacts": baseline["contacts"], "regions": baseline["regions"]}
 
 
+def acquire(binary, dataset, worlds):
+    training = []
+    for seed in range(68131, 68134):
+        order = list(worlds["source"])
+        Random(seed).shuffle(order)
+        training.extend(spec(row, dataset) for row in order)
+
+    heldout = worlds["heldout"]
+    probes = [spec(row, dataset) for row in heldout]
+    treatments = ("intact", "frozen", "cut_receipt")
+    variants = ("no_c", "prior", "anchor", "copy")
+
+    def search(control):
+        controls = [probe | ({"c": None} if kind == "no_c" else {"cut": kind})
+                    for kind in variants for probe in probes] if control == "intact" else []
+        payload = {"architecture": "cohort", "control": control, "training": training,
+                   "probes": probes + controls}
+        child = run([binary], input=json.dumps(payload), text=True, capture_output=True, timeout=900)
+        require(child.returncode == 0, f"{control} Rust trial failed: {child.stderr}")
+        return control, json.loads(child.stdout)
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        native = dict(workers.map(search, treatments))
+    budgets = {tuple(record[k] for k in ("cells", "contacts", "regions")) for record in native.values()}
+    require(len(budgets) == 1, "different anatomical budget")
+    (cells, contacts, regions), = budgets
+    apertures = anchors(heldout, dataset)
+    reports = {}
+    for arm, record in native.items():
+        expected = len(heldout) * (1 + len(variants) if arm == "intact" else 1)
+        require(len(record["probes"]) == expected and len(record["training"]) == len(training),
+                "incomplete acquisition record")
+        primary = record["probes"][:len(heldout)]
+        reports[arm] = {}
+        for field in ("early", "late", "persistence"):
+            rows = []
+            for label, probe in zip(heldout, primary, strict=True):
+                fields = forecast.persist(probe["prefix"]) if field == "persistence" else probe[field]
+                rows.append(label | {"result": read(fields, label, dataset, apertures[pair_key(label)])})
+            reports[arm][field] = {"rows": rows, "pairs": pairs(rows)}
+        require(all(s["time_us"] <= forecast.EARLY_US for probe in primary
+                    for direction in ("fast", "slow") for s in probe["early"][direction]),
+                "a forecast escaped its blind readout window")
+    diagnostic = {}
+    record = native["intact"]["probes"]
+    baseline = record[:len(heldout)]
+    for i, variant in enumerate(variants, 1):
+        treated = record[i * len(heldout):(i + 1) * len(heldout)]
+        if variant == "no_c":
+            require(all(p["forecast"] == q["forecast"] and p["early"] == q["early"] and not q["outcome"]
+                        for p, q in zip(baseline, treated, strict=True)), "third-frame intervention changed anticipation")
+        else:
+            require(all(p["outcome"] == q["outcome"] and p["late"] == q["late"]
+                        for p, q in zip(baseline, treated, strict=True)), "probe cut changed physical feedback")
+        diagnostic[variant] = {"tested": len(treated), "responded": sum(bool(t["forecast"]) for t in treated)}
+    passed = True
+    for scene in DEPTHS:
+        gains = {arm: sum(p["scene"] == scene and p["verdict"] == "larger"
+                          for p in reports[arm]["early"]["pairs"]) for arm in treatments}
+        passed &= gains["intact"] >= 6 and all(gains["intact"] > gains[arm] for arm in treatments[1:])
+    return {"inventory": {"cells": cells, "contacts": contacts, "regions": regions},
+            "controls": reports, "diagnostic": diagnostic, "primarily_sufficient": passed,
+            "native_sha256": runner.digest(native)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--sha256", required=True)
-    parser.add_argument("--relay-binary", type=Path)
+    binaries = parser.add_mutually_exclusive_group()
+    binaries.add_argument("--relay-binary", type=Path)
+    binaries.add_argument("--learn-binary", type=Path)
+    parser.add_argument("--binary-sha256")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--verify-against", type=Path)
     args = parser.parse_args()
     require(len(args.sha256) == 64 and fingerprint(args.archive) == args.sha256, "different physical family")
     dataset = runner.load(args.archive)
     worlds = prepare(dataset)
-    if args.relay_binary is None:
+    if args.relay_binary is None and args.learn_binary is None:
         print("verified", {family: len(rows) for family, rows in worlds.items()})
         return
-    binary = args.relay_binary.resolve()
-    require(args.output and not args.output.exists() and fingerprint(binary) == graded.BINARY,
-            "choose a fresh result path and the pinned relay")
-    output = {"archive": args.sha256, "binary": graded.BINARY,
-              "worlds": {family: {relay: late_probe(binary, dataset, triples, relay)
-                                  for relay in graded.RELAYS} for family, triples in worlds.items()}}
+    binary = (args.relay_binary or args.learn_binary).resolve()
+    pinned = graded.BINARY if args.relay_binary else args.binary_sha256
+    require(args.output and not args.output.exists() and fingerprint(binary) == pinned,
+            "choose a fresh result path and verify the Rust binary")
+    output = {"archive": args.sha256, "binary": pinned}
+    if args.relay_binary:
+        output["worlds"] = {family: {relay: late_probe(binary, dataset, triples, relay)
+                                    for relay in graded.RELAYS} for family, triples in worlds.items()}
+    else:
+        output.update(acquire(binary, dataset, worlds))
+    require(fingerprint(binary) == pinned and fingerprint(args.archive) == args.sha256, "replay source changed")
     if args.verify_against:
         require(runner.encode(output) == runner.encode(runner.load(args.verify_against)), "different graded replay")
     runner.save(args.output, output)
-    for family, results in output["worlds"].items():
-        for relay, result in results.items():
-            print(family, relay, Counter(p["verdict"] for p in result["pairs"]), flush=True)
+    if args.relay_binary:
+        for family, results in output["worlds"].items():
+            for relay, result in results.items():
+                print(family, relay, Counter(p["verdict"] for p in result["pairs"]), flush=True)
+    else:
+        for arm, result in output["controls"].items():
+            print(arm, {stage: Counter(p["verdict"] for p in record["pairs"])
+                        for stage, record in result.items()}, flush=True)
 
 
 if __name__ == "__main__":

@@ -210,6 +210,27 @@ physische Bildänderung erreicht als eigenständige Eingangsfolge
 das Gewebe? Welche afferente Dosis und zeitliche Streuung
 erhält nützliche Motorantworten bei beherrschbarer Konkurrenz?
 
+### I · Aktive visuelle Vorhersage in Blender
+
+[LR-0090-I](LR-0090-I.md) hält die Fortschritte von physischer
+Kamerabewegung über lokale Bewegungsverarbeitung bis zum blinden Erwerb fest.
+Die getrennte Motorfreigabe und lokale Habituation milderten unterschiedliche
+Engpässe. Im Erkundungsvergleich blieb die Zufallskontrolle bei der Zahl neuer
+Wege überlegen. [Kontrollierter Motorvergleich](action_effect/active_blender/debian_viewport/plane/recency_habituation/README.md)
+
+Die zeitlich gestaffelte Weiterleitung erhält die relative Bewegung auf zwei
+unabhängig aufgenommenen Blender-Familien. Die native Vorhersage lernt in der
+geänderten Familie die Richtung der nächsten Kameraaktion. Die relative
+Bewegungsordnung vor dem neuen Bild ist beim Fortsetzen noch unzuverlässig.
+Getrennte Pfadschnitte und die nur geringe Deckung mit lokal bestätigten
+Vorgängerbeziehungen grenzen die Ursache ein. [Blinder Vorhersageversuch](action_effect/active_blender/debian_viewport/parallax/FORECAST.md)
+
+Die nächste Prüfung hält die bisherige visuelle Folge konstant und ändert
+die physische Schrittweite der zweiten bestätigten Aktion. Nach zuverlässiger
+Nutzung in beiden Tiefenanordnungen folgt die geschlossene freie Wahl der
+Kameraaktion. Dort gelten erneut das Lern- und das Erkundungskriterium mit
+eingefrorenen und zufälligen Vergleichsarmen. [Prüfung unterschiedlicher Schrittweiten](action_effect/active_blender/debian_viewport/parallax/STEP_FORECAST_PLAN.md)
+
 ### Nachweise und Entscheidung
 
 Die Versuchspläne legen Proben, Vergleichsarme und Entscheidungskriterien
