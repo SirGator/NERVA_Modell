@@ -21,6 +21,8 @@ const CLOSE: u64 = 60_000;
 const COPY_DELAY: u64 = 10;
 const STEP: f32 = 0.0018;
 const MAX_WEIGHT: f32 = 0.0054;
+const FREQUENCY_RATE: f32 = 0.125;
+const UNIFORM_CREDIT: f32 = 0.25;
 
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -28,6 +30,15 @@ pub enum Mode {
     Intact,
     Cut,
     MotorOnly,
+}
+
+#[derive(Clone, Copy, Default, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Credit {
+    #[default]
+    Standard,
+    Habituating,
+    Attenuated,
 }
 
 #[derive(Clone)]
@@ -257,13 +268,22 @@ struct Local {
 pub struct Rule {
     pub path: Pathway,
     local: Vec<Local>,
+    credit: Credit,
+    frequency: Vec<f32>,
 }
 
 impl Rule {
-    pub fn new(path: Pathway, ports: usize) -> Self {
+    pub fn new(path: Pathway, ports: usize, credit: Credit) -> Self {
+        let frequency = if matches!(credit, Credit::Habituating) {
+            vec![0.; path.contacts.len()]
+        } else {
+            Vec::new()
+        };
         Self {
             path,
             local: vec![Local::default(); ports],
+            credit,
+            frequency,
         }
     }
 
@@ -306,18 +326,35 @@ impl Rule {
         }
         let current_copy = local.opened.and_then(|at| time.duration_since(at))
             == Some(CLOSE - COPY_US - COPY_DELAY);
+        let first = self.path.contacts[port * FEATURES].0;
         for edge in incoming
             .iter_mut()
             .filter(|edge| edge.is_plastic() && edge.is_enabled())
         {
-            let tagged = current_copy
-                && local.observed
-                && edge
-                    .pre_trace_updated_at()
-                    .and_then(|at| time.duration_since(at))
-                    == Some(CLOSE - self.path.arrival());
-            let next =
-                (edge.weight().get() * 0.92 + if tagged { STEP } else { 0. }).min(MAX_WEIGHT);
+            let present = edge
+                .pre_trace_updated_at()
+                .and_then(|at| time.duration_since(at))
+                == Some(CLOSE - self.path.arrival());
+            let factor = match self.credit {
+                Credit::Standard => 1.,
+                Credit::Attenuated => UNIFORM_CREDIT,
+                Credit::Habituating => {
+                    // This contact samples only its own arrivals, including when
+                    // the attached motor population did not issue an action.
+                    let index = port * FEATURES + (edge.id().0 - first) as usize;
+                    let frequency = &mut self.frequency[index];
+                    let factor = 1. - *frequency;
+                    let sample = if present { 1. } else { 0. };
+                    *frequency += FREQUENCY_RATE * (sample - *frequency);
+                    factor
+                }
+            };
+            let increment = if present && current_copy && local.observed {
+                STEP * factor
+            } else {
+                0.
+            };
+            let next = (edge.weight().get() * 0.92 + increment).min(MAX_WEIGHT);
             edge.set_weight(Weight::new(next).expect("bounded weight"))
                 .expect("bounded recent use");
         }

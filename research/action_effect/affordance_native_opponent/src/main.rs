@@ -58,6 +58,8 @@ enum Request {
         recency: Option<recency::Mode>,
         #[serde(default)]
         recency_release: bool,
+        #[serde(default)]
+        recency_credit: recency::Credit,
     },
     Experience {
         tonic: Vec<Pulse>,
@@ -365,6 +367,7 @@ fn apply_request(current: &mut Option<Session>, request: Request) -> Result<Valu
         outcome,
         recency,
         recency_release,
+        recency_credit,
     } = request
     {
         if current.is_some() || !(2..=4).contains(&ports) {
@@ -372,6 +375,9 @@ fn apply_request(current: &mut Option<Session>, request: Request) -> Result<Valu
         }
         if recency_release && (recency.is_none() || !early_vote_requires_forecast) {
             return Err("recency release requires contextual recency and an early forecast".into());
+        }
+        if !matches!(recency_credit, recency::Credit::Standard) && !recency_release {
+            return Err("recency credit controls require contextual release".into());
         }
         let native = Native::build(
             seed,
@@ -382,6 +388,7 @@ fn apply_request(current: &mut Option<Session>, request: Request) -> Result<Valu
             outcome,
             recency,
             recency_release,
+            recency_credit,
         )?;
         let cells = native.tissue.network().neuron_count();
         let contacts = native.tissue.network().synapse_count();
@@ -614,5 +621,45 @@ mod tests {
                 < seen["recency"]["weight"][port].as_f64().unwrap()
         );
         assert_eq!(waited["recency"]["weight"][1 - port], json!(0.));
+    }
+
+    #[test]
+    fn frequent_context_arrivals_reduce_only_their_own_new_credit() {
+        // Opposite signs on every receptor site activate disjoint triples.
+        let familiar: Vec<_> = (0..ADDRESSES).step_by(2).map(|id| (1500, id)).collect();
+        let novel: Vec<_> = (1..ADDRESSES).step_by(2).map(|id| (1500, id)).collect();
+        let run = |credit: &str, prelude: &[Pulse]| {
+            let mut session = None;
+            request(
+                &mut session,
+                json!({"op":"init", "seed":17,"ports":2,"learning":true,
+                    "relay":true,"early_vote_requires_forecast":true,"outcome":"intact",
+                    "recency":"intact", "recency_release":true, "recency_credit":credit}),
+            );
+            for _ in 0..8 {
+                request(&mut session, json!({"op":"propose","tonic":prelude}));
+                let receipt = request(
+                    &mut session,
+                    json!({"op":"feedback","motor":"wait","pulses":[]}),
+                );
+                assert_eq!(receipt["recency"]["weight"], json!([0., 0.]));
+            }
+            let probe = request(&mut session, json!({"op":"probe","tonic":familiar}));
+            let proposal = request(&mut session, json!({"op":"propose","tonic":familiar}));
+            assert_eq!(probe["quorum_us"], proposal["quorum_us"]);
+            let port = proposal["action"].as_u64().unwrap() as usize;
+            let receipt = request(
+                &mut session,
+                json!({"op":"feedback","motor":port,"pulses":[[1420,0]]}),
+            );
+            assert_eq!(receipt["recency"]["weight"][1 - port], json!(0.));
+            receipt["recency"]["weight"][port].as_f64().unwrap()
+        };
+        let baseline = run("standard", &familiar);
+        assert!(baseline > 0.);
+        assert_eq!(run("habituating", &novel), baseline);
+        let expected = 0.875_f64.powi(8);
+        assert!((run("habituating", &familiar) / baseline - expected).abs() < 0.00001);
+        assert!((run("attenuated", &familiar) / baseline - 0.25).abs() < 0.00001);
     }
 }

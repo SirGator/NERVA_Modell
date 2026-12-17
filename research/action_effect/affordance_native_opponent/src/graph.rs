@@ -244,6 +244,7 @@ impl Native {
         outcome_mode: Option<outcome::Mode>,
         recency_mode: Option<recency::Mode>,
         recency_release: bool,
+        recency_credit: recency::Credit,
     ) -> Result<Self> {
         let mut prep_delays: Vec<_> = (0..layout.ports).map(|p| 15_000 + 80 * p as u64).collect();
         for index in (1..layout.ports).rev() {
@@ -427,7 +428,7 @@ impl Native {
                     .map(|path| outcome::Rule::new(path, layout.ports)),
                 recency: recency
                     .clone()
-                    .map(|path| recency::Rule::new(path, layout.ports)),
+                    .map(|path| recency::Rule::new(path, layout.ports, recency_credit)),
             },
             RuntimeConfig::default(),
             5.,
