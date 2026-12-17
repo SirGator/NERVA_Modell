@@ -26,6 +26,8 @@ Von 416 verfügbaren neuen Ausgängen erreichten 350 ihr erstes Quorum spät. Be
 
 Zwei weitere physische Debian-Gäste erfassten das vollständige Feld mit gespiegelter Szene. Die Messung bestätigte 200 physische Tastenquittungen, 160 ortsverändernde Schritte und 90 stationäre Fenster. Alle 25 Positionen besaßen stabile zeitliche Eingangscodes, auch an der einzigen Kollision der bloßen 8×8-Adressmengen. Die beiden Umläufe derselben Szene ergaben dieselben sensorischen Impulsfolgen. [Gespiegelte Übergangssammlung](transition_transfer/README.md)
 
+Eine lokale Häufigkeitsspur bei jedem hemmenden Kontakt erhöhte in beiden Szenen die Zahl früher Angebote für unversuchte Wege. Über sechs neue Netzstarts stieg die Zahl neuer Wege im Original von **73 auf 143**, in der Spiegelszene von **80 auf 117**. Die Zufallskontrolle erreichte jeweils **200**. Zugleich nahm die Hemmung bekannter Wege deutlich ab. Beide strengen Prüfungen blieben bei **0/6** Netzstarts. [Gleichbudgetiger nativer Vergleich und Reproduktion](recency_habituation/README.md)
+
 | Taste | Bewegungen mit passender Bildverschiebung | Absoluter Betrag Cyan | Absoluter Betrag Bernstein |
 | --- | ---: | ---: | ---: |
 | Links | 14/14 | 49,83–50,54 px | 26,88–27,80 px |
