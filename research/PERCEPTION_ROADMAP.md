@@ -276,6 +276,14 @@ Vorrang hat damit die lokale Erhaltung der bereits beobachteten
 Relativgeschwindigkeit beim Aufbau einer neuen Vorhersage.
 [Unabhängige Formen und Farben](action_effect/active_blender/debian_viewport/parallax/shape_transfer/NATIVE.md)
 
+Ein optionales lokales Relais erhielt die relative Tiefenordnung bei
+gleich großen Kameraschritten in **8/8** Fällen und drehte sie in **4/4**
+Tiefenpaaren korrekt um. Die Richtung blieb erfahrungsabhängig. Bei
+wechselnder Schrittgröße sank die Unterscheidung des größeren Schritts
+auf **4/15**. Der ursprüngliche Betragsweg erreichte **15/15**. Die beiden
+Vorhersageanteile werden daher gemeinsam in einem Gewebe geprüft.
+[Relais und Kontrollarme](action_effect/active_blender/debian_viewport/parallax/shape_transfer/CARRY.md)
+
 ### Nachweise und Entscheidung
 
 Die Versuchspläne legen Proben, Vergleichsarme und Entscheidungskriterien

@@ -59,8 +59,9 @@ oder vollständigen Mengen signierter Adressen. Einzelne
 Rezeptoradressen können gemeinsam auftreten. Die beiden
 Körperfamilien variieren Umriss, Textur und Farbe zugleich.
 Dieser Aufbau belegt den optischen Tiefenhinweis in den
-neuen Aufnahmen. Eine separate Modellprobe muss zeigen,
-ob das Gewebe ihn vor C nutzt.
+neuen Aufnahmen. Die native Nutzung vor C wurde in der
+[Ausgangsschaltung](NATIVE.md) und mit einem
+[lokalen Versatzrelais](CARRY.md) separat geprüft.
 
 ## Archiv und Wiederholung
 
