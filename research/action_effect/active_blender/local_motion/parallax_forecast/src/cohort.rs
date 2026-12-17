@@ -16,6 +16,9 @@ use nerva::{
 };
 use serde::{Deserialize, Serialize};
 
+#[path = "banked_fields.rs"]
+pub(crate) mod banked_fields;
+
 pub const PORTS: usize = 4;
 const OFFSETS: [i32; 4] = [-1, 1, -2, 2];
 const CLASSES: usize = OFFSETS.len();
@@ -163,6 +166,7 @@ pub(crate) struct Graph {
     competing_teachers: bool,
     parallel: Option<Parallel>,
     pub(crate) motor: Option<prospective_motor::Bridge>,
+    pub(crate) banked: Option<banked_fields::Fields>,
 }
 
 impl Graph {
@@ -192,14 +196,23 @@ impl Graph {
 
     pub(crate) fn build_prospective(
         readout: prospective_motor::Readout,
+        fields: Option<([usize; 2], banked_fields::Mode)>,
     ) -> Result<(Self, Simulation<evidence::Rule>)> {
-        Self::build_evidence_mode(false, evidence::Policy::ThreeState, Some(readout), None)
+        Self::build_evidence_mode(
+            false,
+            evidence::Policy::ThreeState,
+            Some((readout, fields)),
+            None,
+        )
     }
 
     fn build_evidence_mode(
         permuted: bool,
         policy: evidence::Policy,
-        readout: Option<prospective_motor::Readout>,
+        readout: Option<(
+            prospective_motor::Readout,
+            Option<([usize; 2], banked_fields::Mode)>,
+        )>,
         magnitude_relay: Option<MagnitudeRelay>,
     ) -> Result<(Self, Simulation<evidence::Rule>)> {
         let (mut graph, mut net, sites) = Self::parts(permuted, readout.is_some())?;
@@ -226,7 +239,7 @@ impl Graph {
                 candidates: site.candidates,
             });
         }
-        if let Some(readout) = readout {
+        if let Some((readout, fields)) = readout {
             graph.motor = Some(prospective_motor::Bridge::append(
                 &mut net,
                 graph.layout.copy,
@@ -234,6 +247,11 @@ impl Graph {
                 CLASSES,
                 readout,
             )?);
+            if let Some((ports, mode)) = fields {
+                graph.banked = Some(banked_fields::Fields::append(
+                    &graph, &mut net, ports, mode,
+                )?);
+            }
         }
         if let Some(relay) = magnitude_relay {
             graph.add_magnitude_relay(&mut net, relay)?;
@@ -282,6 +300,7 @@ impl Graph {
             competing_teachers: false,
             parallel: None,
             motor: None,
+            banked: None,
             cuts: Cuts {
                 prior: Vec::new(),
                 anchor: Vec::new(),

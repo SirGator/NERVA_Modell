@@ -9,7 +9,7 @@ use nerva::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::cohort::{Graph, PORTS};
+use crate::cohort::{Graph, PORTS, banked_fields};
 use crate::evidence;
 use crate::feature_graph::Pulse;
 use crate::graph::{WINDOW_US, neuron, neuron_with_polarity, schedule_prefix, wire};
@@ -77,6 +77,8 @@ struct Proposal {
     route_spikes: [usize; PORTS],
     #[serde(skip_serializing_if = "Option::is_none")]
     readiness_input: Option<[Arrivals; PORTS]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    banked_fields: Option<[banked_fields::BankTrace; 2]>,
 }
 
 pub(crate) struct Bridge {
@@ -154,10 +156,11 @@ impl Bridge {
 
     fn preview(
         &self,
+        graph: &Graph,
         tissue: &Simulation<evidence::Rule>,
         base: u64,
         prefix: &Triple,
-        ports: [usize; 2],
+        ports: &[usize],
         cut: bool,
     ) -> Result<Proposal> {
         let mut fork = tissue.diagnostic_fork()?;
@@ -165,7 +168,7 @@ impl Bridge {
         if cut {
             fork.disable_synapses_and_cancel_arrivals(&self.forecast_edges)?;
         }
-        schedule_prefix(&mut fork, base, prefix, self.copy, &ports)?;
+        schedule_prefix(&mut fork, base, prefix, self.copy, ports)?;
         fork.run_until(SimTime(base + READ_US))?;
         if fork.next_event_time().is_some() {
             return Err("unfinished native prospective motor window".into());
@@ -178,6 +181,7 @@ impl Bridge {
             route_spikes: [0; PORTS],
             readiness_input: (self.readout != Readout::Original)
                 .then_some([Arrivals::default(); PORTS]),
+            banked_fields: graph.banked.as_ref().map(banked_fields::Fields::trace),
         };
         for event in fork.drain_event_log().into_events() {
             match event {
@@ -187,6 +191,11 @@ impl Bridge {
                 ObservationEvent::SpikeEmitted(spike) => {
                     let cell = spike.neuron_id.0 as usize;
                     let at = spike.time.0 - base;
+                    if let Some((banks, traces)) =
+                        graph.banked.as_ref().zip(out.banked_fields.as_mut())
+                    {
+                        banks.observe(graph, traces, cell, at)?;
+                    }
                     if (self.copy..self.copy + PORTS).contains(&cell) {
                         if at != 20_000 {
                             return Err("mistimed preparation".into());
@@ -232,6 +241,9 @@ impl Bridge {
                 _ => {}
             }
         }
+        if let Some(traces) = &mut out.banked_fields {
+            banked_fields::Fields::finish(traces);
+        }
         for port in 0..PORTS {
             let has_support = out.route_spikes[port] > 0 && !cut;
             let ready = out.ready_us[port].is_some();
@@ -244,18 +256,19 @@ impl Bridge {
             }
         }
         // Existing motor boundary: a unique native quorum with the required lead.
-        let [a, b] = ports;
-        out.action = match (out.quorum_us[a], out.quorum_us[b]) {
-            (Some(first), Some(second)) if first.saturating_add(LEAD_US) <= second => {
-                Motor::Port(a)
-            }
-            (Some(first), Some(second)) if second.saturating_add(LEAD_US) <= first => {
-                Motor::Port(b)
-            }
-            (Some(_), None) => Motor::Port(a),
-            (None, Some(_)) => Motor::Port(b),
-            _ => WAIT,
-        };
+        if let &[a, b] = ports {
+            out.action = match (out.quorum_us[a], out.quorum_us[b]) {
+                (Some(first), Some(second)) if first.saturating_add(LEAD_US) <= second => {
+                    Motor::Port(a)
+                }
+                (Some(first), Some(second)) if second.saturating_add(LEAD_US) <= first => {
+                    Motor::Port(b)
+                }
+                (Some(_), None) => Motor::Port(a),
+                (None, Some(_)) => Motor::Port(b),
+                _ => WAIT,
+            };
+        }
         Ok(out)
     }
 }
@@ -269,6 +282,7 @@ enum Request {
         control: Control,
         #[serde(default)]
         motor_readout: Readout,
+        bank_fields: Option<banked_fields::Mode>,
         training: Vec<Triple>,
     },
     Probe {
@@ -276,6 +290,7 @@ enum Request {
         b: Vec<Pulse>,
         #[serde(default)]
         cut: bool,
+        prepare_port: Option<usize>,
     },
     Propose {
         a: Vec<Pulse>,
@@ -317,6 +332,7 @@ impl Session {
         control: Control,
         training: Vec<Triple>,
         readout: Readout,
+        bank_fields: Option<banked_fields::Mode>,
     ) -> Result<(Self, Value)> {
         if ports[0] == ports[1] || ports.iter().any(|&port| port >= PORTS) || training.len() > 512 {
             return Err("expected two available ports and at most 512 acquisition episodes".into());
@@ -332,7 +348,8 @@ impl Session {
                 );
             }
         }
-        let (graph, mut tissue) = Graph::build_prospective(readout)?;
+        let (graph, mut tissue) =
+            Graph::build_prospective(readout, bank_fields.map(|mode| (ports, mode)))?;
         tissue.set_learning_enabled(control.learns());
         let mut session = Self {
             graph,
@@ -360,6 +377,9 @@ impl Session {
         if readout != Readout::Original {
             reply["motor_readout"] = json!(readout);
         }
+        if let Some(mode) = bank_fields {
+            reply["bank_fields"] = json!(mode);
+        }
         Ok((session, reply))
     }
 
@@ -386,11 +406,15 @@ impl Session {
     }
 
     fn prepare(&self, triple: &Triple, cut: bool) -> Result<Proposal> {
+        self.prepare_ports(triple, cut, &self.ports)
+    }
+
+    fn prepare_ports(&self, triple: &Triple, cut: bool, ports: &[usize]) -> Result<Proposal> {
         self.graph
             .motor
             .as_ref()
             .ok_or("missing motor bridge")?
-            .preview(&self.tissue, self.base()?, triple, self.ports, cut)
+            .preview(&self.graph, &self.tissue, self.base()?, triple, ports, cut)
     }
 
     fn request(&mut self, request: Request) -> Result<Value> {
@@ -402,11 +426,26 @@ impl Session {
             Request::Status => Ok(
                 json!({"op":"status", "completed":self.completed, "pending":self.pending.is_some()}),
             ),
-            Request::Probe { a, b, cut } => {
+            Request::Probe {
+                a,
+                b,
+                cut,
+                prepare_port,
+            } => {
                 if self.pending.is_some() {
                     return Err("acknowledge the pending motor proposal first".into());
                 }
-                let result = self.prepare(&prefix(a, b)?, cut)?;
+                let triple = prefix(a, b)?;
+                let result = if let Some(port) = prepare_port {
+                    if self.graph.banked.is_none() || !self.ports.contains(&port) {
+                        return Err(
+                            "single-port preparation requires an available banked port".into()
+                        );
+                    }
+                    self.prepare_ports(&triple, cut, &[port])?
+                } else {
+                    self.prepare(&triple, cut)?
+                };
                 Ok(json!({"op":"probe", "completed":self.completed, "proposal":result}))
             }
             Request::Propose { a, b } => {
@@ -481,12 +520,14 @@ pub(crate) fn serve(mut input: impl BufRead, mut output: impl Write) -> Result<(
                         ports,
                         control,
                         motor_readout,
+                        bank_fields,
                         training,
                     } = request
                     else {
                         return Err("initialize a session first".into());
                     };
-                    let (running, reply) = Session::init(ports, control, training, motor_readout)?;
+                    let (running, reply) =
+                        Session::init(ports, control, training, motor_readout, bank_fields)?;
                     session = Some(running);
                     Ok(reply)
                 })
@@ -545,10 +586,11 @@ mod tests {
                 .collect()
         };
         let (mut original, inventory) =
-            Session::init([0, 1], Control::Intact, train(0), Readout::Original)?;
-        let (reversed, _) = Session::init([0, 1], Control::Intact, train(1), Readout::Original)?;
+            Session::init([0, 1], Control::Intact, train(0), Readout::Original, None)?;
+        let (reversed, _) =
+            Session::init([0, 1], Control::Intact, train(1), Readout::Original, None)?;
         let (frozen, frozen_inventory) =
-            Session::init([0, 1], Control::Frozen, train(0), Readout::Original)?;
+            Session::init([0, 1], Control::Frozen, train(0), Readout::Original, None)?;
         for key in ["cells", "contacts", "regions"] {
             assert_eq!(inventory[key], frozen_inventory[key]);
         }
@@ -633,7 +675,7 @@ mod tests {
         };
         let run = |readout, stronger, weaker, control| {
             let (session, inventory) =
-                Session::init([0, 1], control, train(stronger, weaker), readout)?;
+                Session::init([0, 1], control, train(stronger, weaker), readout, None)?;
             Ok::<_, Box<dyn std::error::Error>>((session.prepare(&past, false)?, inventory))
         };
         let (balanced, budget) = run(Readout::Balanced, 0, &partial, Control::Intact)?;
@@ -649,6 +691,7 @@ mod tests {
             Control::Intact,
             train(0, &partial),
             Readout::Balanced,
+            None,
         )?;
         let cut = session.prepare(&past, true)?;
 
@@ -701,6 +744,103 @@ mod tests {
         for idle in [&tied, &one_extra, &frozen, &cut] {
             assert_eq!(idle.quorum_us[..2], [Some(38_000), Some(38_000)]);
             assert_eq!(idle.action, WAIT);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn simultaneous_ports_preserve_their_amount_and_carry_fields() -> Result<()> {
+        use banked_fields::Mode::{Isolated, Pooled};
+
+        let ports = [1, 3];
+        let past = prefix(frame(4, 20), frame(5, 22))?;
+        let examples = [
+            Triple {
+                c: Some(frame(6, 24)),
+                motor: Some(ports[0]),
+                ..past.clone()
+            },
+            Triple {
+                c: Some(frame(4, 20)),
+                motor: Some(ports[1]),
+                ..past.clone()
+            },
+        ];
+        let build = |control, mode| {
+            let training = examples.iter().cloned().cycle().take(6).collect();
+            Session::init(ports, control, training, Readout::Balanced, mode)
+        };
+        let baseline = build(Control::Intact, None)?.0.prepare(&past, false)?;
+        let (isolated_budget, isolated_joint) = {
+            let (mut session, inventory) = build(Control::Intact, Some(Isolated))?;
+            let mut joint = session.prepare(&past, false)?;
+            let partitioned = joint
+                .banked_fields
+                .take()
+                .expect("two physical forecast banks");
+            assert_eq!(joint, baseline);
+            for (i, port) in ports.into_iter().enumerate() {
+                let expected_sign = if i == 0 { 1 } else { -1 };
+                let bank = &partitioned[i];
+                assert_eq!(bank.port, port);
+                for path in [&bank.amount, &bank.carry] {
+                    assert!(!path.forecast.is_empty());
+                    assert!(
+                        path.forecast
+                            .iter()
+                            .all(|feature| feature.dx.signum() == expected_sign)
+                    );
+                }
+                let single = session.request(Request::Probe {
+                    a: past.a.clone(),
+                    b: past.b.clone(),
+                    cut: false,
+                    prepare_port: Some(port),
+                })?;
+                assert_eq!(single["completed"], 6);
+                let fields = &single["proposal"]["banked_fields"];
+                assert_eq!(fields[i], json!(bank));
+                for name in ["amount", "carry"] {
+                    assert_eq!(
+                        fields[1 - i][name],
+                        json!(crate::cohort::ParallelTrace::default())
+                    );
+                }
+            }
+            (inventory, partitioned)
+        };
+        {
+            let (session, inventory) = build(Control::Intact, Some(Pooled))?;
+            for key in [
+                "cells",
+                "contacts",
+                "regions",
+                "training_changes",
+                "training_observations",
+            ] {
+                assert_eq!(isolated_budget[key], inventory[key]);
+            }
+            let mut pooled = session.prepare(&past, false)?;
+            let banks = pooled.banked_fields.take().expect("pooled bank footprints");
+            assert_eq!(pooled, baseline);
+            assert_eq!(banks[0].amount, banks[1].amount);
+            assert_eq!(banks[0].carry, banks[1].carry);
+            assert_ne!(banks[0].amount, isolated_joint[0].amount);
+            assert_ne!(banks[0].carry, isolated_joint[0].carry);
+            let single = session
+                .prepare_ports(&past, false, &ports[..1])?
+                .banked_fields
+                .unwrap();
+            assert_eq!(single[0].amount, isolated_joint[0].amount);
+            assert_eq!(single[1].amount, isolated_joint[0].amount);
+            assert_eq!(single[1].carry, isolated_joint[0].carry);
+        }
+        for control in [Control::Frozen, Control::CutReceipt] {
+            let silent = build(control, Some(Isolated))?.0.prepare(&past, false)?;
+            for bank in silent.banked_fields.unwrap() {
+                assert_eq!(bank.amount, crate::cohort::ParallelTrace::default());
+                assert_eq!(bank.carry, crate::cohort::ParallelTrace::default());
+            }
         }
         Ok(())
     }
