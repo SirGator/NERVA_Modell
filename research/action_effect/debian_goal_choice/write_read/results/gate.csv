@@ -1,0 +1,2 @@
+seeds,late_reference,late_strong,late_separated,late_frozen,chronological_reference,chronological_strong,chronological_separated,chronological_frozen,acquired,reversed,restored,min_gain,wait_quiet,wait_probes,frozen_pairs,unclean_phase_frames,passed
+12,0,0,12,0,12,12,12,0,12,12,12,12,1152,1152,0,0,True
