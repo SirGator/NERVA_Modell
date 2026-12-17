@@ -18,6 +18,8 @@ Eine Untersuchung aus den 32 tatsächlichen Zuständen der intakten Vier-Tasten-
 
 In einem neuen physischen Netzstart konnte eine lokal gelernte Wiederholungshemmung alle vier Richtungen auswählen. Sie besuchte **6** Positionen und nutzte **8** neue gerichtete Wege. Mit unterbrochenem Hemmweg waren es **5** und **4**, eingefroren **3** und **1**, bei Zufall **14** und **20**. In allen zehn Wartefällen mit lernender Hemmung lagen zwei Quoren **10–30 µs** auseinander. [Kontextabhängige Hemmung in der echten Anwendung](recency_live/README.md)
 
+Im vollständigen Replay der beiden physischen Übergangssammlungen verfehlte die gestaffelte Wiederholungshemmung das Erkundungskriterium in allen sechs Netzstarts. Pro Aufnahme entstanden in der intakten Bedingung **150** Wartefälle bei 384 Entscheidungen. In **18/36** gepaarten Proben veränderte allein die lernende Hemmung eine eindeutige Wahl zu Warten, während die Vorbereitung und die Wirkungsvorhersage gleich blieben. Die Auswertung rekonstruierte die lokalen Gewichtsänderungen unabhängig aus den bestätigten sensorischen Eingängen. [Vollständiger nativer Vergleich](recency_replay/README.md)
+
 | Taste | Bewegungen mit passender Bildverschiebung | Absoluter Betrag Cyan | Absoluter Betrag Bernstein |
 | --- | ---: | ---: | ---: |
 | Links | 14/14 | 49,83–50,54 px | 26,88–27,80 px |

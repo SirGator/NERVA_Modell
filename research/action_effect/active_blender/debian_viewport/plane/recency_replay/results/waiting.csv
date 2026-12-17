@@ -1,0 +1,9 @@
+order,arm,opportunities,wait,no_quorum,under_50_us,ramp_among_first_two,gap_0_us,gap_10_us,gap_20_us,gap_30_us,gap_40_us,other_gaps
+forward,intact,384,150,0,150,150,0,53,68,20,9,0
+forward,cut,384,0,0,0,0,0,0,0,0,0,0
+forward,motor_only,384,163,0,163,163,0,17,112,26,8,0
+forward,frozen,384,0,0,0,0,0,0,0,0,0,0
+reverse,intact,384,150,0,150,150,0,53,68,20,9,0
+reverse,cut,384,0,0,0,0,0,0,0,0,0,0
+reverse,motor_only,384,163,0,163,163,0,17,112,26,8,0
+reverse,frozen,384,0,0,0,0,0,0,0,0,0,0
