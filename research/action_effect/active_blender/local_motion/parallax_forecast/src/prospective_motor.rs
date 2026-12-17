@@ -27,6 +27,13 @@ pub(crate) enum Readout {
     Original,
     Balanced,
     Or,
+    ExcitationOnly,
+}
+
+impl Readout {
+    fn uses_low_gain(self) -> bool {
+        matches!(self, Self::Balanced | Self::ExcitationOnly)
+    }
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -92,11 +99,7 @@ impl Bridge {
     ) -> Result<Self> {
         let ready = net.neuron_count();
         let vote = ready + PORTS;
-        let threshold = if readout == Readout::Balanced {
-            0.18
-        } else {
-            1.
-        };
+        let threshold = if readout.uses_low_gain() { 0.18 } else { 1. };
         for _ in ready..vote {
             neuron(net, Position3D::new(0.16, 0.10, 0.16), threshold)?;
         }
@@ -116,11 +119,7 @@ impl Bridge {
             wire(net, ready + port, vote + port, 1.25, 1_600, false)?;
             wire(net, copy + port, vote + port, 1.25, 18_000, false)?;
         }
-        let excitation = if readout == Readout::Balanced {
-            0.125
-        } else {
-            1.25
-        };
+        let excitation = if readout.uses_low_gain() { 0.125 } else { 1.25 };
         for route in bridge.routes.clone() {
             let port = bridge.route_port(route);
             bridge
@@ -138,7 +137,7 @@ impl Bridge {
                     .push(wire(net, route, mirror, 1.25, 100, false)?);
                 for other in (0..PORTS).filter(|&other| other != port) {
                     let edge = wire(net, mirror, ready + other, 0.125, 100, false)?;
-                    if readout == Readout::Or {
+                    if readout != Readout::Balanced {
                         net.synapse_mut(edge)
                             .ok_or("missing new inhibitory mirror contact")?
                             .set_enabled(false);
@@ -239,7 +238,7 @@ impl Bridge {
             if out.prepared_us[port].is_some() != ports.contains(&port)
                 || out.quorum_us[port].is_some() != ports.contains(&port)
                 || (ready && !has_support)
-                || (self.readout != Readout::Balanced && ready != has_support)
+                || (!self.readout.uses_low_gain() && ready != has_support)
             {
                 return Err("inconsistent prepared or transmitted motor activity".into());
             }
@@ -642,6 +641,8 @@ mod tests {
         let (saturated, saturation_budget) = run(Readout::Or, 0, &partial, Control::Intact)?;
         let (tied, _) = run(Readout::Balanced, 0, &full, Control::Intact)?;
         let (one_extra, _) = run(Readout::Balanced, 0, &near_tie, Control::Intact)?;
+        let (unopposed, ablation_budget) =
+            run(Readout::ExcitationOnly, 0, &near_tie, Control::Intact)?;
         let (frozen, _) = run(Readout::Balanced, 0, &partial, Control::Frozen)?;
         let (session, _) = Session::init(
             [0, 1],
@@ -659,6 +660,7 @@ mod tests {
             "training_observations",
         ] {
             assert_eq!(budget[key], saturation_budget[key]);
+            assert_eq!(budget[key], ablation_budget[key]);
         }
         assert_eq!(balanced.action, Motor::Port(0), "{balanced:?}");
         assert_eq!(reversed.action, Motor::Port(1), "{reversed:?}");
@@ -680,6 +682,18 @@ mod tests {
         assert_eq!(arrivals[0].inhibition, arrivals[1].excitation);
         assert!(arrivals[0].excitation - arrivals[0].inhibition > 0.18);
         assert_eq!(one_extra.route_spikes[0], one_extra.route_spikes[1] + 1);
+        assert_eq!(one_extra.route_spikes, unopposed.route_spikes);
+        assert_eq!(unopposed.quorum_us[..2], [Some(22_000), Some(22_000)]);
+        assert_eq!(unopposed.action, WAIT);
+        for (paired, excitatory) in one_extra
+            .readiness_input
+            .unwrap()
+            .iter()
+            .zip(unopposed.readiness_input.unwrap())
+        {
+            assert_eq!(paired.excitation, excitatory.excitation);
+            assert_eq!(excitatory.inhibitory_arrivals, 0);
+        }
         assert_eq!(tied.route_spikes[0], tied.route_spikes[1]);
         assert!(tied.route_spikes[0] > 0);
         assert_eq!(frozen.route_spikes, [0; PORTS]);
