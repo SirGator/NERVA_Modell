@@ -8,7 +8,7 @@ use crate::prospective_motor;
 use crate::{Cut, Field, Pathway, Result, Trace, Triple};
 use nerva::{
     config::{LearningConfig, RuntimeConfig},
-    core::{Network, NeuronId, SynapseId},
+    core::{Network, Neuron, NeuronId, SimTime, SynapseId},
     framework::GraphBuilder,
     learning::{ArrivalConfirmationConfig, ArrivalConfirmationSite, PairStdp, PlasticityRule},
     math::Position3D,
@@ -26,6 +26,8 @@ const RECEIPT_CLOCK_US: u64 = 36_700;
 pub(crate) enum MagnitudeRelay {
     Carry,
     Sham,
+    Dual,
+    DualSham,
 }
 
 fn class(dx: i32) -> usize {
@@ -70,6 +72,36 @@ struct Carrier {
     prior: usize,
     output: Feature,
     phase: u64,
+}
+
+struct Parallel {
+    fast: usize,
+    slow: usize,
+    carrier: usize,
+    original_carriers: Vec<usize>,
+}
+
+#[derive(Debug, Default, Eq, PartialEq, Serialize)]
+pub(crate) struct ParallelTrace {
+    pub(crate) forecast: Vec<crate::Motion>,
+    pub(crate) early: crate::Fields,
+    pub(crate) routed_events: usize,
+}
+
+fn copy_cell(net: &mut Network, source: usize) -> Result<()> {
+    let original = net
+        .neuron(NeuronId(source as u64))
+        .ok_or("missing parallel cell template")?;
+    let neuron = Neuron::new(
+        NeuronId(net.neuron_count() as u64),
+        original.position(),
+        original.polarity(),
+        original.role(),
+        *original.params(),
+        SimTime::ZERO,
+    )?;
+    net.add_neuron(neuron)?;
+    Ok(())
 }
 
 struct Layout {
@@ -129,6 +161,7 @@ pub(crate) struct Graph {
     field_end: usize,
     cuts: Cuts,
     competing_teachers: bool,
+    parallel: Option<Parallel>,
     pub(crate) motor: Option<prospective_motor::Bridge>,
 }
 
@@ -247,6 +280,7 @@ impl Graph {
             slow,
             field_end: fast_flag,
             competing_teachers: false,
+            parallel: None,
             motor: None,
             cuts: Cuts {
                 prior: Vec::new(),
@@ -385,7 +419,7 @@ impl Graph {
         Ok(())
     }
 
-    fn add_magnitude_relay(&self, net: &mut Network, mode: MagnitudeRelay) -> Result<()> {
+    fn add_magnitude_relay(&mut self, net: &mut Network, mode: MagnitudeRelay) -> Result<()> {
         let layout = &self.layout;
         let first = net.neuron_count();
         let carry = mode == MagnitudeRelay::Carry;
@@ -409,6 +443,65 @@ impl Graph {
                     }
                 }
             }
+        }
+        if matches!(mode, MagnitudeRelay::Dual | MagnitudeRelay::DualSham) {
+            let fast = net.neuron_count();
+            for id in self.fast..self.field_end {
+                copy_cell(net, id)?;
+            }
+            let mut parallel = Parallel {
+                fast,
+                slow: fast + self.slow - self.fast,
+                carrier: net.neuron_count(),
+                original_carriers: Vec::new(),
+            };
+            for (index, carrier) in self.carriers.iter().enumerate() {
+                let prior = self.features[carrier.prior].dx;
+                let next = carrier.output.dx;
+                if prior.abs() != next.abs() {
+                    continue;
+                }
+                let target = net.neuron_count();
+                copy_cell(net, layout.carrier + index)?;
+                parallel.original_carriers.push(index);
+                let sign = class(next) % DIRECTIONS;
+                let field = if next.abs() == 1 {
+                    parallel.slow
+                } else {
+                    parallel.fast
+                };
+                wire(
+                    net,
+                    layout.anchor + carrier.prior,
+                    target,
+                    0.62,
+                    2_300,
+                    false,
+                )?;
+                let input = wire(
+                    net,
+                    relay(carrier.tile, class(prior), sign),
+                    target,
+                    0.62,
+                    50,
+                    false,
+                )?;
+                if mode == MagnitudeRelay::DualSham {
+                    net.synapse_mut(input)
+                        .ok_or("missing parallel carrier contact")?
+                        .set_enabled(false);
+                }
+                wire(
+                    net,
+                    target,
+                    field + carrier.tile * DIRECTIONS + sign,
+                    1.25,
+                    carrier.phase,
+                    false,
+                )?;
+            }
+            self.parallel = Some(parallel);
+            return Ok(());
         }
         let mut masked_routes = Vec::new();
         for (index, carrier) in self.carriers.iter().enumerate() {
@@ -532,6 +625,11 @@ impl Graph {
         let mut route_per_carrier = BTreeMap::new();
         let mut destination = BTreeSet::new();
         let mut predictions = BTreeSet::new();
+        let mut parallel_predictions = BTreeSet::new();
+        let mut parallel_trace = self
+            .parallel
+            .as_ref()
+            .map(|_| trace.parallel.get_or_insert_with(ParallelTrace::default));
         for event in tissue.drain_event_log().into_events() {
             match event {
                 ObservationEvent::SpikeEmitted(spike) => {
@@ -597,6 +695,42 @@ impl Graph {
                             y,
                             direction: 2 * (index % DIRECTIONS) as i32 - 1,
                         });
+                    } else if let Some((parallel, output)) =
+                        self.parallel.as_ref().zip(parallel_trace.as_deref_mut())
+                    {
+                        if let Some(&original) = id
+                            .checked_sub(parallel.carrier)
+                            .and_then(|index| parallel.original_carriers.get(index))
+                        {
+                            if at != 20_300 {
+                                return Err("parallel carrier escaped the early forecast".into());
+                            }
+                            let feature = &self.carriers[original].output;
+                            parallel_predictions.insert((
+                                at,
+                                feature.x,
+                                feature.y,
+                                feature.channel,
+                                feature.dx,
+                            ));
+                            output.routed_events += 1;
+                        } else if (parallel.fast..parallel.carrier).contains(&id) {
+                            if !(20_000..28_000).contains(&at) {
+                                return Err("parallel field escaped the early forecast".into());
+                            }
+                            let (field, index) = if id < parallel.slow {
+                                (&mut output.early.fast, id - parallel.fast)
+                            } else {
+                                (&mut output.early.slow, id - parallel.slow)
+                            };
+                            let (x, y) = self.centres[index / DIRECTIONS];
+                            field.push(Field {
+                                time_us: at,
+                                x,
+                                y,
+                                direction: 2 * (index % DIRECTIONS) as i32 - 1,
+                            });
+                        }
                     }
                 }
                 ObservationEvent::SynapticArrival {
@@ -642,6 +776,13 @@ impl Graph {
                 .into_iter()
                 .map(|(at, x, y, channel, dx)| (at, Feature { x, y, channel, dx }).into()),
         );
+        if let Some(out) = parallel_trace {
+            out.forecast.extend(
+                parallel_predictions
+                    .into_iter()
+                    .map(|(at, x, y, channel, dx)| (at, Feature { x, y, channel, dx }).into()),
+            );
+        }
         Ok(())
     }
     pub(crate) fn field_count(&self) -> usize {

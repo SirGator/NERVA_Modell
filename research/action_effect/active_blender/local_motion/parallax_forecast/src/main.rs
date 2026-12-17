@@ -150,6 +150,8 @@ struct Trace {
     cohort_audit: Option<cohort::Audit>,
     #[serde(skip_serializing_if = "Option::is_none")]
     local_evidence: Option<evidence::Counts>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    parallel: Option<cohort::ParallelTrace>,
 }
 
 #[derive(Serialize)]
@@ -545,7 +547,7 @@ mod tests {
 
     #[test]
     fn carried_magnitude_retains_its_local_prior_and_needs_learned_direction() -> Result<()> {
-        use cohort::MagnitudeRelay::{Carry, Sham};
+        use cohort::MagnitudeRelay::{Carry, Dual, DualSham, Sham};
 
         let onward = fixture(0);
         let back = fixture(1);
@@ -612,10 +614,34 @@ mod tests {
             "fixed carry must forgo the learned smaller step where the prior was fast"
         );
         assert_ne!(sham.probes[2].early, sham.probes[3].early);
+        let mut dual = run_arm(Control::Intact, Dual)?;
+        let mut padded = run_arm(Control::Intact, DualSham)?;
+        assert_eq!((dual.cells, dual.contacts), (padded.cells, padded.contacts));
+        for (((combined, pad), original), fixed) in dual
+            .training
+            .iter_mut()
+            .chain(&mut dual.probes)
+            .zip(padded.training.iter_mut().chain(&mut padded.probes))
+            .zip(sham.training.iter().chain(&sham.probes))
+            .zip(carry.training.iter().chain(&carry.probes))
+        {
+            let parallel = combined.parallel.take().expect("parallel response");
+            let inactive = pad.parallel.take().expect("reserved parallel response");
+            assert_eq!(combined, original);
+            assert_eq!(pad, original);
+            assert_eq!(parallel.forecast, fixed.forecast);
+            assert_eq!(parallel.early, fixed.early);
+            assert_eq!(
+                parallel.routed_events,
+                fixed.cohort_audit.as_ref().unwrap().routed_events
+            );
+            assert_eq!(inactive, cohort::ParallelTrace::default());
+        }
         for control in [Control::Frozen, Control::CutReceipt] {
-            let null = run_arm(control, Carry)?;
-            assert_eq!((carry.cells, carry.contacts), (null.cells, null.contacts));
-            assert!(null.probes.iter().all(|row| row.forecast.is_empty()));
+            let null = run_arm(control, Dual)?;
+            assert_eq!((dual.cells, dual.contacts), (null.cells, null.contacts));
+            assert!(null.probes.iter().all(|row| row.forecast.is_empty()
+                && row.parallel.as_ref() == Some(&cohort::ParallelTrace::default())));
         }
         Ok(())
     }
