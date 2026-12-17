@@ -37,12 +37,13 @@ def main():
     folder.mkdir(mode=0o700, parents=True)
     exposure = {name: fingerprint(assets / name) for name in capture.ASSET_FILES}
     original_viewport = (original / "viewport.py").read_text()
-    marker = "            space.region_3d.view_camera_zoom = 16.0\n"
+    marker = "                space.region_3d.view_camera_zoom = 16.0\n"
     if original_viewport.count(marker) != 1:
         raise ValueError("published viewport setup changed")
     shifted = original_viewport.replace(
-        marker, marker + f"            space.region_3d.view_camera_offset = {OFFSET!r}\n",
+        marker, marker + f"                space.region_3d.view_camera_offset = {OFFSET!r}\n",
     )
+    compile(shifted, "shifted viewport.py", "exec")
     with TemporaryDirectory(prefix="nerva-optics-source-") as stage:
         capture.HERE = Path(stage)
         shutil.copyfile(original / "guest.py", capture.HERE / "guest.py")
