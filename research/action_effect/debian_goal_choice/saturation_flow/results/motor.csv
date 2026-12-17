@@ -1,0 +1,13 @@
+seed,letter,arm,paired,same_action,same_spikes,same_quorum_us,same_features,brakes,frozen_brakes
+94071,a,direct,64,64,64,64,64,0,0
+94071,a,trained,64,41,0,0,4,66,0
+94071,b,direct,64,64,64,64,64,0,0
+94071,b,trained,64,37,0,0,4,71,0
+94072,a,direct,64,64,64,64,64,0,0
+94072,a,trained,64,33,0,0,19,68,0
+94072,b,direct,64,64,64,64,64,0,0
+94072,b,trained,64,34,0,0,8,59,0
+94073,a,direct,64,64,64,64,64,0,0
+94073,a,trained,64,28,0,0,7,70,0
+94073,b,direct,64,64,64,64,64,0,0
+94073,b,trained,64,34,0,0,9,57,0

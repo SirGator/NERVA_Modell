@@ -1,0 +1,7 @@
+arm,paths,first_effect,n,useful,ineffective,wait,invalid,mixed,distinct_frames,distinct_keys,a,b,distinct_transitions,aa,ab,ba,bb,repeats,ineffective_repeats,longest_run,old_visible,pulse_visible,observed_visible,observed_static,changes,spikes
+alternating,6,6,384,384,0,0,0,378,294,12,192,192,12,0,189,189,0,0,0,6,204,381,0,0,0,0
+direct,6,3,384,356,4,24,0,374,362,12,188,172,24,88,94,96,76,164,1,34,42,338,338,0,8908,11666
+direct_frozen,6,3,384,356,4,24,0,374,362,12,188,172,24,88,94,96,76,164,1,34,42,338,338,0,0,11666
+random_ab,6,3,384,377,7,0,0,371,383,12,172,212,24,80,90,90,118,198,4,38,38,365,0,0,0,0
+trained,6,6,384,380,0,4,0,378,386,12,207,173,24,174,32,30,138,312,0,199,17,377,377,0,5162,9956
+trained_frozen,6,3,384,363,5,16,0,373,369,12,218,150,24,130,84,84,64,194,2,56,44,350,350,0,0,11776
