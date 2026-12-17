@@ -11,7 +11,7 @@ Die zwölf exakten Abrufe nach dem Tiefentausch bei Drehung entstanden an den be
 
 ## Gleiche Ausgangsdaten, verschiedene Folgen
 
-Die mittlere Ansicht der beiden Translationsszenen hatte dieselben RGB-Bytes und dieselbe vollständige signierte Tonusfolge. Die späteren Trägersätze unterschieden sich bei beiden Richtungen. Bei den 18 gepaarten Vergleichen über alle Kontrollarme und Netzstarts erzeugte der gleiche geklonte Vorzustand mit derselben Aktionskopie jeweils die gleiche native Antwort. Eine isolierte Momentaufnahme enthält für diese beiden Übergänge keine unterscheidbare Information über die spätere Folge. Bei reiner Drehung stimmten stattdessen alle sechs szenenübergreifend verglichenen Wirkungsträgermengen überein. Zwei Fälle unterschieden sich im vollständigen Zeitraster der Rezeptorimpulse. Der exakte Rang der binären Trägermatrizen betrug für Translation 5 beim Tonus und 10 bei den Wirkungen. Bei Drehung waren es 3 und 6. Die Rangwerte betreffen die endlich erfassten Eingänge der gewählten Transduktion. [Physischer Eingangsdatensatz](../results/receptor_transitions.json) · [Rang- und Kollisionsprüfung](diagnose.py)
+Die mittlere Ansicht der beiden Translationsszenen hatte dieselben RGB-Bytes und dieselbe vollständige signierte Tonusfolge. Die späteren Trägersätze unterschieden sich bei beiden Richtungen. Bei den 18 gepaarten Vergleichen über alle Kontrollarme und Netzstarts erzeugte der gleiche geklonte Vorzustand mit derselben Aktionskopie jeweils die gleiche native Antwort. Eine isolierte Momentaufnahme enthält für diese beiden Übergänge keine unterscheidbare Information über die spätere Folge. Bei reiner Drehung stimmten stattdessen alle sechs szenenübergreifend verglichenen Wirkungsträgermengen überein. Zwei Fälle unterschieden sich im vollständigen Zeitraster der Rezeptorimpulse. Der exakte Rang der binären Trägermatrizen betrug für Translation 5 beim Tonus und 10 bei den Wirkungen. Bei Drehung waren es 3 und 6. Die Rangwerte betreffen die endlich erfassten Eingänge der gewählten Transduktion. [Physischer Eingangsdatensatz](https://github.com/SirGator/NERVA_Modell/blob/3a618a1e2070c746aa72c6c97366ea3007194288/research/action_effect/active_blender/results/receptor_transitions.json) · [Rang- und Kollisionsprüfung](diagnose.py)
 
 ## Native Probe
 
@@ -19,12 +19,13 @@ Die Schaltung mit 3.076 Zellen und 594.434 Kontakten verwendet unverändert die 
 
 ## Reproduktion
 
-Aus `research` mit der veröffentlichten Blender-Impulstabelle:
+Aus `research` dieses Forschungsbranches den Pfad zur veröffentlichten Blender-Impulstabelle im Hauptcheckout angeben. Der Host prüft die Prüfsumme gegenüber der ursprünglichen Messung.
 
 ```bash
 CARGO_TARGET_DIR="$PWD/target" cargo build --offline --locked --release --manifest-path action_effect/active_blender/prediction/Cargo.toml
 python3 -B -m unittest action_effect.active_blender.prediction.test_study
-python3 -B -m action_effect.active_blender.prediction.study verify
-python3 -B -m action_effect.active_blender.prediction.study replay
-python3 -B -m action_effect.active_blender.prediction.diagnose --archive action_effect/active_blender/prediction/results/observations.json.gz
+capture=/pfad/zum/hauptcheckout/research/action_effect/active_blender/results/receptor_transitions.json
+python3 -B -m action_effect.active_blender.prediction.study verify --capture "$capture"
+python3 -B -m action_effect.active_blender.prediction.study replay --capture "$capture"
+python3 -B -m action_effect.active_blender.prediction.diagnose --capture "$capture" --archive action_effect/active_blender/prediction/results/observations.json.gz
 ```
