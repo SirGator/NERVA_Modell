@@ -1,7 +1,7 @@
 include!("../src/main.rs");
 
 #[test]
-fn brake_cut_preserves_the_serialized_parent_state() {
+fn causal_probes_preserve_the_serialized_parent_state() {
     let mut subject = None;
     let groups = GroupMap::Indexed(vec![
         std::array::from_fn(|i| i * 2),
@@ -53,19 +53,33 @@ fn brake_cut_preserves_the_serialized_parent_state() {
         Request::Probe {
             tonic: tonic.clone(),
             cut_brakes: false,
+            cut_features: None,
         },
     )
     .unwrap();
     let cut = request(
         &mut subject,
         Request::Probe {
-            tonic,
+            tonic: tonic.clone(),
             cut_brakes: true,
+            cut_features: None,
         },
     )
     .unwrap();
     assert_eq!(ordinary["brakes"], cut["brakes"]);
     assert_ne!(ordinary["spikes"], cut["spikes"]);
+    for path in [brain::FeaturePath::Direct, brain::FeaturePath::Coincidence] {
+        let cut = request(
+            &mut subject,
+            Request::Probe {
+                tonic: tonic.clone(),
+                cut_brakes: false,
+                cut_features: Some(path),
+            },
+        )
+        .unwrap();
+        assert_eq!(ordinary["features"], cut["features"]);
+    }
     assert!(
         parent_before == snapshot(subject.as_ref().unwrap()),
         "read-only probes modified the parent session"

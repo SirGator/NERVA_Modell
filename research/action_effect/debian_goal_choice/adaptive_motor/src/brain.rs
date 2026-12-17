@@ -300,3 +300,35 @@ pub(crate) fn cut_motor_brakes(tissue: &mut Tissue, layout: Layout) -> Result<()
     tissue.disable_synapses_and_cancel_arrivals(&cut)?;
     Ok(())
 }
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum FeaturePath {
+    Direct,
+    Coincidence,
+}
+
+pub(crate) fn cut_feature_path(
+    tissue: &mut Tissue,
+    layout: Layout,
+    path: FeaturePath,
+) -> Result<()> {
+    let sources = match path {
+        FeaturePath::Direct => layout.tonic..layout.combination,
+        FeaturePath::Coincidence => layout.combination..layout.copy,
+    };
+    let network = tissue.network();
+    let mut cut = Vec::new();
+    for cell in sources {
+        cut.extend(
+            network
+                .outgoing_synapses(NeuronId(cell as u64))?
+                .filter(|edge| {
+                    (layout.brake..layout.motor_brake).contains(&(edge.post().0 as usize))
+                })
+                .map(Synapse::id),
+        );
+    }
+    tissue.disable_synapses_and_cancel_arrivals(&cut)?;
+    Ok(())
+}

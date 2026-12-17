@@ -163,6 +163,7 @@ enum Request {
         tonic: Vec<Pulse>,
         #[serde(default)]
         cut_brakes: bool,
+        cut_features: Option<brain::FeaturePath>,
     },
 }
 
@@ -400,7 +401,11 @@ fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
     }
     match request {
         Request::Init { .. } => unreachable!("handled above"),
-        Request::Probe { tonic, cut_brakes } => {
+        Request::Probe {
+            tonic,
+            cut_brakes,
+            cut_features,
+        } => {
             validate(&tonic)?;
             if session.pending {
                 return Err("finish the pending experience before probing".into());
@@ -408,6 +413,9 @@ fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
             let mut probe = session.brain.diagnostic_fork()?;
             if cut_brakes {
                 brain::cut_motor_brakes(&mut probe, session.layout)?;
+            }
+            if let Some(path) = cut_features {
+                brain::cut_feature_path(&mut probe, session.layout, path)?;
             }
             read(
                 &mut probe,
