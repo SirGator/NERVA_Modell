@@ -13,6 +13,7 @@ from .. import forecast, prospective_choice, step_forecast
 from ..step_confirmation import interior
 
 CAPTURE_SHA = "682c84942d8fa45d425eaa6072fa4652376fec8d4e3a07dc56f20898f4bb3eeb"
+RELAY_BINARY = "76c2475f40b7c248eec0db6a1dd4f4ec10d1040d7f5ede61678f7b97d9a5f791"
 PORT = {"up": 3, "down": 1, "wait": None}
 ARMS = ("intact", "frozen", "cut_receipt")
 
@@ -76,7 +77,7 @@ def pairs_for_mode(results, mode):
     return groups.values()
 
 
-def compare(binary, source, bundle):
+def compare(binary, source, bundle, magnitude_relay=None):
     groups = match_pairs(bundle)
     labels = [r | {"port2": PORT[r["key"]]} for r in bundle["triples"]]
     trained = step_forecast.prepare(source)["source"]
@@ -96,7 +97,7 @@ def compare(binary, source, bundle):
 
     def run(arm):
         response = step_forecast.run_native(binary, "cohort", arm, training, blind + received + cut,
-                                            evidence="three_state")
+                                            evidence="three_state", magnitude_relay=magnitude_relay)
         trials = response["probes"]
         require(len(trials) == 3 * size, "incomplete native transfer")
         rows = {}
@@ -123,20 +124,26 @@ def compare(binary, source, bundle):
     sign = counts["sign"] >= 7 and all(counts["sign"] > arms[name]["summary"]["blind"]["sign"]
                                        for name in ARMS[1:])
     rank = sign and counts["joint"] >= 6 and counts["joint_pairs"] >= 3
-    return {"arms": arms, "direction_gate": sign, "depth_gate": rank, "input_separation": separation,
-            "source": prospective_choice.SOURCE_SHA, "capture": CAPTURE_SHA, "binary": interior.BINARY}
+    report = {"arms": arms, "direction_gate": sign, "depth_gate": rank, "input_separation": separation,
+              "source": prospective_choice.SOURCE_SHA, "capture": CAPTURE_SHA,
+              "binary": RELAY_BINARY if magnitude_relay else interior.BINARY}
+    if magnitude_relay:
+        report["magnitude_relay"] = magnitude_relay
+    return report
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("source", "capture", "binary", "output"):
         parser.add_argument(f"--{arg}", type=Path, required=True)
+    parser.add_argument("--magnitude-relay", choices=("carry", "sham"))
     parser.add_argument("--verify-against", type=Path)
     args = parser.parse_args()
+    binary_sha = RELAY_BINARY if args.magnitude_relay else interior.BINARY
     require(not args.output.exists() and fingerprint(args.source) == prospective_choice.SOURCE_SHA and
-            fingerprint(args.capture) == CAPTURE_SHA and fingerprint(args.binary) == interior.BINARY,
+            fingerprint(args.capture) == CAPTURE_SHA and fingerprint(args.binary) == binary_sha,
             "changed native protocol or existing output")
-    report = compare(args.binary.resolve(), runner.load(args.source), runner.load(args.capture))
+    report = compare(args.binary.resolve(), runner.load(args.source), runner.load(args.capture), args.magnitude_relay)
     if args.verify_against:
         require(runner.encode(report) == runner.encode(runner.load(args.verify_against)), "native replay diverged")
     runner.save(args.output, report)

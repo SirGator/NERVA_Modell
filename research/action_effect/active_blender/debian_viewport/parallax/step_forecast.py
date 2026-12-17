@@ -178,10 +178,12 @@ def acquire(binary, dataset, worlds):
             "native_sha256": runner.digest(native)}
 
 
-def run_native(binary, architecture, control, training, probes, evidence=None):
+def run_native(binary, architecture, control, training, probes, evidence=None, magnitude_relay=None):
     payload = {"architecture": architecture, "control": control, "training": training, "probes": probes}
     if evidence is not None:
         payload["evidence"] = evidence
+    if magnitude_relay is not None:
+        payload["magnitude_relay"] = magnitude_relay
     child = run([binary], input=json.dumps(payload), text=True, capture_output=True, timeout=900)
     require(child.returncode == 0, f"{architecture}/{control} Rust trial failed: {child.stderr}")
     return json.loads(child.stdout)
