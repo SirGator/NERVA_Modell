@@ -1,0 +1,13 @@
+seed,context,arm,ticks,visible,delivered,tile_uses,effect,wait,blocked,weight_changes,ineffective_repeat,types,distinct_tiles,active_sensor,active_relay,active_receiver,active_inhibition,active_association,active_motor,spikes_sensor,spikes_relay,spikes_receiver,spikes_inhibition,spikes_association,spikes_motor,intervention,fork_sensor,fork_relay,fork_receiver,fork_inhibition,fork_association,fork_motor,fork_action
+90601,color,joint,96,39,14,6,14,9,48,170956,48,5,4,96,96,96,96,96,96,11167,8386,7191,7934,23211,3213,13,True,True,True,True,True,True,False
+90601,color,frozen,96,65,27,16,27,24,7,0,3,7,4,96,96,96,96,96,91,11157,8377,7050,7975,12738,1990,13,True,True,True,True,True,True,False
+90601,color,random,96,84,38,13,38,12,0,0,0,7,3,96,96,96,96,96,96,10396,7832,6670,7355,12534,1971,12,True,True,True,True,True,True,False
+90601,shape,joint,96,47,1,0,1,4,45,152526,44,5,0,96,96,96,96,96,96,9926,7711,6415,7144,22950,3294,12,True,True,True,True,True,True,True
+90601,shape,frozen,96,29,10,2,10,3,64,0,63,7,2,96,96,96,96,96,96,10641,8569,7595,8124,20961,2965,12,True,True,True,True,True,True,False
+90601,shape,random,96,84,38,13,38,12,0,0,0,7,3,96,96,96,96,96,93,10092,7723,6699,7266,12822,1958,12,True,True,True,True,True,True,False
+90602,color,joint,96,69,80,7,56,3,0,154891,24,6,2,96,96,96,96,96,96,10316,7304,6644,7067,22732,3276,12,True,True,True,True,True,True,False
+90602,color,frozen,96,10,42,0,0,33,12,0,0,2,0,96,96,96,96,96,93,10771,7870,6862,7329,4577,1287,13,True,True,True,True,True,True,True
+90602,color,random,96,87,46,13,44,8,0,0,1,7,2,96,96,96,96,96,69,10308,7382,6322,7012,2327,850,12,True,True,True,True,True,True,False
+90602,shape,joint,96,27,3,0,3,6,63,143128,63,4,0,96,96,96,96,96,96,9888,7741,6509,7174,23921,3292,12,True,True,True,True,True,False,False
+90602,shape,frozen,96,34,7,0,6,62,0,0,0,7,0,96,96,96,96,96,69,9999,7849,6798,7461,4111,1019,13,True,True,True,True,True,True,False
+90602,shape,random,96,87,46,13,44,8,0,0,1,7,2,96,96,96,96,96,83,10023,7629,6568,7241,3792,1013,12,True,True,True,True,True,True,False

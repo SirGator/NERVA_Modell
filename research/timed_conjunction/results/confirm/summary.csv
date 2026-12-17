@@ -1,0 +1,17 @@
+source,tau_us,spread,learned,pairs,before_correct,both_correct,conjunction,copied_correct,isolated_output_spikes,probe_correct,probe_undecided,probe_wrong,distinct_relay_traces,distinct_relay_carriers,empty_relay_traces,relay_spikes,distinct_replays,pulse_count
+baseline,120,False,True,16,0,0,0,0,0,0,32,0,2,2,4,1483,2,422
+baseline,120,False,False,16,0,0,0,0,0,0,32,0,2,2,4,1483,2,422
+baseline,120,True,True,16,0,0,0,0,0,1,31,0,2,2,4,518,2,422
+baseline,120,True,False,16,0,0,0,0,0,0,32,0,2,2,4,518,2,422
+baseline,360,False,True,16,0,0,0,0,0,0,32,0,2,2,0,1926,2,422
+baseline,360,False,False,16,0,0,0,0,0,0,32,0,2,2,0,1926,2,422
+baseline,360,True,True,16,0,0,0,0,0,0,32,0,2,2,4,1150,2,422
+baseline,360,True,False,16,0,0,0,0,0,0,32,0,2,2,4,1150,2,422
+delay_lane,120,False,True,16,0,0,0,0,0,0,32,0,14,14,4,1358,16,408
+delay_lane,120,False,False,16,0,0,0,0,0,0,32,0,14,14,4,1358,16,408
+delay_lane,120,True,True,16,0,2,2,0,0,11,21,0,14,14,5,452,16,408
+delay_lane,120,True,False,16,0,0,0,0,0,0,32,0,14,14,5,452,16,408
+delay_lane,360,False,True,16,0,0,0,0,0,0,32,0,16,15,1,1838,16,408
+delay_lane,360,False,False,16,0,0,0,0,0,0,31,1,16,15,1,1838,16,408
+delay_lane,360,True,True,16,0,0,0,0,0,2,29,1,14,14,4,1102,16,408
+delay_lane,360,True,False,16,0,0,0,0,0,0,32,0,14,14,4,1102,16,408

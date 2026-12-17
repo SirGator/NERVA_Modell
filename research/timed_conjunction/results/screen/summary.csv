@@ -1,0 +1,17 @@
+source,tau_us,spread,learned,pairs,before_correct,both_correct,conjunction,copied_correct,isolated_output_spikes,probe_correct,probe_undecided,probe_wrong,distinct_relay_traces,distinct_relay_carriers,empty_relay_traces,relay_spikes,distinct_replays,pulse_count
+baseline,120,False,True,8,0,0,0,0,0,0,16,0,1,1,2,413,1,148
+baseline,120,False,False,8,0,0,0,0,0,0,16,0,1,1,2,413,1,148
+baseline,120,True,True,8,0,0,0,0,0,0,16,0,1,1,4,115,1,148
+baseline,120,True,False,8,0,0,0,0,0,0,16,0,1,1,4,115,1,148
+baseline,360,False,True,8,0,0,0,0,0,0,16,0,1,1,0,632,1,148
+baseline,360,False,False,8,0,0,0,0,0,0,16,0,1,1,0,632,1,148
+baseline,360,True,True,8,0,0,0,0,0,0,16,0,1,1,2,330,1,148
+baseline,360,True,False,8,0,0,0,0,0,0,16,0,1,1,2,330,1,148
+delay_lane,120,False,True,8,0,0,0,0,0,0,16,0,6,6,2,431,8,151
+delay_lane,120,False,False,8,0,0,0,0,0,0,16,0,6,6,2,431,8,151
+delay_lane,120,True,True,8,0,1,1,0,0,5,10,1,6,6,4,138,8,151
+delay_lane,120,True,False,8,0,0,0,0,0,0,16,0,6,6,4,138,8,151
+delay_lane,360,False,True,8,0,0,0,0,0,2,14,0,8,8,1,587,8,151
+delay_lane,360,False,False,8,0,0,0,0,0,0,16,0,8,8,1,587,8,151
+delay_lane,360,True,True,8,0,0,0,0,0,1,15,0,7,7,2,339,8,151
+delay_lane,360,True,False,8,0,0,0,0,0,0,16,0,7,7,2,339,8,151

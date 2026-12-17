@@ -1,0 +1,3 @@
+metric,correct,denominator,pass
+strict_relearned,2,24,False
+anchor,21,21,True

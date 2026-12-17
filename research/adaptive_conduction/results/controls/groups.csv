@@ -1,0 +1,7 @@
+mode,probe,n,correct,active,clear,median_reassigned,fallback_targets,mean,low,high
+learned,jittered,96,33,96,0,0.0,0,0.0,0.0,0.0
+learned,probes,96,47,96,2,0.0,0,0.0,0.0,0.0
+sparse_reassigned,jittered,96,47,96,0,252.5,0,0.14583333333333334,-0.15625,0.46875
+sparse_reassigned,probes,96,51,96,7,252.5,0,0.041666666666666664,-0.3333333333333333,0.375
+subsite_swapped,jittered,96,27,96,0,26.0,0,-0.0625,-0.20833333333333334,0.09375
+subsite_swapped,probes,96,39,96,4,26.0,0,-0.08333333333333333,-0.25,0.0

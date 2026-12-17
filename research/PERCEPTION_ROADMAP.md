@@ -180,6 +180,16 @@ geprüft. Ein geschlossener Debian-Versuch erfasst zudem
 die Auswirkungen eigener Aktionen mit einer
 eingefrorenen und einer zufälligen Kontrolle.
 
+### G · Laufzeitentwicklung und funktionale Nutzung
+
+[LR-0090-G](LR-0090-G.md) vergleicht die Entwicklung
+afferenter Laufzeiten mit Kontrollen gleicher Ressourcen.
+Lokale Anpassung stellte einen Teil der Unterscheidbarkeit
+wieder her. Eine passend gematchte Umordnung lieferte
+vergleichbare Zuordnungen. Der native Kontext- und
+Baby-1-Teil prüft getrennt, wie oft die unterscheidbaren
+visuellen Antworten in selektive Ausgaben münden.
+
 ### Nachweise und Entscheidung
 
 Die Versuchspläne legen Proben, Vergleichsarme und Entscheidungskriterien

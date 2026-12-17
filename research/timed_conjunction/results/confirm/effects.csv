@@ -1,0 +1,17 @@
+source,tau_us,spread,learned,control,effect,lower95,upper95,passes
+baseline,120,False,True,D_frozen,0.0,0.0,0.0,False
+baseline,120,True,True,D_frozen,0.0,0.0,0.0,False
+baseline,120,True,True,D_flat,0.0,0.0,0.0,False
+baseline,360,False,True,D_frozen,0.0,0.0,0.0,False
+baseline,360,True,True,D_frozen,0.0,0.0,0.0,False
+baseline,360,True,True,D_flat,0.0,0.0,0.0,False
+delay_lane,120,False,True,D_frozen,0.0,0.0,0.0,False
+delay_lane,120,False,True,C_baseline,0.0,0.0,0.0,False
+delay_lane,120,True,True,D_frozen,0.125,0.0,0.5,False
+delay_lane,120,True,True,D_flat,0.125,0.0,0.5,False
+delay_lane,120,True,True,C_baseline,0.125,0.0,0.5,False
+delay_lane,360,False,True,D_frozen,0.0,0.0,0.0,False
+delay_lane,360,False,True,C_baseline,0.0,0.0,0.0,False
+delay_lane,360,True,True,D_frozen,0.0,0.0,0.0,False
+delay_lane,360,True,True,D_flat,0.0,0.0,0.0,False
+delay_lane,360,True,True,C_baseline,0.0,0.0,0.0,False

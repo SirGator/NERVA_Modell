@@ -1,0 +1,3 @@
+control,effect,lower95,upper95,passes
+fixed,0.0,0.0,0.0,False
+random,0.0,0.0,0.0,False

@@ -1,0 +1,473 @@
+//! Native relay, associative tissue, and physically read motor populations.
+
+#[allow(dead_code)]
+mod sensory {
+    include!("../relay_transfer/circuit.rs");
+    include!("../activity_regulation/circuit.rs");
+
+    pub fn graph(seed: u64) -> Result<Network> {
+        let mut front = Circuit::activity_probe(seed, 0, Policy::Fast)?;
+        for i in 2 * BANK..3 * BANK {
+            front
+                .sim
+                .update_neuron(nid(i), |cell| cell.set_threshold(0.73))?;
+        }
+        Ok(front.sim.into_parts().0)
+    }
+}
+
+#[allow(dead_code)]
+#[path = "../sensor_adaptation/receptors.rs"]
+mod receptors;
+
+use nerva::{
+    config::{LearningConfig, NeuronConfig, RuntimeConfig},
+    core::{Network, Neuron, NeuronId, Polarity, SimTime, Synapse, SynapseId},
+    framework::GraphBuilder,
+    learning::PairStdp,
+    math::Position3D,
+    primitives::Weight,
+    runtime::{ObservationEvent, Simulation},
+};
+use receptors::{Grid, Receptors};
+use sensory::{BANK, Draw, Result};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::fs::{File, OpenOptions};
+use std::io::{BufRead, Read, Write};
+use std::path::{Path, PathBuf};
+
+const FRONT: usize = 3 * BANK + BANK / 4;
+const ASSOC: usize = 256;
+const MOTOR: usize = FRONT + ASSOC;
+const PER_ACTION: usize = 4;
+const ACTIONS: [&str; 8] = ["left", "right", "up", "down", "click", "a", "b", "wait"];
+const EFFECTORS: usize = ACTIONS.len() - 1;
+const COMPETITORS: usize = MOTOR + EFFECTORS * PER_ACTION;
+const CELLS: usize = COMPETITORS + EFFECTORS;
+const STEP_US: u64 = 24_000;
+const MAX_FILE: u64 = 64 * 1024 * 1024;
+const MAGIC: &[u8] = b"BABY1\x01";
+
+type Tissue = Simulation<PairStdp>;
+
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Mode {
+    Joint,
+    Frozen,
+    Random,
+}
+
+impl Mode {
+    fn learns(self) -> bool {
+        self == Self::Joint
+    }
+}
+
+fn nid(i: usize) -> NeuronId {
+    NeuronId(i as u64)
+}
+
+fn position(id: usize, side: usize, z: f32) -> Position3D {
+    Position3D::new(
+        (id % side) as f32 / side as f32,
+        (id / side) as f32 / side as f32,
+        z,
+    )
+}
+
+fn neuron(
+    net: &mut Network,
+    id: usize,
+    pos: Position3D,
+    sign: Polarity,
+    cfg: NeuronConfig,
+) -> Result<()> {
+    net.add_neuron(Neuron::new(nid(id), pos, sign, None, cfg, SimTime::ZERO)?)?;
+    Ok(())
+}
+
+fn connect(
+    net: &mut Network,
+    pair: (usize, usize),
+    w: f32,
+    delay: u64,
+    plastic: bool,
+) -> Result<()> {
+    net.add_synapse(Synapse::new(
+        SynapseId(net.synapse_count() as u64),
+        nid(pair.0),
+        nid(pair.1),
+        Weight::new(w)?,
+        delay,
+        plastic,
+    )?)?;
+    Ok(())
+}
+
+fn sample(draw: &mut Draw, candidates: impl Iterator<Item = usize>, take: usize) -> Vec<usize> {
+    let mut ids = candidates.collect::<Vec<_>>();
+    for i in 0..take {
+        let j = i + (draw.unit() * (ids.len() - i) as f32) as usize;
+        ids.swap(i, j);
+    }
+    ids.truncate(take);
+    ids
+}
+
+fn build(seed: u64, mode: Mode) -> Result<Tissue> {
+    let mut net = sensory::graph(seed)?;
+    let mut draw = Draw(seed ^ 0x9056aa38);
+    for i in 0..ASSOC {
+        let sign = if draw.unit() < 0.2 {
+            Polarity::Inhibitory
+        } else {
+            Polarity::Excitatory
+        };
+        let mut cfg = NeuronConfig {
+            resting_potential: 0.,
+            reset_potential: 0.,
+            membrane_tau_us: 4_000.,
+            threshold: 1.,
+            refractory_period_us: 6_000,
+            ..Default::default()
+        };
+        cfg.intrinsic.threshold_adaptation_gain = 0.12;
+        cfg.intrinsic.threshold_adaptation_tau_us = 12_000.;
+        neuron(&mut net, FRONT + i, position(i, 16, 0.85), sign, cfg)?;
+    }
+    for i in 0..EFFECTORS * PER_ACTION {
+        let group = i / PER_ACTION;
+        let mut cfg = NeuronConfig {
+            resting_potential: 0.,
+            reset_potential: 0.,
+            membrane_tau_us: 18_000.,
+            threshold: 0.82 + 0.12 * draw.unit(),
+            refractory_period_us: 4_000,
+            ..Default::default()
+        };
+        cfg.intrinsic.intrinsic_drive = 34. + 10. * draw.unit();
+        cfg.intrinsic.threshold_adaptation_gain = 0.26;
+        cfg.intrinsic.threshold_adaptation_tau_us = 22_000.;
+        neuron(
+            &mut net,
+            MOTOR + i,
+            Position3D::new(
+                group as f32 / EFFECTORS as f32,
+                i as f32 % PER_ACTION as f32 / 4.,
+                1.,
+            ),
+            Polarity::Excitatory,
+            cfg,
+        )?;
+    }
+    for i in 0..EFFECTORS {
+        neuron(
+            &mut net,
+            COMPETITORS + i,
+            Position3D::new(i as f32 / EFFECTORS as f32, 0.5, 1.),
+            Polarity::Inhibitory,
+            NeuronConfig {
+                resting_potential: 0.,
+                reset_potential: 0.,
+                threshold: 1.,
+                membrane_tau_us: 2_500.,
+                refractory_period_us: 2_000,
+                ..Default::default()
+            },
+        )?;
+    }
+    for post in FRONT..MOTOR {
+        for pre in sample(&mut draw, 2 * BANK..3 * BANK, 24) {
+            let delay = 250 + (300. * draw.unit()) as u64;
+            connect(&mut net, (pre, post), 0.18, delay, true)?;
+        }
+        for pre in sample(&mut draw, (FRONT..MOTOR).filter(|&i| i != post), 64) {
+            connect(&mut net, (pre, post), 0.065, 1_500, true)?;
+        }
+    }
+    for post in MOTOR..COMPETITORS {
+        let group = (post - MOTOR) / PER_ACTION;
+        for pre in sample(&mut draw, FRONT..MOTOR, 24) {
+            connect(&mut net, (pre, post), 0.155, 440, true)?;
+        }
+        connect(&mut net, (post, COMPETITORS + group), 0.58, 210, false)?;
+        for rival in (0..EFFECTORS).filter(|&i| i != group) {
+            connect(&mut net, (COMPETITORS + rival, post), 0.29, 180, false)?;
+        }
+    }
+    let cfg = LearningConfig {
+        enabled: true,
+        a_plus: 0.037,
+        a_minus: 0.041,
+        tau_plus_us: 3_000.,
+        tau_minus_us: 3_000.,
+        stdp_window_us: 2_200,
+        min_weight: 0.005,
+        max_weight: 0.82,
+        ..Default::default()
+    };
+    let mut engine = GraphBuilder::new(
+        net,
+        PairStdp::try_from_config(&cfg)?,
+        RuntimeConfig::default(),
+        4.,
+    )
+    .build()?;
+    engine.set_learning_enabled(mode.learns());
+    Ok(engine)
+}
+
+fn hash_value(h: u64, v: u64) -> u64 {
+    v.to_le_bytes()
+        .iter()
+        .fold(h, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x100000001b3))
+}
+
+fn digest(data: &[u8]) -> u64 {
+    data.iter().fold(0xcbf29ce484222325, |h, &b| {
+        (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+    })
+}
+
+fn layout(sim: &Tissue) -> (usize, usize, u64) {
+    let net = sim.network();
+    let mut h = 0xcbf29ce484222325;
+    for syn in net.synapses() {
+        for x in [syn.id().0, syn.pre().0, syn.post().0, syn.delay_us()] {
+            h = hash_value(h, x);
+        }
+    }
+    (net.neuron_count(), net.synapse_count(), h)
+}
+
+fn transduce(rgb: &[u8], width: usize, height: usize) -> Result<Vec<(u64, usize)>> {
+    let mut receptors = Receptors::new(Grid::new(8, 8)?);
+    let x = receptors.pool(rgb, width, height)?;
+    let mut pulses = Vec::new();
+    let contrast = receptors
+        .tick(&x, true)
+        .ok_or("receptors disabled")?
+        .contrast;
+    for (a, v) in contrast.into_iter().enumerate() {
+        if v.abs() >= 0.013 {
+            let address = 2 * a + usize::from(v < 0.);
+            let t = 250 + ((1. - (v.abs() / 0.20).min(1.)) * 1_150.) as u64;
+            pulses.push((t, address));
+            if v.abs() >= 0.045 {
+                pulses.push((t + 1_200, address));
+            }
+        }
+    }
+    pulses.sort_unstable();
+    Ok(pulses)
+}
+
+#[derive(Serialize, Deserialize)]
+struct Agent {
+    mode: Mode,
+    clock: u64,
+    random: u64,
+    tissue: Tissue,
+}
+
+impl Agent {
+    fn new(seed: u64, mode: Mode) -> Result<Self> {
+        Ok(Self {
+            mode,
+            clock: 0,
+            random: seed ^ 0xade215,
+            tissue: build(seed, mode)?,
+        })
+    }
+
+    fn observe(&mut self, rgb: &[u8], width: usize, height: usize) -> Result<Value> {
+        let origin = self.clock.checked_mul(STEP_US).ok_or("frame clock")?;
+        let pulses = transduce(rgb, width, height)?;
+        for &(t, a) in &pulses {
+            self.tissue
+                .schedule_external_input(SimTime(origin + t), nid(a), 1.125)?;
+        }
+        let end = SimTime(origin.checked_add(STEP_US).ok_or("frame clock")?);
+        self.tissue.run_until(end)?;
+        if self.tissue.current_time() != end {
+            self.tissue.apply_geometry(end, Default::default())?;
+        }
+        let mut count = [0; 6];
+        let mut h = [0xcbf29ce484222325; 6];
+        let mut changes = 0;
+        let mut motor_counts = [0_u8; EFFECTORS];
+        let mut motor_quorum = [None; EFFECTORS];
+        let mut seen = [false; EFFECTORS * PER_ACTION];
+        for event in self.tissue.drain_event_log().into_events() {
+            match event {
+                ObservationEvent::SpikeEmitted(spike) => {
+                    let id = spike.neuron_id.0 as usize;
+                    let t = spike.time.0.checked_sub(origin).ok_or("spike clock")?;
+                    let bank = if id < 3 * BANK {
+                        id / BANK
+                    } else if id < FRONT {
+                        3
+                    } else if id < MOTOR {
+                        4
+                    } else {
+                        5
+                    };
+                    count[bank] += 1;
+                    h[bank] = hash_value(hash_value(h[bank], id as u64), t);
+                    if (MOTOR..COMPETITORS).contains(&id) && !seen[id - MOTOR] {
+                        seen[id - MOTOR] = true;
+                        let group = (id - MOTOR) / PER_ACTION;
+                        motor_counts[group] += 1;
+                        if motor_counts[group] == 2 {
+                            motor_quorum[group] = Some(t);
+                        }
+                    }
+                }
+                ObservationEvent::WeightChanged { .. } => changes += 1,
+                _ => {}
+            }
+        }
+        let first = motor_quorum.into_iter().flatten().min();
+        let mut early = motor_quorum
+            .into_iter()
+            .enumerate()
+            .filter(|&(_, t)| t.is_some() && t == first)
+            .map(|(i, _)| i);
+        let native = early
+            .next()
+            .filter(|_| early.next().is_none())
+            .unwrap_or(EFFECTORS);
+        let selected = if self.mode == Mode::Random {
+            let mut draw = Draw(self.random);
+            let a = (draw.unit() * ACTIONS.len() as f32) as usize;
+            self.random = draw.0;
+            a
+        } else {
+            native
+        };
+        self.clock += 1;
+        let (cells, edges, topology) = layout(&self.tissue);
+        Ok(json!({
+            "step": self.clock, "mode": self.mode, "action": ACTIONS[selected],
+            "native": ACTIONS[native], "cells": cells, "edges": edges, "topology": topology,
+            "spikes": count, "hashes": h, "changes": changes,
+            "motor": motor_counts, "quorum_us": motor_quorum, "receptor_pulses": pulses.len()
+        }))
+    }
+
+    fn validate(&self) -> Result<()> {
+        self.tissue.validate_checkpoint()?;
+        if self.clock.checked_mul(STEP_US) != Some(self.tissue.current_time().0)
+            || self.tissue.network().neuron_count() != CELLS
+            || self.tissue.learning_enabled() != self.mode.learns()
+        {
+            return Err("invalid Baby-1 state".into());
+        }
+        Ok(())
+    }
+
+    fn save(&self, path: &Path) -> Result<()> {
+        self.validate()?;
+        let data = postcard::to_stdvec(self)?;
+        let mut file = OpenOptions::new().create_new(true).write(true).open(path)?;
+        file.write_all(MAGIC)?;
+        file.write_all(&digest(&data).to_le_bytes())?;
+        file.write_all(&data)?;
+        file.sync_all()?;
+        Ok(())
+    }
+
+    fn resume(path: &Path) -> Result<Self> {
+        let bytes = regular(path, MAX_FILE)?;
+        let (hash, payload) = bytes
+            .strip_prefix(MAGIC)
+            .and_then(|b| b.split_at_checked(8))
+            .ok_or("invalid Baby-1 checkpoint")?;
+        if hash != digest(payload).to_le_bytes() {
+            return Err("checkpoint checksum".into());
+        }
+        let (state, rest) = postcard::take_from_bytes::<Self>(payload)?;
+        if !rest.is_empty() {
+            return Err("checkpoint trailing bytes".into());
+        }
+        state.validate()?;
+        Ok(state)
+    }
+}
+
+fn regular(path: &Path, max: u64) -> Result<Vec<u8>> {
+    if !path.is_file() {
+        return Err("regular input file required".into());
+    }
+    let mut bytes = Vec::new();
+    File::open(path)?.take(max + 1).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > max {
+        return Err("oversized input".into());
+    }
+    Ok(bytes)
+}
+
+#[derive(Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+enum Request {
+    Frame {
+        width: usize,
+        height: usize,
+        path: PathBuf,
+    },
+    Save {
+        save: PathBuf,
+    },
+}
+
+fn main() -> Result<()> {
+    let args = std::env::args().skip(1).collect::<Vec<_>>();
+    let mut agent = match args.as_slice() {
+        [kind, seed, _, mode] if kind == "--stream" => {
+            Agent::new(seed.parse()?, serde_json::from_value(json!(mode))?)?
+        }
+        [kind, path] if kind == "--resume" => Agent::resume(Path::new(path))?,
+        _ => return Err("use --stream SEED FAMILY MODE or --resume FILE".into()),
+    };
+    let mut out = std::io::stdout().lock();
+    for line in std::io::stdin().lock().lines() {
+        let answer = match serde_json::from_str::<Request>(&line?)? {
+            Request::Frame {
+                width,
+                height,
+                path,
+            } => {
+                let expected = Grid::rgb_bytes(width, height)?;
+                agent.observe(&regular(&path, expected as u64)?, width, height)?
+            }
+            Request::Save { save } => {
+                agent.save(&save)?;
+                json!({"saved": true})
+            }
+        };
+        writeln!(out, "{answer}")?;
+        out.flush()?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn paired_graph_and_native_clock() -> Result<()> {
+        let mut live = Agent::new(90601, Mode::Joint)?;
+        let mut frozen = Agent::new(90601, Mode::Frozen)?;
+        assert_eq!(layout(&live.tissue), layout(&frozen.tissue));
+        let rgb = (0..192).map(|i| (123 + i * 87) as u8).collect::<Vec<_>>();
+        let a = live.observe(&rgb, 8, 8)?;
+        let b = frozen.observe(&rgb, 8, 8)?;
+        assert_eq!(a["hashes"][0], b["hashes"][0]);
+        assert_eq!(b["changes"], 0);
+        live.validate()?;
+        frozen.validate()
+    }
+}

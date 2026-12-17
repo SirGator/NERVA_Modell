@@ -1,0 +1,4 @@
+arm,pairs,trials,swaps,evidence_delta,changed_slots,silent,pulse_count,distinct_timed,distinct_carriers,correct_timed,correct_carriers,lost_timed,gained_timed
+adaptive,8,32,38,203,75,5,762,26,25,22,19,0,0
+fixed,8,32,0,0,0,5,757,26,25,22,19,0,0
+random,8,32,38,8,72,5,762,26,25,22,18,0,0
