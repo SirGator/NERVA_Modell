@@ -1,0 +1,9 @@
+view,arm,n,states,edges,documents,effective,wait,inactive,repeated_ineffective,opportunities,returned,productive_repeat,new,no_forecast,unsupported_action,changes,return_ratio
+original,gated,256,15,19,4,137,0,119,74,128,24,23,11,64,98,2648181,0.1875
+original,cut,256,10,9,2,138,0,118,110,136,132,3,6,99,99,1316959,0.9705882352941176
+original,frozen,256,10,6,2,6,0,250,246,6,0,3,6,256,256,0,0.0
+original,uniform,256,42,76,10,160,0,96,16,146,37,10,38,,,,0.2534246575342466
+palette,gated,256,15,19,4,133,0,123,76,127,27,42,11,67,97,3013295,0.2125984251968504
+palette,cut,256,10,9,2,138,0,118,110,136,132,3,6,99,99,1275137,0.9705882352941176
+palette,frozen,256,10,6,2,6,0,250,246,6,0,3,6,256,256,0,0.0
+palette,uniform,256,42,76,10,160,0,96,16,146,37,10,38,,,,0.2534246575342466
