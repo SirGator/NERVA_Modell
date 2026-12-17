@@ -1,0 +1,32 @@
+# LR-0090-I · Schutz beobachteter Wirkungen
+
+Zwei optionale Regeln veränderten ausschließlich die Lernschritte an bestehenden Merkmalskontakten auf die motorischen Bremszellen. Beide gaben beobachteten Effekten mehr Gewicht. Eine Regel schwächte die Bremse nach einem bestätigten Effekt stärker ab. Die andere reservierte an demselben Kontakt bis zu drei zeitlich begrenzte Bestätigungen gegen nachfolgend ausbleibende Antworten. Die Reserve benötigte zusätzlichen lokalen Zustand. Zell- und Kontaktbudgets blieben gleich. [Mechanismus und technische Prüfungen](https://github.com/SirGator/NERVA_Modell/blob/00eec6400235d52a4acf1d14261aacce9bcb6518/research/action_effect/debian_goal_choice/adaptive_motor/EFFECT_PROTECTION.md)
+
+## Selbst gewählte Erfahrungen
+
+Je zwölf unabhängige Netzstarts trafen 64 fortlaufende Entscheidungen. Die nächste Ansicht und die sensorische Differenz entsprachen dem im Debian-Leseraum physisch vermessenen Übergang für die gewählte Taste. Die Auswertung zählt Ansichten je Netzstart separat. Diese Serie verwendet das gemessene Umweltmodell im Replay.
+
+| Arm | Sichtbare Wirkungen / 768 | Ansichten | Gehemmte wirksame Wege | Alle wirksamen Wege gehemmt |
+| --- | ---: | ---: | ---: | ---: |
+| Standardregel | 400 | 103 | 625/1.795 | 173 |
+| Stärkere Abschwächung | 424 | 105 | 585/1.810 | 152 |
+| Lokale Reserve | 477 | 107 | 496/1.852 | 85 |
+| Eingefroren | 399 | 117 | 0/1.856 | 0 |
+| Gleichverteilte Wahl | 477 | 131 | 0/1.892 | 0 |
+
+Die Reserve senkte den Anteil gehemmter wirksamer Kandidaten relativ zur Standardregel um rund 23 Prozent und erfüllte das vorab festgelegte Schutzkriterium. Beide Varianten verfehlten das Erkundungskriterium. In jeweils null von zwölf Starts übertraf eine Variante beide Kontrollen bei der Zahl besuchter Ansichten. Die Reserve lag im Median um eine Ansicht hinter eingefroren und um 1,5 Ansichten hinter der gleichverteilten Wahl. [Ergebnis je Netzstart](results/policy_summary.json) · [Entscheidungstraces](results/policy.json.gz)
+
+## Kontrollierte Änderung der Tastenwirkung
+
+Vier separate Netzstarts je Regel erlebten dieselben 336 Bild-Tasten-Kombinationen. Die mittlere Prüfphase verwendete die aufgezeichneten Wirkungen von Hoch und Runter vertauscht. Danach galt wieder die ursprüngliche Zuordnung. Beide Varianten ließen mehr tatsächlich wirksame umgestellte Wege frei als die Standardregel. Nach der Vertauschung entstanden Bremsereignisse auf je **71/80** der nun wirkungslosen Wege. Die Standardregel traf **80/80**. Beide verfehlten die vorab erlaubte Abweichung von acht Fällen. Die unveränderten Eingabe- und Escape-Wege erfüllten die Interferenztoleranz. Gemessen wurden Bremsereignisse an Probe-Forks mit festgelegter Exposition. Die Fähigkeit, geänderte Effekte selbstständig zu entdecken und nachher situationsgerecht zu nutzen, bleibt unbestätigt. [Ergebnis je Phase und Netzstart](results/turnover_summary.json) · [Verläufe und Probeantworten](results/turnover.json.gz)
+
+## Reproduktion
+
+Den Host aus dem verlinkten Mechanismusversuch separat bauen. Im `research`-Verzeichnis dieses Checkouts die gespeicherte Auswertung und danach den nativen Replay ausführen. [Versuchsfestlegung und Entscheidungskriterien](PLAN.md)
+
+```bash
+python3 -B -m action_effect.affordance_protection.study verify policy
+python3 -B -m action_effect.affordance_protection.study verify turnover
+python3 -B -m action_effect.affordance_protection.study replay policy --binary /pfad/zum/nerva-contextual-motor
+python3 -B -m action_effect.affordance_protection.study replay turnover --binary /pfad/zum/nerva-contextual-motor
+```
