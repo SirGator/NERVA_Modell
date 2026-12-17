@@ -251,10 +251,12 @@ Zwei parallel vorbereitete Vorhersagen erreichen die Motorquoren über
 native Synapsen. Bei gleicher Zell- und Kontaktzahl kehrte die örtliche
 Konkurrenz die Motorwahl nach verändertem Erwerb in **3/4** gepaarten
 Präfixen um. Das verbleibende Präfix und die gleich große
-Erregungskontrolle führten zu Warten. Die vier Fälle prüfen die Rückkehr
-zur vorherigen Ansicht gegenüber Stillstand am Anschlag. Unbekannte
-Ansichten und fortgesetzte eigenständige Navigation bleiben offen.
-[Gepaarter Motorvergleich](action_effect/active_blender/debian_viewport/parallax/PROSPECTIVE_COMPARISON.md)
+Erregungskontrolle führten zu Warten. In zwei neuen isolierten Gästen
+erzeugte die entsprechende Umschaltung bei bytegleichen Startbildern
+entweder eine sichtbare Kameraaktion oder Stillstand am Anschlag.
+Beide Quittungen wurden dem laufenden Gewebe zurückgemeldet. Ein Lauf
+über mehrere selbst gewählte Ansichten bleibt offen.
+[Gepaarter Motorvergleich](action_effect/active_blender/debian_viewport/parallax/PROSPECTIVE_COMPARISON.md) · [Physischer Live-Versuch](action_effect/active_blender/debian_viewport/parallax/step_live_choice/README.md)
 
 ### Nachweise und Entscheidung
 
