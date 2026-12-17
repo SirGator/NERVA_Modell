@@ -56,6 +56,8 @@ enum Request {
         early_vote_requires_forecast: bool,
         outcome: Option<outcome::Mode>,
         recency: Option<recency::Mode>,
+        #[serde(default)]
+        recency_release: bool,
     },
     Experience {
         tonic: Vec<Pulse>,
@@ -362,10 +364,14 @@ fn apply_request(current: &mut Option<Session>, request: Request) -> Result<Valu
         early_vote_requires_forecast,
         outcome,
         recency,
+        recency_release,
     } = request
     {
         if current.is_some() || !(2..=4).contains(&ports) {
             return Err("init expects an uninitialized host and two to four ports".into());
+        }
+        if recency_release && (recency.is_none() || !early_vote_requires_forecast) {
+            return Err("recency release requires contextual recency and an early forecast".into());
         }
         let native = Native::build(
             seed,
@@ -375,6 +381,7 @@ fn apply_request(current: &mut Option<Session>, request: Request) -> Result<Valu
             early_vote_requires_forecast,
             outcome,
             recency,
+            recency_release,
         )?;
         let cells = native.tissue.network().neuron_count();
         let contacts = native.tissue.network().synapse_count();

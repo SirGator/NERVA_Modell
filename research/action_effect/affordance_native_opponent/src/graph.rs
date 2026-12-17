@@ -134,7 +134,7 @@ impl PlasticityRule for PairEffect {
                 rule.arrive(port, edge, self.layout, time);
             }
             if let Some(rule) = self.recency.as_mut()
-                && let Some(port) = rule.path.same_vote(self.layout, edge.post().0 as usize)
+                && let Some(port) = rule.path.site_port(self.layout, edge.post().0 as usize)
             {
                 rule.arrive(port, edge, time);
             }
@@ -176,7 +176,7 @@ impl PlasticityRule for PairEffect {
                 rule.spike(port, incoming, time);
             }
             if let Some(rule) = self.recency.as_mut()
-                && let Some(port) = rule.path.same_vote(self.layout, cell.id().0 as usize)
+                && let Some(port) = rule.path.site_port(self.layout, cell.id().0 as usize)
             {
                 rule.spike(port, incoming, time);
             }
@@ -243,6 +243,7 @@ impl Native {
         early_vote_requires_forecast: bool,
         outcome_mode: Option<outcome::Mode>,
         recency_mode: Option<recency::Mode>,
+        recency_release: bool,
     ) -> Result<Self> {
         let mut prep_delays: Vec<_> = (0..layout.ports).map(|p| 15_000 + 80 * p as u64).collect();
         for index in (1..layout.ports).rev() {
@@ -306,7 +307,7 @@ impl Native {
             .map(|_| outcome::Pathway::append(&mut net, layout))
             .transpose()?;
         let mut recency = recency_mode
-            .map(|_| recency::Pathway::append(&mut net, layout))
+            .map(|_| recency::Pathway::append(&mut net, layout, recency_release))
             .transpose()?;
         let mut next = 0;
         let mut add = |from: usize, to: usize, weight, delay, plastic| -> Result<SynapseId> {
@@ -333,11 +334,15 @@ impl Native {
             let early = layout.early + port;
             let direct = add(prepared, vote, 1.15, 4_000, false)?;
             let gated = add(early, vote, 1.15, 3_000, false)?;
-            inactive_early_edges.push(if early_vote_requires_forecast {
-                direct
+            if recency_release {
+                inactive_early_edges.extend([direct, gated]);
             } else {
-                gated
-            });
+                inactive_early_edges.push(if early_vote_requires_forecast {
+                    direct
+                } else {
+                    gated
+                });
+            }
             add(prepared, early, 0.68, 1_000, false)?;
             add(ready, early, 0.68, 330, false)?;
             add(prepared, vote, 1.15, 20_000, false)?;

@@ -33,6 +33,7 @@ pub enum Mode {
 #[derive(Clone)]
 pub struct Pathway {
     base: usize,
+    release: bool,
     contacts: Vec<SynapseId>,
     clock: Vec<SynapseId>,
     copy: Vec<SynapseId>,
@@ -52,16 +53,18 @@ pub struct Receipt {
 }
 
 impl Pathway {
-    pub fn append(net: &mut Network, layout: Layout) -> Result<Self> {
+    pub fn append(net: &mut Network, layout: Layout, release: bool) -> Result<Self> {
         let base = net.neuron_count();
         let path = Self {
             base,
+            release,
             contacts: Vec::new(),
             clock: Vec::new(),
             copy: Vec::new(),
             seen: Vec::new(),
         };
-        for id in base..path.ramp() + layout.ports * RAMP {
+        let relays_per_port = if release { 2 } else { RAMP };
+        for id in base..path.ramp() + layout.ports * relays_per_port {
             let feature = path.is_feature(id);
             let latch = (path.latch()..path.feature()).contains(&id);
             let site = if feature {
@@ -89,7 +92,13 @@ impl Pathway {
                     threshold: 1.,
                     resting_potential: 0.,
                     reset_potential: 0.,
-                    membrane_tau_us: if latch { 8_000. } else { 500. },
+                    membrane_tau_us: if latch {
+                        8_000.
+                    } else if release && id >= path.ramp() {
+                        5_000.
+                    } else {
+                        500.
+                    },
                     refractory_period_us: if id == base { 4_000 } else { 1_000 },
                     ..Default::default()
                 },
@@ -125,10 +134,16 @@ impl Pathway {
         &self.contacts
     }
 
-    pub fn same_vote(&self, layout: Layout, cell: usize) -> Option<usize> {
-        (layout.vote..layout.ready)
-            .contains(&cell)
-            .then(|| cell - layout.vote)
+    fn target(&self, layout: Layout, port: usize) -> usize {
+        if self.release {
+            self.ramp() + 2 * port
+        } else {
+            layout.vote + port
+        }
+    }
+
+    pub fn site_port(&self, layout: Layout, cell: usize) -> Option<usize> {
+        (0..layout.ports).find(|&port| self.target(layout, port) == cell)
     }
 
     pub fn connect(
@@ -185,9 +200,9 @@ impl Pathway {
             for feature in 0..FEATURES {
                 let edge = add(
                     self.feature() + feature,
-                    layout.vote + port,
+                    self.target(layout, port),
                     0.,
-                    ARRIVAL - 3_600,
+                    self.arrival() - 3_600,
                     true,
                 )?;
                 self.contacts.push(edge);
@@ -198,23 +213,36 @@ impl Pathway {
         }
         for port in 0..layout.ports {
             let vote = layout.vote + port;
-            self.clock.push(add(0, vote, 1.25, CLOSE - 1, false)?);
+            let target = self.target(layout, port);
+            self.clock.push(add(0, target, 1.25, CLOSE - 1, false)?);
             self.copy
-                .push(add(layout.copy + port, vote, 0.001, COPY_DELAY, false)?);
-            self.seen.push(add(self.base, vote, 0.001, 200, false)?);
-            for j in 0..RAMP {
-                let relay = self.ramp() + port * RAMP + j;
-                add(
-                    layout.early + port,
-                    relay,
-                    1.25,
-                    3_000 + j as u64 * 90,
-                    false,
-                )?;
-                add(relay, vote, 0.055, 100, false)?;
+                .push(add(layout.copy + port, target, 0.001, COPY_DELAY, false)?);
+            self.seen.push(add(self.base, target, 0.001, 200, false)?);
+            if self.release {
+                let filter = target + 1;
+                add(layout.early + port, target, 1.12, 100, false)?;
+                add(layout.early + port, filter, 0.70, 150, false)?;
+                add(target, filter, 0.70, 50, false)?;
+                add(filter, vote, 1.15, 2_850, false)?;
+            } else {
+                for j in 0..RAMP {
+                    let relay = self.ramp() + port * RAMP + j;
+                    add(
+                        layout.early + port,
+                        relay,
+                        1.25,
+                        3_000 + j as u64 * 90,
+                        false,
+                    )?;
+                    add(relay, vote, 0.055, 100, false)?;
+                }
             }
         }
         Ok(muted)
+    }
+
+    fn arrival(&self) -> u64 {
+        if self.release { 15_900 } else { ARRIVAL }
     }
 }
 
@@ -244,7 +272,7 @@ impl Rule {
             Polarity::Inhibitory => self.path.contact_port(edge.id(), layout).is_some(),
             Polarity::Excitatory => self
                 .path
-                .same_vote(layout, edge.post().0 as usize)
+                .site_port(layout, edge.post().0 as usize)
                 .is_some_and(|p| {
                     edge.id() == self.path.clock[p]
                         || edge.id() == self.path.copy[p]
@@ -287,7 +315,7 @@ impl Rule {
                 && edge
                     .pre_trace_updated_at()
                     .and_then(|at| time.duration_since(at))
-                    == Some(CLOSE - ARRIVAL);
+                    == Some(CLOSE - self.path.arrival());
             let next =
                 (edge.weight().get() * 0.92 + if tagged { STEP } else { 0. }).min(MAX_WEIGHT);
             edge.set_weight(Weight::new(next).expect("bounded weight"))
