@@ -1,0 +1,16 @@
+acquisition,rule,phase,sessions,complete,trials,correct,wrong,silent,isolated_spikes,final_threshold_mean,final_at_floor
+normal,local,before,24,5,96,68,0,27,0,0.942207,147
+normal,local,after,24,12,96,83,0,10,0,0.942207,147
+normal,local,retained,24,13,96,84,0,10,0,0.936249,190
+normal,disabled,before,24,5,96,68,0,27,0,1.0,0
+normal,disabled,after,24,5,96,68,0,28,0,1.0,0
+normal,disabled,retained,24,5,96,68,0,28,0,1.0,0
+normal,fixed084,before,24,15,96,84,0,10,0,0.84,768
+normal,fixed084,after,24,14,96,84,0,10,0,0.84,768
+normal,fixed084,retained,24,14,96,84,0,10,0,0.84,768
+normal,synchronous,before,24,5,96,68,0,27,0,0.942207,0
+normal,synchronous,after,24,5,96,76,0,20,0,0.942207,0
+normal,synchronous,retained,24,6,96,77,0,19,0,0.936249,32
+frozen,local,before,24,0,96,0,0,96,0,0.84,768
+frozen,local,after,24,0,96,0,0,96,0,0.84,768
+frozen,local,retained,24,0,96,0,0,96,0,0.84,768

@@ -198,8 +198,10 @@ sensorischer Folge beim Abruf. Bei festem Hintergrund ist die
 Wirkungszuordnung reproduzierbar gelernt. Der kontextabhängige
 Abruf gewinnt bei einer festen, unabhängig bestätigten
 [Schwellenintervention](action_effect/reserve/CONFIRM.md) an
-Zuverlässigkeit. Der nächste Lernversuch prüft, ob lokal
-regulierte Zellen diese Reserve selbst entwickeln. Im
+Zuverlässigkeit. Ein [lokaler Regler](action_effect/adaptive_reserve/confirmation/README.md)
+verbesserte den Abruf in der Miniwelt gegenüber deaktivierter
+Regelung. Die Übertragung in das dauerhaft lernende Baby-1
+bleibt separat zu prüfen. Im
 [Debian-Vergleich](baby1_action_copy/README.md) erzeugte die
 frühe Kopie lokale Gewichtsereignisse. Die Handlungswahl aller
 plastischen Copy-Arme blieb gleich und hinter der
