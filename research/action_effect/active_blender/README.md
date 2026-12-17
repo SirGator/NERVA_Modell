@@ -1,0 +1,36 @@
+# Aktive monokulare Wahrnehmung in Blender
+
+Zwei räumliche Anordnungen mit vertauschten axialen Tiefen ergeben in der Mittelstellung **dasselbe 1280×800-RGB-Bild** und dieselben tonischen Rezeptorimpulse. Nach einer seitlichen Kameraaktion erzeugen sie unterschiedliche vorzeichenbehaftete Reizmuster. Das belegt, dass die eigene Bewegung in diesem Versuchsaufbau Information liefert, die im einzelnen Bild fehlt. Die Kameraposition und der Tiefenwert wurden nur für die Szenenkonstruktion und externe Messung verwendet. [Versuchsplan](PLAN.md) · [RGB- und Rezeptormessungen](results/sensor_summary.json)
+
+## Bewegung bei unveränderter Blickrichtung
+
+| Szene und Kameraschritt | Cyanfarbener Körper | Orangefarbener Körper |
+| --- | ---: | ---: |
+| Cyan näher · links | +80,56 px | +43,94 px |
+| Cyan näher · rechts | −80,53 px | −44,02 px |
+| Orange näher · links | +44,28 px | +80,11 px |
+| Orange näher · rechts | −44,24 px | −80,08 px |
+
+Die Werte stammen aus den Schwerpunkten der sichtbaren Farbflächen im gerenderten Bild. Sie messen eine Bildverschiebung bei axialer Tiefe in fester Kamerageometrie. Alle **12** Translationsproben erzeugten sichtbare Änderungen mit phasischer Rezeptorantwort. Die **12** Warteproben waren still. Bei gleichem zentralem Vorbild hat der erwartete linke Translationsschritt **je zwei**, der rechte **je vier** ausschließlich in einer Tiefenanordnung aktive signierte Eingangsadressen. Die volle Zeitstruktur trägt weitere Unterschiede. [Native Rezeptorimpulse und optische Messwerte](results/receptor_transitions.json)
+
+## Gegenprobe mit festem Kamerazentrum
+
+Beim Drehen verändert sich das Bild innerhalb derselben Szene. Zwischen den Tiefenanordnungen blieben alle fünf tonischen Antworten und die signierten Adressmengen beider zentraler Drehaktionen identisch. Bei der Rechtsdrehung wich **ein RGB-Pixel um höchstens fünf Kanalstufen** ab. Die zeitdiskreten Impulse waren für diese Aktion deshalb nicht exakt gleich. Diese Abweichung bleibt im Archiv. Die Adressgleichheit entspricht hier der geometrischen Konstruktion. [Vergleich nach Darstellungs- und Bewegungstyp](results/sensor_summary.json)
+
+## Konsequenz für das Gedächtnisexperiment
+
+Die vorhergehende physische Bewegung von links oder rechts in die Mitte liefert in den beiden Tiefenanordnungen unterschiedliche Rezeptorimpulse. Der mittlere Bildschirm danach ist identisch. Bei anschließender Wiederholung derselben Richtung unterscheidet sich die nächste Wirkung wieder. Damit kann eine neuronale Vorgängerspur grundsätzlich unterscheiden, was eine Abbildung allein aus aktuellem Bild und Aktionskopie in diesen Fällen nicht eindeutig vorhersagen kann. Die Analyse misst die Sensorinformation. Sie prüft noch nicht ihre Speicherung, die neuronale Verwendung oder die Wiedererkennung eines Objekts aus neuen Perspektiven. [Prüfung der ungleichen Vorgeschichte](history.py)
+
+## Reproduktion
+
+Die Geometrie wurde in Blender 4.5.3 LTS mit Cycles auf der CPU gerendert. Das offizielle Linux-Archiv wurde gegen die veröffentlichte SHA-256-Prüfsumme verifiziert. Die Rohbilder bleiben außerhalb des Repositorys. Ein unabhängiger Rendervorgang reproduzierte alle **20** dekodierten RGB-Bilder und alle **36** Rezeptorübergänge exakt. Blender schreibt Datum und Laufzeit in die PNG-Metadaten. Beim Rerender ändern sich daher die PNG-Dateihashes, während die separaten RGB-Hashes unverändert bleiben. [Offizielle Version](https://download.blender.org/release/Blender4.5/) · [Blender-Handbuch zum Hintergrundrendering](https://docs.blender.org/manual/en/latest/advanced/command_line/render.html)
+
+Aus dem `research`-Verzeichnis einen neuen temporären oder privaten Renderordner wählen. Die Messung verwendet die bereits vorhandenen Rust-Programme des Debian-Rezeptorpfads. Die archivierte Zuordnung wird vor Vergleich der Impulse geprüft.
+
+```bash
+blender --background --factory-startup --python-exit-code 1 \
+  --python action_effect/active_blender/render.py -- /pfad/zur/neuen/ausgabe
+python3 -B -m action_effect.active_blender.sensor verify
+python3 -B -m action_effect.active_blender.render_replay --rendered /pfad/zur/neuen/ausgabe
+python3 -B -m action_effect.active_blender.history
+```
