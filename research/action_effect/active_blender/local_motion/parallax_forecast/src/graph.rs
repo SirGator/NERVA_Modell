@@ -43,10 +43,19 @@ pub(crate) fn address(x: usize, y: usize, channel: usize) -> usize {
 }
 
 pub(crate) fn neuron(net: &mut Network, position: Position3D, threshold: f32) -> Result<()> {
+    neuron_with_polarity(net, position, threshold, Polarity::Excitatory)
+}
+
+pub(crate) fn neuron_with_polarity(
+    net: &mut Network,
+    position: Position3D,
+    threshold: f32,
+    polarity: Polarity,
+) -> Result<()> {
     net.add_neuron(Neuron::new(
         NeuronId(net.neuron_count() as u64),
         position,
-        Polarity::Excitatory,
+        polarity,
         None,
         NeuronConfig {
             threshold,

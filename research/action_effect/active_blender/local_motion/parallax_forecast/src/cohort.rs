@@ -3,6 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::evidence;
 use crate::feature_graph::{AFTER_LATCH, CHANNELS, Feature, Native, WIDTH};
 use crate::graph::{Tissue, address, blind_episode, neuron, wire};
+use crate::motion_context;
 use crate::pools::{self, DIRECTIONS, Regional};
 use crate::{Cut, Field, Pathway, Result, Trace, Triple};
 use nerva::{
@@ -74,20 +75,31 @@ struct Layout {
     sign: usize,
     size: usize,
     teacher: usize,
+    teacher_end: usize,
     carrier: usize,
+    banks: usize,
+    context: Option<motion_context::Layout>,
 }
 
 impl Layout {
-    fn new(copy: usize, features: usize, tiles: usize) -> Self {
+    fn new(copy: usize, features: usize, tiles: usize, mode: Option<motion_context::Mode>) -> Self {
+        let banks = if mode.is_some() {
+            motion_context::STATES
+        } else {
+            1
+        };
         let clock = copy + PORTS;
         let anchor = clock + 1;
         let group = anchor + features;
         let action = group + tiles * CLASSES;
-        let route = action + tiles * CLASSES * PORTS;
-        let sign = route + tiles * CLASSES * CLASSES;
+        let route = action + tiles * CLASSES * PORTS * banks;
+        let sign = route + tiles * CLASSES * CLASSES * banks;
         let size = sign + tiles * DIRECTIONS;
         let teacher = size + tiles * CLASSES;
-        let carrier = teacher + tiles * CLASSES;
+        let teacher_end = teacher + tiles * CLASSES;
+        let context =
+            mode.map(|mode| motion_context::Layout::new(teacher_end, features, tiles, mode));
+        let carrier = context.as_ref().map_or(teacher_end, |context| context.end);
         Self {
             copy,
             clock,
@@ -98,12 +110,19 @@ impl Layout {
             sign,
             size,
             teacher,
+            teacher_end,
             carrier,
+            banks,
+            context,
         }
     }
 
-    fn route(&self, tile: usize, prior_class: usize, next_class: usize) -> usize {
-        self.route + (tile * CLASSES + prior_class) * CLASSES + next_class
+    fn route(&self, group: usize, bank: usize, next: usize) -> usize {
+        self.route + (group * self.banks + bank) * CLASSES + next
+    }
+
+    fn action(&self, group: usize, bank: usize, port: usize) -> usize {
+        self.action + (group * self.banks + bank) * PORTS + port
     }
 }
 
@@ -122,7 +141,7 @@ pub(crate) struct Graph {
 
 impl Graph {
     pub(crate) fn build(permuted: bool) -> Result<(Self, Tissue)> {
-        let (graph, net, sites) = Self::parts(permuted)?;
+        let (graph, net, sites) = Self::parts(permuted, None)?;
         let rule = PairStdp::new(&LearningConfig::default()).with_arrival_confirmation(
             ArrivalConfirmationConfig {
                 window_us: 20_000,
@@ -140,8 +159,9 @@ impl Graph {
     pub(crate) fn build_evidence(
         permuted: bool,
         policy: evidence::Policy,
+        context: Option<motion_context::Mode>,
     ) -> Result<(Self, Simulation<evidence::Rule>)> {
-        let (mut graph, mut net, sites) = Self::parts(permuted)?;
+        let (mut graph, mut net, sites) = Self::parts(permuted, context)?;
         graph.competing_teachers = true;
         let mut observed_sites = Vec::with_capacity(sites.len());
         for site in sites {
@@ -172,7 +192,10 @@ impl Graph {
         ))
     }
 
-    fn parts(permuted: bool) -> Result<(Self, Network, Vec<ArrivalConfirmationSite>)> {
+    fn parts(
+        permuted: bool,
+        context: Option<motion_context::Mode>,
+    ) -> Result<(Self, Network, Vec<ArrivalConfirmationSite>)> {
         let Regional {
             motion:
                 Native {
@@ -188,7 +211,7 @@ impl Graph {
             ..
         } = Regional::build(pools::Mode::Intact, pools::Relay::Serial)?;
         let mut net = tissue.into_parts().0;
-        let layout = Layout::new(net.neuron_count(), features.len(), centres.len());
+        let layout = Layout::new(net.neuron_count(), features.len(), centres.len(), context);
         let mut graph = Self {
             layout,
             features,
@@ -225,8 +248,8 @@ impl Graph {
         }
         for (cells_per_tile, threshold) in [
             (CLASSES, 1.),
-            (CLASSES * PORTS, 1.),
-            (CLASSES * CLASSES, 0.05),
+            (CLASSES * PORTS * l.banks, 1.),
+            (CLASSES * CLASSES * l.banks, 0.05),
             (DIRECTIONS, 0.18),
             (CLASSES, 0.18),
             (CLASSES, 1.),
@@ -236,6 +259,14 @@ impl Graph {
                     neuron(net, site(x, y), threshold)?;
                 }
             }
+        }
+        if let Some(context) = &l.context {
+            let anchors = self
+                .features
+                .iter()
+                .map(|f| site((f.x as i32 + f.dx) as usize, f.y));
+            let fields = self.centres.iter().map(|&(x, y)| site(x, y));
+            context.add_cells(net, anchors, fields)?;
         }
         if net.neuron_count() != l.carrier {
             return Err("cohort layout differs from its cell inventory".into());
@@ -261,6 +292,9 @@ impl Graph {
                 6_500,
                 false,
             )?);
+            if let Some(context) = &l.context {
+                context.wire_anchor(net, l.anchor + prior, prior)?;
+            }
             for (tile, &center) in self.centres.iter().enumerate() {
                 if phase(2 * f.x as i32 + f.dx, center, f.y, f.channel).is_some() {
                     let bin = class(f.dx);
@@ -296,14 +330,16 @@ impl Graph {
                     };
                     neuron(net, site(x, f.y), 1.)?;
                     wire(net, l.anchor + prior, carrier, 0.62, 2_300, false)?;
-                    wire(
-                        net,
-                        l.route(tile, class(f.dx), bin),
-                        carrier,
-                        0.62,
-                        100,
-                        false,
-                    )?;
+                    for bank in 0..l.banks {
+                        wire(
+                            net,
+                            l.route(tile * CLASSES + class(f.dx), bank, bin),
+                            carrier,
+                            0.62,
+                            100,
+                            false,
+                        )?;
+                    }
                     wire(
                         net,
                         carrier,
@@ -328,6 +364,15 @@ impl Graph {
                         100,
                         false,
                     )?;
+                    if let Some(context) = &l.context {
+                        context.wire_comparator(
+                            net,
+                            l.anchor + prior,
+                            prior,
+                            tile,
+                            f.dx.unsigned_abs() == 2,
+                        )?;
+                    }
                 }
             }
         }
@@ -365,31 +410,44 @@ impl Graph {
             let observation_tile = if permuted { tile ^ 1 } else { tile };
             for prior in 0..CLASSES {
                 let group = tile * CLASSES + prior;
-                for p in 0..PORTS {
-                    let action = l.action + group * PORTS + p;
-                    wire(net, l.group + group, action, 0.62, 2_000, false)?;
-                    self.cuts
-                        .copy
-                        .push(wire(net, l.copy + p, action, 0.62, 100, false)?);
+                let drive = if l.context.is_some() { 0.40 } else { 0.62 };
+                for bank in 0..l.banks {
+                    for p in 0..PORTS {
+                        let action = l.action(group, bank, p);
+                        wire(net, l.group + group, action, drive, 2_000, false)?;
+                        self.cuts
+                            .copy
+                            .push(wire(net, l.copy + p, action, drive, 100, false)?);
+                    }
+                    for next in 0..CLASSES {
+                        let target = l.route(group, bank, next);
+                        let observation = wire(
+                            net,
+                            l.teacher + observation_tile * CLASSES + next,
+                            target,
+                            0.02,
+                            100,
+                            false,
+                        )?;
+                        let candidates = (0..PORTS)
+                            .map(|p| wire(net, l.action(group, bank, p), target, 0.005, 100, true))
+                            .collect::<Result<_>>()?;
+                        sites.push(ArrivalConfirmationSite {
+                            target: NeuronId(target as u64),
+                            observation,
+                            candidates,
+                        });
+                    }
                 }
-                for next in 0..CLASSES {
-                    let target = l.route(tile, prior, next);
-                    let observation = wire(
-                        net,
-                        l.teacher + observation_tile * CLASSES + next,
-                        target,
-                        0.02,
-                        100,
-                        false,
-                    )?;
-                    let candidates = (0..PORTS)
-                        .map(|p| wire(net, l.action + group * PORTS + p, target, 0.005, 100, true))
-                        .collect::<Result<_>>()?;
-                    sites.push(ArrivalConfirmationSite {
-                        target: NeuronId(target as u64),
-                        observation,
-                        candidates,
-                    });
+                if let Some(context) = &l.context {
+                    for p in 0..PORTS {
+                        context.wire_action(
+                            net,
+                            tile,
+                            l.action(group, 0, p),
+                            l.action(group, 1, p),
+                        )?;
+                    }
                 }
             }
         }
@@ -407,6 +465,14 @@ impl Graph {
         if self.competing_teachers {
             audit.competitor_receipts.get_or_insert(0);
         }
+        let mut context_fields =
+            (l.context.is_some() && trace.context_audit.is_none()).then(|| {
+                self.centres
+                    .iter()
+                    .copied()
+                    .map(motion_context::Field::at)
+                    .collect::<Vec<_>>()
+            });
         let mut route_per_carrier = BTreeMap::new();
         let mut destination = BTreeSet::new();
         let mut predictions = BTreeSet::new();
@@ -415,6 +481,9 @@ impl Graph {
                 ObservationEvent::SpikeEmitted(spike) => {
                     let id = spike.neuron_id.0 as usize;
                     let at = spike.time.0 - base;
+                    if let (Some(layout), Some(fields)) = (&l.context, &mut context_fields) {
+                        layout.audit_spike(fields, id, at)?;
+                    }
                     if (l.copy..l.clock).contains(&id) {
                         trace.copies.push((at, id - l.copy));
                     } else if (l.anchor..l.group).contains(&id) && at == 18_000 {
@@ -429,7 +498,7 @@ impl Graph {
                             return Err("route gain outside the early interval".into());
                         }
                         audit.active_routes += 1;
-                    } else if (l.teacher..l.carrier).contains(&id) {
+                    } else if (l.teacher..l.teacher_end).contains(&id) {
                         if at != RECEIPT_CLOCK_US + 100 {
                             return Err("receipt gate outside the observed interval".into());
                         }
@@ -481,8 +550,15 @@ impl Graph {
                     time,
                     source,
                     target,
+                    amplitude,
                     ..
-                } if (l.teacher..l.carrier).contains(&(source.0 as usize)) => {
+                } => {
+                    if let (Some(layout), Some(fields)) = (&l.context, &mut context_fields) {
+                        layout.audit_input(fields, target.0 as usize, time.0 - base, amplitude);
+                    }
+                    if !(l.teacher..l.teacher_end).contains(&(source.0 as usize)) {
+                        continue;
+                    }
                     if time.0 - base != RECEIPT_CLOCK_US + 200
                         || !(l.route..l.sign).contains(&(target.0 as usize))
                     {
@@ -520,6 +596,9 @@ impl Graph {
                 .into_iter()
                 .map(|(at, x, y, channel, dx)| (at, Feature { x, y, channel, dx }).into()),
         );
+        if context_fields.is_some() {
+            trace.context_audit = context_fields;
+        }
         Ok(())
     }
     pub(crate) fn field_count(&self) -> usize {
@@ -544,10 +623,11 @@ impl Graph {
         let Some(audit) = &trace.cohort_audit else {
             return Err("missing cohort audit".into());
         };
-        if trace.receipt_count != audit.active_teacher_fields * CLASSES
+        let receipts = audit.active_teacher_fields * CLASSES * self.layout.banks;
+        if trace.receipt_count != receipts
             || audit
                 .competitor_receipts
-                .is_some_and(|count| count != audit.active_teacher_fields * CLASSES * (CLASSES - 1))
+                .is_some_and(|count| count != receipts * (CLASSES - 1))
             || trace.early.fast.len() + trace.early.slow.len() != audit.distinct_field_phases
         {
             return Err("inconsistent native receipt or field phases".into());

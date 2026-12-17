@@ -5,6 +5,7 @@ mod evidence;
 #[path = "../../native/src/graph.rs"]
 mod feature_graph;
 mod graph;
+mod motion_context;
 #[allow(dead_code)]
 #[path = "../../downstream/src/pools.rs"]
 mod pools;
@@ -93,6 +94,7 @@ struct Job {
     #[serde(default)]
     architecture: Architecture,
     evidence: Option<evidence::Policy>,
+    context: Option<motion_context::Mode>,
     training: Vec<Triple>,
     probes: Vec<Triple>,
 }
@@ -148,6 +150,8 @@ struct Trace {
     cohort_audit: Option<cohort::Audit>,
     #[serde(skip_serializing_if = "Option::is_none")]
     local_evidence: Option<evidence::Counts>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    context_audit: Option<Vec<motion_context::Field>>,
 }
 
 #[derive(Serialize)]
@@ -157,6 +161,8 @@ struct Record {
     architecture: Architecture,
     #[serde(skip_serializing_if = "Option::is_none")]
     evidence: Option<evidence::Policy>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    context: Option<motion_context::Mode>,
     cells: usize,
     contacts: usize,
     regions: usize,
@@ -223,6 +229,9 @@ fn run_with_options(job: Job, options: &checkpoint::Options) -> Result<Record> {
     {
         return Err("acquisition needs a third frame and no probe cut".into());
     }
+    if job.context.is_some() && job.evidence != Some(evidence::Policy::ThreeState) {
+        return Err("a prior motion context requires the three-state evidence rule".into());
+    }
     if let Some(policy) = job.evidence {
         if job.architecture.is_address() || options.requested() {
             return Err(
@@ -244,11 +253,13 @@ fn run_evidence(job: Job, policy: evidence::Policy) -> Result<Record> {
     let (graph, mut tissue) = cohort::Graph::build_evidence(
         matches!(job.architecture, Architecture::CohortPermuted),
         policy,
+        job.context,
     )?;
     let mut record = Record {
         control: job.control,
         architecture: job.architecture,
         evidence: Some(policy),
+        context: job.context,
         cells: tissue.network().neuron_count(),
         contacts: tissue.network().synapse_count(),
         regions: graph.field_count(),
@@ -290,6 +301,7 @@ fn run_path(
         control: job.control,
         architecture: job.architecture,
         evidence: None,
+        context: None,
         cells: tissue.network().neuron_count(),
         contacts: tissue.network().synapse_count(),
         regions: graph.regions(),
@@ -363,6 +375,7 @@ mod tests {
             control: Control::Intact,
             architecture: Architecture::Address,
             evidence: None,
+            context: None,
             training: (0..3)
                 .flat_map(|_| [first.clone(), reverse.clone()])
                 .collect(),
@@ -425,6 +438,7 @@ mod tests {
                 control,
                 architecture: Architecture::Address,
                 evidence: None,
+                context: None,
                 training: vec![fixture(0); 3],
                 probes: vec![fixture(0)],
             })?;
@@ -460,6 +474,7 @@ mod tests {
             control: Control::Intact,
             architecture: Architecture::Cohort,
             evidence: None,
+            context: None,
             training: training.clone(),
             probes: vec![
                 short.clone(),
@@ -510,6 +525,7 @@ mod tests {
                 control,
                 architecture: Architecture::Cohort,
                 evidence: None,
+                context: None,
                 training: training.clone(),
                 probes: vec![long.clone()],
             })?;
@@ -518,6 +534,105 @@ mod tests {
                 null.probes[0].forecast.is_empty() && null.probes[0].early == Fields::default()
             );
             assert_eq!(null.probes[0].late, early.late);
+        }
+        Ok(())
+    }
+
+    fn context_fixture(extra_fast: Option<bool>) -> Triple {
+        let prior = [(0, 1, 1), (1, 1, 2)]
+            .into_iter()
+            .chain(extra_fast.map(|fast| (2, 1, if fast { 2 } else { 1 })));
+        let mut images: [Vec<Pulse>; 3] = Default::default();
+        for (y, x, dx) in prior {
+            let next = if extra_fast == Some(false) { 2 } else { 1 };
+            for (image, coordinate) in images.iter_mut().zip([x, x + dx, x + dx + next]) {
+                for channel in 0..4 {
+                    image.push((500, (y * WIDTH + coordinate) * CHANNELS + channel));
+                }
+            }
+        }
+        let [a, b, c] = images;
+        Triple {
+            a,
+            b,
+            c: Some(c),
+            motor: Some(0),
+            cut: Cut::None,
+        }
+    }
+
+    #[test]
+    fn local_native_context_separates_same_carrier_and_silences_ties() -> Result<()> {
+        use motion_context::{Decision, Mode};
+        let fast = context_fixture(Some(true));
+        let slow = context_fixture(Some(false));
+        let neutral = context_fixture(None);
+        let make = |mode| Job {
+            control: Control::Intact,
+            architecture: Architecture::Cohort,
+            evidence: Some(evidence::Policy::ThreeState),
+            context: Some(mode),
+            training: (0..3).flat_map(|_| [fast.clone(), slow.clone()]).collect(),
+            probes: vec![
+                fast.clone(),
+                slow.clone(),
+                neutral.clone(),
+                Triple {
+                    c: None,
+                    ..fast.clone()
+                },
+            ],
+        };
+        let local = run(make(Mode::Local))?;
+        let collapsed = run(make(Mode::Collapsed))?;
+        let permuted = run(make(Mode::Permuted))?;
+        for control in [&collapsed, &permuted] {
+            assert_eq!(
+                (local.cells, local.contacts, local.regions),
+                (control.cells, control.contacts, control.regions)
+            );
+            for (a, b) in local.probes.iter().zip(&control.probes) {
+                assert_eq!(a.outcome, b.outcome);
+                assert_eq!(a.late, b.late);
+                assert_eq!(a.context_audit, b.context_audit);
+            }
+        }
+        fn common(trace: &Trace) -> Vec<i32> {
+            trace
+                .forecast
+                .iter()
+                .filter(|f| f.x == 2 && f.y == 0 && f.channel == 0)
+                .map(|f| f.dx)
+                .collect()
+        }
+        for (index, (counts, decision)) in [
+            ([4, 8], Some(Decision::Fast)),
+            ([8, 4], Some(Decision::Slow)),
+            ([4, 4], None),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let field = local.probes[index]
+                .context_audit
+                .as_ref()
+                .unwrap()
+                .iter()
+                .find(|f| (f.x, f.y) == (2, 2))
+                .unwrap();
+            assert_eq!(field.received, counts);
+            assert_eq!(field.decision, decision);
+        }
+        assert_eq!(common(&local.probes[0]), vec![1]);
+        assert_eq!(common(&local.probes[1]), vec![2]);
+        assert!(common(&local.probes[2]).is_empty());
+        assert_eq!(common(&collapsed.probes[0]), common(&collapsed.probes[1]));
+        assert_eq!(local.probes[0].early, local.probes[3].early);
+        assert_eq!(local.probes[0].forecast, local.probes[3].forecast);
+        for trace in &local.probes[..2] {
+            let audit = trace.cohort_audit.as_ref().unwrap();
+            assert_eq!(audit.routed_events, audit.distinct_field_phases);
+            assert_eq!(audit.multi_route_carriers, 0);
         }
         Ok(())
     }
