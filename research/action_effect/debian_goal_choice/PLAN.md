@@ -1,0 +1,13 @@
+# Reale Debian-Handlungsauswahl nach gelerntem sichtbarem Ziel
+
+LR-0090-I hat den Erwerb eines vorwärts gerichteten Wirkungsabrufs bei einer festen Schreibposition nachgewiesen. Dieser Versuch prüft die inverse Zuordnung. Das native Gewebe erhält das Sensorbild eines gewünschten sichtbaren Effekts und entscheidet anhand der Motorpopulationen. Ein neuer Offline-Debian-Gast führt die gewählte Taste physisch aus. Die Zielzuordnung und das Pixelkriterium bleiben Teil der externen Prüfung.
+
+## Festgelegter Versuchsbereich
+
+Vier neue Netzstarts 92711 bis 92714 erwerben an den bestätigten A/B/Warte-Folgen der leeren Textzeile in den Farb- und Formzuständen. Je Start gibt es 32 ausgewogene Erwerbsblöcke. Der lokale Rückweg wird während des Erwerbs über eine verzögerte Spur der tatsächlich angeregten Motorgruppe mit der sensorischen Wirkung zusammengebracht. Die Netzaufrufe erhalten echte lokal transduzierte Pulse und die Motorports. Die sichtbaren Zielreize der Prüfung stammen aus den früher aufgenommenen Muster- und Lichtzuständen mit gleicher Schreibposition. Ihre Pulse sind bereits aus dem Erwerb bekannt. Die Wahl wird in einem frischen, separat aufgebauten Gast mit geprüfter identischer RGB-Ausgangslage umgesetzt.
+
+Verglichen werden zeitlich passende Zuordnung mit Plastizität, eingefrorene Synapsen, stummgeschaltete verzögerte Motorspur, ausgewogen vermischte Zuordnung und umgekehrte Zuordnung. Eine Zufallskontrolle zieht je Entscheidung gleichverteilt eine der beiden Tasten ohne Zielinformation. Der Wartetest verwendet das unveränderte Zielbild. Ein nativ ausgebliebener oder uneindeutiger Motorentscheid wird als Warten ausgeführt. Die Testepisoden schreiben keine Gewichtsänderungen in den Erwerbszustand.
+
+## Entscheidung
+
+Für jede Kombination aus Netzstart und Gast werden beide sichtbaren Tastenziele sowie das Warteziel geprüft. Eine Handlung zählt bei einem Tastenziel nur als richtig, wenn der physisch gemessene Nachfolger den Zielpixelhash exakt erreicht. Zuverlässige Auswahl in diesem engen Bereich verlangt mindestens 12/16 richtige Tastenziele, mindestens sechs zusätzliche Treffer gegenüber der Zufallskontrolle und höchstens zwei Treffer je eingefrorenem, vermischtem und motorspurlosen Arm. Vor Erwerb sind höchstens zwei von 16 korrekte native Tastenausgaben zulässig. Mindestens sieben der acht Warteziele müssen ohne Taste bestätigt werden. Die umgekehrte Zuordnung wird zusätzlich mit dem Bild der jeweils anderen Taste verglichen. Gerechnet werden Rohzählungen über die vier Netzstarts und zwei physischen Zustände. Die Sichtmuster sind bekannt. Der Versuch misst die Nutzung des erworbenen Zusammenhangs bei vorgegebenem Ziel, mit realer HID-Folge im Gast und unveränderter visueller Ausgangslage.

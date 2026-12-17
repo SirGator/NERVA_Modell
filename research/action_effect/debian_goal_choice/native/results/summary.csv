@@ -1,0 +1,13 @@
+arm,phase,cases,normal,reverse,wait_quiet,ambiguous_goals,missing_goals,changes
+chronological,before,24,0,0,24,0,48,18864
+chronological,after,24,24,0,24,0,0,18864
+frozen,before,24,0,0,24,0,48,0
+frozen,after,24,0,0,24,0,48,0
+swapped,before,24,0,0,24,0,48,18864
+swapped,after,24,0,24,24,0,0,18864
+trace_off,before,24,0,0,24,0,48,0
+trace_off,after,24,0,0,24,0,48,0
+first_repeat,before,24,0,0,24,0,48,29184
+first_repeat,after,24,0,0,24,48,0,29184
+first_only,before,24,0,0,24,0,48,17160
+first_only,after,24,0,0,24,48,0,17160

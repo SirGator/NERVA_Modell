@@ -1,0 +1,7 @@
+arm,before_keys_correct,trials,key_correct,opposite,abstain,wait_correct
+paired,0,24,16,0,0,8
+frozen,0,24,0,0,16,8
+trace_off,0,24,0,0,16,8
+mixed,0,24,0,0,16,8
+swapped,0,24,0,16,0,8
+random,0,24,10,6,0,0
