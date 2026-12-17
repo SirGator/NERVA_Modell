@@ -14,6 +14,7 @@ fn causal_probes_preserve_the_serialized_parent_state() {
             mode: Mode::Local,
             motor_groups: groups,
             effect_protection: EffectProtection::LocalReserve,
+            motor_feature_input: MotorFeatureInput::All,
         },
     )
     .unwrap();

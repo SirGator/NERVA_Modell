@@ -142,6 +142,14 @@ enum Action {
     Indexed(usize),
 }
 
+#[derive(Clone, Copy, Default, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum MotorFeatureInput {
+    #[default]
+    All,
+    Direct,
+}
+
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Request {
@@ -151,6 +159,8 @@ enum Request {
         motor_groups: GroupMap,
         #[serde(default)]
         effect_protection: EffectProtection,
+        #[serde(default)]
+        motor_feature_input: MotorFeatureInput,
     },
     Propose {
         tonic: Vec<Pulse>,
@@ -365,6 +375,7 @@ fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
         mode,
         motor_groups,
         effect_protection,
+        motor_feature_input,
     } = request
     {
         if current.is_some() {
@@ -372,7 +383,7 @@ fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
         }
         motor_groups.validate()?;
         let layout = Layout::new(motor_groups.len());
-        let brain = brain::build(
+        let mut brain = brain::build(
             seed,
             &motor_groups,
             mode != Mode::Frozen,
@@ -380,6 +391,9 @@ fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
             effect_protection,
             layout,
         )?;
+        if matches!(motor_feature_input, MotorFeatureInput::Direct) {
+            brain::cut_feature_path(&mut brain, layout, brain::FeaturePath::Coincidence)?;
+        }
         let cells = brain.network().neuron_count();
         let contacts = brain.network().synapse_count();
         *current = Some(Session {
