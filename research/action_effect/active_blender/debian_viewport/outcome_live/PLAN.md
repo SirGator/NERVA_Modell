@@ -1,0 +1,26 @@
+# Freie Kamerawahl in Blender mit lokaler Aktionsspur
+
+Festlegung vor der neuen Messung. Verglichen werden acht frische Debian-Live-Gäste, höchstens zwei gleichzeitig. Die graphischen Eingaben stammen im freien Teil direkt aus der laufenden Blender-Anwendung. Der vorab erhobene Pilot dient ausschließlich der Einübung. Frühere physische Wahlserien und die zwei Transferaufnahmen werden nicht erneut als freie Entscheidungen gezählt.
+
+## Matrix und Eintritt
+
+| Netzstart | Neue laufende Ansicht | 16 archivierte Erfahrungen |
+| --- | --- | --- |
+| 95721 | ursprüngliche Blender-Geometrie | achtmal links, rechts |
+| 95722 | gespiegelte, versetzte, verkleinerte Körper | achtmal rechts, links |
+
+Pro Start erhalten `intact`, `cut`, `frozen` und `uniform` eigene Gäste mit identischer Anfangsszene und Kamera bei 0. Die drei nativen Varianten verwenden je 6.550 Zellen und 604.834 Kontakte, dasselbe frühe Stimmrecht mit Vorhersage sowie zwei motorische Anschlüsse. Die zweite Variante trennt den Einfluss der neuen Spur auf die Motorik. Die dritte verwendet die intakte Schaltung mit von Anfang an eingefrorenen Gewichten. Die externe Kontrolle zieht Links oder Rechts mit gleicher Wahrscheinlichkeit aus `Random(seed ^ 0xD17E)`, ohne Warten. Sie hat kein lernendes Gewebe.
+
+Das Programm mit SHA256 `b06e05bb24cfb03e9b57943447db1731813e3984bde8889eea406e3f4a789c3d` erhält in allen nativen Armen zuerst 16 Erfahrungen aus `../outcome_replay/results/pilot.json.gz` mit SHA256 `76c6aba376a0c1b26ead2d9598582fbffd4b88f6d645a9134eb283c8b61b8562`. Es sind wiederholte gemessene Rezeptorübergänge des Piloten. Vor- und Nachbild eines Pilotübergangs stammen zusammen aus der physischen Aufzeichnung. Zwischen den Übergängen kann sich die Prüfsumme des RGB-Bildes derselben Kameraposition unterscheiden. Die Kontinuität der tonischen Codes wird geprüft. Kein aktueller Gast erhält für die Einübung eine Taste. Die Gleichverteilung hat keine Einübung.
+
+## Freier Lauf
+
+32 Gelegenheiten je Gast. Kein Neustart zwischen Einübung und freien Entscheidungen. Der erste Vorschlag kann noch die letzte Aktionskopie des Piloten berücksichtigen. Jedes native Fenster dauert simuliert 64 ms mit einer Entscheidungsgrenze von 43 ms. Die reale Dauer wird separat erfasst. Der einzige Eingang der Handlungsauswahl ist das kontinuierlich gelesene und frisch transduzierte Vollbild. Die native Wahl führt zu einer physischen Pfeiltaste oder zu Abwarten. Die vorgesehene Netzrückmeldung enthält ausschließlich den quittierten Motoranschluss und die frisch gemessenen signierten Differenzimpulse. Es gibt keine Rückführung der Blickposition, der Sollrichtung, des Testscores oder der erwarteten Wirkung. Die Kamera bleibt in allen Armen auf fünf Positionen von −2 bis +2 beschränkt.
+
+Jede tatsächliche Taste erfordert den QMP-Druck und die Freigabe sowie die zutreffende Blender-Meldung. Warten muss ohne Taste bleiben. Bei verändertem Vordergrund vor der Wahl, fehlender Quittung oder unklarem Anschluss endet der Lauf ohne Ersatz. Beide Medien müssen schreibgeschützt sein. Das Testsystem hat keinen Netzwerkadapter und keine Verbindung zur dauerhaften VM. Die physische Bildprüfung verwendet wie zuvor beide Farbschwerpunkte. Beide müssen sich bei einem Schritt um mehr als 10 Pixel entgegen der Kamerarichtung bewegen und sonst um weniger als einen Pixel. Auch geringste RGB-Abweichungen werden unverändert transduziert. Technische Abnahme erfordert alle 256 Gelegenheiten, 192 native Entscheidungen mit Rückmeldungen, vollständige Bewegungskontrolle, exakte erneute Transduktion und exakt wiederholbare native Antworten einschließlich aller 96 Einübungen.
+
+## Vorab definierte Vergleiche
+
+* **Kurze Anpassung.** Zähle zwei direkt aufeinanderfolgende wirkungslose Betätigungen derselben Pfeiltaste als eine Wiederholung. Eine Serie von k solchen Anschlägen zählt k−1. Bei beiden Starts muss `intact` weniger Wiederholungen als `cut` und mindestens genauso viele wirksame Bewegungen erreichen. Abwarten alleine kann dieses Kriterium nicht verbessern, wenn dadurch Bewegungen verloren gehen. Zusätzlich werden die Zahl aller Randanschläge und deren unmittelbare Fortsetzungen getrennt beobachtet.
+* **Exploration.** Pro Start zählt jede gerichtete Positionsänderung einmal. In der ursprünglichen Geometrie werden die zwei eingeübten Richtungen zwischen 0 und −1 für sämtliche Arme vom Neuheitszähler ausgenommen. In der gespiegelten Szene sind alle acht sichtbaren Übergänge neu. Ein Erfolg erfordert in beiden Starts strikt mehr neue gerichtete Übergänge als bei `frozen` und `uniform`, bei mindestens ebenso vielen wirksamen Bewegungen wie bei jeder Kontrolle. Hat eine Kontrolle alle möglichen Übergänge, kann das strengere Kriterium dort nicht erfüllt werden. Umfang der Abdeckung und Besuch aller fünf Positionen bleiben sichtbar.
+* **Verlauf.** Berichte Bewegungen, Warten, Randanschläge, unmittelbare Rückwege und neu erschlossene Übergänge über den ganzen Lauf und zwei feste Hälften mit je 16 Gelegenheiten. Die Netzstarts, Szenen und Einübungsrichtungen sind hier gekoppelt. Die einzelnen Schritte sind abhängig. Aus dem Vergleich folgt keine isolierte Wirkung des Szenenwechsels und keine allgemeine Bedienkompetenz.
