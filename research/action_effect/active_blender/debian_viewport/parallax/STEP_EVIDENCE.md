@@ -23,4 +23,16 @@ Kombinationen aus lokalem Feld, früherem signiertem Versatz und Motorport.
 Ein zusätzliches örtliches Merkmal zur vorhergehenden Bewegungsverteilung
 verringert in der Beobachterrechnung die verbleibende Mehrdeutigkeit. Es
 erhöht zugleich die Zahl der lokalen Kontexte ohne beobachtete Stütze.
-[Beobachterprüfung der zusammenfallenden lokalen Kontexte](step_transfer/CONTEXT_ALIAS.md)
+[Beobachterprüfung der zusammenfallenden lokalen Kontexte](step_transfer/CONTEXT_ALIAS.md) · [Erreichbare Obergrenze für deterministische Ausgaben pro Kontextschlüssel](https://github.com/SirGator/NERVA_Math/blob/7e8643ebfc4fe6aaa2f69366293db9cc4543872a/research/lean/Research/Model/Grounding.lean#L46)
+
+## Bestätigung auf einer neuen Bildfamilie
+
+Die unveränderten drei Lernarme unterschieden die nächste Schrittweite vor C auf **15/15** Paaren mit exakt gleichem sensorischem Präfix. Bei eingefrorenen Gewichten und getrennten Bestätigungswegen blieben alle **15** frühen Vergleiche ohne richtige Antwort. Das verbleibende physische Paar hatte eine Abweichung von jeweils **1 µs** in drei der Feinimpulse. Es wurde unverändert dem Modell übergeben und aus der strengen Kontrastzahl herausgehalten. Bei diesem Paar erreichten alle drei erwerbenden Arme ebenfalls die richtige Reihenfolge. Die Neuaufnahme bestätigt den Erwerb und die Übertragung des Vorhersageeffekts in dieser Familie. Welche der drei lokalen Regeln hier erfolgreicher ist, ließ sich anhand der richtigen Schrittweitenpaare nicht unterscheiden.
+
+| Lokale Regel | Streng gematchte Paare | Mehrfach genutzte Träger |
+| --- | ---: | ---: |
+| Abschwächung bei fehlender Bestätigung | 15/15 | 1.930/5.459 (35,4 %) |
+| Nur bestätigter Zuwachs | 15/15 | 2.758/6.128 (45,0 %) |
+| Abschwächung nur bei eindeutigem Widerspruch | 15/15 | 2.105/5.843 (36,0 %) |
+
+Beide Ausführungen waren exakt reproduzierbar. Die Grenze von zehn Prozent wurde in keinem lernenden Arm erfüllt. [Physische Neuaufnahme](step_confirmation/README.md) · [Vollständige bestätigende Messungen](step_confirmation/results/evidence.json)

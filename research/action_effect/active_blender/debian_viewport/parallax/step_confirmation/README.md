@@ -85,3 +85,28 @@ im ursprünglichen Versuch im Forschungs-Buildverzeichnis verfügbar sein.
 python3 -B -m "$module.export" verify \
   --private "$PRIVATE" --assets "$ASSETS" --sensor "$FINE_SENSOR"
 ```
+
+## Modellvergleich bei unverändertem Erwerb
+
+Die drei zuvor festgelegten lernenden Varianten unterschieden alle 15 exakt
+gematchten Schrittweitenpaare vor dem dritten Bild. Die eingefrorene Variante
+und die Variante ohne lokale Bestätigung erreichten 0 von 15. Das
+physische Paar mit der Zeitabweichung bleibt in den Einzelantworten sichtbar
+und wird im Bericht getrennt ausgewertet. Das Training verwendet
+ausschließlich die zuvor publizierte Erwerbsfamilie. Die Wiederholung war für
+beide Aufnahmen und alle nativen Antworten exakt. [Vergleich und Reichweite](../STEP_EVIDENCE.md) · [Prüfergebnisse](results/evidence.json)
+
+Mit dem gepinnten [Rust-Host](https://github.com/SirGator/NERVA_Modell/blob/570291513e9b354dc7df19330ee656d816db113c/research/action_effect/active_blender/local_motion/parallax_forecast/EVIDENCE.md) lässt sich der Vergleich ab `research` wiederholen.
+
+```bash
+lab=action_effect/active_blender/debian_viewport/parallax
+python3 -B -m action_effect.active_blender.debian_viewport.parallax.step_evidence \
+  --archive "$lab/step_transfer/results/observations.json.gz" \
+  --confirmation-archive "$lab/step_confirmation/results/observations.json.gz" \
+  --confirmation-sha256 5549113bf2539f918c796fb0cea913ed67050532c7eacdf37e061b253016f9f0 \
+  --binary /pfad/zum/nerva-active-blender-parallax-forecast \
+  --binary-sha256 2e9dd12ae459e32f04d112c58c807e8e375395bf2d3ed525ed6395454f49e76e \
+  --reference "$lab/step_transfer/results/cohort_audit.json" \
+  --verify-against "$lab/step_confirmation/results/evidence.json" \
+  --output /pfad/zur/neuen/evidence.json
+```
