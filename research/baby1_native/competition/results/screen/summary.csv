@@ -1,0 +1,5 @@
+arm,sessions,steps,near_quorum,all_groups,quorums,timely_inhibition_steps,wait,no_quorum,first_tie,before_first,changed_action,varied_sessions,changed_fork
+baseline,4,384,383,374,2654,0,22,1,21,0,0,4,1
+short-loop,4,384,381,166,2411,139,16,1,15,0,68,4,1
+early-trigger,4,384,379,371,2642,0,21,2,19,2,27,4,1
+short-early,4,384,370,128,2245,240,40,4,36,163,239,4,0

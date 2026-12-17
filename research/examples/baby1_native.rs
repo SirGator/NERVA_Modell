@@ -65,6 +65,32 @@ impl Mode {
     }
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum Competition {
+    #[default]
+    Baseline,
+    ShortLoop,
+    EarlyTrigger,
+    ShortEarly,
+}
+
+impl Competition {
+    fn trigger(self) -> f32 {
+        match self {
+            Self::Baseline | Self::ShortLoop => 1.,
+            Self::EarlyTrigger | Self::ShortEarly => 0.50,
+        }
+    }
+
+    fn delays(self) -> (u64, u64) {
+        match self {
+            Self::Baseline | Self::EarlyTrigger => (210, 180),
+            Self::ShortLoop | Self::ShortEarly => (20, 20),
+        }
+    }
+}
+
 fn nid(i: usize) -> NeuronId {
     NeuronId(i as u64)
 }
@@ -116,7 +142,7 @@ fn sample(draw: &mut Draw, candidates: impl Iterator<Item = usize>, take: usize)
     ids
 }
 
-fn build(seed: u64, mode: Mode) -> Result<Tissue> {
+fn build(seed: u64, mode: Mode, competition: Competition) -> Result<Tissue> {
     let mut net = sensory::graph(seed)?;
     let mut draw = Draw(seed ^ 0x9056aa38);
     for i in 0..ASSOC {
@@ -171,7 +197,7 @@ fn build(seed: u64, mode: Mode) -> Result<Tissue> {
             NeuronConfig {
                 resting_potential: 0.,
                 reset_potential: 0.,
-                threshold: 1.,
+                threshold: competition.trigger(),
                 membrane_tau_us: 2_500.,
                 refractory_period_us: 2_000,
                 ..Default::default()
@@ -187,14 +213,21 @@ fn build(seed: u64, mode: Mode) -> Result<Tissue> {
             connect(&mut net, (pre, post), 0.065, 1_500, true)?;
         }
     }
+    let (to_inhibitor, to_rival) = competition.delays();
     for post in MOTOR..COMPETITORS {
         let group = (post - MOTOR) / PER_ACTION;
         for pre in sample(&mut draw, FRONT..MOTOR, 24) {
             connect(&mut net, (pre, post), 0.155, 440, true)?;
         }
-        connect(&mut net, (post, COMPETITORS + group), 0.58, 210, false)?;
+        connect(
+            &mut net,
+            (post, COMPETITORS + group),
+            0.58,
+            to_inhibitor,
+            false,
+        )?;
         for rival in (0..EFFECTORS).filter(|&i| i != group) {
-            connect(&mut net, (COMPETITORS + rival, post), 0.29, 180, false)?;
+            connect(&mut net, (COMPETITORS + rival, post), 0.29, to_rival, false)?;
         }
     }
     let cfg = LearningConfig {
@@ -273,16 +306,16 @@ struct Agent {
 }
 
 impl Agent {
-    fn new(seed: u64, mode: Mode) -> Result<Self> {
+    fn new(seed: u64, mode: Mode, competition: Competition) -> Result<Self> {
         Ok(Self {
             mode,
             clock: 0,
             random: seed ^ 0xade215,
-            tissue: build(seed, mode)?,
+            tissue: build(seed, mode, competition)?,
         })
     }
 
-    fn observe(&mut self, rgb: &[u8], width: usize, height: usize) -> Result<Value> {
+    fn observe(&mut self, rgb: &[u8], width: usize, height: usize, timing: bool) -> Result<Value> {
         let origin = self.clock.checked_mul(STEP_US).ok_or("frame clock")?;
         let pulses = transduce(rgb, width, height)?;
         for &(t, a) in &pulses {
@@ -299,6 +332,8 @@ impl Agent {
         let mut changes = 0;
         let mut motor_counts = [0_u8; EFFECTORS];
         let mut motor_quorum = [None; EFFECTORS];
+        let mut first_motor = [None; EFFECTORS];
+        let mut first_inhibitor = [None; EFFECTORS];
         let mut seen = [false; EFFECTORS * PER_ACTION];
         for event in self.tissue.drain_event_log().into_events() {
             match event {
@@ -319,10 +354,14 @@ impl Agent {
                     if (MOTOR..COMPETITORS).contains(&id) && !seen[id - MOTOR] {
                         seen[id - MOTOR] = true;
                         let group = (id - MOTOR) / PER_ACTION;
+                        first_motor[group].get_or_insert(t);
                         motor_counts[group] += 1;
                         if motor_counts[group] == 2 {
                             motor_quorum[group] = Some(t);
                         }
+                    }
+                    if id >= COMPETITORS {
+                        first_inhibitor[id - COMPETITORS].get_or_insert(t);
                     }
                 }
                 ObservationEvent::WeightChanged { .. } => changes += 1,
@@ -349,12 +388,17 @@ impl Agent {
         };
         self.clock += 1;
         let (cells, edges, topology) = layout(&self.tissue);
-        Ok(json!({
+        let mut answer = json!({
             "step": self.clock, "mode": self.mode, "action": ACTIONS[selected],
             "native": ACTIONS[native], "cells": cells, "edges": edges, "topology": topology,
             "spikes": count, "hashes": h, "changes": changes,
             "motor": motor_counts, "quorum_us": motor_quorum, "receptor_pulses": pulses.len()
-        }))
+        });
+        if timing {
+            answer["motor_timing"] =
+                json!({"first_motor_us": first_motor, "first_inhibitor_us": first_inhibitor});
+        }
+        Ok(answer)
     }
 
     fn validate(&self) -> Result<()> {
@@ -416,6 +460,8 @@ enum Request {
         width: usize,
         height: usize,
         path: PathBuf,
+        #[serde(default)]
+        motor_timing: bool,
     },
     Save {
         save: PathBuf,
@@ -425,11 +471,24 @@ enum Request {
 fn main() -> Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     let mut agent = match args.as_slice() {
-        [kind, seed, _, mode] if kind == "--stream" => {
-            Agent::new(seed.parse()?, serde_json::from_value(json!(mode))?)?
+        [kind, seed, _, mode, options @ ..] if kind == "--stream" => {
+            let competition = match options {
+                [] => Competition::default(),
+                [flag, value] if flag == "--competition" => serde_json::from_value(json!(value))?,
+                _ => return Err("expected --competition SETTING".into()),
+            };
+            Agent::new(
+                seed.parse()?,
+                serde_json::from_value(json!(mode))?,
+                competition,
+            )?
         }
         [kind, path] if kind == "--resume" => Agent::resume(Path::new(path))?,
-        _ => return Err("use --stream SEED FAMILY MODE or --resume FILE".into()),
+        _ => {
+            return Err(
+                "use --stream SEED FAMILY MODE [--competition SETTING] or --resume FILE".into(),
+            );
+        }
     };
     let mut out = std::io::stdout().lock();
     for line in std::io::stdin().lock().lines() {
@@ -438,9 +497,15 @@ fn main() -> Result<()> {
                 width,
                 height,
                 path,
+                motor_timing,
             } => {
                 let expected = Grid::rgb_bytes(width, height)?;
-                agent.observe(&regular(&path, expected as u64)?, width, height)?
+                agent.observe(
+                    &regular(&path, expected as u64)?,
+                    width,
+                    height,
+                    motor_timing,
+                )?
             }
             Request::Save { save } => {
                 agent.save(&save)?;
@@ -459,15 +524,66 @@ mod tests {
 
     #[test]
     fn paired_graph_and_native_clock() -> Result<()> {
-        let mut live = Agent::new(90601, Mode::Joint)?;
-        let mut frozen = Agent::new(90601, Mode::Frozen)?;
+        let mut live = Agent::new(90601, Mode::Joint, Competition::Baseline)?;
+        let mut frozen = Agent::new(90601, Mode::Frozen, Competition::Baseline)?;
         assert_eq!(layout(&live.tissue), layout(&frozen.tissue));
         let rgb = (0..192).map(|i| (123 + i * 87) as u8).collect::<Vec<_>>();
-        let a = live.observe(&rgb, 8, 8)?;
-        let b = frozen.observe(&rgb, 8, 8)?;
+        let a = live.observe(&rgb, 8, 8, false)?;
+        let b = frozen.observe(&rgb, 8, 8, false)?;
         assert_eq!(a["hashes"][0], b["hashes"][0]);
         assert_eq!(b["changes"], 0);
         live.validate()?;
         frozen.validate()
+    }
+
+    #[test]
+    fn competition_interventions_preserve_contact_budget() -> Result<()> {
+        let base = build(90601, Mode::Joint, Competition::Baseline)?;
+        for competition in [
+            Competition::ShortLoop,
+            Competition::EarlyTrigger,
+            Competition::ShortEarly,
+        ] {
+            let arm = build(90601, Mode::Joint, competition)?;
+            assert_eq!(
+                base.network().synapse_count(),
+                arm.network().synapse_count()
+            );
+            for (original, test) in base.network().synapses().zip(arm.network().synapses()) {
+                assert_eq!(
+                    (
+                        original.id(),
+                        original.pre(),
+                        original.post(),
+                        original.weight(),
+                        original.is_plastic()
+                    ),
+                    (
+                        test.id(),
+                        test.pre(),
+                        test.post(),
+                        test.weight(),
+                        test.is_plastic()
+                    )
+                );
+                let expected_delay = if test.pre().0 >= COMPETITORS as u64 {
+                    competition.delays().1
+                } else if test.post().0 >= COMPETITORS as u64 {
+                    competition.delays().0
+                } else {
+                    original.delay_us()
+                };
+                assert_eq!(test.delay_us(), expected_delay);
+            }
+            for (original, test) in base.network().neurons().zip(arm.network().neurons()) {
+                let expected_threshold = if test.id().0 >= COMPETITORS as u64 {
+                    competition.trigger()
+                } else {
+                    original.threshold()
+                };
+                assert_eq!(test.threshold(), expected_threshold);
+            }
+        }
+        Ok(())
     }
 }

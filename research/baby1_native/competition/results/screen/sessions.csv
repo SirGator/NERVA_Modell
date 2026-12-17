@@ -1,0 +1,17 @@
+seed,family,arm,near_quorum,all_groups,mean_quorums,timely_inhibition_steps,wait,output_types,distribution,changed_fork
+90601,90601-color-joint,baseline,1.0,94,6.916666666666667,0,0.09375,5,a=8;click=6;down=57;left=2;right=14,False
+90601,90601-color-joint,short-loop,1.0,10,5.895833333333333,3,0.041666666666666664,6,a=6;click=8;down=46;left=4;right=26;up=2,False
+90601,90601-color-joint,early-trigger,0.9895833333333334,94,6.916666666666667,0,0.09375,5,a=8;click=9;down=56;left=2;right=12,False
+90601,90601-color-joint,short-early,0.96875,30,5.96875,73,0.08333333333333333,6,a=1;click=36;down=5;left=5;right=31;up=10,False
+90601,90601-shape-joint,baseline,0.9895833333333334,94,6.895833333333333,0,0.041666666666666664,5,a=1;down=18;left=4;right=5;up=64,True
+90601,90601-shape-joint,short-loop,0.9895833333333334,48,6.270833333333333,57,0.08333333333333333,4,down=9;left=1;right=12;up=66,True
+90601,90601-shape-joint,early-trigger,0.9791666666666666,93,6.84375,0,0.052083333333333336,4,a=1;down=19;right=8;up=63,True
+90601,90601-shape-joint,short-early,0.9583333333333334,49,6.135416666666667,61,0.2708333333333333,5,click=7;down=10;left=2;right=18;up=33,False
+90602,90602-color-joint,baseline,1.0,93,6.916666666666667,0,0.03125,6,a=1;b=72;click=7;down=6;left=5;up=2,False
+90602,90602-color-joint,short-loop,0.9895833333333334,64,6.541666666666667,3,0.0,6,a=1;b=73;click=9;down=5;left=7;up=1,False
+90602,90602-color-joint,early-trigger,0.9895833333333334,92,6.875,0,0.010416666666666666,7,a=1;b=72;click=9;down=4;left=7;right=1;up=1,False
+90602,90602-color-joint,short-early,0.9583333333333334,37,6.114583333333333,19,0.03125,7,a=2;b=69;click=10;down=2;left=4;right=1;up=5,False
+90602,90602-shape-joint,baseline,1.0,93,6.916666666666667,0,0.0625,4,a=3;down=75;left=9;up=3,False
+90602,90602-shape-joint,short-loop,0.9895833333333334,44,6.40625,76,0.041666666666666664,5,click=6;down=77;left=5;right=1;up=3,False
+90602,90602-shape-joint,early-trigger,0.9895833333333334,92,6.885416666666667,0,0.0625,4,click=3;down=78;left=7;up=2,False
+90602,90602-shape-joint,short-early,0.96875,12,5.166666666666667,87,0.03125,6,a=43;click=37;down=7;left=4;right=1;up=1,False
