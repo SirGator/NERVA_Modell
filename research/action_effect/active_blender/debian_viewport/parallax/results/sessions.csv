@@ -1,0 +1,5 @@
+scene,condition,focal_px,size_ok,texture_ok,all_steps,moves,optical,phasic,mean_near_px,mean_far_px,max_error_px,max_gap_px
+near_left,translation,882.642151,1,1,20,8,20,20,55.04077,27.64427,0.165134,27.630178
+near_left,rotation,882.642151,1,1,20,8,20,20,38.30885,38.45614,0.900047,2.042076
+near_right,translation,882.642151,1,1,20,8,20,20,55.32363,27.53936,0.55118,28.276756
+near_right,rotation,882.642151,1,1,20,8,20,20,38.45614,38.30885,0.900047,2.042076
