@@ -13,6 +13,8 @@ Zwei räumliche Anordnungen mit vertauschten axialen Tiefen ergeben in der Mitte
 
 Die Werte stammen aus den Schwerpunkten der sichtbaren Farbflächen im gerenderten Bild. Sie messen eine Bildverschiebung bei axialer Tiefe in fester Kamerageometrie. Alle **12** Translationsproben erzeugten sichtbare Änderungen mit phasischer Rezeptorantwort. Die **12** Warteproben waren still. Bei gleichem zentralem Vorbild hat der erwartete linke Translationsschritt **je zwei**, der rechte **je vier** ausschließlich in einer Tiefenanordnung aktive signierte Eingangsadressen. Die volle Zeitstruktur trägt weitere Unterschiede. [Native Rezeptorimpulse und optische Messwerte](results/receptor_transitions.json)
 
+Im Lean-Modell liefert eine feste seitliche Strecke bei unveränderter Blickrichtung eine Verschiebung proportional zum Kehrwert der axialen Tiefe. Der Satz setzt voraus, dass beide Messungen denselben sichtbaren stationären Punkt betreffen. Brennweite und Bewegungsstrecke liefern gemeinsam den Maßstab für metrische Tiefe. Ein Gegenbeispiel hält zwei statische Bildpunkte fest und vertauscht ihre Tiefenordnung. Die Formelsätze beschreiben Bildpunktkoordinaten, während die gespeicherten Rezeptorimpulse Intensitätsänderungen an festen Adressen darstellen. [Lean-Modell, Gegenbeispiele und numerische Prüfungen](https://github.com/SirGator/NERVA_Math/blob/f7d4592387eb68c99a9db86665b45399c7ff71f0/research/investigations/Baby1MonocularParallax.md)
+
 ## Gegenprobe mit festem Kamerazentrum
 
 Beim Drehen verändert sich das Bild innerhalb derselben Szene. Zwischen den Tiefenanordnungen blieben alle fünf tonischen Antworten und die signierten Adressmengen beider zentraler Drehaktionen identisch. Bei der Rechtsdrehung wich **ein RGB-Pixel um höchstens fünf Kanalstufen** ab. Die zeitdiskreten Impulse waren für diese Aktion deshalb nicht exakt gleich. Diese Abweichung bleibt im Archiv. Die Adressgleichheit entspricht hier der geometrischen Konstruktion. [Vergleich nach Darstellungs- und Bewegungstyp](results/sensor_summary.json)
@@ -26,6 +28,10 @@ Mit dem gleichen Standard-Gain und derselben Impulsschwelle erfassen **32×20** 
 ## Anzeige und Kamerasteuerung in Debian
 
 Fünf gerenderte Kameraansichten wurden über einen bildschirmfüllenden Betrachter in einem flüchtigen, netzlosen Debian-Gast angezeigt. Jeder abgegriffene RGB-Kanalwert stimmte mit den dekodierten Blender-Dateien überein. Zehn Tastendrücke wurden von der emulierten Tastatur und der Anwendung bestätigt. Acht Ansichtswechsel lösten Sensorimpulse aus, während zwei Wartefälle und zwei Randanschläge sensorisch still blieben. Die vier physischen Rückwege kehrten das zeitliche Vorzeichenmuster exakt um. Die Tasten bedienten den Betrachter mit vorgerenderten Szenen. Das Blender-Programm lief beim Rendern außerhalb des Gasts. [Debian-Gastprüfung und Reproduktion](debian/README.md)
+
+## Gelernte Vorhersagen bekannter und ungesehener Ansichten
+
+In einem separaten nativen Versuch erhielt das Gewebe tonische Rezeptorimpulse und Kopien der Kameraaktion. Der chronologisch trainierte Arm sagte die signierten Adressmengen bei **24/24** bekannten Ansichten und Aktionen exakt voraus. Eingefroren und mit zeitversetztem Erwerb waren es je **0/24**. Die Ausgabe entstand vor der erwarteten sensorischen Rückmeldung. In der ausgelassenen mittleren Kamerastellung erreichte das Gewebe **0/12** vollständige Vorhersagen. Die 18 nativen Durchläufe und ihre Kontrollbedingungen wurden exakt wiederholt. Bei identischem aktuellen Tonus, identischer Aktion und identischem neuronalem Vorzustand antwortete das Gewebe in allen 18 paarweisen Prüfungen identisch auf die beiden mittleren Translationsszenen. Damit ist der Erwerb bekannter Bildfolgen gemessen. Der räumlich-temporale Transfer bleibt offen. [Native Vorhersage und Daten](https://github.com/SirGator/NERVA_Modell/blob/20ae215829f6a71a34684a85160cbae605e1621d/research/action_effect/active_blender/prediction/README.md)
 
 ## Reproduktion
 
