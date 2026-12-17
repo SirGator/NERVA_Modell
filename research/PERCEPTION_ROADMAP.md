@@ -281,8 +281,11 @@ gleich großen Kameraschritten in **8/8** Fällen und drehte sie in **4/4**
 Tiefenpaaren korrekt um. Die Richtung blieb erfahrungsabhängig. Bei
 wechselnder Schrittgröße sank die Unterscheidung des größeren Schritts
 auf **4/15**. Der ursprüngliche Betragsweg erreichte **15/15**. Die beiden
-Vorhersageanteile werden daher gemeinsam in einem Gewebe geprüft.
-[Relais und Kontrollarme](action_effect/active_blender/debian_viewport/parallax/shape_transfer/CARRY.md)
+Vorhersageanteile wurden gemeinsam in einem Gewebe geprüft. Dabei blieben
+die **15/15** Schrittweitenordnungen und die **4/4** vollständigen
+Tiefentausche erhalten. Der nächste Engpass ist ihre nachweisbare Nutzung
+in fortgesetzten, selbst gewählten Kamerafahrten.
+[Relais und Kontrollarme](action_effect/active_blender/debian_viewport/parallax/shape_transfer/CARRY.md) · [Gemeinsames natives Gewebe](action_effect/active_blender/debian_viewport/parallax/shape_transfer/DUAL.md)
 
 ### Nachweise und Entscheidung
 

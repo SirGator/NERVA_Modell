@@ -16,6 +16,7 @@ CAPTURE_SHA = "682c84942d8fa45d425eaa6072fa4652376fec8d4e3a07dc56f20898f4bb3eeb"
 RELAY_BINARY = "76c2475f40b7c248eec0db6a1dd4f4ec10d1040d7f5ede61678f7b97d9a5f791"
 PORT = {"up": 3, "down": 1, "wait": None}
 ARMS = ("intact", "frozen", "cut_receipt")
+PARALLEL_MODES = ("dual", "dual_sham")
 
 
 def match_pairs(bundle):
@@ -49,10 +50,10 @@ def measure(record, label, bundle):
     return read | {"sign_correct": read["signed_spikes"][0] > read["signed_spikes"][1]}
 
 
-def summarize(results, pairs):
+def summarize(results, pairs, conditions=("blind", "received", "cut_prior")):
     movement = [r for r in results.values() if r["mode"] == "translation" and r["key"] != "wait"]
     summary = {}
-    for condition in ("blind", "received", "cut_prior"):
+    for condition in conditions:
         def joint(row):
             value = row[condition]
             return value["sign_correct"] and value["rank"] == "correct"
@@ -77,7 +78,15 @@ def pairs_for_mode(results, mode):
     return groups.values()
 
 
-def compare(binary, source, bundle, magnitude_relay=None):
+def parallel_responses(a, b, prior_cut, label, bundle):
+    forecast, observed, interrupted = (probe["parallel"] for probe in (a, b, prior_cut))
+    require(forecast == observed, "the later picture changed the parallel early response")
+    return {"parallel": measure(forecast, label, bundle),
+            "parallel_cut_prior": measure(interrupted, label, bundle),
+            "native_parallel": forecast, "native_parallel_cut_prior": interrupted}
+
+
+def compare(binary, source, bundle, magnitude_relay=None, binary_sha=None):
     groups = match_pairs(bundle)
     labels = [r | {"port2": PORT[r["key"]]} for r in bundle["triples"]]
     trained = step_forecast.prepare(source)["source"]
@@ -108,42 +117,94 @@ def compare(binary, source, bundle, magnitude_relay=None):
                     (label["key"] == "wait" or bool(b["outcome"])) and
                     all(cell["time_us"] <= forecast.EARLY_US for field in a["early"].values() for cell in field),
                     "early response depended on C or missed the observation window")
-            rows[row_key(label)] = label | {"blind": measure(a, label, bundle),
-                                           "received": measure(b | {"early": b["late"]}, label, bundle),
-                                           "cut_prior": measure(prior_cut, label, bundle),
-                                           "native_early": a["early"], "native_forecast": a["forecast"]}
+            row = label | {"blind": measure(a, label, bundle),
+                           "received": measure(b | {"early": b["late"]}, label, bundle),
+                           "cut_prior": measure(prior_cut, label, bundle),
+                           "native_early": a["early"], "native_forecast": a["forecast"]}
+            if magnitude_relay in PARALLEL_MODES:
+                row.update(parallel_responses(a, b, prior_cut, label, bundle))
+            rows[row_key(label)] = row
+        summary = summarize(rows, scored_pairs)
+        if magnitude_relay in PARALLEL_MODES:
+            parallel = {key: row | {"blind": row["parallel"], "cut_prior": row["parallel_cut_prior"],
+                                    "native_early": row["native_parallel"]["early"],
+                                    "native_forecast": row["native_parallel"]["forecast"]}
+                        for key, row in rows.items()}
+            summary["parallel"] = summarize(parallel, scored_pairs, ("blind", "cut_prior"))
         return arm, {"inventory": {key: response[key] for key in ("cells", "contacts", "regions")},
-                     "results": rows, "summary": summarize(rows, scored_pairs),
-                     "native_sha256": runner.digest(response)}
+                     "results": rows, "summary": summary, "native_sha256": runner.digest(response)}
 
     with ThreadPoolExecutor(max_workers=len(ARMS)) as executor:
         arms = dict(executor.map(run, ARMS))
     require(all(result["inventory"] == arms["intact"]["inventory"] for result in arms.values()),
             "transfer controls use different budgets")
-    counts = arms["intact"]["summary"]["blind"]
-    sign = counts["sign"] >= 7 and all(counts["sign"] > arms[name]["summary"]["blind"]["sign"]
+    def prediction_summary(arm):
+        summary = arms[arm]["summary"]
+        return summary.get("parallel", summary)["blind"]
+
+    counts = prediction_summary("intact")
+    sign = counts["sign"] >= 7 and all(counts["sign"] > prediction_summary(name)["sign"]
                                        for name in ARMS[1:])
     rank = sign and counts["joint"] >= 6 and counts["joint_pairs"] >= 3
     report = {"arms": arms, "direction_gate": sign, "depth_gate": rank, "input_separation": separation,
               "source": prospective_choice.SOURCE_SHA, "capture": CAPTURE_SHA,
-              "binary": RELAY_BINARY if magnitude_relay else interior.BINARY}
+              "binary": binary_sha or (RELAY_BINARY if magnitude_relay else interior.BINARY)}
     if magnitude_relay:
         report["magnitude_relay"] = magnitude_relay
     return report
+
+
+def compare_standalone_responses(report, original, relay):
+    for key in ("source", "capture", "input_separation"):
+        require(report[key] == original[key] == relay[key], "standalone used different observations")
+    original_changes = []
+    parallel_changes = []
+    count = 0
+    for name in ARMS:
+        before = original["arms"][name]["results"]
+        rank_only = relay["arms"][name]["results"]
+        now = report["arms"][name]["results"]
+        require(before.keys() == rank_only.keys() == now.keys(), "missing standalone observations")
+        for key, row in now.items():
+            count += 1
+            case = f"{name}/{key}"
+            if any(row[code] != before[key][code] for code in ("native_forecast", "native_early", "received")):
+                original_changes.append(case)
+            parallel = row["native_parallel"]
+            if report["magnitude_relay"] == "dual":
+                if (parallel["forecast"] != rank_only[key]["native_forecast"] or
+                        parallel["early"] != rank_only[key]["native_early"]):
+                    parallel_changes.append(case)
+            else:
+                if parallel["forecast"] or any(parallel["early"].values()):
+                    parallel_changes.append(case)
+    return {"compared": count, "original_changes": original_changes, "parallel_changes": parallel_changes}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("source", "capture", "binary", "output"):
         parser.add_argument(f"--{arg}", type=Path, required=True)
-    parser.add_argument("--magnitude-relay", choices=("carry", "sham"))
+    parser.add_argument("--magnitude-relay", choices=("carry", "sham", *PARALLEL_MODES))
+    parser.add_argument("--dual-binary-sha256")
+    parser.add_argument("--reference-sham", type=Path)
+    parser.add_argument("--reference-carry", type=Path)
     parser.add_argument("--verify-against", type=Path)
     args = parser.parse_args()
     binary_sha = RELAY_BINARY if args.magnitude_relay else interior.BINARY
+    if args.magnitude_relay in PARALLEL_MODES:
+        require(args.dual_binary_sha256, "the dual executable requires a pinned hash")
+        binary_sha = args.dual_binary_sha256
     require(not args.output.exists() and fingerprint(args.source) == prospective_choice.SOURCE_SHA and
             fingerprint(args.capture) == CAPTURE_SHA and fingerprint(args.binary) == binary_sha,
             "changed native protocol or existing output")
-    report = compare(args.binary.resolve(), runner.load(args.source), runner.load(args.capture), args.magnitude_relay)
+    report = compare(args.binary.resolve(), runner.load(args.source), runner.load(args.capture),
+                     args.magnitude_relay, binary_sha)
+    if args.reference_sham or args.reference_carry:
+        require(args.magnitude_relay in PARALLEL_MODES and args.reference_sham and args.reference_carry,
+                "the parallel comparison requires both standalone archives")
+        report["standalone_comparison"] = compare_standalone_responses(
+            report, runner.load(args.reference_sham), runner.load(args.reference_carry))
     if args.verify_against:
         require(runner.encode(report) == runner.encode(runner.load(args.verify_against)), "native replay diverged")
     runner.save(args.output, report)
