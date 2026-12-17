@@ -56,7 +56,7 @@ Neun Unit-Tests, der Kaltstart-Test und 14 bytegleiche Vergleiche
 der bisherigen Auftragsvarianten bestanden. Die unabhängige
 Wiederholung reproduzierte alle Einzelantworten einschließlich
 der komprimierten Datei bytegleich. Das native Release
-aus Quellcommit `e22ee5c5a484f980ca51289b2dbaff67f6fe40ee`
+aus Quellcommit `2d61a8041dff6f7b6efa80d037ac1fd8f3cd91b4`
 und NERVA-Kern `6080dca17177925178b4e64656757a212420207e`
 hat SHA-256 `80bfbdf2374426ff7ad987a6f654862d2f377595fd83d83079595c58abc66461`.
 Das Ergebnisarchiv hat SHA-256
