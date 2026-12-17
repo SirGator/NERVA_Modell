@@ -1,10 +1,7 @@
 mod brain;
 mod learning;
 
-use brain::{
-    ADDRESSES, COPY, EFFECT, EFFECT_CELL, MOTOR, MOTOR_BRAKE, MOTORS, OBSERVE, OBSERVE_TILE,
-    OBSERVE_TILE_END, TONIC, Tissue,
-};
+use brain::{ADDRESSES, EFFECT, EFFECT_CELL, Layout, MOTOR, Tissue};
 use learning::Scope;
 use nerva::{
     core::{NeuronId, SimTime},
@@ -17,6 +14,7 @@ use std::io::{BufRead, Write};
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 type Pulse = (u64, usize);
 const GROUP: usize = 8;
+const MAX_COHORTS: usize = 4;
 const QUORUM: usize = 6;
 const MIN_LEAD_US: u64 = 390;
 const READ_US: u64 = 64_000;
@@ -27,26 +25,81 @@ const LATE_US: u64 = 79_000;
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct GroupMap {
+struct NamedGroups {
     a: [usize; GROUP],
     b: [usize; GROUP],
 }
 
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(untagged)]
+enum GroupMap {
+    Named(NamedGroups),
+    Indexed(Vec<[usize; GROUP]>),
+}
+
 impl GroupMap {
+    fn len(&self) -> usize {
+        match self {
+            Self::Named(_) => 2,
+            Self::Indexed(groups) => groups.len(),
+        }
+    }
+
+    fn cohort(&self, index: usize) -> &[usize; GROUP] {
+        match self {
+            Self::Named(groups) => [&groups.a, &groups.b][index],
+            Self::Indexed(groups) => &groups[index],
+        }
+    }
+
     fn validate(&self) -> Result<()> {
-        let mut used = [false; MOTORS];
-        for group in [&self.a, &self.b] {
+        if !(2..=MAX_COHORTS).contains(&self.len()) {
+            return Err("expected two to four motor cohorts".into());
+        }
+        let mut used = [false; GROUP * MAX_COHORTS];
+        let ports = self.len() * GROUP;
+        for index in 0..self.len() {
+            let group = self.cohort(index);
             if group.windows(2).any(|p| p[0] >= p[1]) {
                 return Err("motor ports must be sorted within each group".into());
             }
             for &port in group {
-                if port >= MOTORS || used[port] {
+                if port >= ports || used[port] {
                     return Err("the groups must partition all motor ports".into());
                 }
                 used[port] = true;
             }
         }
         Ok(())
+    }
+
+    fn action(&self, cohort: Option<usize>) -> Action {
+        match (self, cohort) {
+            (_, None) => Action::Named(NamedAction::Wait),
+            (Self::Named(_), Some(index)) => Action::Named([NamedAction::A, NamedAction::B][index]),
+            (Self::Indexed(_), Some(index)) => Action::Indexed(index),
+        }
+    }
+
+    fn port(&self, action: Action) -> Result<Option<usize>> {
+        match (self, action) {
+            (_, Action::Named(NamedAction::Wait)) => Ok(None),
+            (Self::Named(_), Action::Named(NamedAction::A)) => Ok(Some(0)),
+            (Self::Named(_), Action::Named(NamedAction::B)) => Ok(Some(1)),
+            (Self::Indexed(groups), Action::Indexed(index)) if index < groups.len() => {
+                Ok(Some(index))
+            }
+            _ => Err(
+                "feedback motor must be a cohort in the configured action format or wait".into(),
+            ),
+        }
+    }
+
+    fn values(&self, values: &[impl Serialize]) -> Value {
+        match self {
+            Self::Named(_) => json!({"a": values[0], "b": values[1]}),
+            Self::Indexed(_) => json!(values),
+        }
     }
 }
 
@@ -76,20 +129,17 @@ impl Mode {
 
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
-enum Action {
+enum NamedAction {
     A,
     B,
     Wait,
 }
 
-impl Action {
-    fn port(self) -> Option<usize> {
-        match self {
-            Self::A => Some(0),
-            Self::B => Some(1),
-            Self::Wait => None,
-        }
-    }
+#[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq, Eq)]
+#[serde(untagged)]
+enum Action {
+    Named(NamedAction),
+    Indexed(usize),
 }
 
 #[derive(Deserialize)]
@@ -115,6 +165,7 @@ enum Request {
 struct Session {
     brain: Tissue,
     groups: GroupMap,
+    layout: Layout,
     mode: Mode,
     opportunity: u64,
     pending: bool,
@@ -154,7 +205,7 @@ fn advance(brain: &mut Tissue, end: u64) -> Result<()> {
 }
 
 fn quorum(spikes: &[Pulse], group: &[usize; GROUP]) -> Option<u64> {
-    let mut seen = [false; MOTORS];
+    let mut seen = [false; GROUP * MAX_COHORTS];
     let mut count = 0;
     for &(t, port) in spikes {
         if group.contains(&port) && !seen[port] {
@@ -168,23 +219,33 @@ fn quorum(spikes: &[Pulse], group: &[usize; GROUP]) -> Option<u64> {
     None
 }
 
-fn choose(a: Option<u64>, b: Option<u64>) -> Action {
-    match (a, b) {
-        (None, None) => Action::Wait,
-        (Some(a), Some(b)) if a.abs_diff(b) < MIN_LEAD_US => Action::Wait,
-        (Some(a), Some(b)) if b < a => Action::B,
-        (Some(_), _) => Action::A,
-        (None, Some(_)) => Action::B,
-    }
+fn choose(quorums: &[Option<u64>]) -> Option<usize> {
+    let reached = || {
+        quorums
+            .iter()
+            .enumerate()
+            .filter_map(|(index, &time)| time.map(|time| (index, time)))
+    };
+    let (winner, first) = reached().min_by_key(|&(_, time)| time)?;
+    reached()
+        .all(|(index, time)| index == winner || time - first >= MIN_LEAD_US)
+        .then_some(winner)
 }
 
-fn read(brain: &mut Tissue, groups: &GroupMap, n: u64, tonic: &[Pulse], op: &str) -> Result<Value> {
+fn read(
+    brain: &mut Tissue,
+    groups: &GroupMap,
+    layout: Layout,
+    n: u64,
+    tonic: &[Pulse],
+    op: &str,
+) -> Result<Value> {
     let start = brain.current_time().0;
-    input(brain, start, TONIC, tonic)?;
+    input(brain, start, layout.tonic, tonic)?;
     advance(brain, start + READ_US)?;
     let mut spikes = Vec::new();
     let mut features = Vec::new();
-    let mut brakes = [0; 2];
+    let mut brakes = [0; MAX_COHORTS];
     let mut changes = 0;
     for event in brain.drain_event_log().into_events() {
         match event {
@@ -196,10 +257,13 @@ fn read(brain: &mut Tissue, groups: &GroupMap, n: u64, tonic: &[Pulse], op: &str
                     .checked_sub(start)
                     .ok_or("old queued readout")?;
                 match id {
-                    MOTOR..TONIC => spikes.push((time, id - MOTOR)),
-                    TONIC..COPY => features.push(id - TONIC),
-                    MOTOR_BRAKE => brakes[0] += 1,
-                    id if id == MOTOR_BRAKE + 1 => brakes[1] += 1,
+                    id if (MOTOR..layout.tonic).contains(&id) => spikes.push((time, id - MOTOR)),
+                    id if (layout.tonic..layout.copy).contains(&id) => {
+                        features.push(id - layout.tonic)
+                    }
+                    id if (layout.motor_brake..layout.observe_tile).contains(&id) => {
+                        brakes[id - layout.motor_brake] += 1;
+                    }
                     _ => {}
                 }
             }
@@ -210,27 +274,39 @@ fn read(brain: &mut Tissue, groups: &GroupMap, n: u64, tonic: &[Pulse], op: &str
     spikes.sort_unstable();
     features.sort_unstable();
     features.dedup();
-    let a = quorum(&spikes, &groups.a);
-    let b = quorum(&spikes, &groups.b);
+    let mut quorums = [None; MAX_COHORTS];
+    for (index, time) in quorums[..layout.cohorts].iter_mut().enumerate() {
+        *time = quorum(&spikes, groups.cohort(index));
+    }
+    let quorums = &quorums[..layout.cohorts];
     Ok(json!({
-        "op":op, "opportunity":n, "action":choose(a,b), "quorum_us":{"a":a,"b":b},
-        "feature_count":features.len(), "features":features, "brakes":{"a":brakes[0],"b":brakes[1]},
+        "op":op, "opportunity":n, "action":groups.action(choose(quorums)),
+        "quorum_us":groups.values(quorums),
+        "feature_count":features.len(), "features":features,
+        "brakes":groups.values(&brakes[..layout.cohorts]),
         "changes":changes,"spikes":spikes,
     }))
 }
 
 fn feedback(
-    brain: &mut Tissue,
-    mode: Mode,
-    n: u64,
+    session: &mut Session,
     motor: Action,
+    port: Option<usize>,
     pulses: &[Pulse],
 ) -> Result<Value> {
+    let Session {
+        brain,
+        mode,
+        opportunity: n,
+        layout,
+        ..
+    } = session;
+    let mode = *mode;
     let start = brain.current_time().0 - READ_US;
-    if let Some(action) = motor.port().filter(|_| mode != Mode::CopyOff) {
+    if let Some(action) = port.filter(|_| mode != Mode::CopyOff) {
         brain.schedule_external_input(
             SimTime(start + COPY_US),
-            NeuronId((COPY + action) as u64),
+            NeuronId((layout.copy + action) as u64),
             1.125,
         )?;
     }
@@ -257,9 +333,13 @@ fn feedback(
                 .ok_or("old feedback event")?;
             match id {
                 EFFECT_CELL..MOTOR => native_effects.push((time, id - EFFECT_CELL)),
-                OBSERVE => observations.push(time),
-                OBSERVE_TILE..OBSERVE_TILE_END => tile_observations.push((time, id - OBSERVE_TILE)),
-                COPY..OBSERVE => motor_copy.push((time, id - COPY)),
+                id if id == layout.observe => observations.push(time),
+                id if (layout.observe_tile..layout.tile_end()).contains(&id) => {
+                    tile_observations.push((time, id - layout.observe_tile))
+                }
+                id if (layout.copy..layout.observe).contains(&id) => {
+                    motor_copy.push((time, id - layout.copy))
+                }
                 _ => {}
             }
         }
@@ -285,17 +365,20 @@ fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
             return Err("session already initialized".into());
         }
         motor_groups.validate()?;
-        let scope = mode.scope();
-        let brain = if scope == Scope::Base {
-            brain::build(seed, &motor_groups, mode != Mode::Frozen)?
-        } else {
-            brain::build_with_scope(seed, &motor_groups, true, scope)?
-        };
+        let layout = Layout::new(motor_groups.len());
+        let brain = brain::build(
+            seed,
+            &motor_groups,
+            mode != Mode::Frozen,
+            mode.scope(),
+            layout,
+        )?;
         let cells = brain.network().neuron_count();
         let contacts = brain.network().synapse_count();
         *current = Some(Session {
             brain,
             mode,
+            layout,
             groups: motor_groups,
             opportunity: 0,
             pending: false,
@@ -319,6 +402,7 @@ fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
             read(
                 &mut session.brain.diagnostic_fork()?,
                 &session.groups,
+                session.layout,
                 session.opportunity + 1,
                 &tonic,
                 "probe",
@@ -333,6 +417,7 @@ fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
             let result = read(
                 &mut session.brain,
                 &session.groups,
+                session.layout,
                 session.opportunity,
                 &tonic,
                 "propose",
@@ -346,13 +431,8 @@ fn request(current: &mut Option<Session>, request: Request) -> Result<Value> {
             if !session.pending {
                 return Err("an opportunity must precede its feedback".into());
             }
-            let result = feedback(
-                &mut session.brain,
-                session.mode,
-                session.opportunity,
-                motor,
-                &pulses,
-            );
+            let port = session.groups.port(motor)?;
+            let result = feedback(session, motor, port, &pulses);
             session.pending = false;
             session.failed = result.is_err();
             result
@@ -391,8 +471,13 @@ mod tests {
             quorum(&[(1, 0), (2, 1), (3, 2), (4, 3), (5, 4), (6, 5)], &group),
             Some(6)
         );
-        assert_eq!(choose(Some(800), Some(1_100)), Action::Wait);
-        assert_eq!(choose(Some(800), Some(1_190)), Action::A);
+        assert_eq!(choose(&[Some(800), Some(1_100)]), None);
+        assert_eq!(choose(&[Some(800), Some(1_190)]), Some(0));
+        assert_eq!(
+            choose(&[None, Some(1_190), Some(800), Some(1_750)]),
+            Some(2)
+        );
+        assert_eq!(choose(&[Some(1_100), None, Some(800), Some(1_750)]), None);
     }
 
     #[test]

@@ -1,5 +1,5 @@
 use crate::{
-    GroupMap, Result,
+    GROUP, GroupMap, Result,
     learning::{LocalFeedback, Scope},
 };
 use nerva::{
@@ -12,7 +12,6 @@ use nerva::{
 };
 
 pub(crate) type Tissue = Simulation<LocalFeedback>;
-pub(crate) const MOTORS: usize = 16;
 const SIDE: usize = 8;
 const TILES: usize = SIDE * SIDE;
 const CHANNELS: usize = 6;
@@ -25,17 +24,54 @@ const PER_TILE: usize = PAIRS.len() * LAGS.len();
 pub(crate) const ADDRESSES: usize = TILES * CHANNELS;
 pub(crate) const EFFECT_CELL: usize = 3 * ADDRESSES + ADDRESSES / 4;
 pub(crate) const MOTOR: usize = EFFECT_CELL + ADDRESSES;
-pub(crate) const TONIC: usize = MOTOR + MOTORS;
-const COMBINATION: usize = TONIC + ADDRESSES;
-pub(crate) const COPY: usize = COMBINATION + TILES * PER_TILE;
 pub(crate) const EFFECT: usize = 0;
-pub(crate) const OBSERVE: usize = COPY + 2;
-pub(crate) const BRAKE: usize = OBSERVE + 1;
-pub(crate) const BRAKE_COUNT: usize = 2 * (COPY - TONIC);
-pub(crate) const MOTOR_BRAKE: usize = BRAKE + BRAKE_COUNT;
-const CELLS: usize = MOTOR_BRAKE + 2;
-pub(crate) const OBSERVE_TILE: usize = CELLS;
-pub(crate) const OBSERVE_TILE_END: usize = OBSERVE_TILE + TILES;
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub(crate) struct Layout {
+    pub(crate) cohorts: usize,
+    pub(crate) tonic: usize,
+    combination: usize,
+    pub(crate) copy: usize,
+    pub(crate) observe: usize,
+    pub(crate) brake: usize,
+    pub(crate) motor_brake: usize,
+    pub(crate) observe_tile: usize,
+}
+
+use serde::{Deserialize, Serialize};
+
+impl Layout {
+    pub(crate) fn new(cohorts: usize) -> Self {
+        let tonic = MOTOR + cohorts * GROUP;
+        let combination = tonic + ADDRESSES;
+        let copy = combination + TILES * PER_TILE;
+        let observe = copy + cohorts;
+        let brake = observe + 1;
+        let motor_brake = brake + cohorts * (copy - tonic);
+        Self {
+            cohorts,
+            tonic,
+            combination,
+            copy,
+            observe,
+            brake,
+            motor_brake,
+            observe_tile: motor_brake + cohorts,
+        }
+    }
+
+    pub(crate) fn feature_tile(self, cell: usize) -> usize {
+        if cell < self.combination {
+            (cell - self.tonic) / CHANNELS
+        } else {
+            (cell - self.combination) / PER_TILE
+        }
+    }
+
+    pub(crate) fn tile_end(self) -> usize {
+        self.observe_tile + TILES
+    }
+}
 
 #[allow(dead_code)]
 mod feedback_front {
@@ -68,17 +104,11 @@ fn at_tile(tile: usize, depth: f32) -> Position3D {
     )
 }
 
-pub(crate) fn feature_tile(candidate: usize) -> usize {
-    if candidate < COMBINATION {
-        (candidate - TONIC) / CHANNELS
-    } else {
-        (candidate - COMBINATION) / PER_TILE
-    }
-}
-
-fn position(id: usize) -> Position3D {
+fn position(id: usize, layout: Layout) -> Position3D {
     match id {
-        MOTOR..TONIC => Position3D::new((id - MOTOR) as f32 * 0.012, 0.10, 0.11),
+        id if (MOTOR..layout.tonic).contains(&id) => {
+            Position3D::new((id - MOTOR) as f32 * 0.012, 0.10, 0.11)
+        }
         EFFECT_CELL..MOTOR => {
             let address = id - EFFECT_CELL;
             let (x, y) = (address / CHANNELS % SIDE, address / (CHANNELS * SIDE));
@@ -88,19 +118,25 @@ fn position(id: usize) -> Position3D {
                 0.9,
             )
         }
-        TONIC..COMBINATION => at_tile((id - TONIC) / CHANNELS, 0.),
-        COMBINATION..COPY => at_tile((id - COMBINATION) / PER_TILE, 0.025),
-        BRAKE..MOTOR_BRAKE => {
-            let candidate = TONIC + (id - BRAKE) / 2;
-            let tile = feature_tile(candidate);
+        id if (layout.tonic..layout.combination).contains(&id) => {
+            at_tile(layout.feature_tile(id), 0.)
+        }
+        id if (layout.combination..layout.copy).contains(&id) => {
+            at_tile(layout.feature_tile(id), 0.025)
+        }
+        id if (layout.brake..layout.motor_brake).contains(&id) => {
+            let candidate = layout.tonic + (id - layout.brake) / layout.cohorts;
+            let tile = layout.feature_tile(candidate);
             at_tile(tile, 0.060 + (id % 2) as f32 * 0.001)
         }
-        OBSERVE_TILE..OBSERVE_TILE_END => at_tile(id - OBSERVE_TILE, 0.080),
+        id if (layout.observe_tile..layout.tile_end()).contains(&id) => {
+            at_tile(id - layout.observe_tile, 0.080)
+        }
         _ => Position3D::new(0.10, 0.10, 0.09 + (id % 2) as f32 * 0.002),
     }
 }
 
-fn parameters(id: usize, seed: &mut u64) -> NeuronConfig {
+fn parameters(id: usize, layout: Layout, seed: &mut u64) -> NeuronConfig {
     let mut cfg = NeuronConfig {
         resting_potential: 0.,
         reset_potential: 0.,
@@ -110,7 +146,7 @@ fn parameters(id: usize, seed: &mut u64) -> NeuronConfig {
         ..Default::default()
     };
     match id {
-        MOTOR..TONIC => {
+        id if (MOTOR..layout.tonic).contains(&id) => {
             cfg.threshold = 0.82 + 0.12 * sample(seed);
             cfg.membrane_tau_us = 18_000.;
             cfg.refractory_period_us = 4_000;
@@ -118,7 +154,7 @@ fn parameters(id: usize, seed: &mut u64) -> NeuronConfig {
             cfg.intrinsic.threshold_adaptation_tau_us = 22_000.;
             cfg.intrinsic.intrinsic_drive = 58. + 9. * sample(seed);
         }
-        COMBINATION..COPY => {
+        id if (layout.combination..layout.copy).contains(&id) => {
             cfg.membrane_tau_us = 12.;
             cfg.refractory_period_us = 4_000;
         }
@@ -126,46 +162,47 @@ fn parameters(id: usize, seed: &mut u64) -> NeuronConfig {
             cfg.membrane_tau_us = 3_000.;
             cfg.refractory_period_us = 3_000;
         }
-        OBSERVE => cfg.refractory_period_us = 14_000,
-        BRAKE..MOTOR_BRAKE => {
+        id if id == layout.observe => cfg.refractory_period_us = 14_000,
+        id if (layout.brake..layout.motor_brake).contains(&id) => {
             cfg.threshold = 0.72;
             cfg.refractory_period_us = 4_000;
         }
-        MOTOR_BRAKE..CELLS => cfg.refractory_period_us = 6_000,
-        OBSERVE_TILE..OBSERVE_TILE_END => cfg.refractory_period_us = 14_000,
+        id if (layout.motor_brake..layout.observe_tile).contains(&id) => {
+            cfg.refractory_period_us = 6_000;
+        }
+        id if (layout.observe_tile..layout.tile_end()).contains(&id) => {
+            cfg.refractory_period_us = 14_000;
+        }
         _ => {}
     }
     cfg
 }
 
-pub(crate) fn build(seed: u64, groups: &GroupMap, learning: bool) -> Result<Tissue> {
-    build_with_scope(seed, groups, learning, Scope::Base)
-}
-
-pub(crate) fn build_with_scope(
+pub(crate) fn build(
     mut seed: u64,
     groups: &GroupMap,
     learning: bool,
     scope: Scope,
+    layout: Layout,
 ) -> Result<Tissue> {
     let mut net = feedback_front::graph(seed)?;
     let tally = if scope.adds_observers() {
-        OBSERVE_TILE_END
+        layout.tile_end()
     } else {
-        CELLS
+        layout.observe_tile
     };
     for cell in EFFECT_CELL..tally {
-        let polarity = if (MOTOR_BRAKE..CELLS).contains(&cell) {
+        let polarity = if (layout.motor_brake..layout.observe_tile).contains(&cell) {
             Polarity::Inhibitory
         } else {
             Polarity::Excitatory
         };
         net.add_neuron(Neuron::new(
             NeuronId(cell as u64),
-            position(cell),
+            position(cell, layout),
             polarity,
             None,
-            parameters(cell, &mut seed),
+            parameters(cell, layout, &mut seed),
             SimTime::ZERO,
         )?)?;
     }
@@ -184,10 +221,10 @@ pub(crate) fn build_with_scope(
         Ok(())
     };
     for tile in 0..TILES {
-        let receptor = TONIC + tile * CHANNELS;
+        let receptor = layout.tonic + tile * CHANNELS;
         for (pair, (a, b)) in PAIRS.into_iter().enumerate() {
             for (slot, lag) in LAGS.into_iter().enumerate() {
-                let feature = COMBINATION + tile * PER_TILE + pair * LAGS.len() + slot;
+                let feature = layout.combination + tile * PER_TILE + pair * LAGS.len() + slot;
                 add(receptor + a, feature, 0.65, 320 + lag.max(0) as u64, false)?;
                 add(
                     receptor + b,
@@ -207,33 +244,44 @@ pub(crate) fn build_with_scope(
             550,
             false,
         )?;
-        add(EFFECT_CELL + address, OBSERVE, 1.5, 180, false)?;
+        add(EFFECT_CELL + address, layout.observe, 1.5, 180, false)?;
         if scope.adds_observers() {
             add(
                 EFFECT_CELL + address,
-                OBSERVE_TILE + address / CHANNELS,
+                layout.observe_tile + address / CHANNELS,
                 1.7,
                 180,
                 false,
             )?;
         }
     }
-    for source in TONIC..COPY {
-        for action in 0..2 {
-            let target = BRAKE + 2 * (source - TONIC) + action;
+    for source in layout.tonic..layout.copy {
+        for action in 0..layout.cohorts {
+            let target = layout.brake + layout.cohorts * (source - layout.tonic) + action;
             add(source, target, 0.04, 110, true)?;
-            add(COPY + action, target, 0.0008, 280, false)?;
-            add(scope.observation_source(source), target, 0.0008, 290, false)?;
-            add(target, MOTOR_BRAKE + action, 1.2, 170, false)?;
+            add(layout.copy + action, target, 0.0008, 280, false)?;
+            add(
+                scope.observation_source(source, layout),
+                target,
+                0.0008,
+                290,
+                false,
+            )?;
+            add(target, layout.motor_brake + action, 1.2, 170, false)?;
         }
     }
-    for (action, group) in [&groups.a, &groups.b].into_iter().enumerate() {
-        for &port in group {
-            add(MOTOR_BRAKE + action, MOTOR + port, 1.1, 130, false)?;
+    for action in 0..layout.cohorts {
+        for &port in groups.cohort(action) {
+            add(layout.motor_brake + action, MOTOR + port, 1.1, 130, false)?;
         }
     }
-    let mut tissue =
-        GraphBuilder::new(net, LocalFeedback::new(scope), RuntimeConfig::default(), 4.).build()?;
+    let mut tissue = GraphBuilder::new(
+        net,
+        LocalFeedback::new(scope, layout),
+        RuntimeConfig::default(),
+        4.,
+    )
+    .build()?;
     tissue.set_learning_enabled(learning);
     Ok(tissue)
 }

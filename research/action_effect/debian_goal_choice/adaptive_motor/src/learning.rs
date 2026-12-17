@@ -1,4 +1,4 @@
-use crate::brain::{BRAKE, BRAKE_COUNT, COPY, OBSERVE, OBSERVE_TILE, TONIC, feature_tile};
+use crate::brain::Layout;
 use nerva::{
     core::{Neuron, Polarity, SimTime, Synapse},
     learning::PlasticityRule,
@@ -27,10 +27,12 @@ impl Scope {
         self != Self::Base
     }
 
-    pub(crate) fn observation_source(self, candidate: usize) -> usize {
+    pub(crate) fn observation_source(self, candidate: usize, layout: Layout) -> usize {
         match self {
-            Self::TileObserved | Self::TileUnqualified => OBSERVE_TILE + feature_tile(candidate),
-            Self::Base | Self::GlobalObserved => OBSERVE,
+            Self::TileObserved | Self::TileUnqualified => {
+                layout.observe_tile + layout.feature_tile(candidate)
+            }
+            Self::Base | Self::GlobalObserved => layout.observe,
         }
     }
 
@@ -102,49 +104,52 @@ pub(crate) struct LocalFeedback {
     // arrivals on its own three afferents.  Group votes are never consulted.
     contacts: Vec<Contact>,
     scope: Scope,
+    layout: Layout,
 }
 
 impl Default for LocalFeedback {
     fn default() -> Self {
-        Self::new(Scope::Base)
+        Self::new(Scope::Base, Layout::new(2))
     }
 }
 
 impl LocalFeedback {
-    pub(crate) fn new(scope: Scope) -> Self {
+    pub(crate) fn new(scope: Scope, layout: Layout) -> Self {
         Self {
-            contacts: vec![Contact::default(); BRAKE_COUNT],
+            contacts: vec![Contact::default(); layout.motor_brake - layout.brake],
             scope,
+            layout,
         }
     }
-}
 
-fn subject(edge: &Synapse, scope: Scope) -> Option<(usize, Arrival)> {
-    let target = usize::try_from(edge.post().0).ok()?;
-    let index = target.checked_sub(BRAKE)?;
-    if index >= BRAKE_COUNT {
-        return None;
+    fn subject(&self, edge: &Synapse) -> Option<(usize, Arrival)> {
+        let target = usize::try_from(edge.post().0).ok()?;
+        let index = target.checked_sub(self.layout.brake)?;
+        if index >= self.contacts.len() {
+            return None;
+        }
+        let source = usize::try_from(edge.pre().0).ok()?;
+        let feature = self.layout.tonic + index / self.layout.cohorts;
+        let kind = if source == feature && edge.is_plastic() {
+            Arrival::Context
+        } else if source == self.layout.copy + index % self.layout.cohorts {
+            Arrival::Copy
+        } else if source == self.scope.observation_source(feature, self.layout) {
+            Arrival::Effect
+        } else {
+            return None;
+        };
+        Some((index, kind))
     }
-    let source = usize::try_from(edge.pre().0).ok()?;
-    let kind = if source == TONIC + index / 2 && edge.is_plastic() {
-        Arrival::Context
-    } else if source == COPY + index % 2 {
-        Arrival::Copy
-    } else if source == scope.observation_source(TONIC + index / 2) {
-        Arrival::Effect
-    } else {
-        return None;
-    };
-    Some((index, kind))
 }
 
 impl PlasticityRule for LocalFeedback {
     fn accepts(&self, edge: &Synapse, polarity: Polarity) -> bool {
-        polarity == Polarity::Excitatory && edge.is_enabled() && subject(edge, self.scope).is_some()
+        polarity == Polarity::Excitatory && edge.is_enabled() && self.subject(edge).is_some()
     }
 
     fn on_pre_arrival(&mut self, edge: &mut Synapse, _: &Neuron, time: SimTime) {
-        let Some((index, kind)) = subject(edge, self.scope) else {
+        let Some((index, kind)) = self.subject(edge) else {
             return;
         };
         let contact = &mut self.contacts[index];
