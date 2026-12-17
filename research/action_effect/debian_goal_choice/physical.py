@@ -279,14 +279,13 @@ def summarize(bundle, panel=STANDARD):
     ]
     goal = totals["paired"]
     controls = ("frozen", "trace_off", "mixed")
-    if panel.timing:
+    if "collapsed" in totals:
         controls = (*controls, "collapsed")
     gate = {
         "correct": goal["key_correct"],
         "trials": 16,
         "wait_correct": goal["wait_correct"],
         "random_correct": totals["random"]["key_correct"],
-        "swapped_opposite": totals["swapped"]["opposite"],
         "passed": (
             goal["key_correct"] >= 12
             and goal["key_correct"] - totals["random"]["key_correct"] >= 6
@@ -295,6 +294,8 @@ def summarize(bundle, panel=STANDARD):
             and all(totals[a]["key_correct"] <= 2 for a in controls)
         ),
     }
+    if "swapped" in totals:
+        gate["swapped_opposite"] = totals["swapped"]["opposite"]
     return summary, gate
 
 
