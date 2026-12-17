@@ -1,4 +1,4 @@
-use crate::{Pulse, Result};
+use crate::{Pulse, Result, outcome};
 use nerva::{
     config::{NeuronConfig, RuntimeConfig},
     core::{Network, Neuron, NeuronId, Polarity, SimTime, Synapse, SynapseId},
@@ -106,17 +106,28 @@ struct Inputs {
 pub struct PairEffect {
     layout: Layout,
     inputs: Vec<Inputs>,
+    outcome: Option<outcome::Rule>,
 }
 
 impl PlasticityRule for PairEffect {
     fn accepts(&self, edge: &Synapse, polarity: Polarity) -> bool {
         polarity == Polarity::Excitatory
             && edge.is_enabled()
-            && self.layout.target(edge.post()).is_some()
+            && (self.layout.target(edge.post()).is_some()
+                || self.outcome.as_ref().is_some_and(|rule| {
+                    rule.path
+                        .memory_port(edge.post().0 as usize, self.layout)
+                        .is_some()
+                }))
     }
 
     fn on_pre_arrival(&mut self, edge: &mut Synapse, _: &Neuron, time: SimTime) {
         let Some(index) = self.layout.target(edge.post()) else {
+            if let Some(rule) = self.outcome.as_mut()
+                && let Some(port) = rule.path.memory_port(edge.post().0 as usize, self.layout)
+            {
+                rule.arrive(port, edge, self.layout, time);
+            }
             return;
         };
         let channel = index % ADDRESSES;
@@ -149,6 +160,11 @@ impl PlasticityRule for PairEffect {
 
     fn on_post_spike(&mut self, cell: &Neuron, incoming: &mut [Synapse], time: SimTime) {
         let Some(index) = self.layout.target(cell.id()) else {
+            if let Some(rule) = self.outcome.as_mut()
+                && let Some(port) = rule.path.memory_port(cell.id().0 as usize, self.layout)
+            {
+                rule.spike(port, incoming, time);
+            }
             return;
         };
         let local = &mut self.inputs[index];
@@ -173,6 +189,9 @@ impl PlasticityRule for PairEffect {
 
     fn on_learning_disabled(&mut self) {
         self.inputs.fill(Inputs::default());
+        if let Some(rule) = &mut self.outcome {
+            rule.clear();
+        }
     }
 }
 
@@ -193,6 +212,7 @@ pub struct Native {
     pub layout: Layout,
     pub prep_delays: Vec<u64>,
     brake_edges: Vec<SynapseId>,
+    pub outcome: Option<outcome::Pathway>,
 }
 
 impl Native {
@@ -202,6 +222,7 @@ impl Native {
         learning: bool,
         relay: bool,
         early_vote_requires_forecast: bool,
+        outcome_mode: Option<outcome::Mode>,
     ) -> Result<Self> {
         let mut prep_delays: Vec<_> = (0..layout.ports).map(|p| 15_000 + 80 * p as u64).collect();
         for index in (1..layout.ports).rev() {
@@ -261,6 +282,9 @@ impl Native {
                 SimTime::ZERO,
             )?)?;
         }
+        let mut outcome = outcome_mode
+            .map(|_| outcome::Pathway::append(&mut net, layout))
+            .transpose()?;
         let mut next = 0;
         let mut add = |from: usize, to: usize, weight, delay, plastic| -> Result<SynapseId> {
             let id = SynapseId(next);
@@ -347,6 +371,19 @@ impl Native {
                 add(layout.trace + address, latch, 0.72, 100, false)?;
             }
         }
+        if let Some(path) = &mut outcome {
+            path.connect(layout, &mut add)?;
+            let muted = match outcome_mode {
+                Some(outcome::Mode::Cut) => &path.outputs[..],
+                Some(outcome::Mode::Blind) => &path.observations[..],
+                _ => &[],
+            };
+            for &id in muted {
+                net.synapse_mut(id)
+                    .expect("registered motor trace edge")
+                    .set_enabled(false);
+            }
+        }
         for id in inactive_early_edges {
             net.synapse_mut(id)
                 .expect("defined early route")
@@ -357,6 +394,9 @@ impl Native {
             PairEffect {
                 layout,
                 inputs: vec![Inputs::default(); slot_count],
+                outcome: outcome
+                    .clone()
+                    .map(|path| outcome::Rule::new(path, layout.ports)),
             },
             RuntimeConfig::default(),
             5.,
@@ -368,6 +408,7 @@ impl Native {
             layout,
             prep_delays,
             brake_edges,
+            outcome,
         };
         if !relay {
             native.set_relay(false)?;
@@ -383,6 +424,7 @@ impl Native {
             layout: self.layout,
             prep_delays: self.prep_delays.clone(),
             brake_edges: self.brake_edges.clone(),
+            outcome: self.outcome.clone(),
         })
     }
 
@@ -398,6 +440,16 @@ impl Native {
             self.tissue
                 .disable_synapses_and_cancel_arrivals(&self.brake_edges)?;
         }
+        Ok(())
+    }
+
+    pub fn cut_outcome_relay(&mut self) -> Result<()> {
+        let path = self
+            .outcome
+            .as_ref()
+            .ok_or("motor outcome pathway is unavailable")?;
+        self.tissue
+            .disable_synapses_and_cancel_arrivals(&path.outputs)?;
         Ok(())
     }
 

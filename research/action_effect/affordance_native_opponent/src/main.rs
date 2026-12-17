@@ -1,4 +1,5 @@
 mod graph;
+mod outcome;
 
 use graph::{ADDRESSES, COPY_US, FEEDBACK_US, FRAME_US, Layout, Native, READ_US};
 use nerva::{core::SimTime, runtime::ObservationEvent};
@@ -52,6 +53,7 @@ enum Request {
         ports: usize,
         #[serde(default)]
         early_vote_requires_forecast: bool,
+        outcome: Option<outcome::Mode>,
     },
     Experience {
         tonic: Vec<Pulse>,
@@ -70,6 +72,8 @@ enum Request {
         trace: Option<Vec<Pulse>>,
         trace_motor: Option<Motor>,
         relay: Option<bool>,
+        #[serde(default)]
+        cut_outcome: bool,
     },
 }
 
@@ -116,6 +120,8 @@ struct Proposal {
     trace_copy: Vec<Pulse>,
     trace_latches: Vec<Pulse>,
     changes: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    outcome: Option<outcome::Readout>,
 }
 
 fn choose(votes: &[Option<u64>]) -> Motor {
@@ -152,6 +158,10 @@ fn read(native: &mut Native, start: u64, tonic: &[Pulse], pre: &Predecessor) -> 
         trace_copy: Vec::new(),
         trace_latches: Vec::new(),
         changes: 0,
+        outcome: native.outcome.as_ref().map(|path| outcome::Readout {
+            weights: path.weights(native.tissue.network()),
+            ..Default::default()
+        }),
     };
     for event in native.tissue.drain_event_log().into_events() {
         match event {
@@ -181,6 +191,15 @@ fn read(native: &mut Native, start: u64, tonic: &[Pulse], pre: &Predecessor) -> 
                     proposal.quorum_us[cell - layout.vote].get_or_insert(at);
                 } else if (layout.ready..layout.ready + layout.ports).contains(&cell) {
                     proposal.ready_us[cell - layout.ready].get_or_insert(at);
+                } else if let Some(path) = &native.outcome
+                    && let Some(port) = path.brake_port(cell, layout)
+                {
+                    proposal
+                        .outcome
+                        .as_mut()
+                        .expect("registered motor trace")
+                        .brake
+                        .push((at, port));
                 }
             }
             _ => {}
@@ -196,6 +215,8 @@ struct Receipt {
     copy: Vec<Pulse>,
     sensory: Vec<Pulse>,
     changes: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    outcome_weights: Option<Vec<f32>>,
 }
 
 fn finish(native: &mut Native, start: u64, motor: Motor, pulses: &[Pulse]) -> Result<Receipt> {
@@ -210,6 +231,10 @@ fn finish(native: &mut Native, start: u64, motor: Motor, pulses: &[Pulse]) -> Re
         copy: Vec::new(),
         sensory: Vec::new(),
         changes: 0,
+        outcome_weights: native
+            .outcome
+            .as_ref()
+            .map(|path| path.weights(native.tissue.network())),
     };
     for event in native.tissue.drain_event_log().into_events() {
         match event {
@@ -269,6 +294,7 @@ fn apply_request(current: &mut Option<Session>, request: Request) -> Result<Valu
         relay,
         ports,
         early_vote_requires_forecast,
+        outcome,
     } = request
     {
         if current.is_some() || !(2..=4).contains(&ports) {
@@ -280,6 +306,7 @@ fn apply_request(current: &mut Option<Session>, request: Request) -> Result<Valu
             learning,
             relay,
             early_vote_requires_forecast,
+            outcome,
         )?;
         let cells = native.tissue.network().neuron_count();
         let contacts = native.tissue.network().synapse_count();
@@ -360,6 +387,7 @@ fn apply_request(current: &mut Option<Session>, request: Request) -> Result<Valu
             trace,
             trace_motor,
             relay,
+            cut_outcome,
         } => {
             validate(&tonic)?;
             if session.pending.is_some() {
@@ -381,6 +409,9 @@ fn apply_request(current: &mut Option<Session>, request: Request) -> Result<Valu
                 && enabled != session.relay
             {
                 probe.set_relay(enabled)?;
+            }
+            if cut_outcome {
+                probe.cut_outcome_relay()?;
             }
             let proposal = read(&mut probe, start, &tonic, &pre)?;
             tagged("probe", session.opportunity + 1, &proposal)
@@ -407,11 +438,50 @@ fn main() -> Result<()> {
 mod tests {
     use super::*;
 
+    fn request(session: &mut Option<Session>, value: Value) -> Value {
+        apply_request(session, serde_json::from_value(value).unwrap()).unwrap()
+    }
+
     #[test]
     fn timing_readout_can_wait_and_never_uses_port_order_to_break_ties() {
         assert_eq!(choose(&[None, None]), WAIT);
         assert_eq!(choose(&[Some(100), Some(149)]), WAIT);
         assert_eq!(choose(&[Some(200), Some(150)]), Motor::Port(1));
         assert_eq!(choose(&[Some(35_000), None]), Motor::Port(0));
+    }
+
+    #[test]
+    fn motor_trace_is_learned_from_missing_confirmation_and_reset_by_real_input() {
+        let mut session = None;
+        request(
+            &mut session,
+            json!({"op":"init", "seed":17, "ports":2, "learning":true,
+            "relay":true, "early_vote_requires_forecast":true, "outcome":"intact"}),
+        );
+        let failure = request(
+            &mut session,
+            json!({"op":"experience", "tonic":[], "motor":0, "pulses":[]}),
+        );
+        assert!(failure["outcome_weights"][0].as_f64().unwrap() > 1.);
+        assert!(failure["outcome_weights"][1].as_f64().unwrap() < 1.);
+        let active = request(&mut session, json!({"op":"probe", "tonic":[]}));
+        let cut = request(
+            &mut session,
+            json!({"op":"probe", "tonic":[], "cut_outcome":true}),
+        );
+        assert_eq!(active["outcome"]["brake"], json!([[421, 0]]));
+        assert_eq!(cut["outcome"], active["outcome"]);
+        assert_eq!(cut["forecast"], active["forecast"]);
+        assert!(active["quorum_us"][0].is_null());
+        assert!(cut["quorum_us"][0].is_u64());
+        let success = request(
+            &mut session,
+            json!({"op":"experience", "tonic":[], "motor":0, "pulses":[[1420,0]]}),
+        );
+        assert_eq!(success["outcome_weights"][0], success["outcome_weights"][1]);
+        assert_eq!(
+            request(&mut session, json!({"op":"probe", "tonic":[]}))["outcome"]["brake"],
+            json!([])
+        );
     }
 }
