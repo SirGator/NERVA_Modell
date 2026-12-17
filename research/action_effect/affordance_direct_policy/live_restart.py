@@ -71,13 +71,18 @@ def run(binary, folder):
     return {"seed": SEED, "binary": checksum(binary), "init": init, "saved": saved, "final": final, "rows": rows}
 
 
-def replay(binary, saved):
+def replay(binary, saved, private):
     rows = saved["rows"]
     require(len(rows) == STEPS, "unexpected measured session length")
+    sensor = live.fixture.sensors(private / "frames", rows) if private is not None else None
+    effects = {tuple(p["pair"]): p["pulse"] for p in sensor["effects"]} if sensor else {}
     for step, row in enumerate(rows, 1):
         require(row["step"] == step and (step == 1 or rows[step - 2]["after"] == row["before"]),
                 "guest frames are not continuous")
         live.deliver(row)
+        if sensor is not None:
+            require(row["tonic"] == sensor["tonic"][row["before"]] and
+                    row["pulses"] == effects[row["before"], row["after"]], "different RGB-derived afferents")
 
     def segment(motor, records):
         for row in records:
@@ -113,7 +118,7 @@ def main():
     args = parser.parse_args()
     binary = args.binary.resolve(strict=True)
     if args.replay:
-        replay(binary, runner.load(args.output))
+        replay(binary, runner.load(args.output), args.private)
     else:
         require(args.private is not None, "supply a private directory for physical capture")
         private = args.private.resolve()
