@@ -19,6 +19,8 @@ Die Ergebnisse betreffen eine gezielt erlernte Zwei-Aktions-Situation und archiv
 
 ## Host-Protokoll
 
+Die [optionale frühe Vorhersagezulassung](FORECAST_VOTE.md) nutzt denselben Host und ergänzt ein lokales Bereitschaftssignal vor dem Motorimpuls.
+
 Der Host verarbeitet eine JSON-Zeile pro Anfrage. Sensorpakete sind sortierte eindeutige Paare aus Mikrosekunden und signierter Adresse zwischen 0 und 383. Die angegebenen motorischen Indizes sind außerhalb des Gewebes an tatsächliche Tasten gebunden.
 
 | Anfrage | Inhalt |
