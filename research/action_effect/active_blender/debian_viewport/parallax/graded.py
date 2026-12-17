@@ -35,11 +35,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, required=True)
     parser.add_argument("--archive", default=study.ARCHIVE, type=Path)
+    parser.add_argument("--archive-sha256", default=study.OBSERVATIONS)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--verify-against", type=Path)
     opts = parser.parse_args()
     binary = opts.binary.resolve()
-    require(fingerprint(binary) == BINARY and fingerprint(opts.archive) == study.OBSERVATIONS,
+    archive = opts.archive_sha256
+    require(len(archive) == 64 and fingerprint(binary) == BINARY and fingerprint(opts.archive) == archive,
             "changed circuit or physical observations")
     dataset = runner.load(opts.archive)
     cases = [(session, row) for session in dataset["sessions"] for row in session["rows"]]
@@ -59,8 +61,15 @@ def main():
     require(all(inventory == inventories[0] for inventory in inventories), "different anatomical budget")
     require(assays["simultaneous"]["transmission"]["inputs"] == assays["serial"]["transmission"]["inputs"],
             "delay change modified the number of received contacts")
-    output = {"binary": BINARY, "observations": study.OBSERVATIONS, "relays": assays}
-    require(fingerprint(binary) == BINARY and fingerprint(opts.archive) == study.OBSERVATIONS,
+    output = {"binary": BINARY, "observations": archive, "relays": assays}
+    if "triples" in dataset:
+        measured_steps = {(t["scene"], t["steps"][1]) for t in dataset["triples"]}
+        for relay in assays.values():
+            recorded = [row for row in relay["report"]["motions"] if (row["scene"], row["step"]) in measured_steps]
+            require(len(recorded) == len(measured_steps), "missing third-image field reference")
+            relay["third_image_reference"] = {"matched": len(recorded),
+                                              "correct": sum(r["status"]["fields"] == "correct" for r in recorded)}
+    require(fingerprint(binary) == BINARY and fingerprint(opts.archive) == archive,
             "changed input during measurement")
     if opts.verify_against:
         require(runner.encode(output) == runner.encode(runner.load(opts.verify_against)), "different graded replay")

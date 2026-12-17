@@ -1,0 +1,3 @@
+scene,initial,size_ok,texture_ok,focal_px,stable,all_steps,moves,optical,phasic,mean_near_px,mean_far_px,max_error_px
+near_left,5c10c99569cc2eb1b09c5d4123b152c3fbcfb664edb3d574a49048ef246d7d84,1,1,882.501494,1,19,12,19,19,55.25,27.62983,0.426834
+near_right,5c10c99569cc2eb1b09c5d4123b152c3fbcfb664edb3d574a49048ef246d7d84,1,1,882.501494,1,19,12,19,19,55.10317,27.74002,0.418307
