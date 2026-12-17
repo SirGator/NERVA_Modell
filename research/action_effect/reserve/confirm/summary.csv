@@ -1,0 +1,13 @@
+arm,phase,threshold,sessions,complete,correct,wrong,silent,isolated_active
+normal,before,1.00,24,0,0,0,96,0
+normal,before,0.84,24,0,0,0,96,0
+normal,after,1.00,24,3,60,0,36,0
+normal,after,0.84,24,15,85,0,11,0
+frozen,before,1.00,24,0,0,0,96,0
+frozen,before,0.84,24,0,0,0,96,0
+frozen,after,1.00,24,0,0,0,96,0
+frozen,after,0.84,24,0,0,0,96,0
+swapped,before,1.00,24,0,0,0,96,0
+swapped,before,0.84,24,0,0,0,96,0
+swapped,after,1.00,24,3,59,0,36,0
+swapped,after,0.84,24,15,85,0,11,0

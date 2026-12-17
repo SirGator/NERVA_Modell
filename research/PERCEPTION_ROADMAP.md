@@ -196,13 +196,17 @@ visuellen Antworten in selektive Ausgaben münden.
 in einer Miniwelt mit nativen Motor-Spikes und zurückgehaltener
 sensorischer Folge beim Abruf. Bei festem Hintergrund ist die
 Wirkungszuordnung reproduzierbar gelernt. Der kontextabhängige
-Abruf und die reine Beschleunigung der konkurrierenden Hemmung
-verfehlen die jeweiligen vorab festgelegten Kriterien. Die
-[Debian-Vergleichsreihe](baby1_action_copy/PLAN.md) untersucht,
-welchen Beitrag eine quittierte Aktion zur Verarbeitung echter
-Folgebilder und zur freien Aktionswahl leistet. Für den frühen
-motorischen Wettlauf sind afferente Dosis und zeitliche Bündelung
-getrennte Versuchsgrößen.
+Abruf gewinnt bei einer festen, unabhängig bestätigten
+[Schwellenintervention](action_effect/reserve/CONFIRM.md) an
+Zuverlässigkeit. Der nächste Lernversuch prüft, ob lokal
+regulierte Zellen diese Reserve selbst entwickeln. Im
+[Debian-Vergleich](baby1_action_copy/README.md) erzeugte die
+frühe Kopie lokale Gewichtsereignisse. Die Handlungswahl aller
+plastischen Copy-Arme blieb gleich und hinter der
+Zufallskontrolle. Zwei Folgefragen sind vorrangig. Welche
+physische Bildänderung erreicht als eigenständige Eingangsfolge
+das Gewebe? Welche afferente Dosis und zeitliche Streuung
+erhält nützliche Motorantworten bei beherrschbarer Konkurrenz?
 
 ### Nachweise und Entscheidung
 

@@ -160,7 +160,17 @@ def report(records):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("run", "verify", "replay"))
+    parser.add_argument(
+        "--confirm",
+        action="store_true",
+        help="use the independent 0.84 confirmation cohort",
+    )
     args = parser.parse_args()
+    if args.confirm:
+        from .confirm import run
+
+        run(args.command)
+        return
     archive = RESULTS / "observations.json.gz"
     if args.command == "run":
         RESULTS.mkdir()
