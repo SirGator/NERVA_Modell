@@ -1,5 +1,5 @@
 use crate::{Result, feature_graph};
-use feature_graph::{HEIGHT, Native, WIDTH};
+use feature_graph::{CHANNELS, Feature, HEIGHT, Native, WIDTH};
 use nerva::{
     config::{NeuronConfig, RuntimeConfig},
     core::{Neuron, NeuronId, Polarity, SimTime, Synapse, SynapseId},
@@ -18,6 +18,33 @@ pub enum Mode {
     CutFast,
     CutSlow,
     CutAfter,
+}
+
+#[derive(Clone, Copy, Default, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Relay {
+    #[default]
+    Legacy,
+    Simultaneous,
+    Serial,
+}
+
+impl Relay {
+    pub fn is_legacy(&self) -> bool {
+        matches!(self, Self::Legacy)
+    }
+
+    fn arrival(self, feature: Feature, midpoint: i32, x: usize, y: usize) -> u64 {
+        let phase = if matches!(self, Self::Serial) {
+            // Each offset class has only one midpoint parity for a given direction.
+            let column = ((midpoint - 2 * x as i32 + 4) / 2) as usize;
+            let row = feature.y + 2 - y;
+            (row * 5 + column) * CHANNELS + feature.channel
+        } else {
+            0
+        };
+        600 + 40 * phase as u64
+    }
 }
 
 pub const DIRECTIONS: usize = 2;
@@ -45,7 +72,7 @@ fn site(x: usize, y: usize, z: f32) -> Position3D {
 }
 
 impl Regional {
-    pub fn build(mode: Mode) -> Result<Self> {
+    pub fn build(mode: Mode, relay: Relay) -> Result<Self> {
         let front = if matches!(mode, Mode::CutAfter) {
             feature_graph::Mode::CutAfter
         } else {
@@ -75,32 +102,50 @@ impl Regional {
                     .position(),
             );
         }
-        let mut add_cell = |id, position, polarity| -> Result<()> {
-            network.add_neuron(Neuron::new(
-                NeuronId(id as u64),
-                position,
-                polarity,
-                None,
-                NeuronConfig {
-                    threshold: 1.,
-                    resting_potential: 0.,
-                    reset_potential: 0.,
-                    membrane_tau_us: 800.,
-                    refractory_period_us: 1_000,
-                    ..Default::default()
-                },
-                SimTime::ZERO,
-            )?)?;
-            Ok(())
-        };
+        let mut add_cell =
+            |id, position, polarity, membrane_tau_us, refractory_period_us| -> Result<()> {
+                network.add_neuron(Neuron::new(
+                    NeuronId(id as u64),
+                    position,
+                    polarity,
+                    None,
+                    NeuronConfig {
+                        threshold: 1.,
+                        resting_potential: 0.,
+                        reset_potential: 0.,
+                        membrane_tau_us,
+                        refractory_period_us,
+                        ..Default::default()
+                    },
+                    SimTime::ZERO,
+                )?)?;
+                Ok(())
+            };
         for (index, position) in mirrors.into_iter().enumerate() {
-            add_cell(original_end + index, position, Polarity::Inhibitory)?;
+            add_cell(
+                original_end + index,
+                position,
+                Polarity::Inhibitory,
+                800.,
+                1_000,
+            )?;
         }
+        let (tau, refractory) = if relay.is_legacy() {
+            (800., 1_000)
+        } else {
+            (40., 30)
+        };
         for (tile, &(x, y)) in centres.iter().enumerate() {
             for sign in 0..DIRECTIONS {
                 let index = tile * DIRECTIONS + sign;
                 for layer in [fast, slow] {
-                    add_cell(layer + index, site(x, y, 0.16), Polarity::Excitatory)?;
+                    add_cell(
+                        layer + index,
+                        site(x, y, 0.16),
+                        Polarity::Excitatory,
+                        tau,
+                        refractory,
+                    )?;
                 }
             }
         }
@@ -110,6 +155,8 @@ impl Regional {
                     layer + sign,
                     site(WIDTH / 2, HEIGHT / 2, 0.20),
                     Polarity::Excitatory,
+                    800.,
+                    1_000,
                 )?;
             }
         }
@@ -129,7 +176,12 @@ impl Regional {
             next += 1;
             Ok(())
         };
-        for (index, feature) in features.iter().enumerate() {
+        let (excitation, inhibition) = if relay.is_legacy() {
+            (0.22, 0.24)
+        } else {
+            (1.25, 0.10)
+        };
+        for (index, &feature) in features.iter().enumerate() {
             let source = evidence + index;
             let negative = original_end + index;
             wire(source, negative, 1.15, 100, true)?;
@@ -144,8 +196,15 @@ impl Regional {
                 if (2 * x as i32 - midpoint).abs() <= 4 && y.abs_diff(feature.y) <= 2 {
                     let slot = tile * DIRECTIONS + sign;
                     let connected = !matches!(mode, Mode::CutToPools);
-                    wire(source, excites + slot, 0.22, 600, connected)?;
-                    wire(negative, inhibits + slot, 0.24, 500, connected)?;
+                    let arrival = relay.arrival(feature, midpoint, x, y);
+                    wire(source, excites + slot, excitation, arrival, connected)?;
+                    wire(
+                        negative,
+                        inhibits + slot,
+                        inhibition,
+                        arrival - 100,
+                        connected,
+                    )?;
                 }
             }
         }

@@ -4,7 +4,7 @@ mod pools;
 
 use feature_graph::{ADDRESSES, AFTER_LATCH, BEFORE_LATCH, PAIRED, Pulse};
 use nerva::runtime::ObservationEvent;
-use pools::{DIRECTIONS, Mode, Regional};
+use pools::{DIRECTIONS, Mode, Regional, Relay};
 use serde::{Deserialize, Serialize};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -13,6 +13,8 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 #[serde(deny_unknown_fields)]
 struct Job {
     mode: Mode,
+    #[serde(default)]
+    relay: Relay,
     pairs: Vec<Pair>,
 }
 
@@ -56,6 +58,50 @@ struct Region {
     direction: i32,
 }
 
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize)]
+struct Arrivals {
+    excitatory_arrivals: usize,
+    inhibitory_arrivals: usize,
+    excitation_times: usize,
+    peak_excitatory_batch: usize,
+    #[serde(skip)]
+    last_excitation: Option<u64>,
+    #[serde(skip)]
+    current_batch: usize,
+}
+
+impl Arrivals {
+    fn observe(&mut self, time: u64, amplitude: f32) {
+        if amplitude > 0. {
+            self.excitatory_arrivals += 1;
+            if self.last_excitation != Some(time) {
+                self.last_excitation = Some(time);
+                self.current_batch = 0;
+                self.excitation_times += 1;
+            }
+            self.current_batch += 1;
+            self.peak_excitatory_batch = self.peak_excitatory_batch.max(self.current_batch);
+        } else if amplitude < 0. {
+            self.inhibitory_arrivals += 1;
+        }
+    }
+}
+
+#[derive(Debug, Eq, PartialEq, Serialize)]
+struct PoolField {
+    x: usize,
+    y: usize,
+    direction: i32,
+    #[serde(flatten)]
+    arrivals: Arrivals,
+}
+
+#[derive(Debug, Eq, PartialEq, Serialize)]
+struct PoolAudit {
+    fast: Vec<PoolField>,
+    slow: Vec<PoolField>,
+}
+
 #[derive(Default, Debug, Eq, PartialEq, Serialize)]
 struct Trial {
     before: Vec<Pulse>,
@@ -67,16 +113,31 @@ struct Trial {
     fast_flags: Vec<(u64, i32)>,
     slow_flags: Vec<(u64, i32)>,
     mixed: Vec<(u64, i32)>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pool_audit: Option<PoolAudit>,
 }
 
 fn direction(index: usize) -> i32 {
     2 * (index % DIRECTIONS) as i32 - 1
 }
 
-fn read(model: &Regional, pair: &Pair) -> Result<Trial> {
+fn read(model: &Regional, pair: &Pair, relay: Relay) -> Result<Trial> {
     let mut branch = model.motion.trial(&pair.before, &pair.after)?;
     let mut trial = Trial::default();
+    let mut pool_arrivals =
+        (!relay.is_legacy()).then(|| vec![Arrivals::default(); model.fast_flag - model.fast]);
     for event in branch.drain_event_log().into_events() {
+        if let Some(fields) = &mut pool_arrivals
+            && let ObservationEvent::SynapticArrival {
+                time,
+                target,
+                amplitude,
+                ..
+            } = &event
+            && (model.fast..model.fast_flag).contains(&(target.0 as usize))
+        {
+            fields[target.0 as usize - model.fast].observe(time.0, *amplitude);
+        }
         let ObservationEvent::SpikeEmitted(spike) = event else {
             continue;
         };
@@ -128,12 +189,36 @@ fn read(model: &Regional, pair: &Pair) -> Result<Trial> {
             trial.mixed.push((time_us, direction(cell - model.mixed)));
         }
     }
+    if let Some(mut arrivals) = pool_arrivals {
+        let fields = |arrivals: Vec<Arrivals>| {
+            arrivals
+                .into_iter()
+                .enumerate()
+                .map(|(index, arrivals)| {
+                    let (x, y) = model.centres[index / DIRECTIONS];
+                    PoolField {
+                        x,
+                        y,
+                        direction: direction(index),
+                        arrivals,
+                    }
+                })
+                .collect()
+        };
+        let slow = arrivals.split_off(model.slow - model.fast);
+        trial.pool_audit = Some(PoolAudit {
+            fast: fields(arrivals),
+            slow: fields(slow),
+        });
+    }
     Ok(trial)
 }
 
 #[derive(Serialize)]
 struct Record {
     mode: Mode,
+    #[serde(skip_serializing_if = "Relay::is_legacy")]
+    relay: Relay,
     cells: usize,
     contacts: usize,
     regions: usize,
@@ -147,15 +232,16 @@ fn run(job: Job) -> Result<Record> {
     for pair in &job.pairs {
         pair.validate()?;
     }
-    let model = Regional::build(job.mode)?;
+    let model = Regional::build(job.mode, job.relay)?;
     let network = model.motion.tissue.network();
     let trials = job
         .pairs
         .iter()
-        .map(|pair| read(&model, pair))
+        .map(|pair| read(&model, pair, job.relay))
         .collect::<Result<_>>()?;
     Ok(Record {
         mode: job.mode,
+        relay: job.relay,
         cells: network.neuron_count(),
         contacts: network.synapse_count(),
         regions: model.centres.len(),
@@ -193,19 +279,82 @@ mod tests {
     #[test]
     fn native_mix_needs_both_local_offset_classes() -> Result<()> {
         let input = fixture();
-        let intact = read(&Regional::build(Mode::Intact)?, &input)?;
+        let relay = Relay::Legacy;
+        let intact = read(&Regional::build(Mode::Intact, relay)?, &input, relay)?;
         assert_eq!(intact.mixed, vec![(13_500, 1)]);
         assert!(!intact.fast.is_empty() && !intact.slow.is_empty());
         for mode in [Mode::CutFast, Mode::CutSlow] {
-            let cut = read(&Regional::build(mode)?, &input)?;
+            let cut = read(&Regional::build(mode, relay)?, &input, relay)?;
             assert_eq!(cut.evidence, intact.evidence);
             assert_eq!(cut.fast, intact.fast);
             assert_eq!(cut.slow, intact.slow);
             assert!(cut.mixed.is_empty());
         }
-        let cut = read(&Regional::build(Mode::CutToPools)?, &input)?;
+        let cut = read(&Regional::build(Mode::CutToPools, relay)?, &input, relay)?;
         assert_eq!(cut.evidence, intact.evidence);
         assert!(cut.fast.is_empty() && cut.slow.is_empty() && cut.mixed.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn fixed_local_phase_preserves_multiple_same_field_votes() -> Result<()> {
+        let input = fixture();
+        let serial = Relay::Serial;
+        let simultaneous = Relay::Simultaneous;
+        let sequential = Regional::build(Mode::Intact, serial)?;
+        let control = Regional::build(Mode::Intact, simultaneous)?;
+        let serial_net = sequential.motion.tissue.network();
+        let simultaneous_net = control.motion.tissue.network();
+        assert_eq!(serial_net.neuron_count(), simultaneous_net.neuron_count());
+        assert_eq!(serial_net.synapse_count(), simultaneous_net.synapse_count());
+        let sequential = read(&sequential, &input, serial)?;
+        let control = read(&control, &input, simultaneous)?;
+        assert_eq!(sequential.before, control.before);
+        assert_eq!(sequential.after, control.after);
+        assert_eq!(sequential.paired, control.paired);
+        assert_eq!(sequential.evidence, control.evidence);
+        let sequential_audit = sequential.pool_audit.as_ref().unwrap();
+        let control_audit = control.pool_audit.as_ref().unwrap();
+        for (fields, controls, spikes, original_spikes) in [
+            (
+                &sequential_audit.fast,
+                &control_audit.fast,
+                &sequential.fast,
+                &control.fast,
+            ),
+            (
+                &sequential_audit.slow,
+                &control_audit.slow,
+                &sequential.slow,
+                &control.slow,
+            ),
+        ] {
+            assert!(
+                fields
+                    .iter()
+                    .any(|field| field.arrivals.excitatory_arrivals > 1)
+            );
+            for (field, control) in fields.iter().zip(controls) {
+                let arrivals = &field.arrivals;
+                assert_eq!(
+                    arrivals.excitatory_arrivals,
+                    control.arrivals.excitatory_arrivals
+                );
+                assert_eq!(
+                    arrivals.inhibitory_arrivals,
+                    control.arrivals.inhibitory_arrivals
+                );
+                assert_eq!(arrivals.excitation_times, arrivals.excitatory_arrivals);
+                let matches = |spike: &&Region| {
+                    (spike.x, spike.y, spike.direction) == (field.x, field.y, field.direction)
+                };
+                assert_eq!(
+                    spikes.iter().filter(matches).count(),
+                    arrivals.excitatory_arrivals
+                );
+                assert!(original_spikes.iter().filter(matches).count() <= 1);
+            }
+        }
         Ok(())
     }
 }
