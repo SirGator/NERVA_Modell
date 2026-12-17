@@ -1,0 +1,18 @@
+{
+  "arm": "chronological",
+  "bytes": 17510741,
+  "cells": 8480,
+  "checkpoint_hash": "16906dd0159ada39",
+  "completed": 48,
+  "contacts": 274192,
+  "continuation_traces_exact": 48,
+  "final_goals_exact": 21,
+  "graph": 14898330021816846161,
+  "midpoint_probe_exact": true,
+  "next_sequence": 49,
+  "seed": 93531,
+  "sha256": "69add4249365e03b7c834890d438139043fb0ec4107c1c38330efe976a34006e",
+  "source_sha256": "027a0e5da795788fe5fe31a3e24bf63e24d89c84c2dab5f973cd1a6e39b3a4de",
+  "time_us": 3072000,
+  "wiring": 1406501478664624563
+}

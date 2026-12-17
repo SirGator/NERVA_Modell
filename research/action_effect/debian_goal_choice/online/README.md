@@ -23,3 +23,14 @@ CARGO_TARGET_DIR="$PWD/target" cargo build --offline --locked --release --manife
 python3 -B -m action_effect.debian_goal_choice.online.live verify
 python3 -B -m action_effect.debian_goal_choice.online.live replay --private ../../Messungen/LR-0090-I-debian-goal-online
 ```
+
+## Fortsetzung nach einem Prozessneustart
+
+Die gespeicherten Live-Erfahrungen beider Szenen wurden mit demselben vorab gewählten Netzstart nachgespielt. Nach 48 Erfahrungen pro Szene speicherte der native Host das Gewebe samt Gerätebindung und Erfahrungssequenz und beendete den Prozess. Ein neuer Prozess prüfte den Checkpoint und setzte die Sitzung fort. **Alle 96 weiteren Erfahrungstraces und 36 Zielproben** stimmten mit dem durchgehenden Referenzlauf überein. Das prüft den Neustart des nativen Prozesses anhand der aufgezeichneten Live-Daten. Die Debian-Gäste liefen beim ursprünglichen Erwerbsversuch durchgehend.
+
+Aus `NERVA_Modell/research` ausführen. [Checkpoint-Protokoll](../checkpoint_native/README.md) · [Prüfsummen und Vergleichszahlen](results/restart.json)
+
+```bash
+CARGO_TARGET_DIR="$PWD/target" cargo build --offline --locked --release --manifest-path action_effect/debian_goal_choice/checkpoint_native/Cargo.toml
+python3 -B -m action_effect.debian_goal_choice.online.restart
+```
