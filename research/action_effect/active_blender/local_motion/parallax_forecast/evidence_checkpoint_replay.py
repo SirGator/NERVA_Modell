@@ -85,7 +85,7 @@ def evidence(args, training, input_bundle):
         launch(args.binary, request, *options, expect_error=reason)
     require(fingerprint(middle) == middle_sha, "midpoint was modified")
     return {"episodes": list(map(len, (first["training"], retained["training"]))),
-            "probes": len(probes), "moving_objects_probe_count": len(labels),
+            "probes": len(probes), "physical_triplets": len(labels),
             "before_checkpoint": first["checkpoint"], "final_checkpoint": retained["checkpoint"],
             "before_checkpoint_sha256": middle_sha, "final_checkpoint_sha256": fingerprint(final),
             "full_native_trace_sha256": runner.digest(entire),
