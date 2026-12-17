@@ -1,0 +1,508 @@
+use std::collections::{BTreeMap, BTreeSet};
+
+use crate::feature_graph::{AFTER_LATCH, CHANNELS, Feature, Native, WIDTH};
+use crate::graph::{Tissue, address, blind_episode, neuron, wire};
+use crate::pools::{self, DIRECTIONS, Regional};
+use crate::{Cut, Field, Pathway, Result, Trace, Triple};
+use nerva::{
+    config::{LearningConfig, RuntimeConfig},
+    core::{Network, NeuronId, SynapseId},
+    framework::GraphBuilder,
+    learning::{ArrivalConfirmationConfig, ArrivalConfirmationSite, PairStdp},
+    math::Position3D,
+    runtime::ObservationEvent,
+};
+use serde::Serialize;
+
+pub const PORTS: usize = 4;
+const OFFSETS: [i32; 4] = [-1, 1, -2, 2];
+const CLASSES: usize = OFFSETS.len();
+const RECEIPT_CLOCK_US: u64 = 36_700;
+
+fn class(dx: i32) -> usize {
+    (dx.unsigned_abs() as usize - 1) * DIRECTIONS + usize::from(dx > 0)
+}
+
+fn site(x: usize, y: usize) -> Position3D {
+    Position3D::new(0.01 * x as f32, 0.01 * y as f32, 0.16)
+}
+
+fn phase(midpoint: i32, tile: (usize, usize), y: usize, channel: usize) -> Option<u64> {
+    let delta = midpoint - 2 * tile.0 as i32;
+    if delta.abs() > 4 || tile.1.abs_diff(y) > 2 {
+        return None;
+    }
+    let row = y + 2 - tile.1;
+    let column = ((delta + 4) / 2) as usize;
+    Some(600 + 40 * ((row * 5 + column) * CHANNELS + channel) as u64)
+}
+
+#[derive(Debug, Default, Eq, PartialEq, Serialize)]
+pub(crate) struct Audit {
+    anchored_features: usize,
+    active_routes: usize,
+    active_teacher_fields: usize,
+    pub(super) routed_events: usize,
+    pub(super) distinct_field_phases: usize,
+    active_carriers: usize,
+    pub(super) multi_route_carriers: usize,
+}
+
+struct Cuts {
+    prior: Vec<SynapseId>,
+    anchor: Vec<SynapseId>,
+    copy: Vec<SynapseId>,
+}
+
+struct Carrier {
+    tile: usize,
+    prior: usize,
+    output: Feature,
+    phase: u64,
+}
+
+struct Layout {
+    copy: usize,
+    clock: usize,
+    anchor: usize,
+    group: usize,
+    action: usize,
+    route: usize,
+    sign: usize,
+    size: usize,
+    teacher: usize,
+    carrier: usize,
+}
+
+impl Layout {
+    fn new(copy: usize, features: usize, tiles: usize) -> Self {
+        let clock = copy + PORTS;
+        let anchor = clock + 1;
+        let group = anchor + features;
+        let action = group + tiles * CLASSES;
+        let route = action + tiles * CLASSES * PORTS;
+        let sign = route + tiles * CLASSES * CLASSES;
+        let size = sign + tiles * DIRECTIONS;
+        let teacher = size + tiles * CLASSES;
+        let carrier = teacher + tiles * CLASSES;
+        Self {
+            copy,
+            clock,
+            anchor,
+            group,
+            action,
+            route,
+            sign,
+            size,
+            teacher,
+            carrier,
+        }
+    }
+
+    fn route(&self, tile: usize, prior_class: usize, next_class: usize) -> usize {
+        self.route + (tile * CLASSES + prior_class) * CLASSES + next_class
+    }
+}
+
+pub(crate) struct Graph {
+    layout: Layout,
+    features: Vec<Feature>,
+    carriers: Vec<Carrier>,
+    centres: Vec<(usize, usize)>,
+    evidence: usize,
+    fast: usize,
+    slow: usize,
+    field_end: usize,
+    cuts: Cuts,
+}
+
+impl Graph {
+    pub(crate) fn build(permuted: bool) -> Result<(Self, Tissue)> {
+        let Regional {
+            motion:
+                Native {
+                    features,
+                    evidence,
+                    tissue,
+                    ..
+                },
+            centres,
+            fast,
+            slow,
+            fast_flag,
+            ..
+        } = Regional::build(pools::Mode::Intact, pools::Relay::Serial)?;
+        let mut net = tissue.into_parts().0;
+        let layout = Layout::new(net.neuron_count(), features.len(), centres.len());
+        let mut graph = Self {
+            layout,
+            features,
+            carriers: Vec::new(),
+            centres,
+            evidence,
+            fast,
+            slow,
+            field_end: fast_flag,
+            cuts: Cuts {
+                prior: Vec::new(),
+                anchor: Vec::new(),
+                copy: Vec::new(),
+            },
+        };
+        graph.add_base_cells(&mut net)?;
+        graph.add_carriers(&mut net)?;
+        let sites = graph.wire_local_routes(&mut net, permuted)?;
+        let rule = PairStdp::new(&LearningConfig::default()).with_arrival_confirmation(
+            ArrivalConfirmationConfig {
+                window_us: 20_000,
+                potentiation: 0.030,
+                depression: 0.022,
+                sites,
+            },
+        )?;
+        Ok((
+            graph,
+            GraphBuilder::new(net, rule, RuntimeConfig::default(), 5.).build()?,
+        ))
+    }
+
+    fn add_base_cells(&self, net: &mut Network) -> Result<()> {
+        let l = &self.layout;
+        for _ in l.copy..l.anchor {
+            neuron(net, site(WIDTH / 2, 10), 1.)?;
+        }
+        for feature in &self.features {
+            neuron(
+                net,
+                site((feature.x as i32 + feature.dx) as usize, feature.y),
+                1.,
+            )?;
+        }
+        for (cells_per_tile, threshold) in [
+            (CLASSES, 1.),
+            (CLASSES * PORTS, 1.),
+            (CLASSES * CLASSES, 0.05),
+            (DIRECTIONS, 0.18),
+            (CLASSES, 0.18),
+            (CLASSES, 1.),
+        ] {
+            for &(x, y) in &self.centres {
+                for _ in 0..cells_per_tile {
+                    neuron(net, site(x, y), threshold)?;
+                }
+            }
+        }
+        if net.neuron_count() != l.carrier {
+            return Err("cohort layout differs from its cell inventory".into());
+        }
+        Ok(())
+    }
+
+    fn add_carriers(&mut self, net: &mut Network) -> Result<()> {
+        let l = &self.layout;
+        for (prior, &f) in self.features.iter().enumerate() {
+            let x = (f.x as i32 + f.dx) as usize;
+            let local = address(x, f.y, f.channel);
+            let observed = self.evidence + prior;
+            let mirror = self.evidence + self.features.len() + prior;
+            self.cuts
+                .prior
+                .push(wire(net, observed, l.anchor + prior, 0.62, 5_500, false)?);
+            self.cuts.anchor.push(wire(
+                net,
+                AFTER_LATCH + local,
+                l.anchor + prior,
+                0.62,
+                6_500,
+                false,
+            )?);
+            for (tile, &center) in self.centres.iter().enumerate() {
+                if phase(2 * f.x as i32 + f.dx, center, f.y, f.channel).is_some() {
+                    let bin = class(f.dx);
+                    for (positive, negative) in [
+                        (
+                            l.sign + tile * DIRECTIONS + bin % DIRECTIONS,
+                            l.sign + tile * DIRECTIONS + (bin % DIRECTIONS ^ 1),
+                        ),
+                        (
+                            l.size + tile * CLASSES + bin,
+                            l.size + tile * CLASSES + (bin ^ 2),
+                        ),
+                    ] {
+                        wire(net, observed, positive, 0.125, 200, false)?;
+                        wire(net, mirror, negative, 0.125, 100, false)?;
+                    }
+                }
+
+                let before = self.carriers.len();
+                for next in OFFSETS {
+                    if !(0..WIDTH as i32).contains(&(x as i32 + next)) {
+                        continue;
+                    }
+                    let Some(delay) = phase(2 * x as i32 + next, center, f.y, f.channel) else {
+                        continue;
+                    };
+                    let bin = class(next);
+                    let carrier = l.carrier + self.carriers.len();
+                    let field = if next.unsigned_abs() == 1 {
+                        self.slow
+                    } else {
+                        self.fast
+                    };
+                    neuron(net, site(x, f.y), 1.)?;
+                    wire(net, l.anchor + prior, carrier, 0.62, 2_300, false)?;
+                    wire(
+                        net,
+                        l.route(tile, class(f.dx), bin),
+                        carrier,
+                        0.62,
+                        100,
+                        false,
+                    )?;
+                    wire(
+                        net,
+                        carrier,
+                        field + tile * DIRECTIONS + bin % DIRECTIONS,
+                        1.25,
+                        delay,
+                        false,
+                    )?;
+                    self.carriers.push(Carrier {
+                        tile,
+                        prior,
+                        phase: delay,
+                        output: Feature { x, dx: next, ..f },
+                    });
+                }
+                if self.carriers.len() != before {
+                    wire(
+                        net,
+                        l.anchor + prior,
+                        l.group + tile * CLASSES + class(f.dx),
+                        1.25,
+                        100,
+                        false,
+                    )?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn wire_local_routes(
+        &mut self,
+        net: &mut Network,
+        permuted: bool,
+    ) -> Result<Vec<ArrivalConfirmationSite>> {
+        let l = &self.layout;
+        let mut sites = Vec::new();
+        for tile in 0..self.centres.len() {
+            for class in 0..CLASSES {
+                let teacher = l.teacher + tile * CLASSES + class;
+                wire(
+                    net,
+                    l.sign + tile * DIRECTIONS + class % DIRECTIONS,
+                    teacher,
+                    0.40,
+                    100,
+                    false,
+                )?;
+                wire(
+                    net,
+                    l.size + tile * CLASSES + class,
+                    teacher,
+                    0.40,
+                    100,
+                    false,
+                )?;
+                wire(net, l.clock, teacher, 0.40, 100, false)?;
+            }
+            let observation_tile = if permuted { tile ^ 1 } else { tile };
+            for prior in 0..CLASSES {
+                let group = tile * CLASSES + prior;
+                for p in 0..PORTS {
+                    let action = l.action + group * PORTS + p;
+                    wire(net, l.group + group, action, 0.62, 2_000, false)?;
+                    self.cuts
+                        .copy
+                        .push(wire(net, l.copy + p, action, 0.62, 100, false)?);
+                }
+                for next in 0..CLASSES {
+                    let target = l.route(tile, prior, next);
+                    let observation = wire(
+                        net,
+                        l.teacher + observation_tile * CLASSES + next,
+                        target,
+                        0.02,
+                        100,
+                        false,
+                    )?;
+                    let candidates = (0..PORTS)
+                        .map(|p| wire(net, l.action + group * PORTS + p, target, 0.005, 100, true))
+                        .collect::<Result<_>>()?;
+                    sites.push(ArrivalConfirmationSite {
+                        target: NeuronId(target as u64),
+                        observation,
+                        candidates,
+                    });
+                }
+            }
+        }
+        Ok(sites)
+    }
+
+    fn audit(&self, tissue: &mut Tissue, base: u64, trace: &mut Trace) -> Result<()> {
+        let l = &self.layout;
+        let audit = trace.cohort_audit.get_or_insert_with(Audit::default);
+        let mut route_per_carrier = BTreeMap::new();
+        let mut destination = BTreeSet::new();
+        let mut predictions = BTreeSet::new();
+        for event in tissue.drain_event_log().into_events() {
+            match event {
+                ObservationEvent::SpikeEmitted(spike) => {
+                    let id = spike.neuron_id.0 as usize;
+                    let at = spike.time.0 - base;
+                    if (l.copy..l.clock).contains(&id) {
+                        trace.copies.push((at, id - l.copy));
+                    } else if (l.anchor..l.group).contains(&id) && at == 18_000 {
+                        audit.anchored_features += 1;
+                    } else if (l.action..l.route).contains(&id) {
+                        if at != 20_100 {
+                            return Err("action gate outside the early interval".into());
+                        }
+                        trace.gate_count += 1;
+                    } else if (l.route..l.sign).contains(&id) {
+                        if at != 20_200 {
+                            return Err("route gain outside the early interval".into());
+                        }
+                        audit.active_routes += 1;
+                    } else if (l.teacher..l.carrier).contains(&id) {
+                        if at != RECEIPT_CLOCK_US + 100 {
+                            return Err("receipt gate outside the observed interval".into());
+                        }
+                        audit.active_teacher_fields += 1;
+                    } else if id >= l.carrier {
+                        if at != 20_300 {
+                            return Err("carrier spike after the early prediction interval".into());
+                        }
+                        let Carrier {
+                            tile,
+                            prior,
+                            output,
+                            phase,
+                        } = self.carriers[id - l.carrier];
+                        *route_per_carrier.entry((tile, prior)).or_insert(0_u32) += 1;
+                        destination.insert((tile, class(output.dx), phase));
+                        predictions.insert((at, output.x, output.y, output.channel, output.dx));
+                        audit.routed_events += 1;
+                    } else if (self.evidence..self.evidence + self.features.len()).contains(&id) {
+                        let observed = (at, self.features[id - self.evidence]).into();
+                        if at < 20_000 {
+                            trace.prefix.push(observed);
+                        } else {
+                            trace.outcome.push(observed);
+                        }
+                    } else if (self.fast..self.field_end).contains(&id) {
+                        let fields = if (20_000..28_000).contains(&at) {
+                            &mut trace.early
+                        } else if at > 32_000 {
+                            &mut trace.late
+                        } else {
+                            &mut trace.prefix_fields
+                        };
+                        let (output, index) = if id < self.slow {
+                            (&mut fields.fast, id - self.fast)
+                        } else {
+                            (&mut fields.slow, id - self.slow)
+                        };
+                        let (x, y) = self.centres[index / DIRECTIONS];
+                        output.push(Field {
+                            time_us: at,
+                            x,
+                            y,
+                            direction: 2 * (index % DIRECTIONS) as i32 - 1,
+                        });
+                    }
+                }
+                ObservationEvent::SynapticArrival {
+                    time,
+                    source,
+                    target,
+                    ..
+                } if (l.teacher..l.carrier).contains(&(source.0 as usize)) => {
+                    if time.0 - base != RECEIPT_CLOCK_US + 200
+                        || !(l.route..l.sign).contains(&(target.0 as usize))
+                    {
+                        return Err("mistimed or nonlocal receipt contact".into());
+                    }
+                    trace.receipt_count += 1;
+                }
+                ObservationEvent::WeightChanged { time, .. } => {
+                    if time.0 - base != 20_200 {
+                        return Err("weight update outside the next candidate arrival".into());
+                    }
+                    trace.weight_changes += 1;
+                }
+                _ => {}
+            }
+        }
+        audit.distinct_field_phases += destination.len();
+        audit.active_carriers += route_per_carrier.len();
+        audit.multi_route_carriers += route_per_carrier
+            .values()
+            .filter(|&&count| count > 1)
+            .count();
+        trace.forecast.extend(
+            predictions
+                .into_iter()
+                .map(|(at, x, y, channel, dx)| (at, Feature { x, y, channel, dx }).into()),
+        );
+        Ok(())
+    }
+}
+
+impl Pathway for Graph {
+    fn regions(&self) -> usize {
+        self.centres.len()
+    }
+
+    fn episode(
+        &self,
+        tissue: &mut Tissue,
+        base: u64,
+        triple: &Triple,
+        receipts: bool,
+    ) -> Result<Trace> {
+        let trace = blind_episode(
+            tissue,
+            base,
+            triple,
+            self.layout.copy,
+            receipts.then_some((self.layout.clock, RECEIPT_CLOCK_US)),
+            |tissue, trace| self.audit(tissue, base, trace),
+        )?;
+        let Some(audit) = &trace.cohort_audit else {
+            return Err("missing cohort audit".into());
+        };
+        if trace.receipt_count != audit.active_teacher_fields * CLASSES
+            || trace.early.fast.len() + trace.early.slow.len() != audit.distinct_field_phases
+        {
+            return Err("inconsistent native receipt or field phases".into());
+        }
+        Ok(trace)
+    }
+
+    fn probe(&self, tissue: &Tissue, base: u64, triple: &Triple) -> Result<Trace> {
+        let mut fork = tissue.diagnostic_fork()?;
+        let cut = match triple.cut {
+            Cut::None => &[][..],
+            Cut::Prior => &self.cuts.prior,
+            Cut::Anchor => &self.cuts.anchor,
+            Cut::Copy => &self.cuts.copy,
+        };
+        if !cut.is_empty() {
+            fork.disable_synapses_and_cancel_arrivals(cut)?;
+        }
+        self.episode(&mut fork, base, triple, true)
+    }
+}

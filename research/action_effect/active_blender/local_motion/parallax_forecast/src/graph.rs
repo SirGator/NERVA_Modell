@@ -38,11 +38,11 @@ pub struct Graph {
     copy_edges: Vec<SynapseId>,
 }
 
-fn address(x: usize, y: usize, channel: usize) -> usize {
+pub(crate) fn address(x: usize, y: usize, channel: usize) -> usize {
     CHANNELS * (WIDTH * y + x) + channel
 }
 
-fn neuron(net: &mut Network, position: Position3D, threshold: f32) -> Result<()> {
+pub(crate) fn neuron(net: &mut Network, position: Position3D, threshold: f32) -> Result<()> {
     net.add_neuron(Neuron::new(
         NeuronId(net.neuron_count() as u64),
         position,
@@ -61,7 +61,7 @@ fn neuron(net: &mut Network, position: Position3D, threshold: f32) -> Result<()>
     Ok(())
 }
 
-fn wire(
+pub(crate) fn wire(
     net: &mut Network,
     source: usize,
     target: usize,
@@ -236,46 +236,15 @@ impl Graph {
         triple: &Triple,
         receipts: bool,
     ) -> Result<Trace> {
-        let input = |tissue: &mut Tissue, at, cell, magnitude| -> Result<()> {
-            tissue.schedule_external_input(SimTime(base + at), NeuronId(cell as u64), magnitude)?;
-            Ok(())
-        };
-        for at in [1, SECOND_PAIR_US + 1] {
-            input(tissue, at, 0, 1.2)?;
-        }
-        for (frame, origin, start) in [
-            (&triple.a, BEFORE, 0),
-            (&triple.b, AFTER, 8_000),
-            (&triple.b, BEFORE, SECOND_PAIR_US),
-        ] {
-            for &(at, address) in frame {
-                input(tissue, start + at, origin + address, 1.125)?;
-            }
-        }
-        if let Some(port) = triple.motor {
-            input(tissue, COPY_US, self.copy + port, 1.2)?;
-        }
-
-        let mut trace = Trace::default();
-        tissue.run_until(SimTime(base + C_BOUNDARY_US))?;
-        self.audit(tissue, base, &mut trace)?;
-        if !trace.outcome.is_empty() || trace.receipt_count != 0 {
-            return Err("third image reached the observation before cutoff".into());
-        }
-
-        if let Some(frame) = &triple.c {
-            for &(at, address) in frame {
-                input(tissue, C_BOUNDARY_US + at, AFTER + address, 1.125)?;
-            }
-        }
-        if receipts {
-            input(tissue, OUTCOME_US, self.receipt_clock, 1.2)?;
-        }
-        tissue.run_until(SimTime(base + WINDOW_US))?;
-        self.audit(tissue, base, &mut trace)?;
-        if tissue.next_event_time().is_some()
-            || trace.receipt_count != if receipts { trace.outcome.len() } else { 0 }
-        {
+        let trace = blind_episode(
+            tissue,
+            base,
+            triple,
+            self.copy,
+            receipts.then_some((self.receipt_clock, OUTCOME_US)),
+            |tissue, trace| self.audit(tissue, base, trace),
+        )?;
+        if trace.receipt_count != if receipts { trace.outcome.len() } else { 0 } {
             return Err("incomplete or unexpected native receipt".into());
         }
         Ok(trace)
@@ -359,4 +328,54 @@ impl Graph {
         }
         Ok(())
     }
+}
+
+pub(crate) fn blind_episode(
+    tissue: &mut Tissue,
+    base: u64,
+    triple: &Triple,
+    copy: usize,
+    receipt: Option<(usize, u64)>,
+    audit: impl Fn(&mut Tissue, &mut Trace) -> Result<()>,
+) -> Result<Trace> {
+    let input = |tissue: &mut Tissue, at, cell, magnitude| -> Result<()> {
+        tissue.schedule_external_input(SimTime(base + at), NeuronId(cell as u64), magnitude)?;
+        Ok(())
+    };
+    for at in [1, SECOND_PAIR_US + 1] {
+        input(tissue, at, 0, 1.2)?;
+    }
+    for (frame, origin, start) in [
+        (&triple.a, BEFORE, 0),
+        (&triple.b, AFTER, 8_000),
+        (&triple.b, BEFORE, SECOND_PAIR_US),
+    ] {
+        for &(at, address) in frame {
+            input(tissue, start + at, origin + address, 1.125)?;
+        }
+    }
+    if let Some(port) = triple.motor {
+        input(tissue, COPY_US, copy + port, 1.2)?;
+    }
+    let mut trace = Trace::default();
+    tissue.run_until(SimTime(base + C_BOUNDARY_US))?;
+    audit(tissue, &mut trace)?;
+    if !trace.outcome.is_empty() || trace.receipt_count != 0 {
+        return Err("third image reached the observation before cutoff".into());
+    }
+
+    if let Some(frame) = &triple.c {
+        for &(at, address) in frame {
+            input(tissue, C_BOUNDARY_US + at, AFTER + address, 1.125)?;
+        }
+    }
+    if let Some((cell, at)) = receipt {
+        input(tissue, at, cell, 1.2)?;
+    }
+    tissue.run_until(SimTime(base + WINDOW_US))?;
+    audit(tissue, &mut trace)?;
+    if tissue.next_event_time().is_some() {
+        return Err("unfinished episode".into());
+    }
+    Ok(trace)
 }

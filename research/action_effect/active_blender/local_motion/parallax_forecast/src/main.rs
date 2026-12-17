@@ -1,3 +1,4 @@
+mod cohort;
 #[allow(dead_code)]
 #[path = "../../native/src/graph.rs"]
 mod feature_graph;
@@ -31,6 +32,21 @@ enum Control {
     CutReceipt,
 }
 
+#[derive(Clone, Copy, Default, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Architecture {
+    #[default]
+    Address,
+    Cohort,
+    CohortPermuted,
+}
+
+impl Architecture {
+    fn is_address(&self) -> bool {
+        matches!(self, Self::Address)
+    }
+}
+
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Triple {
@@ -43,8 +59,8 @@ struct Triple {
 }
 
 impl Triple {
-    fn validate(&self) -> Result<()> {
-        if self.motor.is_some_and(|p| p >= 2) {
+    fn validate(&self, ports: usize) -> Result<()> {
+        if self.motor.is_some_and(|p| p >= ports) {
             return Err("unavailable motor-copy port".into());
         }
         for frame in [&self.a, &self.b].into_iter().chain(self.c.as_ref()) {
@@ -66,6 +82,8 @@ impl Triple {
 struct Job {
     #[serde(default)]
     control: Control,
+    #[serde(default)]
+    architecture: Architecture,
     training: Vec<Triple>,
     probes: Vec<Triple>,
 }
@@ -117,11 +135,15 @@ struct Trace {
     late: Fields,
     receipt_count: usize,
     weight_changes: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cohort_audit: Option<cohort::Audit>,
 }
 
 #[derive(Serialize)]
 struct Record {
     control: Control,
+    #[serde(skip_serializing_if = "Architecture::is_address")]
+    architecture: Architecture,
     cells: usize,
     contacts: usize,
     regions: usize,
@@ -129,12 +151,47 @@ struct Record {
     probes: Vec<Trace>,
 }
 
+trait Pathway {
+    fn regions(&self) -> usize;
+    fn episode(
+        &self,
+        tissue: &mut graph::Tissue,
+        base: u64,
+        triple: &Triple,
+        receipts: bool,
+    ) -> Result<Trace>;
+    fn probe(&self, tissue: &graph::Tissue, base: u64, triple: &Triple) -> Result<Trace>;
+}
+
+impl Pathway for Graph {
+    fn regions(&self) -> usize {
+        self.centres.len()
+    }
+    fn episode(
+        &self,
+        tissue: &mut graph::Tissue,
+        base: u64,
+        triple: &Triple,
+        receipts: bool,
+    ) -> Result<Trace> {
+        Graph::episode(self, tissue, base, triple, receipts)
+    }
+    fn probe(&self, tissue: &graph::Tissue, base: u64, triple: &Triple) -> Result<Trace> {
+        Graph::probe(self, tissue, base, triple)
+    }
+}
+
 fn run(job: Job) -> Result<Record> {
     if job.training.len() > 512 || job.probes.is_empty() || job.probes.len() > 512 {
         return Err("expected at most 512 acquisitions and one to 512 probes".into());
     }
+    let ports = if job.architecture.is_address() {
+        2
+    } else {
+        cohort::PORTS
+    };
     for triple in job.training.iter().chain(&job.probes) {
-        triple.validate()?;
+        triple.validate(ports)?;
     }
     if job
         .training
@@ -143,12 +200,23 @@ fn run(job: Job) -> Result<Record> {
     {
         return Err("acquisition needs a third frame and no probe cut".into());
     }
-    let (graph, mut tissue) = Graph::build()?;
+    if job.architecture.is_address() {
+        let (graph, tissue) = Graph::build()?;
+        run_path(graph, tissue, job)
+    } else {
+        let (graph, tissue) =
+            cohort::Graph::build(matches!(job.architecture, Architecture::CohortPermuted))?;
+        run_path(graph, tissue, job)
+    }
+}
+
+fn run_path(graph: impl Pathway, mut tissue: graph::Tissue, job: Job) -> Result<Record> {
     let mut record = Record {
         control: job.control,
+        architecture: job.architecture,
         cells: tissue.network().neuron_count(),
         contacts: tissue.network().synapse_count(),
-        regions: graph.centres.len(),
+        regions: graph.regions(),
         training: Vec::with_capacity(job.training.len()),
         probes: Vec::with_capacity(job.probes.len()),
     };
@@ -210,6 +278,7 @@ mod tests {
         let reverse = fixture(1);
         let trials = run(Job {
             control: Control::Intact,
+            architecture: Architecture::Address,
             training: (0..3)
                 .flat_map(|_| [first.clone(), reverse.clone()])
                 .collect(),
@@ -270,6 +339,7 @@ mod tests {
         for control in [Control::Frozen, Control::CutReceipt] {
             let trials = run(Job {
                 control,
+                architecture: Architecture::Address,
                 training: vec![fixture(0); 3],
                 probes: vec![fixture(0)],
             })?;
@@ -283,6 +353,84 @@ mod tests {
                     0
                 }
             );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn learned_cohorts_preserve_phases_and_change_magnitude_with_the_same_prefix() -> Result<()> {
+        let short = Triple {
+            c: Some(frame(6, 23)),
+            ..fixture(0)
+        };
+        let long = Triple {
+            c: Some(frame(7, 24)),
+            motor: Some(3),
+            ..short.clone()
+        };
+        let training = (0..3)
+            .flat_map(|_| [short.clone(), long.clone()])
+            .collect::<Vec<_>>();
+        let trials = run(Job {
+            control: Control::Intact,
+            architecture: Architecture::Cohort,
+            training: training.clone(),
+            probes: vec![
+                short.clone(),
+                long.clone(),
+                Triple {
+                    c: None,
+                    ..long.clone()
+                },
+                Triple {
+                    cut: Cut::Prior,
+                    ..long.clone()
+                },
+                Triple {
+                    cut: Cut::Anchor,
+                    ..long.clone()
+                },
+                Triple {
+                    cut: Cut::Copy,
+                    ..long.clone()
+                },
+            ],
+        })?;
+        assert!(trials.training[0].forecast.is_empty());
+        assert!(trials.training.iter().any(|t| t.weight_changes > 0));
+        assert!(!trials.probes[0].early.slow.is_empty() && trials.probes[0].early.fast.is_empty());
+        assert!(!trials.probes[1].early.fast.is_empty() && trials.probes[1].early.slow.is_empty());
+        assert_eq!(trials.probes[0].prefix, trials.probes[1].prefix);
+        let early = &trials.probes[1];
+        let withheld = &trials.probes[2];
+        assert_eq!(early.early, withheld.early);
+        assert_eq!(early.forecast, withheld.forecast);
+        assert_eq!(withheld.receipt_count, 0);
+        for trace in &trials.probes[..2] {
+            let audit = trace.cohort_audit.as_ref().unwrap();
+            assert!(audit.routed_events > 0);
+            assert_eq!(audit.multi_route_carriers, 0);
+            assert_eq!(audit.routed_events, audit.distinct_field_phases);
+        }
+        for cut in &trials.probes[3..] {
+            assert_eq!(cut.copies, early.copies);
+            assert_eq!(cut.prefix, early.prefix);
+            assert_eq!(cut.outcome, early.outcome);
+            assert_eq!(cut.late, early.late);
+            assert!(cut.forecast.is_empty() && cut.early == Fields::default());
+        }
+        for control in [Control::Frozen, Control::CutReceipt] {
+            let null = run(Job {
+                control,
+                architecture: Architecture::Cohort,
+                training: training.clone(),
+                probes: vec![long.clone()],
+            })?;
+            assert_eq!((null.cells, null.contacts), (trials.cells, trials.contacts));
+            assert!(
+                null.probes[0].forecast.is_empty() && null.probes[0].early == Fields::default()
+            );
+            assert_eq!(null.probes[0].late, early.late);
         }
         Ok(())
     }
