@@ -19,11 +19,13 @@ Bei sechs gehaltenen Translationen waren in den Feldern beide Richtungskombinati
 
 ## Reproduktion
 
-Aus `research`:
+Das separate `DATA_REPO` enthält die Rezeptor- und Beobachterarchive aus [Model-Commit `f9bc380`](https://github.com/SirGator/NERVA_Modell/tree/f9bc3805243f9524e16c914c6ef1687700b4bec4/research/action_effect/active_blender/local_motion/results). Für den Build liegt der NERVA-Kern als Geschwisterrepository des Rust-Checkouts. Ab dessen `research`-Verzeichnis:
 
 ```bash
 CARGO_TARGET_DIR="$PWD/target" cargo test --offline --locked --release --manifest-path action_effect/active_blender/local_motion/downstream/Cargo.toml
 CARGO_TARGET_DIR="$PWD/target" cargo build --offline --locked --release --manifest-path action_effect/active_blender/local_motion/downstream/Cargo.toml
-python3 -B -m action_effect.active_blender.local_motion.downstream.study verify
-python3 -B -m action_effect.active_blender.local_motion.downstream.study replay
+data="$DATA_REPO/research/action_effect/active_blender/local_motion/results"
+study=action_effect.active_blender.local_motion.downstream.study
+python3 -B -m "$study" verify --stimuli "$data/stimuli.json" --observer "$data/observer.json"
+python3 -B -m "$study" replay --stimuli "$data/stimuli.json" --observer "$data/observer.json"
 ```
