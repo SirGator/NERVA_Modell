@@ -14,6 +14,10 @@ Im anschließenden gepaarten Pilot mit freier Vier-Tasten-Wahl bewegte die intak
 
 Zwei weitere physische Sitzungen zeichnen das vollständige Feld mit je **100 bestätigten Tasten und 25 Wartefenstern** auf. Alle **160** Bewegungen erzeugten Differenzimpulse. Die **40** Randanschläge und **50** Wartefenster blieben stumm. Die 8×8-Impulse einer Position stimmten in beiden Gästen überein. Bei einem Vergleichspaar verschoben sich zwei kalibrierte Differenzimpulse um je 1 µs. Die beiden vollständigen Aufnahmen werden im Replay getrennt verwendet. [Vollständige physische Übergänge](transition_bank/README.md)
 
+Eine Untersuchung aus den 32 tatsächlichen Zuständen der intakten Vier-Tasten-Sitzung änderte in diagnostischen Kopien ausschließlich die Reihenfolge der Motorvorbereitung. In jedem Zustand konnte sowohl die linke als auch die rechte Taste bei mindestens einer Reihenfolge gewinnen. Alle **2.304** nativen Zeitproben ließen sich exakt wiederholen. Die absoluten Zeitpunkte der Vorhersagen verschoben sich mit der Vorbereitung. Ihre Adressen und die Zeiten relativ zur Vorbereitung blieben in den intakten Zuständen gleich. [Nativer Vergleich aller 24 Zeitreihenfolgen](https://github.com/SirGator/NERVA_Modell/blob/4c74b80d521553a8f80c231f539035f65653acbf/research/action_effect/affordance_native_opponent/preparation_permutation/README.md)
+
+In einem neuen physischen Netzstart konnte eine lokal gelernte Wiederholungshemmung alle vier Richtungen auswählen. Sie besuchte **6** Positionen und nutzte **8** neue gerichtete Wege. Mit unterbrochenem Hemmweg waren es **5** und **4**, eingefroren **3** und **1**, bei Zufall **14** und **20**. In allen zehn Wartefällen mit lernender Hemmung lagen zwei Quoren **10–30 µs** auseinander. [Kontextabhängige Hemmung in der echten Anwendung](recency_live/README.md)
+
 | Taste | Bewegungen mit passender Bildverschiebung | Absoluter Betrag Cyan | Absoluter Betrag Bernstein |
 | --- | ---: | ---: | ---: |
 | Links | 14/14 | 49,83–50,54 px | 26,88–27,80 px |
