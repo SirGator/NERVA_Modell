@@ -1,0 +1,13 @@
+dose,noise,n,absolute_correct,absolute_tie,absolute_missing,absolute_wrong,relative_correct,relative_tie,relative_missing,relative_wrong
+early,clean,36,12,0,24,0,12,0,24,0
+merged,clean,36,12,0,24,0,12,0,24,0
+late,clean,36,24,0,12,0,24,0,12,0
+early,j8,288,96,0,192,0,75,0,192,21
+merged,j8,288,96,0,192,0,75,0,192,21
+late,j8,288,192,0,96,0,171,0,96,21
+early,j40,288,84,0,192,12,60,0,192,36
+merged,j40,288,84,0,192,12,60,0,192,36
+late,j40,288,158,0,96,34,129,0,96,63
+early,common,72,12,0,48,12,24,0,48,0
+merged,common,72,12,0,48,12,24,0,48,0
+late,common,72,24,0,24,24,48,0,24,0
