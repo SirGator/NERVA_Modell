@@ -569,6 +569,13 @@ mod tests {
             .step_by(2)
             .map(|address| (1_500, address))
             .collect();
+        for port in 0..2 {
+            let prior = request(
+                &mut session,
+                json!({"op":"experience","tonic":tonic,"motor":port,"pulses":[[1420,0]]}),
+            );
+            assert_eq!(prior["recency"]["weight"], json!([0., 0.]));
+        }
         let first = request(&mut session, json!({"op":"propose","tonic":tonic}));
         assert!(first["recency"]["features"].as_u64().unwrap() > 0);
         let port = first["action"].as_u64().unwrap() as usize;

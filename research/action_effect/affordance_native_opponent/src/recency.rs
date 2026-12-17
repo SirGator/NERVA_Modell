@@ -1,6 +1,6 @@
 use crate::{
     Result,
-    graph::{ADDRESSES, Layout, draw},
+    graph::{ADDRESSES, COPY_US, Layout, draw},
 };
 use nerva::{
     config::NeuronConfig,
@@ -18,6 +18,7 @@ const CONTROL_FEATURES: usize = 112;
 const RAMP: usize = 9;
 const ARRIVAL: u64 = 18_450;
 const CLOSE: u64 = 60_000;
+const COPY_DELAY: u64 = 10;
 const STEP: f32 = 0.0018;
 const MAX_WEIGHT: f32 = 0.0054;
 
@@ -199,7 +200,7 @@ impl Pathway {
             let vote = layout.vote + port;
             self.clock.push(add(0, vote, 1.25, CLOSE - 1, false)?);
             self.copy
-                .push(add(layout.copy + port, vote, 0.001, 10, false)?);
+                .push(add(layout.copy + port, vote, 0.001, COPY_DELAY, false)?);
             self.seen.push(add(self.base, vote, 0.001, 200, false)?);
             for j in 0..RAMP {
                 let relay = self.ramp() + port * RAMP + j;
@@ -258,6 +259,7 @@ impl Rule {
             local.closed = Some(time);
         } else if self.path.copy[port] == edge.id() {
             local.opened = Some(time);
+            local.observed = false;
         } else if self.path.seen[port] == edge.id() {
             local.observed |= local
                 .opened
@@ -274,11 +276,14 @@ impl Rule {
         if local.closed != Some(time) {
             return;
         }
+        let current_copy = local.opened.and_then(|at| time.duration_since(at))
+            == Some(CLOSE - COPY_US - COPY_DELAY);
         for edge in incoming
             .iter_mut()
             .filter(|edge| edge.is_plastic() && edge.is_enabled())
         {
-            let tagged = local.observed
+            let tagged = current_copy
+                && local.observed
                 && edge
                     .pre_trace_updated_at()
                     .and_then(|at| time.duration_since(at))
