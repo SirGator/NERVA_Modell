@@ -64,7 +64,7 @@ Antworten zum früheren Host, einschließlich Anfragen ohne explizites
 `motor_readout`.
 [Auswertung und Aufnahmequellen](https://github.com/SirGator/NERVA_Modell/tree/686fa86aac6100b92967395063433dad6501fd85/research/action_effect/active_blender/debian_viewport/parallax)
 
-Zum nativen Quellcommit `ae5b03f6f5ee2ab25104f09f2b050231b09bfbac`
+Zum nativen Quellcommit `8582d8c3ae355a72ab4c91f880549e60bf80bf48`
 gehört der Kernstand `6080dca17177925178b4e64656757a212420207e`. Das
 geprüfte Release-Binary hat SHA-256
 `ae81efe346cf7a22485bb1517fa4fa1659dec7d879ea952a6057b25704b39a08`.
