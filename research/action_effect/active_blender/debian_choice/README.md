@@ -88,11 +88,11 @@ dabei auf der Ebene der Adressmenge exakt vorhergesagt.
 Beim ersten Verlassen des Rands in Schritt 21 lag in beiden Starts
 keine Vorhersage des bisher bevorzugten Anschlusses vor. Dessen
 Motorantwort erschien bei 35.001 µs, die der Gegenrichtung bei
-19.081 µs. Die Rückweghemmung blieb in diesem Schritt beidseits
-stumm. Das spricht dafür, die frühe Vorhersagezulassung und den
-Beitrag ausbleibender Wirkungen separat auf identischen Zuständen
-zu unterbrechen. Einen kausalen Anteil der einzelnen Mechanismen
-kann der Vergleich mit eingefrorenen Gewichten allein nicht bestimmen.
+19.081 µs. Das Abschalten des motorischen Hemmwegs und das Entfernen
+des Vorgängers änderten in der nativen Kausalprobe weder diesen
+Randwechsel noch die Wahl an den übrigen aufgezeichneten Zuständen.
+Der reine Vorzeichentausch des Vorgängers kehrte die erste freie
+Wahl beider Lernarme um. [Gepaarte native Kausaleingriffe](causal/README.md)
 
 Die [Diagnose](diagnostic.py) zählt jede signierte Adresse höchstens
 einmal und betrachtet nur Vorhersagen des gewählten Anschlusses
@@ -101,6 +101,13 @@ die genaue Impulszeit. Alle sechs Gäste nutzen dieselben Bilder.
 Übungsrichtung und Netzstart ändern sich gemeinsam. Die beiden
 Starts liefern keinen allgemeinen Nachweis für eine verbesserte
 Explorationsfähigkeit.
+
+In einer getrennten Auswertung der gespeicherten Vollbilder erkannte der
+32×20-Bewegungspfad alle 50 sichtbaren Wechsel und blieb bei allen 46
+Randanschlägen stumm. Diese wiederholten Ereignisse umfassen acht
+unterschiedliche geordnete Bewegungspaare und zwei unveränderte Paare.
+Das 32×20-Replay fand nach den ursprünglichen Motorentscheidungen statt.
+[Neuronal berechnete Bewegung aus den physischen Aufnahmen](retina32/README.md)
 
 ## Prüfung und Wiederholung
 

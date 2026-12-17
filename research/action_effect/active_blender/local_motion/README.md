@@ -8,6 +8,10 @@ Bei den **16** zurückgehaltenen seitlichen Kameraschritten verschob sich der je
 
 Das Modell erhält über dieselbe Rust-Transduktion wie in den vorigen Leseraumversuchen zwei vollständige tonische RGB-Pulsfolgen. Die zusätzliche `--retina`-Option setzt für diesen Versuch 32×20 rezeptive Felder. Sie behält die bisherige lokale Kontrastberechnung und die Schwellwerte bei. Vier der alten Blender-Eingaben ergaben mit dem früheren 8×8-Programm, dem neuen Standardaufruf und explizitem `--retina 8x8` bytegleiche Reizdaten. [Native Impulspaare](results/stimuli.json)
 
+Eine feste lokale Koinzidenzschaltung erzeugte die korrekte Bewegungsrichtung bei **16/16** zurückgehaltenen Translationen und **16/16** Drehungen mit festem Zentrum. Bei permutiertem zweitem Eingang waren es **1/16** und **2/16**. Alle **28** Wartepaare und **252** Versuche mit zeitlich unterbrochenem Eingang blieben an der Richtungsausgabe stumm. Die Umkehr der beiden Zeitbilder kehrte jedes Richtungsmerkmal um. Die feste Konnektivität benötigte 59.281 Zellen und 88.560 Kontakte je Arm. Alle 504 nativen Durchläufe waren exakt reproduzierbar. [Schaltung, Kontrollen und Ergebnisse](https://github.com/SirGator/NERVA_Modell/blob/f73e7a590b048b546419298b224b808a826392e2/research/action_effect/active_blender/local_motion/native/README.md)
+
+In einer getrennten externen Auswertung hatte der schnellere, nähere Farbkörper in **16/16** Translationen einen höheren Anteil an um zwei Rasterfelder versetzten Ausgaben. Die Auswertung nutzt die physisch gemessenen Bildschwerpunkte. In den mathematischen Modellen bleibt der lokale Vergleich bei gemeinsamer Verschiebung sichtbarer Bildpunkte erhalten. Wiederholte Texturen erlauben mehrere Versätze. Der Ausschnitt kann mögliche Unterscheidungen verlieren. [Lean-Sätze und Gegenbeispiele](https://github.com/SirGator/NERVA_Math/blob/0432c79d55923d602beeea3417db49fd47986a50/research/investigations/Baby1RetinalOffset.md)
+
 ## Reproduktion
 
 Aus `research` mit Blender 4.5.3 und dem lokalen NERVA-Kern als Geschwisterrepository:

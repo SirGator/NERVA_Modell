@@ -1,0 +1,191 @@
+{
+  "first_exits": [
+    {
+      "outputs": {
+        "cut_inhibition": {
+          "action": 1,
+          "opponent_us": [
+            null,
+            null
+          ],
+          "quorum_us": [
+            35001,
+            19081
+          ],
+          "ready_us": [
+            null,
+            15751
+          ]
+        },
+        "empty_trace": {
+          "action": 1,
+          "opponent_us": [
+            null,
+            null
+          ],
+          "quorum_us": [
+            35001,
+            19081
+          ],
+          "ready_us": [
+            null,
+            15751
+          ]
+        },
+        "intact": {
+          "action": 1,
+          "opponent_us": [
+            null,
+            null
+          ],
+          "quorum_us": [
+            35001,
+            19081
+          ],
+          "ready_us": [
+            null,
+            15751
+          ]
+        },
+        "opposite_trace": {
+          "action": 1,
+          "opponent_us": [
+            null,
+            null
+          ],
+          "quorum_us": [
+            35001,
+            19081
+          ],
+          "ready_us": [
+            null,
+            15751
+          ]
+        }
+      },
+      "position": 0,
+      "seed": 95601,
+      "step": 21
+    },
+    {
+      "outputs": {
+        "cut_inhibition": {
+          "action": 0,
+          "opponent_us": [
+            null,
+            null
+          ],
+          "quorum_us": [
+            19081,
+            35001
+          ],
+          "ready_us": [
+            15751,
+            null
+          ]
+        },
+        "empty_trace": {
+          "action": 0,
+          "opponent_us": [
+            null,
+            null
+          ],
+          "quorum_us": [
+            19081,
+            35001
+          ],
+          "ready_us": [
+            15751,
+            null
+          ]
+        },
+        "intact": {
+          "action": 0,
+          "opponent_us": [
+            null,
+            null
+          ],
+          "quorum_us": [
+            19081,
+            35001
+          ],
+          "ready_us": [
+            15751,
+            null
+          ]
+        },
+        "opposite_trace": {
+          "action": 0,
+          "opponent_us": [
+            null,
+            null
+          ],
+          "quorum_us": [
+            19081,
+            35001
+          ],
+          "ready_us": [
+            15751,
+            null
+          ]
+        }
+      },
+      "position": 4,
+      "seed": 95602,
+      "step": 21
+    }
+  ],
+  "frozen": {
+    "cut_inhibition": {
+      "changed_action": 0,
+      "changed_quorum": 0,
+      "moves": 4,
+      "returns": 0
+    },
+    "empty_trace": {
+      "changed_action": 0,
+      "changed_quorum": 0,
+      "moves": 4,
+      "returns": 0
+    },
+    "intact": {
+      "changed_action": 0,
+      "changed_quorum": 0,
+      "moves": 4,
+      "returns": 0
+    },
+    "opposite_trace": {
+      "changed_action": 0,
+      "changed_quorum": 0,
+      "moves": 4,
+      "returns": 0
+    }
+  },
+  "gated": {
+    "cut_inhibition": {
+      "changed_action": 0,
+      "changed_quorum": 2,
+      "moves": 22,
+      "returns": 10
+    },
+    "empty_trace": {
+      "changed_action": 0,
+      "changed_quorum": 2,
+      "moves": 22,
+      "returns": 10
+    },
+    "intact": {
+      "changed_action": 0,
+      "changed_quorum": 0,
+      "moves": 22,
+      "returns": 10
+    },
+    "opposite_trace": {
+      "changed_action": 2,
+      "changed_quorum": 2,
+      "moves": 22,
+      "returns": 12
+    }
+  },
+  "states": 64
+}
