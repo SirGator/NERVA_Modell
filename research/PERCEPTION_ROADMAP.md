@@ -283,8 +283,11 @@ wechselnder Schrittgröße sank die Unterscheidung des größeren Schritts
 auf **4/15**. Der ursprüngliche Betragsweg erreichte **15/15**. Die beiden
 Vorhersageanteile wurden gemeinsam in einem Gewebe geprüft. Dabei blieben
 die **15/15** Schrittweitenordnungen und die **4/4** vollständigen
-Tiefentausche erhalten. Der nächste Engpass ist ihre nachweisbare Nutzung
-in fortgesetzten, selbst gewählten Kamerafahrten.
+Tiefentausche erhalten. Der Kaltstart nach 48 Erfahrungen erhält beide
+Vorhersagen und den Zustand der lokalen Lernregel. Bei gleichzeitiger
+Vorbereitung zweier Aktionen erhält eine portgebundene Verschaltung
+beide Codes in je **8/8** Fällen. Ihre kausale Wirkung auf weitere
+selbst gewählte Kamerafahrten ist die nächste Prüfung.
 [Relais und Kontrollarme](action_effect/active_blender/debian_viewport/parallax/shape_transfer/CARRY.md) · [Gemeinsames natives Gewebe](action_effect/active_blender/debian_viewport/parallax/shape_transfer/DUAL.md)
 
 ### Nachweise und Entscheidung

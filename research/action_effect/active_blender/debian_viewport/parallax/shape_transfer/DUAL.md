@@ -35,6 +35,26 @@ Gewebes. Die Sichtweisen wurden während der Datenerfassung durch ein
 vorgegebenes Programm erzeugt. Eine nachgelagerte Auswahlhandlung auf
 Grundlage beider Pfade wurde in diesem Replay nicht geprüft.
 
+## Fortsetzung und Zuordnung bei gleichzeitig vorbereiteten Aktionen
+
+Mit dem lokal lernenden Dual-Gewebe reproduzierte ein echter
+Prozessneustart nach **48** von **96** Erwerbsepisoden sämtliche
+Erwerbsspuren und **36** Prüfantworten. Die finalen Checkpoints waren über
+**73.054.771 Bytes** identisch. Im ersten fortgesetzten Fenster änderten
+sich **52 Gewichte**. Die älteren Pair-STDP-Checkpoints behielten ihre
+binäre Struktur und lieferten alle **32** archivierten Prüfantworten
+bytegleich. [Evidenz-Checkpoint und genaue Wiederholung](https://github.com/SirGator/NERVA_Modell/blob/6ad1fab6c0df964cae63fee9ad34e60797983f2a/research/action_effect/active_blender/local_motion/parallax_forecast/EVIDENCE_CHECKPOINT.md)
+
+In einer getrennten Motorprobe liefen die Vorhersagen für zwei
+vorbereitete Anschlüsse über portgebundene neuronale Pfade. Beide
+Vorhersagearten stimmten in je **8/8** Fällen exakt mit der jeweiligen
+Einzelvorbereitung überein. Nach vertauschter Erwerbszuordnung wechselten
+beide Codes zum jeweils anderen Anschluss. In der Kontrollverschaltung
+erreichte die Einzelvorbereitung auch den anderen Anschluss. Das
+anatomische Budget betrug in beiden Armen **401.908 Zellen und
+1.608.044 Kontakte**. Gemessen wurde die Zuordnung der Vorhersagen vor
+der bisherigen Motorwahl. [Portgebundene Vorhersagen und gepaarte Kontrolle](https://github.com/SirGator/NERVA_Modell/blob/dfd876c30f0ca49d7eaf7386db1aed98e9e5ac92/research/action_effect/active_blender/local_motion/parallax_forecast/BANKED_FIELDS.md)
+
 ## Laufzeit und Speicher
 
 Je zwei lokale Prozesse erhielten dieselben 96 Erwerbsepisoden und 18
