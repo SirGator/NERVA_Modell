@@ -1,0 +1,22 @@
+# LR-0090-I · Eine native Verzögerungsbasis für gleich dosierte Debian-Reize
+
+## Vorabplan
+
+Primär sind die ersten Wirkungen von A, B und Warten hinter nichtleeren Präfixen aus dem veröffentlichten [Debian-Archiv](../debian_trajectories/PLAN.md). Verwendet wird die unveränderte signierte `difference_8`-Spur. Vier neue Netzstarts 93511–93514 sehen je 32 Blöcke mit allen drei Aktionen in gekoppelter Zufallsreihenfolge. Die erste Erwerbsfamilie ist `color/acquire/a`. Die vorab getrennte physische Auswertung umfasst die ersten und zweiten Schritte der 16 Transfer-Präfixe. Alle diese Aufnahmen ergeben je Aktion dieselbe Pulsfolge wie im Erwerb. Statistische Auswertungseinheit für den Erwerb ist daher der Netzstart bei einem einzigen A/B-Paar von Pulsfolgen. Die unterschiedlich aufgenommenen Szenen zählen zusätzlich als physische Wiederholungen, ohne die Zahl unabhängig getesteter neuronaler Zeitcodes zu erhöhen.
+
+Jede der 64 Sensorkacheln enthält die sechs vorzeichenbehafteten RGB-Adressen. Die drei ungeordneten Farbpaare werden für beide Vorzeichen separat auf dieselbe Verzögerungsbasis abgebildet. Je Paar gibt es 21 Koinzidenzzellen für Lag-Slots von −160 bis +160 µs im Abstand von 16 µs. Die beiden gerichteten Kontakte haben dieselbe Stärke 0,65. Die erste Laufzeit ist `320 + max(0, Lag)`, die zweite `320 + max(0, −Lag)`. Die Zelle feuert bei Schwelle 1 mit einer Membranzeitkonstante von 12 µs, wenn die beiden Beiträge zeitlich nahe genug ankommen. Der Aufbau ist für jede Kachel, jedes gleichpolige Farbpaar und jeden Lag identisch. Er erhält die ursprünglichen Adressen und Zeiten. Es gibt keine gezielte Auswahl aktiver Adressen und kein Erkennen von Tasten durch die Reizaufbereitung.
+
+Je Koinzidenzzelle liegen eine Vorhersagezelle und eine Ausgabezelle auf einem nachgeschalteten Pfad. Die Motorquittung erreicht Vorhersagezellen ausschließlich über Aktionskopieneuronen. Alle Kontakte von Kopie zu Vorhersage verwenden dieselbe lokale Paar-STDP wie im [vorigen Abrufversuch](../debian_recall/PLAN.md). Die Quittung liegt bei 22 ms und der Bildbeginn bei 25 ms. Ein vollständiger Trainingsschritt dauert 64 ms. Verglichen werden:
+
+| Arm | Sensorische Reizfolge | Plastizität und Delaybasis |
+| --- | --- | --- |
+| Chronologisch | Echte A-, B- oder Warteantwort | Lokales Lernen, symmetrische Slots |
+| Eingefroren | Gleiche Reizfolge | Eingefroren, symmetrische Slots |
+| Ausbalanciert gemischt | Bei der Hälfte der Blöcke ganze A- und B-Folgen getauscht | Lokales Lernen, symmetrische Slots |
+| Gleiche Laufzeiten | Gleiche Reizfolge | Lokales Lernen, alle Slots mit denselben beiden Laufzeiten |
+
+Alle Arme verwenden 24.608 Zellen und 161.296 aktive Kontakte. Der eingefrorene und der gemischte Arm teilen Geometrie, Gewichte, Stimulationsreihenfolge und Delay-Basis mit dem chronologischen Arm. Die Intervention mit gleichen Laufzeiten belässt diese Werte bis auf den Zeitversatz an den Koinzidenzingängen unverändert. Sind in zwei Slots durch Eingriff beide Kontakte gleich verzögert, bleiben auch dann sämtliche Leitungswege positiv. Lernendes Gewebe erhält keine Klassifikationslabels, externen Bewertungen oder Zustände anderer Versuchsarme.
+
+Primär müssen die beiden echten sensorischen Referenzen auf der nativen Ausgabeebene verschiedene, nichtleere Zellmengen erzeugen. Aus der isolierten Motorquittung müssen beide Mengen nach Erwerb exakt und vor dem ersten echten Sensorimpuls reproduziert werden. Der Zeitslot ist im Zellindex repräsentiert. Die Prüfung verlangt keine Rekonstruktion des exakten ursprünglichen Spikezeitpunkts. Warten und die zeitweise unterbrochene Kopie müssen im frühen Fenster stumm bleiben. Mindestens drei von vier chronologischen Starts und höchstens jeweils einer der vier Starts vor Erwerb oder in einem Kontrollarm müssen alle Anforderungen erfüllen.
+
+Separat werden ohne weiteres Lernen Varianten der gehaltenen Vorbilder sondiert. Die physisch gehaltenen Szenen testen Replikation bei identischem Code. Synthetische Interventionen verschieben alle Reize um ±40 µs, alternierende Adressränge gegeneinander um ±1 µs und die gesamte Adresse um eine horizontale Kachel bei gleicher Kanalordnung. Letztere erhält alle relativen Zeiten und stellt eine neue retinotope Lage dar. Diese Veränderungen sind keine zusätzlichen physischen Aufnahmen. Beide Zeitvarianten müssen als eigenständige Störungstests getrennt von der räumlichen Verschiebung berichtet werden. Erfolg in der Bank weist keinen Erwerb des Zeitfilters nach, da ihre lokalen Kontakte vorinitialisiert sind.
