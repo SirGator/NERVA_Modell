@@ -247,11 +247,14 @@ Paarantwort. Die geschlossene freie Wahl muss zudem die gelernte Erwartung
 Gedächtniserhalt unter weiterer Plastizität und einen Vorteil gegenüber
 eingefrorenen und zufälligen Vergleichsarmen voraus. [Kontrollierter Kontextvergleich](action_effect/active_blender/debian_viewport/parallax/STEP_EVIDENCE.md#lokaler-bewegungskontext)
 
-Der nächste Integrationsversuch verbindet zwei parallel vorbereitete
-Vorhersagen ausschließlich über native Synapsen mit den Motorquoren.
-Zwei Erwerbszuordnungen und ein gezielter Schnitt zeigen, ob die erworbene
-Wirkungserwartung die Wahl bei identischem aktuellen Eingangspräfix ändert.
-[Vorabplan der nativen Motorwahl](action_effect/active_blender/debian_viewport/parallax/PROSPECTIVE_CHOICE_PLAN.md)
+Zwei parallel vorbereitete Vorhersagen erreichen die Motorquoren über
+native Synapsen. Bei gleicher Zell- und Kontaktzahl kehrte die örtliche
+Konkurrenz die Motorwahl nach verändertem Erwerb in **3/4** gepaarten
+Präfixen um. Das verbleibende Präfix und die gleich große
+Erregungskontrolle führten zu Warten. Die vier Fälle prüfen die Rückkehr
+zur vorherigen Ansicht gegenüber Stillstand am Anschlag. Unbekannte
+Ansichten und fortgesetzte eigenständige Navigation bleiben offen.
+[Gepaarter Motorvergleich](action_effect/active_blender/debian_viewport/parallax/PROSPECTIVE_COMPARISON.md)
 
 ### Nachweise und Entscheidung
 
