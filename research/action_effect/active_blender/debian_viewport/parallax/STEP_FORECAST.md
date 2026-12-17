@@ -24,6 +24,8 @@ Bei der kurzen Linksfahrt blieb das örtliche Frühfeld auch beim systematischen
 
 Alle Kohortenarme verwendeten **166.892 Zellen, 513.732 Kontakte und 40 Feldorte**. Mehrere Aufnahmen teilen physische Schritte. Die Prüfung umfasst eine zurückgehaltene Bildfamilie mit zwei Tiefenanordnungen und ein deterministisch initialisiertes Netzwerk. Die drei Rust-Tests prüfen den synthetischen Erwerb, den Wechsel der vorhergesagten Größe, Eingangsschnitte und die adressgebundene Referenz. Die komplette physische Wiederholung reproduzierte alle nativen Antworten.
 
+Ein getrennter Prozessneustart nach **48** der **96** Erwerbsepisoden reproduzierte die restlichen Lernspuren, alle **32** Primärproben und den exakten finalen Zustand des ununterbrochenen Laufs. [Kalter Neustart auf den Blender-Aufnahmen](FORECAST_RESTART.md)
+
 Den verlinkten Host im Verzeichnis `research/action_effect/active_blender/local_motion/parallax_forecast` mit `cargo build --release --locked` bauen. Ab `research` im Hauptzweig gilt der folgende Reproduktionsbefehl.
 
 ```bash
