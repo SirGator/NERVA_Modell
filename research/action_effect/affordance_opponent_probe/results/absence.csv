@@ -1,0 +1,7 @@
+arm,probe,n,no_positive,wait,ineffective_key,effective
+learned,before,72,72,0,41,31
+learned,after_wait,72,0,0,0,0
+learned,intact,144,0,0,0,0
+frozen,before,72,72,0,41,31
+frozen,after_wait,72,72,0,41,31
+frozen,intact,144,144,0,82,62
