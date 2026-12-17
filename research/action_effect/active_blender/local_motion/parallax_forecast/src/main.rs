@@ -1,3 +1,4 @@
+mod checkpoint;
 mod cohort;
 #[allow(dead_code)]
 #[path = "../../native/src/graph.rs"]
@@ -23,7 +24,7 @@ enum Cut {
     Copy,
 }
 
-#[derive(Clone, Copy, Default, Deserialize, Serialize)]
+#[derive(Clone, Copy, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum Control {
     #[default]
@@ -32,7 +33,13 @@ enum Control {
     CutReceipt,
 }
 
-#[derive(Clone, Copy, Default, Deserialize, Serialize)]
+impl Control {
+    fn learns(self) -> bool {
+        !matches!(self, Self::Frozen)
+    }
+}
+
+#[derive(Clone, Copy, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum Architecture {
     #[default]
@@ -149,6 +156,8 @@ struct Record {
     regions: usize,
     training: Vec<Trace>,
     probes: Vec<Trace>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    checkpoint: Option<checkpoint::Receipt>,
 }
 
 trait Pathway {
@@ -181,8 +190,16 @@ impl Pathway for Graph {
     }
 }
 
+#[cfg(test)]
 fn run(job: Job) -> Result<Record> {
-    if job.training.len() > 512 || job.probes.is_empty() || job.probes.len() > 512 {
+    run_with_options(job, &checkpoint::Options::default())
+}
+
+fn run_with_options(job: Job, options: &checkpoint::Options) -> Result<Record> {
+    if job.training.len() > 512
+        || (!options.writes_checkpoint() && job.probes.is_empty())
+        || job.probes.len() > 512
+    {
         return Err("expected at most 512 acquisitions and one to 512 probes".into());
     }
     let ports = if job.architecture.is_address() {
@@ -202,15 +219,27 @@ fn run(job: Job) -> Result<Record> {
     }
     if job.architecture.is_address() {
         let (graph, tissue) = Graph::build()?;
-        run_path(graph, tissue, job)
+        run_path(graph, tissue, job, options)
     } else {
         let (graph, tissue) =
             cohort::Graph::build(matches!(job.architecture, Architecture::CohortPermuted))?;
-        run_path(graph, tissue, job)
+        run_path(graph, tissue, job, options)
     }
 }
 
-fn run_path(graph: impl Pathway, mut tissue: graph::Tissue, job: Job) -> Result<Record> {
+fn run_path(
+    graph: impl Pathway,
+    template: graph::Tissue,
+    job: Job,
+    options: &checkpoint::Options,
+) -> Result<Record> {
+    let (start, mut tissue) = options.start(job.architecture, job.control, template)?;
+    let end = start
+        .checked_add(job.training.len() as u64)
+        .ok_or("checkpoint sequence overflow")?;
+    end.checked_add(u64::from(!job.probes.is_empty()))
+        .and_then(|n| n.checked_mul(WINDOW_US))
+        .ok_or("checkpoint time overflow")?;
     let mut record = Record {
         control: job.control,
         architecture: job.architecture,
@@ -219,26 +248,33 @@ fn run_path(graph: impl Pathway, mut tissue: graph::Tissue, job: Job) -> Result<
         regions: graph.regions(),
         training: Vec::with_capacity(job.training.len()),
         probes: Vec::with_capacity(job.probes.len()),
+        checkpoint: None,
     };
-    tissue.set_learning_enabled(!matches!(job.control, Control::Frozen));
+    tissue.set_learning_enabled(job.control.learns());
     let receipts = !matches!(job.control, Control::CutReceipt);
     for (n, triple) in job.training.iter().enumerate() {
-        record
-            .training
-            .push(graph.episode(&mut tissue, n as u64 * WINDOW_US, triple, receipts)?);
+        record.training.push(graph.episode(
+            &mut tissue,
+            (start + n as u64) * WINDOW_US,
+            triple,
+            receipts,
+        )?);
     }
+    let snapshot = options.snapshot(job.architecture, job.control, end, &tissue)?;
     tissue.freeze_learning();
     for triple in &job.probes {
         record
             .probes
-            .push(graph.probe(&tissue, job.training.len() as u64 * WINDOW_US, triple)?);
+            .push(graph.probe(&tissue, end * WINDOW_US, triple)?);
     }
+    record.checkpoint = snapshot.map(checkpoint::Snapshot::publish).transpose()?;
     Ok(record)
 }
 
 fn main() -> Result<()> {
+    let options = checkpoint::Options::parse(std::env::args_os().skip(1))?;
     let job = serde_json::from_reader(std::io::stdin().lock())?;
-    serde_json::to_writer(std::io::stdout().lock(), &run(job)?)?;
+    serde_json::to_writer(std::io::stdout().lock(), &run_with_options(job, &options)?)?;
     Ok(())
 }
 
