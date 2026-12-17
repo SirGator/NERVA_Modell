@@ -2,7 +2,7 @@ use std::io::{BufRead, Read, Write};
 use std::ops::Range;
 
 use nerva::{
-    core::{Network, SimTime, SynapseId},
+    core::{Network, NeuronId, Polarity, SimTime, SynapseId},
     math::Position3D,
     runtime::{ObservationEvent, Simulation},
 };
@@ -12,12 +12,22 @@ use serde_json::{Value, json};
 use crate::cohort::{Graph, PORTS};
 use crate::evidence;
 use crate::feature_graph::Pulse;
-use crate::graph::{WINDOW_US, neuron, schedule_prefix, wire};
+use crate::graph::{WINDOW_US, neuron, neuron_with_polarity, schedule_prefix, wire};
 use crate::{Control, Cut, Result, Triple};
 
 const READ_US: u64 = 43_000;
 const LEAD_US: u64 = 50;
 const MAX_REQUEST: u64 = 64 * 1024 * 1024;
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum Readout {
+    #[default]
+    #[serde(skip)]
+    Original,
+    Balanced,
+    Or,
+}
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -43,13 +53,23 @@ impl Motor {
     }
 }
 
-#[derive(Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+struct Arrivals {
+    excitation: f64,
+    inhibition: f64,
+    excitatory_arrivals: usize,
+    inhibitory_arrivals: usize,
+}
+
+#[derive(Debug, PartialEq, Serialize)]
 struct Proposal {
     action: Motor,
     prepared_us: [Option<u64>; PORTS],
     ready_us: [Option<u64>; PORTS],
     quorum_us: [Option<u64>; PORTS],
     route_spikes: [usize; PORTS],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    readiness_input: Option<[Arrivals; PORTS]>,
 }
 
 pub(crate) struct Bridge {
@@ -59,6 +79,7 @@ pub(crate) struct Bridge {
     ready: usize,
     vote: usize,
     forecast_edges: Vec<SynapseId>,
+    readout: Readout,
 }
 
 impl Bridge {
@@ -67,10 +88,19 @@ impl Bridge {
         copy: usize,
         routes: Range<usize>,
         classes: usize,
+        readout: Readout,
     ) -> Result<Self> {
         let ready = net.neuron_count();
         let vote = ready + PORTS;
-        for _ in ready..vote + PORTS {
+        let threshold = if readout == Readout::Balanced {
+            0.18
+        } else {
+            1.
+        };
+        for _ in ready..vote {
+            neuron(net, Position3D::new(0.16, 0.10, 0.16), threshold)?;
+        }
+        for _ in vote..vote + PORTS {
             neuron(net, Position3D::new(0.16, 0.10, 0.16), 1.)?;
         }
         let mut bridge = Self {
@@ -80,16 +110,41 @@ impl Bridge {
             ready,
             vote,
             forecast_edges: Vec::new(),
+            readout,
         };
         for port in 0..PORTS {
             wire(net, ready + port, vote + port, 1.25, 1_600, false)?;
             wire(net, copy + port, vote + port, 1.25, 18_000, false)?;
         }
+        let excitation = if readout == Readout::Balanced {
+            0.125
+        } else {
+            1.25
+        };
         for route in bridge.routes.clone() {
             let port = bridge.route_port(route);
             bridge
                 .forecast_edges
-                .push(wire(net, route, ready + port, 1.25, 200, false)?);
+                .push(wire(net, route, ready + port, excitation, 200, false)?);
+            if readout != Readout::Original {
+                let position = net
+                    .neuron(NeuronId(route as u64))
+                    .ok_or("missing prospective route")?
+                    .position();
+                let mirror = net.neuron_count();
+                neuron_with_polarity(net, position, 1., Polarity::Inhibitory)?;
+                bridge
+                    .forecast_edges
+                    .push(wire(net, route, mirror, 1.25, 100, false)?);
+                for other in (0..PORTS).filter(|&other| other != port) {
+                    let edge = wire(net, mirror, ready + other, 0.125, 100, false)?;
+                    if readout == Readout::Or {
+                        net.synapse_mut(edge)
+                            .ok_or("missing new inhibitory mirror contact")?
+                            .set_enabled(false);
+                    }
+                }
+            }
         }
         Ok(bridge)
     }
@@ -122,6 +177,8 @@ impl Bridge {
             ready_us: [None; PORTS],
             quorum_us: [None; PORTS],
             route_spikes: [0; PORTS],
+            readiness_input: (self.readout != Readout::Original)
+                .then_some([Arrivals::default(); PORTS]),
         };
         for event in fork.drain_event_log().into_events() {
             match event {
@@ -153,13 +210,36 @@ impl Bridge {
                         out.quorum_us[cell - self.vote].get_or_insert(at);
                     }
                 }
+                ObservationEvent::SynapticArrival {
+                    time,
+                    target,
+                    amplitude,
+                    ..
+                } if (self.ready..self.vote).contains(&(target.0 as usize)) => {
+                    if time.0 - base != 20_400 {
+                        return Err("unmatched prospective excitation or inhibition arrival".into());
+                    }
+                    if let Some(entries) = &mut out.readiness_input {
+                        let input = &mut entries[target.0 as usize - self.ready];
+                        if amplitude > 0. {
+                            input.excitation += f64::from(amplitude);
+                            input.excitatory_arrivals += 1;
+                        } else if amplitude < 0. {
+                            input.inhibition -= f64::from(amplitude);
+                            input.inhibitory_arrivals += 1;
+                        }
+                    }
+                }
                 _ => {}
             }
         }
         for port in 0..PORTS {
+            let has_support = out.route_spikes[port] > 0 && !cut;
+            let ready = out.ready_us[port].is_some();
             if out.prepared_us[port].is_some() != ports.contains(&port)
                 || out.quorum_us[port].is_some() != ports.contains(&port)
-                || out.ready_us[port].is_some() != (out.route_spikes[port] > 0 && !cut)
+                || (ready && !has_support)
+                || (self.readout != Readout::Balanced && ready != has_support)
             {
                 return Err("inconsistent prepared or transmitted motor activity".into());
             }
@@ -188,6 +268,8 @@ enum Request {
         ports: [usize; 2],
         #[serde(default)]
         control: Control,
+        #[serde(default)]
+        motor_readout: Readout,
         training: Vec<Triple>,
     },
     Probe {
@@ -231,7 +313,12 @@ fn prefix(a: Vec<Pulse>, b: Vec<Pulse>) -> Result<Triple> {
 }
 
 impl Session {
-    fn init(ports: [usize; 2], control: Control, training: Vec<Triple>) -> Result<(Self, Value)> {
+    fn init(
+        ports: [usize; 2],
+        control: Control,
+        training: Vec<Triple>,
+        readout: Readout,
+    ) -> Result<(Self, Value)> {
         if ports[0] == ports[1] || ports.iter().any(|&port| port >= PORTS) || training.len() > 512 {
             return Err("expected two available ports and at most 512 acquisition episodes".into());
         }
@@ -246,7 +333,7 @@ impl Session {
                 );
             }
         }
-        let (graph, mut tissue) = Graph::build_prospective()?;
+        let (graph, mut tissue) = Graph::build_prospective(readout)?;
         tissue.set_learning_enabled(control.learns());
         let mut session = Self {
             graph,
@@ -267,10 +354,13 @@ impl Session {
             }
             training_changes += trace.weight_changes;
         }
-        let reply = json!({"op":"init", "completed":session.completed, "ports":ports,
+        let mut reply = json!({"op":"init", "completed":session.completed, "ports":ports,
             "cells":session.tissue.network().neuron_count(), "contacts":session.tissue.network().synapse_count(),
             "regions":session.graph.field_count(), "training_observations":training_observations,
             "training_changes":training_changes});
+        if readout != Readout::Original {
+            reply["motor_readout"] = json!(readout);
+        }
         Ok((session, reply))
     }
 
@@ -391,12 +481,13 @@ pub(crate) fn serve(mut input: impl BufRead, mut output: impl Write) -> Result<(
                     let Request::Init {
                         ports,
                         control,
+                        motor_readout,
                         training,
                     } = request
                     else {
                         return Err("initialize a session first".into());
                     };
-                    let (running, reply) = Session::init(ports, control, training)?;
+                    let (running, reply) = Session::init(ports, control, training, motor_readout)?;
                     session = Some(running);
                     Ok(reply)
                 })
@@ -416,10 +507,18 @@ mod tests {
     use super::*;
     use crate::feature_graph::{CHANNELS, WIDTH};
 
-    fn frame(slow: usize, fast: usize) -> Vec<Pulse> {
+    fn motifs(columns: &[usize]) -> Vec<Pulse> {
         (0..5)
-            .flat_map(|y| [slow, fast].map(move |x| (500, (y * WIDTH + x) * CHANNELS)))
+            .flat_map(|y| {
+                columns
+                    .iter()
+                    .map(move |x| (500, (y * WIDTH + x) * CHANNELS))
+            })
             .collect()
+    }
+
+    fn frame(slow: usize, fast: usize) -> Vec<Pulse> {
+        motifs(&[slow, fast])
     }
 
     #[test]
@@ -446,9 +545,11 @@ mod tests {
                 })
                 .collect()
         };
-        let (mut original, inventory) = Session::init([0, 1], Control::Intact, train(0))?;
-        let (reversed, _) = Session::init([0, 1], Control::Intact, train(1))?;
-        let (frozen, frozen_inventory) = Session::init([0, 1], Control::Frozen, train(0))?;
+        let (mut original, inventory) =
+            Session::init([0, 1], Control::Intact, train(0), Readout::Original)?;
+        let (reversed, _) = Session::init([0, 1], Control::Intact, train(1), Readout::Original)?;
+        let (frozen, frozen_inventory) =
+            Session::init([0, 1], Control::Frozen, train(0), Readout::Original)?;
         for key in ["cells", "contacts", "regions"] {
             assert_eq!(inventory[key], frozen_inventory[key]);
         }
@@ -504,6 +605,89 @@ mod tests {
         );
         let continued = original.request(Request::Propose { a: b, b: c })?;
         assert_eq!(continued["completed"], 7);
+        Ok(())
+    }
+
+    #[test]
+    fn balanced_arrivals_resolve_two_learned_forecasts_and_abstain_on_ties() -> Result<()> {
+        let past = prefix(motifs(&[4, 12, 20]), motifs(&[5, 13, 22]))?;
+        let full = motifs(&[6, 14, 24]);
+        let partial = motifs(&[5, 13, 24]);
+        let near_tie = motifs(&[6, 13, 24]);
+        let train = |stronger, weaker: &Vec<Pulse>| {
+            (0..3)
+                .flat_map(|_| {
+                    [
+                        Triple {
+                            c: Some(full.clone()),
+                            motor: Some(stronger),
+                            ..past.clone()
+                        },
+                        Triple {
+                            c: Some(weaker.clone()),
+                            motor: Some(1 - stronger),
+                            ..past.clone()
+                        },
+                    ]
+                })
+                .collect()
+        };
+        let run = |readout, stronger, weaker, control| {
+            let (session, inventory) =
+                Session::init([0, 1], control, train(stronger, weaker), readout)?;
+            Ok::<_, Box<dyn std::error::Error>>((session.prepare(&past, false)?, inventory))
+        };
+        let (balanced, budget) = run(Readout::Balanced, 0, &partial, Control::Intact)?;
+        let (reversed, _) = run(Readout::Balanced, 1, &partial, Control::Intact)?;
+        let (saturated, saturation_budget) = run(Readout::Or, 0, &partial, Control::Intact)?;
+        let (tied, _) = run(Readout::Balanced, 0, &full, Control::Intact)?;
+        let (one_extra, _) = run(Readout::Balanced, 0, &near_tie, Control::Intact)?;
+        let (frozen, _) = run(Readout::Balanced, 0, &partial, Control::Frozen)?;
+        let (session, _) = Session::init(
+            [0, 1],
+            Control::Intact,
+            train(0, &partial),
+            Readout::Balanced,
+        )?;
+        let cut = session.prepare(&past, true)?;
+
+        for key in [
+            "cells",
+            "contacts",
+            "regions",
+            "training_changes",
+            "training_observations",
+        ] {
+            assert_eq!(budget[key], saturation_budget[key]);
+        }
+        assert_eq!(balanced.action, Motor::Port(0), "{balanced:?}");
+        assert_eq!(reversed.action, Motor::Port(1), "{reversed:?}");
+        assert_eq!(balanced.quorum_us[..2], [Some(22_000), Some(38_000)]);
+        assert_eq!(reversed.quorum_us[..2], [Some(38_000), Some(22_000)]);
+        assert_eq!(balanced.route_spikes[0], reversed.route_spikes[1]);
+        assert_eq!(balanced.route_spikes[1], reversed.route_spikes[0]);
+        assert!(balanced.route_spikes[1] > 0);
+        assert_eq!(balanced.route_spikes, saturated.route_spikes);
+        assert_eq!(balanced.route_spikes, cut.route_spikes);
+        assert_eq!(saturated.action, WAIT);
+        assert_eq!(saturated.quorum_us[..2], [Some(22_000), Some(22_000)]);
+        let arrivals = balanced.readiness_input.unwrap();
+        assert_eq!(arrivals[0].excitatory_arrivals, balanced.route_spikes[0]);
+        assert_eq!(arrivals[0].inhibitory_arrivals, balanced.route_spikes[1]);
+        assert_eq!(arrivals[1].excitatory_arrivals, balanced.route_spikes[1]);
+        assert_eq!(arrivals[1].inhibitory_arrivals, balanced.route_spikes[0]);
+        assert_eq!(arrivals[0].excitation, arrivals[1].inhibition);
+        assert_eq!(arrivals[0].inhibition, arrivals[1].excitation);
+        assert!(arrivals[0].excitation - arrivals[0].inhibition > 0.18);
+        assert_eq!(one_extra.route_spikes[0], one_extra.route_spikes[1] + 1);
+        assert_eq!(tied.route_spikes[0], tied.route_spikes[1]);
+        assert!(tied.route_spikes[0] > 0);
+        assert_eq!(frozen.route_spikes, [0; PORTS]);
+        assert_eq!(cut.readiness_input, Some([Arrivals::default(); PORTS]));
+        for idle in [&tied, &one_extra, &frozen, &cut] {
+            assert_eq!(idle.quorum_us[..2], [Some(38_000), Some(38_000)]);
+            assert_eq!(idle.action, WAIT);
+        }
         Ok(())
     }
 }

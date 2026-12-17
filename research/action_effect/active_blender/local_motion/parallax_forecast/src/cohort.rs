@@ -146,19 +146,21 @@ impl Graph {
         permuted: bool,
         policy: evidence::Policy,
     ) -> Result<(Self, Simulation<evidence::Rule>)> {
-        Self::build_evidence_mode(permuted, policy, false)
+        Self::build_evidence_mode(permuted, policy, None)
     }
 
-    pub(crate) fn build_prospective() -> Result<(Self, Simulation<evidence::Rule>)> {
-        Self::build_evidence_mode(false, evidence::Policy::ThreeState, true)
+    pub(crate) fn build_prospective(
+        readout: prospective_motor::Readout,
+    ) -> Result<(Self, Simulation<evidence::Rule>)> {
+        Self::build_evidence_mode(false, evidence::Policy::ThreeState, Some(readout))
     }
 
     fn build_evidence_mode(
         permuted: bool,
         policy: evidence::Policy,
-        prospective: bool,
+        readout: Option<prospective_motor::Readout>,
     ) -> Result<(Self, Simulation<evidence::Rule>)> {
-        let (mut graph, mut net, sites) = Self::parts(permuted, prospective)?;
+        let (mut graph, mut net, sites) = Self::parts(permuted, readout.is_some())?;
         graph.competing_teachers = true;
         let mut observed_sites = Vec::with_capacity(sites.len());
         for site in sites {
@@ -182,12 +184,13 @@ impl Graph {
                 candidates: site.candidates,
             });
         }
-        if prospective {
+        if let Some(readout) = readout {
             graph.motor = Some(prospective_motor::Bridge::append(
                 &mut net,
                 graph.layout.copy,
                 graph.layout.route..graph.layout.sign,
                 CLASSES,
+                readout,
             )?);
         }
         let rule = evidence::Rule::new(policy, observed_sites)?;
