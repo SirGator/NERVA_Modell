@@ -1,0 +1,13 @@
+view,action,n,effective,best
+original,up,21,11,0
+original,down,21,11,0
+original,ret,21,9,0
+original,esc,21,18,1
+palette,up,21,11,0
+palette,down,21,11,0
+palette,ret,21,9,0
+palette,esc,21,18,1
+shift,up,21,11,0
+shift,down,21,11,0
+shift,ret,21,9,0
+shift,esc,21,18,1

@@ -8,6 +8,7 @@ from statistics import median
 from neural_scaling import runner
 
 from ..affordance_policy import study as room
+from ..affordance_transfer import capture as visual
 from .study import RESULTS, analyze
 
 
@@ -84,7 +85,11 @@ def main():
         counts = visits(run, transitions)
         totals[run["arm"]].update(counts)
         runs.append({"seed": run["seed"], "arm": run["arm"], **counts})
-    print(json.dumps({"totals": totals, "native_stimulus": signed_paths(transitions), "runs": runs}, sort_keys=True))
+    presentations = {"original": signed_paths(transitions)}
+    for variant in visual.VARIANTS:
+        _, _, held_out = visual.load_fixture(variant)
+        presentations[variant] = signed_paths(held_out)
+    print(json.dumps({"totals": totals, "native_stimulus": presentations, "runs": runs}, sort_keys=True))
 
 
 if __name__ == "__main__":
