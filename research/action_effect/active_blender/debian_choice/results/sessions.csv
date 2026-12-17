@@ -1,0 +1,7 @@
+seed,arm,n,views,new_views,edges,new_edges,visible,returned,left,right,wait,blocked,positive,exact_nonempty,training_changes,free_changes
+95601,gated,16,3,2,3,3,11,5,11,5,0,5,16,0,384000,212251
+95601,frozen,16,3,2,2,2,2,0,16,0,0,14,0,0,0,0
+95601,uniform,16,5,3,8,6,12,4,9,7,0,4,,,,
+95602,gated,16,3,2,3,3,11,5,5,11,0,5,16,0,362496,246667
+95602,frozen,16,3,2,2,2,2,0,0,16,0,14,0,0,0,0
+95602,uniform,16,3,2,4,4,12,8,5,11,0,4,,,,
