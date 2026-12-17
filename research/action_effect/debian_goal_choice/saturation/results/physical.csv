@@ -1,0 +1,17 @@
+scene,context,action,n,hid_confirmed,visible_changes,before_difference_1,before_difference_8,after_difference_1,after_difference_8,after_pulses_8,median_elapsed_us,min_elapsed_us,max_elapsed_us
+light,a,a,4,4,0,0,0,0,0,0,94211.0,93649,94519
+light,a,b,4,4,4,0,0,0,0,0,95009.5,93499,95463
+light,a,idle,4,0,0,0,0,0,0,0,94077.0,93530,97063
+light,a,wait,4,0,0,0,0,0,0,0,93970.0,93059,94389
+light,b,a,4,4,4,0,0,0,0,0,94700.5,93663,96935
+light,b,b,4,4,0,0,0,0,0,0,94127.0,93464,95664
+light,b,idle,4,0,0,0,0,0,0,0,94607.0,94295,97708
+light,b,wait,4,0,0,0,0,0,0,0,95111.0,94044,96338
+pattern,a,a,4,4,0,0,0,0,0,0,94003.5,93353,94325
+pattern,a,b,4,4,4,0,0,0,0,0,93954.0,93634,94514
+pattern,a,idle,4,0,0,0,0,0,0,0,93810.0,93140,95938
+pattern,a,wait,4,0,0,0,0,0,0,0,93565.0,93139,93868
+pattern,b,a,4,4,4,0,0,0,0,0,93689.5,92792,94494
+pattern,b,b,4,4,0,0,0,0,0,0,93551.5,93489,93654
+pattern,b,idle,4,0,0,0,0,0,0,0,93904.5,93019,95972
+pattern,b,wait,4,0,0,0,0,0,0,0,94069.0,92855,95246

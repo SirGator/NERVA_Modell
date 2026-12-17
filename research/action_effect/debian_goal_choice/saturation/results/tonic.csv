@@ -1,0 +1,5 @@
+scene,mode,stable_within_context,pulses_a,pulses_b,exact,binned,counts,carriers
+pattern,contrast_1,1,103,105,1,1,1,1
+pattern,contrast_8,1,348,349,1,1,1,1
+light,contrast_1,1,104,106,1,1,1,1
+light,contrast_8,1,344,345,1,1,1,1

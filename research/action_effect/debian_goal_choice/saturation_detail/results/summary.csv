@@ -1,0 +1,17 @@
+scene,context,action,n,physical_effect,raw_8x8_nonzero,historical_1_impulses,historical_8_impulses,lowered_8_impulses,square_8_impulses,max_gain8_peak_before_adc
+pattern,a,a,4,0,0,0,0,0,0,0.0
+pattern,a,b,4,4,4,0,0,4,4,0.0080059168
+pattern,a,wait,4,0,0,0,0,0,0,0.0
+pattern,a,idle,4,0,0,0,0,0,0,0.0
+pattern,b,a,4,4,4,0,0,4,4,0.0080019832
+pattern,b,b,4,0,0,0,0,0,0,0.0
+pattern,b,wait,4,0,0,0,0,0,0,0.0
+pattern,b,idle,4,0,0,0,0,0,0,0.0
+light,a,a,4,0,0,0,0,0,0,0.0
+light,a,b,4,4,4,0,0,4,4,0.0080059168
+light,a,wait,4,0,0,0,0,0,0,0.0
+light,a,idle,4,0,0,0,0,0,0,0.0
+light,b,a,4,4,4,0,0,4,4,0.0080019832
+light,b,b,4,0,0,0,0,0,0,0.0
+light,b,wait,4,0,0,0,0,0,0,0.0
+light,b,idle,4,0,0,0,0,0,0,0.0
