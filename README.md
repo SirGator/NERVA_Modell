@@ -1,5 +1,7 @@
 # Modell- und Versuchscode
 
+[LR-0090-I · Erwerb vorhersagbarer Tastaturwirkungen](research/LR-0090-I.md)
+
 [LR-0090-H · Native Aktionskopie und Motorik in Baby-1](research/LR-0090-H.md)
 
 [LR-0090-G · Adaptive Laufzeiten, zeitlicher Kontext und Baby-1](research/LR-0090-G.md)
