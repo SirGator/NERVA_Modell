@@ -1,0 +1,3 @@
+# Reihenfolge der Probe-Forks
+
+Im ausführbaren Vergleich kommen die vier Proben mit neuer Folgeansicht zuerst, gefolgt von den vier bekannten Mittelpunkt-Proben und den vier Proben mit unbekanntem aktuellem Bild. Der unveränderte native Host erzeugt die fünf Signalunterbrechungen für die ersten vier Plätze. Daher bezieht sich die Reihenfolge im ersten Absatz des Vorabplans auf die anfänglich beschriebenen Gruppen, während der letzte Absatz die tatsächliche Zuordnung der Unterbrechungen festlegt. Die drei Gruppen und ihre zugehörigen Bedingungen wurden vor der Auswertung fixiert. Der Erwerb und die Erfolgskriterien sind identisch.
