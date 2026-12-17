@@ -50,6 +50,8 @@ enum Request {
         relay: bool,
         #[serde(default = "four_ports")]
         ports: usize,
+        #[serde(default)]
+        early_vote_requires_forecast: bool,
     },
     Experience {
         tonic: Vec<Pulse>,
@@ -107,6 +109,7 @@ struct Proposal {
     action: Motor,
     prepared_us: Vec<Option<u64>>,
     quorum_us: Vec<Option<u64>>,
+    ready_us: Vec<Option<u64>>,
     forecast: Vec<Vec<Pulse>>,
     opponent_us: Vec<Option<u64>>,
     matches: Vec<Vec<Pulse>>,
@@ -142,6 +145,7 @@ fn read(native: &mut Native, start: u64, tonic: &[Pulse], pre: &Predecessor) -> 
         action: WAIT,
         prepared_us: vec![None; layout.ports],
         quorum_us: vec![None; layout.ports],
+        ready_us: vec![None; layout.ports],
         forecast: vec![Vec::new(); layout.ports],
         opponent_us: vec![None; layout.ports],
         matches: vec![Vec::new(); layout.ports],
@@ -173,8 +177,10 @@ fn read(native: &mut Native, start: u64, tonic: &[Pulse], pre: &Predecessor) -> 
                     proposal.matches[slot / ADDRESSES].push((at, slot % ADDRESSES));
                 } else if (layout.opponent..layout.vote).contains(&cell) {
                     proposal.opponent_us[cell - layout.opponent].get_or_insert(at);
-                } else if (layout.vote..layout.end).contains(&cell) {
+                } else if (layout.vote..layout.ready).contains(&cell) {
                     proposal.quorum_us[cell - layout.vote].get_or_insert(at);
+                } else if (layout.ready..layout.ready + layout.ports).contains(&cell) {
+                    proposal.ready_us[cell - layout.ready].get_or_insert(at);
                 }
             }
             _ => {}
@@ -262,12 +268,19 @@ fn apply_request(current: &mut Option<Session>, request: Request) -> Result<Valu
         learning,
         relay,
         ports,
+        early_vote_requires_forecast,
     } = request
     {
         if current.is_some() || !(2..=4).contains(&ports) {
             return Err("init expects an uninitialized host and two to four ports".into());
         }
-        let native = Native::build(seed, Layout::new(ports), learning, relay)?;
+        let native = Native::build(
+            seed,
+            Layout::new(ports),
+            learning,
+            relay,
+            early_vote_requires_forecast,
+        )?;
         let cells = native.tissue.network().neuron_count();
         let contacts = native.tissue.network().synapse_count();
         *current = Some(Session {

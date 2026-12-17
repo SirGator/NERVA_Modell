@@ -37,6 +37,8 @@ pub struct Layout {
     pub match_sign: usize,
     pub opponent: usize,
     pub vote: usize,
+    pub ready: usize,
+    early: usize,
     pub end: usize,
 }
 
@@ -59,6 +61,8 @@ impl Layout {
         let match_sign = forecast_negative + size;
         let opponent = match_sign + size;
         let vote = opponent + ports;
+        let ready = vote + ports;
+        let early = ready + ports;
         Self {
             ports,
             trace_copy,
@@ -77,7 +81,9 @@ impl Layout {
             match_sign,
             opponent,
             vote,
-            end: vote + ports,
+            ready,
+            early,
+            end: early + ports,
         }
     }
 
@@ -190,7 +196,13 @@ pub struct Native {
 }
 
 impl Native {
-    pub fn build(mut seed: u64, layout: Layout, learning: bool, relay: bool) -> Result<Self> {
+    pub fn build(
+        mut seed: u64,
+        layout: Layout,
+        learning: bool,
+        relay: bool,
+        early_vote_requires_forecast: bool,
+    ) -> Result<Self> {
         let mut prep_delays: Vec<_> = (0..layout.ports).map(|p| 15_000 + 80 * p as u64).collect();
         for index in (1..layout.ports).rev() {
             prep_delays.swap(index, draw(&mut seed) as usize % (index + 1));
@@ -226,8 +238,10 @@ impl Native {
                 (6_000., 4_000)
             } else if (layout.opponent..layout.vote).contains(&cell) {
                 (8_000., 4_000)
-            } else if (layout.vote..layout.end).contains(&cell) {
+            } else if (layout.vote..layout.ready).contains(&cell) {
                 (8_000., 20_000)
+            } else if (layout.ready..layout.early).contains(&cell) {
+                (500., 4_000)
             } else {
                 (500., 200)
             };
@@ -262,12 +276,23 @@ impl Native {
             Ok(id)
         };
         let mut brake_edges = Vec::new();
+        let mut inactive_early_edges = Vec::new();
         for (port, &delay) in prep_delays.iter().enumerate() {
             let prepared = layout.prep + port;
             let vote = layout.vote + port;
             let opponent = layout.opponent + port;
             add(0, prepared, 1.2, delay, false)?;
-            add(prepared, vote, 1.15, 4_000, false)?;
+            let ready = layout.ready + port;
+            let early = layout.early + port;
+            let direct = add(prepared, vote, 1.15, 4_000, false)?;
+            let gated = add(early, vote, 1.15, 3_000, false)?;
+            inactive_early_edges.push(if early_vote_requires_forecast {
+                direct
+            } else {
+                gated
+            });
+            add(prepared, early, 0.68, 1_000, false)?;
+            add(ready, early, 0.68, 330, false)?;
             add(prepared, vote, 1.15, 20_000, false)?;
             brake_edges.push(add(opponent, vote, 1.25, 200, false)?);
             for address in 0..ADDRESSES {
@@ -296,6 +321,7 @@ impl Native {
                 add(layout.copy + port, predictor, 1.25, 10_000, false)?;
                 add(predictor, forecast, 0.68, 120, false)?;
                 add(prepared, forecast, 0.68, 570, false)?;
+                add(forecast, ready, 1.15, 100, false)?;
                 add(forecast, negative, 1.15, 100, false)?;
                 add(negative, opponent, 0.064, 450, false)?;
                 add(forecast, matched, 0.68, 200, false)?;
@@ -320,6 +346,11 @@ impl Native {
             for latch in [layout.trace_flag + address, layout.trace_negative + address] {
                 add(layout.trace + address, latch, 0.72, 100, false)?;
             }
+        }
+        for id in inactive_early_edges {
+            net.synapse_mut(id)
+                .expect("defined early route")
+                .set_enabled(false);
         }
         let mut tissue = GraphBuilder::new(
             net,
