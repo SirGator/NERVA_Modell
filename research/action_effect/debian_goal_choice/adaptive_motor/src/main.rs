@@ -33,8 +33,8 @@ struct NamedGroups {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(untagged)]
 enum GroupMap {
-    Named(NamedGroups),
     Indexed(Vec<[usize; GROUP]>),
+    Named(NamedGroups),
 }
 
 impl GroupMap {

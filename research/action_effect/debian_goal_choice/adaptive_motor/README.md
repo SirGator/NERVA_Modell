@@ -14,10 +14,10 @@ Die lokale Regel sieht lediglich ihre drei Eingangsleitungen. Tonische Merkmale 
 
 Alle Bedingungen hatten **26.997 Zellen und 87.952 Kontakte**. Die Lage der Zellen und die Verschaltung wurden beim Lernen beibehalten. Die Funktionsprobe verbindet den echten sensorischen Pfad mit einer experimentellen kontextgebundenen Hemmung und den intrinsischen Motorpopulationen. Im Erwerb wurden die quittierten Tastenabfolgen kontrolliert vorgegeben. Licht verwendet eine zurückgehaltene Aufnahme desselben Versuchsaufbaus mit vertrauten lokalen Merkmalen. Die Modellgrenzen betreffen insbesondere Umgang mit sichtbarer Fremdbewegung, Gedächtnisinterferenz über längere Phasen sowie den selbst erzeugten Erwerb in fortlaufenden Gastläufen.
 
-**Reproduktion.** Alle 60 fortlaufenden Verläufe und ihre Probe-Forks waren exakt wiederholbar. [Beobachtungen](results/observations.json.gz) · [Rohzählungen](results/summary.json)
+**Reproduktion.** Alle 60 fortlaufenden Verläufe und ihre Probe-Forks waren exakt wiederholbar. Der Befehl unten vergleicht die nativen Ausgaben mit dem Archiv. Der Modus `adaptive_motor.study replay` prüft zusätzlich die Prüfsummen der ursprünglich verwendeten Quellen und Binärdatei. [Beobachtungen](results/observations.json.gz) · [Rohzählungen](results/summary.json) · [Indexiertes Motorprotokoll](INDEXED.md)
 
 ```bash
 CARGO_TARGET_DIR="$PWD/target" cargo test --offline --locked --release --manifest-path action_effect/debian_goal_choice/adaptive_motor/Cargo.toml
 CARGO_TARGET_DIR="$PWD/target" cargo build --offline --locked --release --manifest-path action_effect/debian_goal_choice/adaptive_motor/Cargo.toml
-python3 -B -m action_effect.debian_goal_choice.adaptive_motor.study replay
+python3 -B -m action_effect.debian_goal_choice.adaptive_spatial.study legacy
 ```

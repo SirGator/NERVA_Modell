@@ -10,6 +10,7 @@ use nerva::{
     primitives::Weight,
     runtime::Simulation,
 };
+use serde::{Deserialize, Serialize};
 
 pub(crate) type Tissue = Simulation<LocalFeedback>;
 const SIDE: usize = 8;
@@ -37,8 +38,6 @@ pub(crate) struct Layout {
     pub(crate) motor_brake: usize,
     pub(crate) observe_tile: usize,
 }
-
-use serde::{Deserialize, Serialize};
 
 impl Layout {
     pub(crate) fn new(cohorts: usize) -> Self {
