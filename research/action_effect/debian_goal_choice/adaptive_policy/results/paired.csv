@@ -1,0 +1,12 @@
+schedule,contrast,seeds,mean_pp,low_pp,high_pp,gains,losses
+blocked,local_vs_frozen,24,17.96875,13.020833,23.003472,22,1
+blocked,local_vs_uniform_ab,24,19.878472,15.538194,24.479167,23,0
+blocked,local_vs_copy_off,24,17.96875,13.020833,23.003472,22,1
+blocked,local_vs_legacy,24,20.746528,14.322917,27.517361,18,0
+blocked,local_vs_uniform_ab_wait,24,32.986111,26.822917,38.802083,24,0
+interleaved,local_vs_frozen,24,29.774306,25.868056,33.420139,23,0
+interleaved,local_vs_uniform_ab,24,27.777778,23.611111,31.684028,23,0
+interleaved,local_vs_copy_off,24,29.774306,25.868056,33.420139,23,0
+interleaved,local_vs_legacy,24,31.336806,25.0,37.673611,23,1
+interleaved,local_vs_uniform_ab_wait,24,44.270833,40.190972,48.4375,24,0
+both,local_interleaved_vs_blocked,24,10.329861,5.121528,15.625,19,2
