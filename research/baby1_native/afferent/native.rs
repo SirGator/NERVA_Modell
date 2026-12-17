@@ -4,6 +4,9 @@ use super::*;
 use nerva::runtime::GeometryUpdate;
 use std::collections::BTreeMap;
 
+#[path = "../dose/native.rs"]
+pub(crate) mod dose;
+
 const PROBES: [u64; 5] = [1, 25, 49, 73, 96];
 const ARMS: [(&str, bool, bool); 4] = [
     ("baseline", false, false),
