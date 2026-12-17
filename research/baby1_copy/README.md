@@ -80,7 +80,7 @@ Variante 220 Kopiekontakte verändert, in der
 späten Variante null. Diese technische Prüfung
 misst zeitlich mögliches Lernen am RGB-Pfad.
 Eine selektive Wirkungserwartung wird separat
-über verworfene Probe-Forks untersucht.
+über [verworfene Probe-Forks](TRANSFER.md) untersucht.
 
 ## Checkpoints und Tests
 

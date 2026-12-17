@@ -1,0 +1,11 @@
+arm,phase,sessions,eligible_probe_forks,balanced_selected,balanced_informative,pending_excluded,new_effect_cells,multi_spike_cells_excluded,candidate_early,candidate_relative,nonempty_visual_target,selective_early_pairs,selective_relative_pairs
+immediate,early,6,6,0,0,0,0,0,0,0,4,0,0
+immediate,late,6,6,0,0,0,1,0,1,1,1,0,0
+delayed,early,6,6,0,0,0,0,0,0,0,4,0,0
+delayed,late,6,6,0,0,0,0,0,0,0,1,0,0
+frozen,early,6,7,1,0,0,0,0,0,0,4,0,0
+frozen,late,6,7,1,0,0,0,0,0,0,2,0,0
+no-copy,early,6,6,0,0,0,0,0,0,0,4,0,0
+no-copy,late,6,6,0,0,0,0,0,0,0,1,0,0
+random,early,6,10,4,0,0,0,0,0,0,2,0,0
+random,late,6,10,4,0,0,0,0,0,0,2,0,0
