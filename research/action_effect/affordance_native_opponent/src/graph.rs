@@ -211,6 +211,7 @@ pub struct Native {
     pub tissue: Tissue,
     pub layout: Layout,
     pub prep_delays: Vec<u64>,
+    prep_edges: Vec<SynapseId>,
     brake_edges: Vec<SynapseId>,
     pub outcome: Option<outcome::Pathway>,
 }
@@ -299,13 +300,14 @@ impl Native {
             next += 1;
             Ok(id)
         };
+        let mut prep_edges = Vec::with_capacity(layout.ports);
         let mut brake_edges = Vec::new();
         let mut inactive_early_edges = Vec::new();
         for (port, &delay) in prep_delays.iter().enumerate() {
             let prepared = layout.prep + port;
             let vote = layout.vote + port;
             let opponent = layout.opponent + port;
-            add(0, prepared, 1.2, delay, false)?;
+            prep_edges.push(add(0, prepared, 1.2, delay, false)?);
             let ready = layout.ready + port;
             let early = layout.early + port;
             let direct = add(prepared, vote, 1.15, 4_000, false)?;
@@ -407,6 +409,7 @@ impl Native {
             tissue,
             layout,
             prep_delays,
+            prep_edges,
             brake_edges,
             outcome,
         };
@@ -423,9 +426,33 @@ impl Native {
             tissue,
             layout: self.layout,
             prep_delays: self.prep_delays.clone(),
+            prep_edges: self.prep_edges.clone(),
             brake_edges: self.brake_edges.clone(),
             outcome: self.outcome.clone(),
         })
+    }
+
+    /// Reassign only the existing clock-to-preparation delays in a frozen probe.
+    pub fn permute_preparation(&mut self, ranks: &[usize]) -> Result<Vec<u64>> {
+        let ports = self.layout.ports;
+        let mut sorted = ranks.to_vec();
+        sorted.sort_unstable();
+        if sorted.into_iter().ne(0..ports) {
+            return Err("preparation order must permute all existing delay ranks".into());
+        }
+        let mut base = self.prep_delays.clone();
+        base.sort_unstable();
+        let delays: Vec<_> = ranks.iter().map(|&rank| base[rank]).collect();
+        for ((&edge, &new_delay), &old_delay) in
+            self.prep_edges.iter().zip(&delays).zip(&self.prep_delays)
+        {
+            if new_delay != old_delay {
+                self.tissue
+                    .update_synapse(edge, |synapse| synapse.set_delay_us(new_delay))?;
+            }
+        }
+        self.prep_delays.clone_from(&delays);
+        Ok(delays)
     }
 
     pub fn set_relay(&mut self, enabled: bool) -> Result<()> {

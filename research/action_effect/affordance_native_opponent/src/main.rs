@@ -74,6 +74,7 @@ enum Request {
         relay: Option<bool>,
         #[serde(default)]
         cut_outcome: bool,
+        preparation_order: Option<Vec<usize>>,
     },
 }
 
@@ -388,6 +389,7 @@ fn apply_request(current: &mut Option<Session>, request: Request) -> Result<Valu
             trace_motor,
             relay,
             cut_outcome,
+            preparation_order,
         } => {
             validate(&tonic)?;
             if session.pending.is_some() {
@@ -413,8 +415,16 @@ fn apply_request(current: &mut Option<Session>, request: Request) -> Result<Valu
             if cut_outcome {
                 probe.cut_outcome_relay()?;
             }
+            let delays = preparation_order
+                .as_deref()
+                .map(|ranks| probe.permute_preparation(ranks))
+                .transpose()?;
             let proposal = read(&mut probe, start, &tonic, &pre)?;
-            tagged("probe", session.opportunity + 1, &proposal)
+            let mut reference = tagged("probe", session.opportunity + 1, &proposal)?;
+            if let Some(delays) = delays {
+                reference["preparation_delays_us"] = json!(delays);
+            }
+            Ok(reference)
         }
     }
 }
@@ -448,6 +458,41 @@ mod tests {
         assert_eq!(choose(&[Some(100), Some(149)]), WAIT);
         assert_eq!(choose(&[Some(200), Some(150)]), Motor::Port(1));
         assert_eq!(choose(&[Some(35_000), None]), Motor::Port(0));
+    }
+
+    #[test]
+    fn preparation_permutation_changes_only_discarded_probe() {
+        let mut session = None;
+        request(
+            &mut session,
+            json!({"op":"init", "seed":17, "ports":2, "learning":true,
+                   "relay":true, "early_vote_requires_forecast":true}),
+        );
+        let baseline = request(&mut session, json!({"op":"probe", "tonic":[]}));
+        for ranks in [vec![0, 0], vec![0], vec![1, 2]] {
+            let response = apply_request(
+                &mut session,
+                serde_json::from_value(
+                    json!({"op":"probe", "tonic":[], "preparation_order":ranks}),
+                )
+                .unwrap(),
+            );
+            assert!(response.is_err());
+        }
+        for ranks in [[0, 1], [1, 0]] {
+            let probe = request(
+                &mut session,
+                json!({"op":"probe", "tonic":[], "preparation_order":ranks}),
+            );
+            let winner = usize::from(ranks[0] != 0);
+            let delay = ranks.map(|rank| 15_000 + 80 * rank as u64);
+            assert_eq!(probe["preparation_delays_us"], json!(delay));
+            assert_eq!(probe["prepared_us"], json!(delay.map(|us| us + 1)));
+            assert_eq!(probe["action"], json!(winner));
+            assert_eq!(probe["changes"], 0);
+        }
+        let after = request(&mut session, json!({"op":"probe", "tonic":[]}));
+        assert_eq!(after, baseline);
     }
 
     #[test]
