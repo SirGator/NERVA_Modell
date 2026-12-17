@@ -5,16 +5,27 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use serde::{Deserialize, Serialize};
+use nerva::{learning::PlasticityRule, runtime::Simulation};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 use crate::{
     Architecture, Control, Result,
+    cohort::MagnitudeRelay,
+    evidence::{self, Policy},
     graph::{Tissue, WINDOW_US},
 };
 
-const MAGIC: &[u8] = b"NERVAFORECAST\0\x01";
+const PAIR_MAGIC: &[u8] = b"NERVAFORECAST\0\x01";
+const EVIDENCE_MAGIC: &[u8] = b"NERVAFORECAST\0\x02";
 const MAX_BYTES: u64 = 128 * 1024 * 1024;
 static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
+type EvidenceTissue = Simulation<evidence::Rule>;
+
+#[derive(Clone, Copy, Deserialize, Eq, PartialEq, Serialize)]
+pub(crate) struct EvidenceMode {
+    pub policy: Policy,
+    pub relay: Option<MagnitudeRelay>,
+}
 
 #[derive(Default)]
 pub(crate) struct Options {
@@ -63,10 +74,6 @@ impl Options {
         self.output.is_some()
     }
 
-    pub(crate) fn requested(&self) -> bool {
-        self.output.is_some() || self.resume.is_some()
-    }
-
     pub(crate) fn start(
         &self,
         architecture: Architecture,
@@ -76,15 +83,35 @@ impl Options {
         let Some(path) = self.resume.as_ref() else {
             return Ok((0, template));
         };
-        let (identity, tissue) = load(path, self.expect_hash.as_deref())?;
-        if identity.architecture != architecture
-            || identity.control != control
-            || Some(identity.completed) != self.expect_completed
-        {
-            return Err("checkpoint architecture, control or completed sequence mismatch".into());
-        }
+        let (identity, tissue): (Identity, Tissue) =
+            load(path, PAIR_MAGIC, self.expect_hash.as_deref())?;
+        identity.validate_request(architecture, control, self.expect_completed)?;
         identity.validate_boundary(&tissue)?;
         validate_template(&tissue, &template, control)?;
+        Ok((identity.completed, tissue))
+    }
+
+    pub(crate) fn start_evidence(
+        &self,
+        architecture: Architecture,
+        control: Control,
+        mode: EvidenceMode,
+        template: EvidenceTissue,
+    ) -> Result<(u64, EvidenceTissue)> {
+        let Some(path) = self.resume.as_ref() else {
+            return Ok((0, template));
+        };
+        let ((identity, saved_mode), tissue): ((Identity, EvidenceMode), EvidenceTissue) =
+            load(path, EVIDENCE_MAGIC, self.expect_hash.as_deref())?;
+        identity.validate_request(architecture, control, self.expect_completed)?;
+        if saved_mode != mode {
+            return Err("checkpoint evidence policy or magnitude relay mismatch".into());
+        }
+        identity.validate_evidence_boundary(&tissue)?;
+        validate_graph(&tissue, &template, control)?;
+        tissue
+            .plasticity_rule()
+            .validate_template(template.plasticity_rule())?;
         Ok((identity.completed, tissue))
     }
 
@@ -105,17 +132,35 @@ impl Options {
                     last_batch_us: tissue.current_time().0,
                 };
                 identity.validate_boundary(tissue)?;
-                let payload = postcard::to_stdvec(&(identity, tissue))?;
-                let total = MAGIC.len() + 16 + payload.len();
-                if total as u64 > MAX_BYTES {
-                    return Err("checkpoint exceeds 128 MiB".into());
-                }
-                Ok(Snapshot {
-                    path: path.clone(),
-                    payload,
+                Snapshot::new(path.clone(), PAIR_MAGIC, identity, &(identity, tissue))
+            })
+            .transpose()
+    }
+
+    pub(crate) fn snapshot_evidence(
+        &self,
+        architecture: Architecture,
+        control: Control,
+        mode: EvidenceMode,
+        completed: u64,
+        tissue: &EvidenceTissue,
+    ) -> Result<Option<Snapshot>> {
+        self.output
+            .as_ref()
+            .map(|path| {
+                let identity = Identity {
+                    architecture,
+                    control,
+                    completed,
+                    last_batch_us: tissue.current_time().0,
+                };
+                identity.validate_evidence_boundary(tissue)?;
+                Snapshot::new(
+                    path.clone(),
+                    EVIDENCE_MAGIC,
                     identity,
-                    total,
-                })
+                    &((identity, mode), tissue),
+                )
             })
             .transpose()
     }
@@ -130,7 +175,22 @@ struct Identity {
 }
 
 impl Identity {
-    fn validate_boundary(self, tissue: &Tissue) -> Result<()> {
+    fn validate_request(
+        self,
+        architecture: Architecture,
+        control: Control,
+        completed: Option<u64>,
+    ) -> Result<()> {
+        if self.architecture != architecture
+            || self.control != control
+            || Some(self.completed) != completed
+        {
+            return Err("checkpoint architecture, control or completed sequence mismatch".into());
+        }
+        Ok(())
+    }
+
+    fn validate_boundary(self, tissue: &Simulation<impl PlasticityRule>) -> Result<()> {
         tissue.validate_checkpoint()?;
         let end = self
             .completed
@@ -154,9 +214,32 @@ impl Identity {
         }
         Ok(())
     }
+
+    fn validate_evidence_boundary(self, tissue: &EvidenceTissue) -> Result<()> {
+        self.validate_boundary(tissue)?;
+        tissue.plasticity_rule().validate_state(
+            self.completed,
+            tissue.current_time(),
+            tissue.learning_enabled(),
+        )
+    }
 }
 
 fn validate_template(saved: &Tissue, template: &Tissue, control: Control) -> Result<()> {
+    validate_graph(saved, template, control)?;
+    let mut rule = saved.plasticity_rule().clone();
+    rule.clear_rule_state();
+    if &rule != template.plasticity_rule() {
+        return Err("checkpoint learning rule differs from the native configuration".into());
+    }
+    Ok(())
+}
+
+fn validate_graph<R: PlasticityRule>(
+    saved: &Simulation<R>,
+    template: &Simulation<R>,
+    control: Control,
+) -> Result<()> {
     let restored = saved.network();
     let expected = template.network();
     if restored.neuron_count() != expected.neuron_count()
@@ -199,11 +282,6 @@ fn validate_template(saved: &Tissue, template: &Tissue, control: Control) -> Res
             return Err("checkpoint modified a fixed native connection".into());
         }
     }
-    let mut rule = saved.plasticity_rule().clone();
-    rule.clear_rule_state();
-    if &rule != template.plasticity_rule() {
-        return Err("checkpoint learning rule differs from the native configuration".into());
-    }
     Ok(())
 }
 
@@ -213,7 +291,7 @@ fn checksum(payload: &[u8]) -> u64 {
     })
 }
 
-fn load(path: &Path, expect_hash: Option<&str>) -> Result<(Identity, Tissue)> {
+fn load<T: DeserializeOwned>(path: &Path, magic: &[u8], expect_hash: Option<&str>) -> Result<T> {
     let file = OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW)
@@ -228,7 +306,7 @@ fn load(path: &Path, expect_hash: Option<&str>) -> Result<(Identity, Tissue)> {
         return Err("checkpoint exceeds 128 MiB".into());
     }
     let checkpoint = bytes
-        .strip_prefix(MAGIC)
+        .strip_prefix(magic)
         .ok_or("unsupported checkpoint version")?;
     let (header, payload) = checkpoint
         .split_at_checked(16)
@@ -250,6 +328,7 @@ fn load(path: &Path, expect_hash: Option<&str>) -> Result<(Identity, Tissue)> {
 
 pub(crate) struct Snapshot {
     path: PathBuf,
+    magic: &'static [u8],
     payload: Vec<u8>,
     identity: Identity,
     total: usize,
@@ -272,6 +351,26 @@ impl Drop for Temporary {
 }
 
 impl Snapshot {
+    fn new(
+        path: PathBuf,
+        magic: &'static [u8],
+        identity: Identity,
+        state: &impl Serialize,
+    ) -> Result<Self> {
+        let payload = postcard::to_stdvec(state)?;
+        let total = magic.len() + 16 + payload.len();
+        if total as u64 > MAX_BYTES {
+            return Err("checkpoint exceeds 128 MiB".into());
+        }
+        Ok(Self {
+            path,
+            magic,
+            payload,
+            identity,
+            total,
+        })
+    }
+
     pub(crate) fn publish(self) -> Result<Receipt> {
         self.path
             .file_name()
@@ -300,7 +399,7 @@ impl Snapshot {
             }
         };
         let sum = checksum(&self.payload);
-        file.write_all(MAGIC)?;
+        file.write_all(self.magic)?;
         file.write_all(&(self.payload.len() as u64).to_le_bytes())?;
         file.write_all(&sum.to_le_bytes())?;
         file.write_all(&self.payload)?;

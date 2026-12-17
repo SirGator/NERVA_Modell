@@ -11,6 +11,7 @@ use crate::Result;
 const WINDOW_US: u64 = 20_000;
 const UP: f32 = 0.030;
 const DOWN: f32 = -0.022;
+const CANDIDATE_PHASE_US: u64 = 20_200;
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -20,7 +21,7 @@ pub(crate) enum Policy {
     ThreeState,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Deserialize, Eq, PartialEq, Serialize)]
 enum Role {
     Candidate,
     Teacher(u8),
@@ -33,13 +34,13 @@ pub(crate) struct Site {
     pub candidates: Vec<SynapseId>,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Deserialize, Serialize)]
 struct Pending {
     at: SimTime,
     teachers: u8,
 }
 
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub(crate) struct Counts {
     confirmed: usize,
     contradicted: usize,
@@ -64,7 +65,7 @@ impl Counts {
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Deserialize, Serialize)]
 pub(crate) struct Rule {
     policy: Policy,
     bounds: WeightBounds,
@@ -105,6 +106,70 @@ impl Rule {
 
     pub(crate) fn counts(&self) -> Counts {
         self.counts
+    }
+
+    pub(crate) fn validate_template(&self, template: &Self) -> Result<()> {
+        if self.policy != template.policy
+            || self.bounds != template.bounds
+            || self.contacts != template.contacts
+            || !self.pending.keys().eq(template.pending.keys())
+        {
+            return Err("checkpoint evidence rule differs from the native configuration".into());
+        }
+        Ok(())
+    }
+
+    pub(crate) fn validate_state(
+        &self,
+        completed: u64,
+        latest: SimTime,
+        learning: bool,
+    ) -> Result<()> {
+        for (&target, pending) in &self.pending {
+            for (&contact, observation) in pending {
+                if !learning
+                    || observation.at.0 % crate::graph::WINDOW_US != CANDIDATE_PHASE_US
+                    || observation.at > latest
+                    || observation.teachers & !0b1111 != 0
+                    || self.contacts.get(&contact) != Some(&(target, Role::Candidate))
+                {
+                    return Err("invalid checkpoint pending local evidence".into());
+                }
+            }
+        }
+        let c = self.counts;
+        let total =
+            c.confirmed as u128 + c.contradicted as u128 + c.silent as u128 + c.conflicting as u128;
+        let updates =
+            c.positive_update as u128 + c.negative_update as u128 + c.neutral_update as u128;
+        let candidates = self
+            .contacts
+            .values()
+            .filter(|(_, role)| *role == Role::Candidate)
+            .count();
+        let valid_policy = match self.policy {
+            Policy::ThreeState => {
+                c.positive_update == c.confirmed && c.negative_update == c.contradicted
+            }
+            Policy::ConfirmOnly | Policy::NegativeOnAbsence => {
+                let expected_zero = if self.policy == Policy::ConfirmOnly {
+                    c.negative_update
+                } else {
+                    c.neutral_update
+                };
+                (c.confirmed as u128..=c.confirmed as u128 + c.conflicting as u128)
+                    .contains(&(c.positive_update as u128))
+                    && expected_zero == 0
+            }
+        };
+        if total != updates
+            || total > u128::from(completed) * candidates as u128
+            || (!learning && total != 0)
+            || !valid_policy
+        {
+            return Err("invalid checkpoint local evidence counters".into());
+        }
+        Ok(())
     }
 
     fn completed_delta(&mut self, mask: u8) -> f32 {
@@ -206,6 +271,72 @@ mod tests {
         config::RuntimeConfig, core::Network, framework::GraphBuilder, math::Position3D,
         primitives::Weight, runtime::ObservationEvent,
     };
+
+    #[test]
+    fn checkpoint_rejects_foreign_or_mistimed_evidence_and_inconsistent_counts() -> Result<()> {
+        let target = NeuronId(5);
+        let candidate = SynapseId(1);
+        let template = Rule::new(
+            Policy::ThreeState,
+            vec![Site {
+                target,
+                teachers: [SynapseId(2), SynapseId(3), SynapseId(4), SynapseId(5)],
+                candidates: vec![candidate],
+            }],
+        )?;
+        let mut rule = template.clone();
+        let observed = Pending {
+            at: SimTime(CANDIDATE_PHASE_US),
+            teachers: 1,
+        };
+        rule.pending
+            .get_mut(&target)
+            .unwrap()
+            .insert(candidate, observed);
+        let boundary = SimTime(crate::graph::WINDOW_US);
+        rule.validate_template(&template)?;
+        rule.validate_state(1, boundary, true)?;
+        assert!(rule.validate_state(1, boundary, false).is_err());
+
+        let local = rule.pending.get_mut(&target).unwrap();
+        local.remove(&candidate);
+        local.insert(SynapseId(2), observed);
+        assert!(rule.validate_state(1, boundary, true).is_err());
+
+        let local = rule.pending.get_mut(&target).unwrap();
+        local.clear();
+        for invalid in [
+            Pending {
+                at: SimTime(CANDIDATE_PHASE_US + 1),
+                ..observed
+            },
+            Pending {
+                at: SimTime(boundary.0 + CANDIDATE_PHASE_US),
+                ..observed
+            },
+            Pending {
+                teachers: 16,
+                ..observed
+            },
+        ] {
+            rule.pending
+                .get_mut(&target)
+                .unwrap()
+                .insert(candidate, invalid);
+            assert!(rule.validate_state(1, boundary, true).is_err());
+        }
+        rule.pending
+            .get_mut(&target)
+            .unwrap()
+            .insert(candidate, observed);
+        rule.counts.confirmed = 1;
+        assert!(rule.validate_state(1, boundary, true).is_err());
+        rule.counts.positive_update = 1;
+        rule.validate_state(1, boundary, true)?;
+        rule.policy = Policy::ConfirmOnly;
+        assert!(rule.validate_template(&template).is_err());
+        Ok(())
+    }
 
     fn response(
         policy: Policy,
