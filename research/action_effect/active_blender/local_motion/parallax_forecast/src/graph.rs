@@ -338,6 +338,40 @@ pub(crate) fn blind_episode<R: PlasticityRule>(
     receipt: Option<(usize, u64)>,
     audit: impl Fn(&mut Simulation<R>, &mut Trace) -> Result<()>,
 ) -> Result<Trace> {
+    schedule_prefix(tissue, base, triple, copy, triple.motor.as_slice())?;
+    let mut trace = Trace::default();
+    tissue.run_until(SimTime(base + C_BOUNDARY_US))?;
+    audit(tissue, &mut trace)?;
+    if !trace.outcome.is_empty() || trace.receipt_count != 0 {
+        return Err("third image reached the observation before cutoff".into());
+    }
+    if let Some(frame) = &triple.c {
+        for &(at, address) in frame {
+            tissue.schedule_external_input(
+                SimTime(base + C_BOUNDARY_US + at),
+                NeuronId((AFTER + address) as u64),
+                1.125,
+            )?;
+        }
+    }
+    if let Some((cell, at)) = receipt {
+        tissue.schedule_external_input(SimTime(base + at), NeuronId(cell as u64), 1.2)?;
+    }
+    tissue.run_until(SimTime(base + WINDOW_US))?;
+    audit(tissue, &mut trace)?;
+    if tissue.next_event_time().is_some() {
+        return Err("unfinished episode".into());
+    }
+    Ok(trace)
+}
+
+pub(crate) fn schedule_prefix<R: PlasticityRule>(
+    tissue: &mut Simulation<R>,
+    base: u64,
+    triple: &Triple,
+    copy: usize,
+    ports: &[usize],
+) -> Result<()> {
     let input = |tissue: &mut Simulation<R>, at, cell, magnitude| -> Result<()> {
         tissue.schedule_external_input(SimTime(base + at), NeuronId(cell as u64), magnitude)?;
         Ok(())
@@ -354,28 +388,8 @@ pub(crate) fn blind_episode<R: PlasticityRule>(
             input(tissue, start + at, origin + address, 1.125)?;
         }
     }
-    if let Some(port) = triple.motor {
+    for &port in ports {
         input(tissue, COPY_US, copy + port, 1.2)?;
     }
-    let mut trace = Trace::default();
-    tissue.run_until(SimTime(base + C_BOUNDARY_US))?;
-    audit(tissue, &mut trace)?;
-    if !trace.outcome.is_empty() || trace.receipt_count != 0 {
-        return Err("third image reached the observation before cutoff".into());
-    }
-
-    if let Some(frame) = &triple.c {
-        for &(at, address) in frame {
-            input(tissue, C_BOUNDARY_US + at, AFTER + address, 1.125)?;
-        }
-    }
-    if let Some((cell, at)) = receipt {
-        input(tissue, at, cell, 1.2)?;
-    }
-    tissue.run_until(SimTime(base + WINDOW_US))?;
-    audit(tissue, &mut trace)?;
-    if tissue.next_event_time().is_some() {
-        return Err("unfinished episode".into());
-    }
-    Ok(trace)
+    Ok(())
 }

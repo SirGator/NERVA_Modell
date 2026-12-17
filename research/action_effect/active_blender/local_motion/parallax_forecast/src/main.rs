@@ -8,6 +8,7 @@ mod graph;
 #[allow(dead_code)]
 #[path = "../../downstream/src/pools.rs"]
 mod pools;
+mod prospective_motor;
 
 use feature_graph::{ADDRESSES, Feature, Pulse};
 use graph::{Graph, WINDOW_US};
@@ -319,7 +320,11 @@ fn run_path(
 }
 
 fn main() -> Result<()> {
-    let options = checkpoint::Options::parse(std::env::args_os().skip(1))?;
+    let args = std::env::args_os().skip(1).collect::<Vec<_>>();
+    if args.len() == 1 && args[0] == "--prospective-motor" {
+        return prospective_motor::serve(std::io::stdin().lock(), std::io::stdout().lock());
+    }
+    let options = checkpoint::Options::parse(args)?;
     let job = serde_json::from_reader(std::io::stdin().lock())?;
     serde_json::to_writer(std::io::stdout().lock(), &run_with_options(job, &options)?)?;
     Ok(())
