@@ -1,0 +1,5 @@
+contrast,isolated_change,lower95,upper95,wait_change,passes
+quarter,0.1875,,,0.75,
+spread,0.25,,,-0.0625,
+interaction,-0.375,,,0.1875,
+both,0.0625,,,0.875,

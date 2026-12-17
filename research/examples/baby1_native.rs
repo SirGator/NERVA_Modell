@@ -5,6 +5,10 @@
 pub(crate) mod action_copy;
 
 #[allow(dead_code)]
+#[path = "../baby1_native/afferent/native.rs"]
+pub(crate) mod afferent;
+
+#[allow(dead_code)]
 mod sensory {
     include!("../relay_transfer/circuit.rs");
     include!("../activity_regulation/circuit.rs");

@@ -1,0 +1,17 @@
+phase,arm,quorum,present,total,median_us,median_gap_us,positive,rival,rival_available
+before,baseline,first,8,16,5184.5,,44.67693415284157,0,0
+before,baseline,second,2,16,5197.0,10.0,25.287452459335327,0,0
+before,quarter,first,0,16,,,0,0,0
+before,quarter,second,0,16,,,0,0,0
+before,spread,first,8,16,5072.0,,23.60212081670761,0,0
+before,spread,second,2,16,5319.0,228.0,17.124300256371498,24.336867541074753,84
+before,both,first,0,16,,,0,0,0
+before,both,second,0,16,,,0,0,0
+later,baseline,first,64,64,3348.0,,356.5280300383456,247.58372688293457,907
+later,baseline,second,64,64,3383.5,20.0,750.4632716106717,678.6533575356007,2328
+later,quarter,first,19,64,3439,,145.53551186574623,24.585159927606583,93
+later,quarter,second,1,64,3427,27,6.640725382370874,0,0
+later,spread,first,61,64,3119,,487.76553955487907,584.3235170692205,2138
+later,spread,second,58,64,3347.5,136.0,923.0846785695758,911.0211493521929,3174
+later,both,first,6,64,3640.5,,38.036475032393355,18.54453819990158,72
+later,both,second,0,64,,,0,0,0
