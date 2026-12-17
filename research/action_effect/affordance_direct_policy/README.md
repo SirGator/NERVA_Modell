@@ -21,6 +21,14 @@ Die [externe Topologierechnung](TOPOLOGY.md) zeigt zusätzlich, dass eine feste 
 
 Der vollständige zweite Durchlauf reproduzierte alle 48 nativen Verläufe und 16 Zufallsverläufe exakt. Je nativer Verlauf gingen 168 kontrollierte Erfahrungen und 80 selbst gewählte Entscheidungen in den Vergleich ein.
 
+## Wiederaufnahme eines nativen Prozesses
+
+Der [vierkanalige Checkpoint-Host](https://github.com/SirGator/NERVA_Modell/blob/ea2097052e1f926607548b9befd16613c1d9be23/research/action_effect/debian_goal_choice/adaptive_motor/INDEXED_CHECKPOINT.md) wurde in drei Armen nach Gelegenheit **200** beendet und kalt wieder aufgenommen. In allen **144** danach selbst gewählten Gelegenheiten stimmten native Vorschläge und Rückmeldungen exakt mit den durchgehenden Läufen überein. Jeder gespeicherte Zustand enthielt noch 32 eingeplante Ereignisse. Dieser Versuch spielt tatsächlich vermessene Debian-Übergänge aus dem Archiv ab. [Prüfreceipts](results/restart.json)
+
+```bash
+python3 -B -m action_effect.affordance_direct_policy.restart --binary /pfad/zum/nerva-contextual-motor /tmp/affordance-restart-repeat.json
+```
+
 ## Reproduktion
 
 Den [optionalen Diagnosehost](https://github.com/SirGator/NERVA_Modell/commit/7c5e673370b9b5d50e68a4f567cec446d1e28e34) mit dem NERVA-Kern als Geschwisterrepository separat bauen. Im `research`-Verzeichnis des Checkouts mit diesem Bericht anschließend die archivierte Auswertung und native Wiederholung aufrufen.
