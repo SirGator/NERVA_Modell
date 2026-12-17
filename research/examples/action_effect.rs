@@ -52,6 +52,8 @@ struct Job {
     motors: [[usize; 8]; 2],
     senses: [[usize; 16]; 2],
     exposure: Vec<(usize, usize)>,
+    #[serde(default)]
+    reserve: bool,
 }
 
 struct Draw(u64);
@@ -284,13 +286,18 @@ fn frame(
     }))
 }
 
+fn probe_state(base: &Tissue) -> Result<Tissue> {
+    let mut probe = base.diagnostic_fork()?;
+    probe.freeze_learning();
+    Ok(probe)
+}
+
 fn probes(base: &Tissue, history: &LampWorld, job: &Job) -> Result<Value> {
     let count = if job.contextual { 2 } else { 1 };
     let mut rows = Vec::new();
     for context in 0..count {
         for motor in [None, Some(0), Some(1)] {
-            let mut probe = base.diagnostic_fork()?;
-            probe.freeze_learning();
+            let mut probe = probe_state(base)?;
             if matches!(job.arm, Arm::Late) {
                 set_copy(&mut probe, EARLY_COPY)?;
             }
@@ -298,8 +305,7 @@ fn probes(base: &Tissue, history: &LampWorld, job: &Job) -> Result<Value> {
             let reply = frame(&mut probe, &mut world, job, Some(context), motor, false)?;
             rows.push(json!({"mode":"normal", "context":context, "motor":motor, "result":reply}));
             if motor.is_some() {
-                let mut probe = base.diagnostic_fork()?;
-                probe.freeze_learning();
+                let mut probe = probe_state(base)?;
                 set_copy(&mut probe, LATE_COPY)?;
                 let mut world = history.clone();
                 let reply = frame(&mut probe, &mut world, job, Some(context), motor, false)?;
@@ -310,8 +316,7 @@ fn probes(base: &Tissue, history: &LampWorld, job: &Job) -> Result<Value> {
         }
     }
     for motor in [None, Some(0), Some(1)] {
-        let mut probe = base.diagnostic_fork()?;
-        probe.freeze_learning();
+        let mut probe = probe_state(base)?;
         if matches!(job.arm, Arm::Late) {
             set_copy(&mut probe, EARLY_COPY)?;
         }
@@ -341,6 +346,21 @@ fn validate(job: &Job) -> Result<()> {
     Ok(())
 }
 
+fn outcomes(sim: &Tissue, world: &LampWorld, job: &Job) -> Result<Value> {
+    if !job.reserve {
+        return probes(sim, world, job);
+    }
+    let mut settings = vec![json!({"threshold": "1.00", "probes": probes(sim, world, job)?})];
+    for (name, threshold) in [("0.92", 0.92), ("0.84", 0.84)] {
+        let mut variant = probe_state(sim)?;
+        for id in SENSE_FIRST..CELLS {
+            variant.update_neuron(NeuronId(id as u64), |cell| cell.set_threshold(threshold))?;
+        }
+        settings.push(json!({"threshold": name, "probes": probes(&variant, world, job)?}));
+    }
+    Ok(json!(settings))
+}
+
 fn run(job: Job) -> Result<Value> {
     validate(&job)?;
     let flipped = matches!(job.arm, Arm::Swapped) ^ job.flip;
@@ -362,7 +382,7 @@ fn run(job: Job) -> Result<Value> {
         flip: flipped,
         contextual: job.contextual,
     };
-    let before = probes(&sim, &world, &job)?;
+    let before = outcomes(&sim, &world, &job)?;
     let mut learned = Vec::new();
     for &(context, motor) in &job.exposure {
         learned.push(frame(
@@ -376,7 +396,7 @@ fn run(job: Job) -> Result<Value> {
     }
     sim.run_until(SimTime(sim.current_time().0 + 1_000_000))?;
     sim.drain_event_log();
-    let after = probes(&sim, &world, &job)?;
+    let after = outcomes(&sim, &world, &job)?;
     Ok(json!({"cells":cells,"edges":edges,"exposure":learned,"before":before,"after":after}))
 }
 

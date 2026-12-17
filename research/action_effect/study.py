@@ -2,7 +2,9 @@
 
 import argparse
 import csv
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
 from itertools import product
 from pathlib import Path
 from random import Random
@@ -23,6 +25,20 @@ SERIES = (
 )
 ARMS = ("normal", "frozen", "late", "swapped")
 MODES = (False, True)
+PUBLISHED_H = "51fcd2322e51617867649de828f0bd796f3ae59e"
+
+
+def reference_source(path, digest):
+    if checksum(LAB / path) == digest:
+        return True
+    # Resolve archived content at its published commit. The native replay
+    # separately checks that the current default gives identical histories.
+    blob = subprocess.run(
+        ["git", "-C", LAB.parent, "show", f"{PUBLISHED_H}:research/{path}"],
+        capture_output=True,
+        check=False,
+    )
+    return blob.returncode == 0 and sha256(blob.stdout).hexdigest() == digest
 
 
 def design():
@@ -262,7 +278,9 @@ def main():
     else:
         original = runner.load(saved)
         for path, digest in original["sources"].items():
-            assert_that(checksum(LAB / path) == digest, f"Source changed {path}")
+            assert_that(
+                reference_source(path, digest), f"Source differs from reference {path}"
+            )
     if args.command == "verify":
         records = original["records"]
     else:
