@@ -1,0 +1,2 @@
+before_correct,before_targets,switch_guests,pair,confirmed,disconnected,frozen,random,stable_confirmed,stable_guests,negative_pairs,negative_tests,passed
+0,6,2,0,2,0,0,0,1,1,0,18,True

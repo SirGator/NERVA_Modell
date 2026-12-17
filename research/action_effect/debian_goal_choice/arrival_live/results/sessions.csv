@@ -1,0 +1,4 @@
+seed,scene,switch,training,planned_training,tests,planned_tests,errors,failure,complete
+93911,pattern,1,360,360,45,45,0,,1
+93912,light,1,360,360,45,45,0,,1
+93913,pattern,0,360,360,45,45,0,,1

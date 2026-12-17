@@ -1,0 +1,16 @@
+seed,mode,switch,at_72,at_96,at_120,joint
+93911,pair,1,1,0,0,0
+93911,confirmed,1,1,1,1,1
+93911,disconnected,1,0,0,0,0
+93911,frozen,1,0,0,0,0
+93911,random,1,1,0,0,0
+93912,pair,1,1,0,0,0
+93912,confirmed,1,1,1,1,1
+93912,disconnected,1,0,0,0,0
+93912,frozen,1,0,0,0,0
+93912,random,1,0,0,0,0
+93913,pair,0,1,1,1,1
+93913,confirmed,0,1,1,1,1
+93913,disconnected,0,0,0,0,0
+93913,frozen,0,0,0,0,0
+93913,random,0,0,0,0,0

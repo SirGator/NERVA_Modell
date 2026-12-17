@@ -1,0 +1,11 @@
+switch,mode,guests,keys_correct,keys,wait_correct,wait,joint
+1,pair,2,4,12,6,6,0
+1,confirmed,2,12,12,6,6,2
+1,disconnected,2,0,12,6,6,0
+1,frozen,2,0,12,6,6,0
+1,random,2,8,12,2,6,0
+0,pair,1,6,6,3,3,1
+0,confirmed,1,6,6,3,3,1
+0,disconnected,1,0,6,3,3,0
+0,frozen,1,0,6,3,3,0
+0,random,1,1,6,0,3,0
