@@ -13,6 +13,8 @@ Das Kriterium der exakten Wiederkehr zu bereits besuchten Rasterbildern **blieb 
 
 Die gleichen acht physischen Bewegungen wiederholen sich in beiden Gästen. Die Rezeptor- und Bewegungsprogramme wurden unverändert auf die vollständigen Bildschirmabzüge angewandt. Die früheren Prüfungen nutzten gerenderte Einzelbilder. Die Bewegungsschaltung hat feste Verbindungsmuster. Der Pilot verwendet vorgegebene Tasten und untersucht den tatsächlichen visuellen Eingang für eine spätere freie Motorwahl. [Bewegungsschaltung und frühere Kontrollen](https://github.com/SirGator/NERVA_Modell/blob/a6329d6ed529c9a3bb043ab861df6fe0f39bdba1/research/action_effect/active_blender/local_motion/native/README.md)
 
+Im anschließenden Versuch wählte das native Gewebe seine Kameraschritte direkt in derselben Anwendung. Die lernenden Netze erzielten **13/32** Kamerabewegungen, eingefrorene Netze **4/32** und die gleichverteilte Kontrolle **24/32**. Beide Lernläufe besuchten je drei Positionen, beide Zufallsläufe je vier. Alle 64 freien nativen Entscheidungen wurden in die Anwendung übertragen und die tatsächlich angezeigten Folgen wieder dem Gewebe zugeführt. [Freie native Kamerawahl in Blender](native_choice/README.md)
+
 ## Wiederholung
 
 Das Startprofil des separaten Gasts verwendet den KVM-Hostprozessor für die von Blender benötigten CPU-Merkmale. Das zuvor verwendete virtuelle Standardprozessormodell brach mit fehlendem SSE4.2 ab. Ein zweiter Starttest öffnete den Einrichtungshinweis über der Szene. Die geprüfte Konfiguration lädt eigens vorbereitete Benutzereinstellungen aus dem schreibgeschützten privaten Startaufbau und verwendet die softwaregerenderte Blender-Ansicht. Der dauerhafte Debian-Gast dient dabei weder als Bildquelle noch als Eingabeziel.
