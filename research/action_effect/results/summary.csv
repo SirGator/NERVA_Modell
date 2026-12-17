@@ -1,0 +1,17 @@
+series,contextual,arm,pairs,before_strict,after_complete,after_strict,after_delayed_probe,correct_probes,wrong_probes,silent_probes,isolated_spikes,physical_actions
+1,False,normal,24,0,24,24,0,48,0,0,0,768
+1,False,frozen,24,0,0,0,0,0,0,48,0,768
+1,False,late,24,0,0,0,0,0,0,48,0,768
+1,False,swapped,24,0,24,24,0,48,0,0,0,768
+1,True,normal,24,0,5,5,0,70,0,26,0,1536
+1,True,frozen,24,0,0,0,0,0,0,96,0,1536
+1,True,late,24,0,0,0,0,0,0,96,0,1536
+1,True,swapped,24,0,5,5,0,70,0,26,0,1536
+2,False,normal,24,0,24,24,0,48,0,0,0,768
+2,False,frozen,24,0,0,0,0,0,0,48,0,768
+2,False,late,24,0,0,0,0,0,0,48,0,768
+2,False,swapped,24,0,24,24,0,48,0,0,0,768
+2,True,normal,24,0,3,3,0,63,0,33,0,1536
+2,True,frozen,24,0,0,0,0,0,0,96,0,1536
+2,True,late,24,0,0,0,0,0,0,96,0,1536
+2,True,swapped,24,0,2,2,0,62,0,33,0,1536

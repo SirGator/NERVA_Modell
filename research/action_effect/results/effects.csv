@@ -1,0 +1,17 @@
+series,contextual,control,gain,lower95,upper95,passes
+1,False,frozen,1.0,1.0,1.0,True
+1,False,late,1.0,1.0,1.0,True
+1,False,late_probe,1.0,1.0,1.0,True
+1,False,opposite_physical_route,1.0,,,True
+1,True,frozen,0.20833333333333334,0.0,0.4166666666666667,False
+1,True,late,0.20833333333333334,0.0,0.4166666666666667,False
+1,True,late_probe,0.20833333333333334,0.0,0.4166666666666667,False
+1,True,opposite_physical_route,0.20833333333333334,,,False
+2,False,frozen,1.0,1.0,1.0,True
+2,False,late,1.0,1.0,1.0,True
+2,False,late_probe,1.0,1.0,1.0,True
+2,False,opposite_physical_route,1.0,,,True
+2,True,frozen,0.125,0.0,0.3333333333333333,False
+2,True,late,0.125,0.0,0.3333333333333333,False
+2,True,late_probe,0.125,0.0,0.3333333333333333,False
+2,True,opposite_physical_route,0.08333333333333333,,,False
