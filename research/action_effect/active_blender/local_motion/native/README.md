@@ -17,15 +17,17 @@ Alle Schaltungen haben **59.281 Zellen und 88.560 Kontakte**. Für jede Netzhaut
 
 ## Getrennte Auswertung der Geschwindigkeit
 
-Im externen Markerfenster hatte der näher liegende Marker bei **16/16** gehaltenen Translationen den höheren Anteil an Spikes mit zwei Rasterzellen Abstand. Der Median betrug 0,731 für den nahen und 0,366 für den fernen Marker. Die markergestützten Fenster werden ausschließlich nach der nativen Ausgabe angewandt. Die Kamera am festen Drehzentrum erzeugte ebenfalls gerichtete Merkmale. Die richtunggebenden Spikes allein unterscheiden deshalb Translation und Drehung noch nicht. Die Markerdiagnose liefert keine Tiefenmessung oder nativen Objektgrenzen. [Physische Rezeptorimpulse](../results/stimuli.json) · [Unabhängige Markermessung](../results/observer.json)
+Im externen Markerfenster hatte der näher liegende Marker bei **16/16** gehaltenen Translationen den höheren Anteil an Spikes mit zwei Rasterzellen Abstand. Der Median betrug 0,731 für den nahen und 0,366 für den fernen Marker. Die markergestützten Fenster werden ausschließlich nach der nativen Ausgabe angewandt. Die Kamera am festen Drehzentrum erzeugte ebenfalls gerichtete Merkmale. Die richtunggebenden Spikes allein unterscheiden deshalb Translation und Drehung noch nicht. Die Markerdiagnose liefert keine Tiefenmessung oder nativen Objektgrenzen. [Physische Rezeptorimpulse](https://github.com/SirGator/NERVA_Modell/blob/f9bc3805243f9524e16c914c6ef1687700b4bec4/research/action_effect/active_blender/local_motion/results/stimuli.json) · [Unabhängige Markermessung](https://github.com/SirGator/NERVA_Modell/blob/f9bc3805243f9524e16c914c6ef1687700b4bec4/research/action_effect/active_blender/local_motion/results/observer.json)
 
 ## Reproduktion
 
-Aus `research`:
+Das Eingabearchiv liegt in `main` ab Commit `f9bc3805243f9524e16c914c6ef1687700b4bec4`. `DATA_REPO` verweist auf diesen separaten Checkout des Modell-Repositories. Für den Build muss der NERVA-Kern als Geschwisterrepository des Rust-Checkouts vorliegen. Ab `research` des Rust-Checkouts:
 
 ```bash
 CARGO_TARGET_DIR="$PWD/target" cargo test --offline --locked --release --manifest-path action_effect/active_blender/local_motion/native/Cargo.toml
 CARGO_TARGET_DIR="$PWD/target" cargo build --offline --locked --release --manifest-path action_effect/active_blender/local_motion/native/Cargo.toml
-python3 -B -m action_effect.active_blender.local_motion.native.study verify
-python3 -B -m action_effect.active_blender.local_motion.native.study replay
+data="$DATA_REPO/research/action_effect/active_blender/local_motion/results"
+study=action_effect.active_blender.local_motion.native.study
+python3 -B -m "$study" verify --stimuli "$data/stimuli.json" --observer "$data/observer.json"
+python3 -B -m "$study" replay --stimuli "$data/stimuli.json" --observer "$data/observer.json"
 ```
