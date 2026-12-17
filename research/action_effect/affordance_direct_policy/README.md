@@ -25,8 +25,11 @@ Der vollständige zweite Durchlauf reproduzierte alle 48 nativen Verläufe und 1
 
 Der [vierkanalige Checkpoint-Host](https://github.com/SirGator/NERVA_Modell/blob/ea2097052e1f926607548b9befd16613c1d9be23/research/action_effect/debian_goal_choice/adaptive_motor/INDEXED_CHECKPOINT.md) wurde in drei Armen nach Gelegenheit **200** beendet und kalt wieder aufgenommen. In allen **144** danach selbst gewählten Gelegenheiten stimmten native Vorschläge und Rückmeldungen exakt mit den durchgehenden Läufen überein. Jeder gespeicherte Zustand enthielt noch 32 eingeplante Ereignisse. Dieser Versuch spielt tatsächlich vermessene Debian-Übergänge aus dem Archiv ab. [Prüfreceipts](results/restart.json)
 
+In einem zusätzlich gestarteten isolierten Debian-Gast endete der neuronale Prozess nach Entscheidung **16**, während der Gast und ein gleich initialisierter Referenzprozess weiterliefen. Nach der Wiederaufnahme gaben beide Prozesse dieselben **16/16** Tasten aus. Der Gast quittierte jeden Tastendruck, und **11/16** änderten sichtbar den Bildschirm. Die nativen Rückmeldungen und die gespeicherten Zustände am Unterbrechungspunkt sowie am Ende waren identisch. Ein neuer Host reproduzierte sämtliche **32** Entscheidungen und Rückmeldungen einschließlich der gespeicherten Zustände aus den erfassten Eingängen. Diese einzelne Gastsitzung prüft die technische Fortsetzung. [Physischer Live-Lauf und erfasste Impulse](results/live_restart.json.gz)
+
 ```bash
 python3 -B -m action_effect.affordance_direct_policy.restart --binary /pfad/zum/nerva-contextual-motor /tmp/affordance-restart-repeat.json
+python3 -B -m action_effect.affordance_direct_policy.live_restart --replay --binary /pfad/zum/nerva-contextual-motor action_effect/affordance_direct_policy/results/live_restart.json.gz
 ```
 
 ## Reproduktion
