@@ -5,12 +5,13 @@ from dataclasses import dataclass
 
 @dataclass
 class MissRecovery:
+    threshold: int = 4
     last_key: str | None = None
     misses: int = 0
     spent: bool = False
 
     def choose(self, proposed):
-        if not self.spent and proposed == self.last_key and self.misses >= 4:
+        if not self.spent and proposed == self.last_key and self.misses >= self.threshold:
             self.spent = True
             return "b" if proposed == "a" else "a"
         return proposed
@@ -22,7 +23,7 @@ class MissRecovery:
             if observed_effect and action in ("a", "b"):
                 self.spent = False
         elif action == self.last_key:
-            self.misses = min(4, self.misses + 1)
+            self.misses = min(self.threshold, self.misses + 1)
         else:
             self.last_key = action
             self.misses = 1
