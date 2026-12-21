@@ -425,3 +425,25 @@ Arm hat seinen Checkpoint nach 5.000 Schritten
 geprüft, die Kontrollarme starten danach auf
 derselben Gastkonfiguration. Ergebnisse aus
 früheren Gästen bleiben als eigene Läufe erhalten.
+
+Der Leerlauftest lieferte bis zum Endpunkt bei
+Sekunde 660 gültige Bilder. Der plastische
+Lauf speicherte Schritt 7.500 und überschritt
+damit Schritt 7.274, an dem der frühere Lauf
+mit Seed 90602 angehalten hatte.
+
+Der erste gemeinsame Checkpoint der drei
+frischen Gäste liegt bei Schritt 2.500.
+Der Bericht prüfte die gemeinsame Gastkonfiguration,
+das identische Startbild, den Netzbestand
+und die drei committeten Journale.
+
+| Arm | Sichtbare Aufrufe | Blockierte Bewegungen |
+| --- | ---: | ---: |
+| Plastisch mit Losregel | 1 | 2.451 |
+| Eingefroren | 0 | 0 |
+| Zufall | 318 | 36 |
+
+Die Änderung verbessert die Verfügbarkeit der
+Umgebung. Die frühe Randblockade des plastischen
+Arms bleibt bei dieser Konfiguration messbar.
