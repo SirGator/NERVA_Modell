@@ -684,3 +684,37 @@ Zeichenaufrufe und null Sendungen des Zieltexts. Der
 gepaarte Explorationslauf beginnt mit 25.000 Schritten
 pro Arm. Der Lauf mit reinem Text verwendet weiterhin
 die zuvor festgehaltene Gastversion.
+
+## Vollständiger Explorationsabschnitt für Seed 90602
+
+Unter der Gastkonfiguration `sensory-long-run-display`
+haben alle drei Kontrollarme den gemeinsamen Checkpoint
+nach zehn Minuten Modellzeit erreicht. Der Vergleich
+prüfte die gepaarten Startbedingungen und die Journale
+bei 25.000 und 27.500 Schritten. Diese Läufe verwenden
+weder Motorrückmeldung noch einen vorgegebenen Zieltext.
+
+| Arm | Sichtbare Aufrufe bis Schritt 25.000 | Verschiedene sichtbare Funktionen | Blockierte Bewegungen | Wiederherstellungen |
+| --- | ---: | ---: | ---: | ---: |
+| Plastisch mit Losregel | 8 | 3 | 17.832 | 0 |
+| Eingefroren | 0 | 0 | 8.315 | 0 |
+| Zufall | 3.098 | 12 | 649 | 84 |
+
+Nach dem Positionswechsel bei Schritt 24.999 blieb
+der plastische Arm bis Schritt 27.500 ohne sichtbaren
+Funktionsaufruf. Zwischen den beiden Checkpoints
+wählte er 1.419-mal nach oben und 1.081-mal nach
+unten. Davon waren 338 Bewegungen blockiert.
+Der eingefrorene Arm blieb ebenfalls ohne
+Funktionsaufruf. Der Zufallsarm erzielte 290
+weitere Aufrufe, darunter zehn zuvor beobachtete
+Funktionen. Er schloss zudem erstmals in diesem
+Seed einen vollständigen Notizablauf ab. Das belegt,
+dass auch eine zusammenhängende Bedienfolge zufällig
+auftreten kann.
+
+Der gemessene Engpass im plastischen Arm liegt in dieser
+Minute bei der Aktionswahl. Er klickte in diesem Zeitraum
+überhaupt nicht. Die VM lieferte in allen drei Armen
+beide Checkpoints. Die Läufe setzen bis zur Einstundenmarke
+fort.
