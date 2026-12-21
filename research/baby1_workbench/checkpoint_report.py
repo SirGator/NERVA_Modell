@@ -13,15 +13,21 @@ from .study import audit
 ARMS = ("joint-tie-break", "frozen", "random")
 
 
-def compare_checkpoints(root, seed, step):
+def compare_checkpoints(root, seed, step, *, motor_feedback=False):
     summaries = []
     design = initial_image = inventory = None
-    for arm in ARMS:
-        folder = root / f"{seed}-{arm}"
+    arms = (
+        [(root / name, "joint-tie-break", feedback)
+         for name, feedback in (("native", False), ("feedback", True))]
+        if motor_feedback else [(root / f"{seed}-{arm}", arm, False) for arm in ARMS]
+    )
+    for folder, arm, feedback in arms:
         summary = audit(folder, at_step=step)
         cfg = load(folder / "manifest.json")
         require(summary["seed"] == seed and summary["arm"] == arm, "unexpected seed or arm")
-        shared = {key: value for key, value in cfg.items() if key != "arm"}
+        require(cfg.get("motor_feedback", False) is feedback,
+                "unexpected motor feedback configuration")
+        shared = {key: value for key, value in cfg.items() if key not in ("arm", "motor_feedback")}
         if design is None:
             design = shared
         require(shared == design, "paired run configuration differs")
@@ -47,8 +53,12 @@ def main():
     parser.add_argument("guests", type=Path)
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--at-step", type=int, required=True)
+    parser.add_argument("--motor-feedback", action="store_true",
+                        help="compare plastic runs in the native and feedback subdirectories")
     args = parser.parse_args()
-    print(json.dumps(compare_checkpoints(args.guests, args.seed, args.at_step), indent=2))
+    print(json.dumps(compare_checkpoints(
+        args.guests, args.seed, args.at_step, motor_feedback=args.motor_feedback
+    ), indent=2))
 
 
 if __name__ == "__main__":

@@ -519,3 +519,32 @@ die Messung eine Zufallsreferenz benötigt.
 Die Auswertung erfasst beobachtete Abfolgen.
 Eine vorgegebene Aufgabe mit einem Zieltext
 ist Teil eines späteren Versuchs.
+
+## Gepaarte Auswertung nach zwei und fünf Minuten
+
+Für die Motorrückmeldung prüft derselbe Bericht jetzt das
+gemeinsame Ausgangsbild, die Netzinventur und die Konfiguration.
+Die Rückmeldung ist der einzige erlaubte Konfigurationsunterschied.
+
+```sh
+python3 -B -m baby1_workbench.checkpoint_report "$FEEDBACK_STUDY" \
+  --seed 90602 --at-step 5000 --motor-feedback
+```
+
+| Arm | Schritte | Blockierte Bewegungen | Sichtbare Aufrufe | Verschiedene sichtbare Funktionen |
+| --- | ---: | ---: | ---: | ---: |
+| Ohne Rückmeldung | 5.000 | 4.951 | 1 | 1 |
+| Mit Rückmeldung | 5.000 | 548 | 894 | 1 |
+
+In der zweiten Minute kamen mit Rückmeldung 464 sichtbare
+Aufrufe hinzu. Alle 894 Aufrufe betrafen Schreiben. Beide
+Arme hatten null Wiederherstellungen und null vollständige
+Notizabläufe. Der Messpunkt liegt vor dem ersten Positionswechsel.
+
+Der getrennte Dreiarmvergleich unter der neuen Gastkonfiguration
+erreichte bei Seed 90602 einen gemeinsamen Checkpoint nach 12.500
+Schritten. Der plastische Arm ohne Rückmeldung erzielte acht
+sichtbare Aufrufe über drei Funktionen, der eingefrorene Arm
+keinen und der Zufallsarm 1.557 über zwölf Funktionen. Im
+Zufallsarm gab es 82 Wiederherstellungen. Ein vollständiger
+Notizablauf wurde in diesem Zeitfenster in keinem Arm erfasst.

@@ -77,6 +77,38 @@ class CheckpointReport(unittest.TestCase):
                     compare_checkpoints(root, 90601, 2500)
 
 
+    def test_motor_feedback_pair_allows_only_the_expected_difference(self):
+        with TemporaryDirectory() as work:
+            root = Path(work)
+            cfg = {"seed": 90602, "arm": "joint-tie-break", "block_steps": 8333}
+            rows = [
+                {"kind": "start"},
+                {"kind": "position", "after": "same"},
+                {"kind": "live", "result": {"cells": 1, "edges": 2, "topology": 3}},
+            ]
+            for name in ("native", "feedback"):
+                folder = root / name
+                folder.mkdir()
+                (folder / "journal.jsonl").write_text("\n".join(map(json.dumps, rows)))
+                manifest = cfg if name == "native" else dict(cfg, motor_feedback=True)
+                (folder / "manifest.json").write_text(json.dumps(manifest))
+
+            def audited(folder, *, at_step):
+                return {"arm": cfg["arm"], "seed": cfg["seed"], "steps": at_step,
+                        "name": folder.name}
+
+            with patch("baby1_workbench.checkpoint_report.audit", side_effect=audited):
+                report = compare_checkpoints(root, 90602, 5000, motor_feedback=True)
+                self.assertEqual([row["name"] for row in report], ["native", "feedback"])
+                manifest = root / "feedback" / "manifest.json"
+                manifest.write_text(json.dumps(dict(cfg, motor_feedback=True, block_steps=1000)))
+                with self.assertRaisesRegex(ValueError, "configuration differs"):
+                    compare_checkpoints(root, 90602, 5000, motor_feedback=True)
+                manifest.write_text(json.dumps(cfg))
+                with self.assertRaisesRegex(ValueError, "unexpected motor feedback"):
+                    compare_checkpoints(root, 90602, 5000, motor_feedback=True)
+
+
 class NoteWorkflowReceipts(unittest.TestCase):
     def test_only_a_changed_then_restored_note_earns_post_credit(self):
         workflow = NoteWorkflow()
