@@ -28,7 +28,7 @@ def input_schedule(source, data):
             for swapped in first.study.PHASES]
 
 
-def run(binary, folder, data, refs, source, arm):
+def run(binary, folder, data, refs, source, arm, global_recovery=None):
     live = first.study
     seed = data["seed"]
     mapping = live.groups(seed)
@@ -37,7 +37,8 @@ def run(binary, folder, data, refs, source, arm):
     recorded_arm = {"control": control_arm, "global": "recovery"}.get(arm)
     reference = {(row["phase"], row["index"]): row for row in data["records"]
                  if row["arm"] == recorded_arm}
-    global_recovery = Recovery() if arm == "global" else None
+    if arm == "global":
+        global_recovery = Recovery()
     indexed = IndexedRecovery() if arm == "indexed" else None
     rows = []
     with live.host_process(binary, folder, f"{seed}-{arm}") as host:
