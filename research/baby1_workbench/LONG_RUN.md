@@ -4,7 +4,10 @@ Der erste Langzeitvergleich verwendet Seed 90601 und
 drei Offline-Gäste mit Losregel und lokalen Lernregeln,
 eingefrorenen Gewichten beziehungsweise Zufallsaktionen.
 Alle drei Arme verwenden dieselben Funktionen und
-dieselbe Folge von Ausgangspositionen. Die Reihenfolge
+dieselbe Folge von Ausgangspositionen. Ein zweiter
+Startsamen (90602) wiederholt den Vergleich mit
+identischem Modellzeitbudget und denselben Armen.
+Die Reihenfolge
 läuft in Blöcken zu 8.333 Schritten. Der Positionswechsel
 ist Teil des kontrollierten Versuchsablaufs.
 
@@ -39,9 +42,10 @@ im Journal ohne Vollbilder für ein natives Replay.
 
 ```sh
 WORK=$(mktemp -d)
+SEED=90601  # repeat with 90602
 for arm in joint-tie-break frozen random; do
-  python3 -B -m baby1_workbench.study "$WORK/90601-$arm" \
-    --seed 90601 --arm "$arm" --block-steps 8333 \
+  python3 -B -m baby1_workbench.study "$WORK/$SEED-$arm" \
+    --seed "$SEED" --arm "$arm" --block-steps 8333 \
     --steps 150000 --every 2500 >"$WORK/$arm.log" 2>&1 &
 done
 wait
