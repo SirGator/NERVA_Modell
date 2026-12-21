@@ -818,3 +818,24 @@ nach weiteren Positionswechseln. In diesem
 Vergleich gibt es weiterhin keinen Nachweis
 eines Vorteils gegenüber Zufall. Die native
 Motoranpassung läuft als separater Versuch.
+
+## Erste Modellminute mit nativer Motoranpassung
+
+Das gepaarte Audit bestätigte für Seed 90602 dieselbe
+anfängliche Netzinventur und dasselbe Startbild.
+
+| Arm | Blockierte Bewegungen | Sichtbare Aufrufe | Verschiedene sichtbare Funktionen |
+| --- | ---: | ---: | ---: |
+| Ohne Anpassung | 2.451 | 1 | 1 |
+| Native Motoranpassung | 5 | 1.036 | 4 |
+
+Mit Anpassung betrafen 1.020 Aufrufe Farben,
+acht Licht, sechs Zählen und zwei Zeichnen.
+Die längste Folge identischer Aktionen sank
+von 19 auf zwei. Das Journal enthielt 2.494
+native Anpassungsereignisse, jeweils für die
+tatsächlich ausgewählte Motorgruppe. Der
+Schwerpunkt lag weiterhin auf einer einzelnen
+Funktion. Die Messung liegt vor dem ersten
+Positionswechsel. Beide Arme setzen bis zum
+Zehn-Minuten-Checkpoint fort.
