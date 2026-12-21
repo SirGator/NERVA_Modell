@@ -305,3 +305,25 @@ zu keinem weiteren sichtbaren Funktionsaufruf.
 Die Bewegungsvielfalt stieg, ohne dass mehr
 Funktionen erreicht oder häufiger ausgelöst
 wurden. Der Befund betrifft einen Netzstart.
+
+## Erster gemeinsamer Zehn-Minuten-Checkpoint
+
+Für Seed 90601 liegen alle drei geprüften
+Checkpoints bei Schritt 25.000 vor.
+
+| Arm | Sichtbare Aufrufe | Verschiedene sichtbare Funktionen | Blockierte Bewegungen |
+| --- | ---: | ---: | ---: |
+| Plastisch mit Losregel | 19 | 4 | 20.593 |
+| Eingefroren | 36 | 5 | 5.478 |
+| Zufall | 2.933 | 12 | 476 |
+
+Die plastische Variante liegt bei sichtbaren
+Funktionsaufrufen in dieser Explorationsphase
+hinter beiden Kontrollen. Der Checkpoint enthält
+bereits den ersten Schritt nach den drei
+Explorationsblöcken. Einen dort erneut sichtbaren
+Aufruf wertet die Zehn-Minuten-Tabelle als
+Funktionsaufruf. Ein einzelner Schritt am
+Phasenübergang belegt keine gezielte
+Wiederverwendung. Der einstündige Vergleich und
+die Wiederholung mit Seed 90602 laufen weiter.
