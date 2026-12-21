@@ -110,6 +110,30 @@ class CheckpointReport(unittest.TestCase):
 
 
 class NoteWorkflowReceipts(unittest.TestCase):
+    def test_cli_passes_note_target_to_the_runner(self):
+        from .study import main
+
+        with patch("sys.argv", ["study", "trial", "--note-target", "ab"]), \
+                patch("baby1_workbench.study.run") as run:
+            main()
+        self.assertEqual(run.call_args.kwargs["note_target"], "ab")
+
+    def test_task_requires_the_requested_restored_note(self):
+        workflow = NoteWorkflow(target="ab")
+        for letter in ("a", "ab"):
+            for key in letter:
+                workflow.observe({"key": key})
+            workflow.observe({"click": "write", "used": True})
+            workflow.observe({"click": "erase", "used": True})
+            workflow.observe({"click": "read", "used": True})
+            workflow.observe({"click": "post", "used": True, "post": letter})
+        for key in "ab":
+            workflow.observe({"key": key})
+        workflow.observe({"click": "post", "used": True, "post": "ab"})
+        self.assertEqual(workflow.restored_posts, 2)
+        self.assertEqual(workflow.target_posts, 2)
+        self.assertEqual(workflow.target_restored_posts, 1)
+
     def test_only_a_changed_then_restored_note_earns_post_credit(self):
         workflow = NoteWorkflow()
         for event in (

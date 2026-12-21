@@ -548,3 +548,40 @@ sichtbare Aufrufe über drei Funktionen, der eingefrorene Arm
 keinen und der Zufallsarm 1.557 über zwölf Funktionen. Im
 Zufallsarm gab es 82 Wiederherstellungen. Ein vollständiger
 Notizablauf wurde in diesem Zeitfenster in keinem Arm erfasst.
+
+## Zieltext für eine vollständige Bedienfolge
+
+`--note-target ab` zeigt dem Modell zu Beginn im
+Nachrichtenfeld der Gastoberfläche die Aufgabe
+„Speichern, lesen und senden: ab“. Als Ziel sind zwei
+bis sechzehn Zeichen aus `a` und `b` möglich. Der
+Modellprozess erhält die Aufgabe über den Bildsensor.
+Die Gastquittung und der Bildwechsel werden im Journal
+verknüpft. Beim Fortsetzen bleibt die Nachricht im
+gespeicherten Gastzustand bestehen.
+
+Die Auswertung unterscheidet zwei Ergebnisse.
+`target_posts` zählt alle bestätigten Sendungen des
+exakten Zieltexts. `target_restored_posts` zählt
+davon nur Sendungen, bei denen zuvor ein abweichender
+Eingabetext durch Laden der gespeicherten Notiz
+korrigiert wurde und das Modell den Text bis zum
+Senden nicht mehr bearbeitet oder neu speichert.
+So lassen sich direkt getippte Antworten von
+vollständigen Bedienfolgen unterscheiden. Unter
+derselben Aufgabe werden plastischer, eingefrorener
+und zufälliger Arm verglichen.
+
+```sh
+for arm in joint-tie-break frozen random; do
+  python3 -B -m baby1_workbench.study "$WORK/90602-$arm" \
+    --seed 90602 --arm "$arm" --note-target ab \
+    --block-steps 8333 --steps 150000 --every 2500
+done
+python3 -B -m baby1_workbench.checkpoint_report "$WORK" --seed 90602 --at-step 150000
+```
+
+Der Abschlussnachweis erfordert einen Vorteil über die
+Zufallsreferenz. Derselbe Zieltext in allen Armen hält
+die optische Aufgabe konstant. Weitere Zieltexte müssen
+in eigenen gepaarten Durchläufen geprüft werden.

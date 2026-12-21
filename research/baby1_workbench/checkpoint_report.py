@@ -35,6 +35,9 @@ def compare_checkpoints(root, seed, step, *, motor_feedback=False):
         with (folder / "journal.jsonl").open(encoding="utf-8") as journal:
             start = json.loads(next(journal))
             position = json.loads(next(journal))
+            if cfg.get("note_target") is not None:
+                require(position["kind"] == "note_instruction", "paired note instruction missing")
+                position = json.loads(next(journal))
             first = json.loads(next(journal))
         require((start["kind"], position["kind"], first["kind"]) == ("start", "position", "live"),
                 "paired run is missing its initial observations")

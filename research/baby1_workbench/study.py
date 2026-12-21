@@ -76,13 +76,20 @@ def cycle_exit_action(result, xy, history):
     return min(candidates, default=(None, None, action))[2]
 
 
+def note_instruction(target):
+    require(isinstance(target, str) and re.fullmatch(r"[ab]{2,16}", target),
+            "note target must contain 2 to 16 letters a or b")
+    return f"Speichern, lesen und senden: {target}"
+
+
 def queue_motor_feedback(model, action):
     require(exchange(model.proc, {"blocked_motion": action}) == {"feedback_queued": True},
             "native motor feedback was not confirmed")
 
 
 def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
-        reachable_quorum=False, avoid_position_cycle=False, motor_feedback=False):
+        reachable_quorum=False, avoid_position_cycle=False, motor_feedback=False, *, note_target=None):
+    instruction = note_instruction(note_target) if note_target is not None else None
     require(not motor_feedback or (arm == "joint-tie-break" and not reachable_quorum),
             "motor feedback requires native joint-tie-break decisions")
     require(not avoid_position_cycle or reachable_quorum,
@@ -99,6 +106,8 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
             cfg["avoid_position_cycle"] = True
         if motor_feedback:
             cfg["motor_feedback"] = True
+        if instruction is not None:
+            cfg["note_target"] = note_target
         if resume:
             directory, saved = verify(folder)
             require(cfg == load(folder / "manifest.json"), "run configuration differs")
@@ -123,6 +132,15 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
             log.append("start", step=state["step"], rgb=key, resume=resume)
             if keep_frames:
                 desktop.keep_rgb(frames, screen)
+            if instruction is not None and not resume:
+                vm.send_text(instruction)
+                screen, _ = vm.settled_frame()
+                after = digest(screen)
+                require(after != key, "note instruction did not change the guest image")
+                log.append("note_instruction", step=0, rgb=key, after=after, text=instruction)
+                key = after
+                if keep_frames:
+                    desktop.keep_rgb(frames, screen)
             while state["step"] < target:
                 if state["step"] % block_steps == 0:
                     block = state["step"] // block_steps
@@ -199,7 +217,10 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
     first_uses = {}
     successful = changes = blocked_moves = interventions = feedback_count = 0
     actions = Counter()
-    workflow = NoteWorkflow()
+    note_target = cfg.get("note_target")
+    instruction = note_instruction(note_target) if note_target is not None else None
+    instructed = False
+    workflow = NoteWorkflow(target=note_target)
     position_tail = []
     cycle_exits = 0
     alternating_steps = longest_alternation = 0
@@ -227,6 +248,13 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                 if row["resume"]:
                     restarts.append(step)
                 key = row["rgb"]
+            elif kind == "note_instruction":
+                require(instruction is not None and not instructed and step == 0
+                        and positioned_blocks == 0 and key is not None
+                        and row["text"] == instruction and row["rgb"] == key and row["after"] != key,
+                        "note instruction differs")
+                instructed = True
+                key = row["after"]
             elif kind in ("position", "settled"):
                 require(row["rgb"] == key, "unlinked environment transition")
                 if kind == "position":
@@ -240,6 +268,7 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                     require(xy == ORIGINS[block % len(ORIGINS)], "position differs from curriculum")
                 key = row["after"]
             elif kind == "live":
+                require(instructed == (instruction is not None), "missing note instruction")
                 require(positioned_blocks == step // cfg["block_steps"] + 1,
                         "unexpected block position")
                 result = row["result"]
@@ -319,6 +348,9 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                         weight_changes=changes, checkpoints=[r["step"] for r in check_points],
                         restarts=restarts.copy(), journal_sha256=checkpoint_hash.hexdigest(),
                     )
+                    if instruction is not None:
+                        summary.update(note_target=note_target, target_posts=workflow.target_posts,
+                                       target_restored_posts=workflow.target_restored_posts)
                     if cfg.get("reachable_quorum"):
                         summary["reachable_quorum"] = True
                     if cfg.get("avoid_position_cycle"):
@@ -360,6 +392,7 @@ def main():
     parser.add_argument("--reachable-quorum", action="store_true")
     parser.add_argument("--avoid-position-cycle", action="store_true")
     parser.add_argument("--motor-feedback", action="store_true")
+    parser.add_argument("--note-target", help="show a save, restore and send task in the guest")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--audit", type=Path, help="audit and export the committed journal")
     mode.add_argument("--summary", action="store_true", help="audit the latest committed checkpoint")
@@ -374,7 +407,7 @@ def main():
     else:
         run(args.folder.resolve(), args.seed, args.arm, args.block_steps, args.steps,
             args.every, args.resume, args.keep_frames, args.reachable_quorum,
-            args.avoid_position_cycle, args.motor_feedback)
+            args.avoid_position_cycle, args.motor_feedback, note_target=args.note_target)
 
 
 if __name__ == "__main__":
