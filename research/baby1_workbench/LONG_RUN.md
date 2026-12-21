@@ -465,3 +465,27 @@ sichtbar genutzter Funktionen blieb bei
 eins. Der Rückmeldearm setzte nach dem
 geprüften Checkpoint bei Schritt 1.250
 fort.
+
+## Erste Modellminute mit nativer Motorrückmeldung
+
+| Arm | Schritte | Blockierte Bewegungen | Sichtbare Aufrufe | Verschiedene sichtbare Funktionen |
+| --- | ---: | ---: | ---: | ---: |
+| Ohne Rückmeldung | 2.500 | 2.451 | 1 | 1 |
+| Mit Rückmeldung | 2.500 | 276 | 430 | 1 |
+
+Das Audit prüfte den Neustart des Rückmeldearms
+nach Schritt 1.250 sowie alle 276 quittierten
+Rückmeldungen. Kein Hostfilter ersetzte eine
+native Aktion. Der einzige sichtbar genutzte
+Funktionsbereich blieb Schreiben. Die höhere
+Zahl von Aufrufen belegt deshalb keine höhere
+Funktionsvielfalt.
+
+Beide Arme setzen ihre geprüften Checkpoints bei
+Schritt 2.500 bis Schritt 150.000 fort. Sie
+verwenden dieselbe Folge von Ausgangspositionen,
+denselben nativen Build und dieselbe
+Gastkonfiguration wie in der ersten Minute.
+Der Zehn-Minuten-Vergleich erfasst, ob die
+Rückmeldung auch über Positionswechsel hinweg
+mehrere sichtbare Funktionen erschließt.
