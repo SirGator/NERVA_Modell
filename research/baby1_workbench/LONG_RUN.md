@@ -63,3 +63,36 @@ Checkpoint vorliegt, prüft die Auswertung das vollständige
 committete Journal und gibt die Kennzahlen zum gewählten
 Schritt aus. Die alten VM- und Modelldateien können durch
 den Wechsel der Checkpoint-Slots bereits überschrieben sein.
+
+## Erste Minute Modellzeit
+
+Die Journale wurden für Seed 90601 auf demselben
+committeten Stand von 2.500 Schritten geprüft.
+
+| Arm | Warteaktionen | Bewegungsaktionen | Bewegungen ohne Positionsänderung am Rand | Klicks | Sichtbare Aufrufe |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Plastisch mit Losregel | 1 | 2.481 | 2.413 | 12 | 12 |
+| Eingefroren | 2.069 | 430 | 403 | 1 | 1 |
+| Zufall | 339 | 1.215 | 39 | 302 | 279 |
+
+Der plastische Arm wählte 2.437-mal links. In 2.413
+dieser Fälle befand sich der Zeiger bereits am linken
+Rand. Die zwölf Klicks lösten jeweils eine sichtbare
+Wirkung aus. Der Rückstand beim Funktionsaufruf fällt in
+diesem Abschnitt daher vor allem bei der Aktionswahl auf.
+Der eingefrorene Arm wählte überwiegend Warten und
+ansonsten fast ausschließlich rechts. Diese Beobachtung
+betrifft einen Seed und einen Abschnitt mit einer
+Ausgangsposition. Sie trennt mögliche Ursachen im
+visuellen Eingang, im Motorreadout und im lokalen Lernen
+noch nicht.
+
+Für eine gezielte Folgeprobe lässt sich ein einziges
+Feedbacksignal vergleichen, das eine Bewegungsaktion
+ohne Positionsänderung anzeigt. Die Kontrollarme,
+Ausgangspositionen und lokalen Lernregeln können dabei
+gleich bleiben. Als Messgrößen eignen sich die Rate
+blockierter Bewegungen und die Zahl sichtbarer
+Funktionsaufrufe je 2.500 Schritte. Die Prüfung
+zielgerichteter Wiederverwendung bleibt eine eigene
+Verhaltensmessung.
