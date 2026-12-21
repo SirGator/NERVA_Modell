@@ -1,0 +1,7 @@
+seed,arm,steps,model_us,host_us,visible_uses,discovered,reused,distinct_functions,weight_changes,restart_step
+90601,joint,72,1728000,13302501,6,0,0,3,161261,36
+90601,frozen,72,1728000,12418505,10,2,1,4,0,
+90601,random,72,1728000,13571694,11,2,2,3,0,
+90602,joint,72,1728000,13080586,8,0,0,1,140718,
+90602,frozen,72,1728000,11339906,0,0,0,0,0,
+90602,random,72,1728000,13191648,10,2,2,4,0,

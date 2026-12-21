@@ -1,0 +1,224 @@
+"""Run Baby-1 on the offline desktop with durable multi-function trials."""
+
+import argparse
+import gzip
+import hashlib
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from baby0.state import Journal, atomic, checkpoint, environment, load, locked, organism, verify
+from baby0.vm import ACTIONS, FUNCTIONS, guest, motion, require
+from context_desktop_loop import study as desktop
+from ndm_desktop.model import digest
+from neural_scaling import runner
+from sensor_adaptation.capture import place
+
+STEP_US = 24_000
+ORIGINS = ((340, 194), (340, 394), (940, 394))
+ARMS = ("joint", "frozen", "random")
+
+
+def run(folder, seed, arm, block_steps, target, every, resume, keep_frames):
+    require(block_steps > 0 and target > 0 and every > 0, "positive step counts required")
+    with locked(folder, resume):
+        cfg = dict(seed=seed, sensor=desktop.SENSOR, arm=arm, block_steps=block_steps,
+                   step_us=STEP_US, environment=environment(), keep_frames=keep_frames)
+        if resume:
+            directory, saved = verify(folder)
+            require(cfg == load(folder / "manifest.json"), "run configuration differs")
+            require(target > saved["step"], "target must exceed the checkpoint step")
+        else:
+            directory, saved = None, {}
+            atomic(folder / "manifest.json", cfg, durable=True)
+        state = dict(step=saved.get("step", 0), xy=saved.get("xy", desktop.ORIGIN))
+        if directory is not None:
+            state["slot"] = saved["slot"]
+        frames = folder / "frames"
+        if keep_frames:
+            frames.mkdir(mode=0o700, exist_ok=True)
+        with ((folder / "journal.jsonl").open("r+b" if resume else "x+b") as stream,
+              guest(folder, directory / "vm.bin" if directory else None, state["xy"]) as vm,
+              organism(folder, cfg, directory / "model.ndm" if directory else None) as model):
+            log = Journal(folder, stream, saved)
+            screen, _ = vm.settled_frame()
+            key = digest(screen)
+            require(not resume or key == saved["after"], "guest image differs after restore")
+            log.append("start", step=state["step"], rgb=key, resume=resume)
+            if keep_frames:
+                desktop.keep_rgb(frames, screen)
+            while state["step"] < target:
+                if state["step"] % block_steps == 0:
+                    block = state["step"] // block_steps
+                    origin = ORIGINS[block % len(ORIGINS)]
+                    place(vm, origin)
+                    screen, _ = vm.settled_frame()
+                    after = digest(screen)
+                    state["xy"] = vm.xy
+                    log.append("position", step=state["step"], block=block, rgb=key,
+                               after=after, xy=state["xy"])
+                    key = after
+                    if keep_frames:
+                        desktop.keep_rgb(frames, screen)
+                result = model.step(screen)
+                require(result["step"] == state["step"] + 1 and result["mode"] == arm, "model clock")
+                action = result["action"]
+                impact = vm.act(action, "model")
+                screen, reads = vm.settled_frame()
+                after = digest(screen)
+                log.append("live", step=result["step"], rgb=key, after=after,
+                           reads=reads, result=result, **impact)
+                key = after
+                state.update(step=result["step"], xy=vm.xy)
+                if keep_frames:
+                    desktop.keep_rgb(frames, screen)
+                if state["step"] % every == 0 or state["step"] == target:
+                    screen = checkpoint(folder, log, vm, model, state, screen, cfg)
+                    key = digest(screen)
+                    if keep_frames:
+                        desktop.keep_rgb(frames, screen)
+                    print(seed, arm, "checkpoint", state["step"], flush=True)
+
+
+def replay(folder, cfg, rows):
+    require(cfg["keep_frames"] and environment() == cfg["environment"], "different replay inputs")
+    with TemporaryDirectory() as work:
+        root = Path(work)
+        with organism(root, cfg, None) as model:
+            for row in rows:
+                if row["kind"] == "live":
+                    frame = desktop.read_rgb(folder / "frames", row["rgb"])
+                    require(model.step(frame) == row["result"], "native response diverged")
+                    desktop.read_rgb(folder / "frames", row["after"])
+                elif row["kind"] == "checkpoint":
+                    require(model.save(root / f'checkpoint-{row["step"]}.ndm') == row["model"],
+                            "native checkpoint diverged")
+
+
+def audit(folder, archive=None, replay_native=False):
+    slot, snapshot = verify(folder)
+    cfg = load(folder / "manifest.json")
+    require(digest(gzip.decompress((slot / "screen.rgb.gz").read_bytes())) == snapshot["after"],
+            "checkpoint frame differs")
+    rows = []
+    step, xy, key = 0, desktop.ORIGIN, None
+    discovered = set()
+    reused = set()
+    first_uses = {}
+    successful = changes = 0
+    check_points = []
+    positioned_blocks = 0
+    restarts = []
+    last_us = 0
+    inventory = None
+    with (folder / "journal.jsonl").open("rb") as stream:
+        checkpoint_hash = hashlib.sha256()
+        while stream.tell() < snapshot["offset"]:
+            line = stream.readline()
+            require(bool(line) and line.endswith(b"\n"), "truncated journal")
+            checkpoint_hash.update(line)
+            row = json.loads(line)
+            kind = row["kind"]
+            require(row["us"] >= last_us, "measurement clock differs")
+            last_us = row["us"]
+            require(row["step"] == step + (kind == "live"), "journal step differs")
+            if kind == "start":
+                require(row["resume"] == (key is not None), "restart marker differs")
+                require(key is None or row["rgb"] == key, "resume image differs")
+                if row["resume"]:
+                    restarts.append(step)
+                key = row["rgb"]
+            elif kind in ("position", "settled"):
+                require(row["rgb"] == key, "unlinked environment transition")
+                if kind == "position":
+                    block, remainder = divmod(step, cfg["block_steps"])
+                    require(remainder == 0 and row["block"] == block == positioned_blocks,
+                            "position outside block boundary")
+                    positioned_blocks += 1
+                    xy = tuple(row["xy"])
+                    require(xy == ORIGINS[block % len(ORIGINS)], "position differs from curriculum")
+                key = row["after"]
+            elif kind == "live":
+                require(positioned_blocks == step // cfg["block_steps"] + 1,
+                        "unexpected block position")
+                result = row["result"]
+                action = result["action"]
+                require(action in ACTIONS and result["step"] == row["step"]
+                        and result["mode"] == cfg["arm"], "invalid native action or clock")
+                require(cfg["arm"] == "random" or action == result["native"], "external action")
+                observed_inventory = tuple(result[field] for field in ("cells", "edges", "topology"))
+                if inventory is None:
+                    inventory = observed_inventory
+                require(observed_inventory == inventory, "native inventory changed")
+                require(cfg["arm"] == "joint" or result["changes"] == 0, "frozen weights changed")
+                xy, clipped, blocked = motion(xy, action)
+                require((list(xy), clipped, blocked) ==
+                        (row["xy"], row["clipped"], row["blocked"]), "motion differs")
+                require(row["rgb"] == key and row["reads"] >= 2, "physical image chain differs")
+                event = row["event"]
+                if action == "click":
+                    require(set(event) == {"click", "used"} and event["click"] in FUNCTIONS
+                            and type(event["used"]) is bool, "invalid click receipt")
+                    if event["used"] and row["after"] != key:
+                        function = event["click"]
+                        successful += 1
+                        first_uses.setdefault(function, row["step"])
+                        if step < len(ORIGINS) * cfg["block_steps"]:
+                            discovered.add(function)
+                        elif function in discovered:
+                            reused.add(function)
+                elif action in ("a", "b"):
+                    require(event == {"key": action}, "invalid key receipt")
+                else:
+                    require(not event, "unexpected guest event")
+                changes += result["changes"]
+                key = row["after"]
+                step += 1
+            elif kind == "checkpoint":
+                require(row["after"] == key, "checkpoint differs from physical image")
+                check_points.append(row)
+            else:
+                raise ValueError(f"unknown journal event {kind}")
+            if archive is not None or replay_native:
+                rows.append(row)
+        require(stream.tell() == snapshot["offset"] and checkpoint_hash.hexdigest() == snapshot["journal"],
+                "journal checksum differs")
+    require(step == snapshot["step"] and key == snapshot["after"]
+            and xy == tuple(snapshot["xy"]), "committed state differs")
+    final = check_points[-1]
+    require((final["model"], final["guest"]) == (snapshot["files"]["model.ndm"],
+                                                snapshot["files"]["vm.bin"]), "checkpoint pair differs")
+    summary = dict(seed=cfg["seed"], arm=cfg["arm"], steps=step,
+                   model_us=step * cfg["step_us"], host_us=snapshot["us"], visible_uses=successful,
+                   discovered=sorted(discovered), reused=sorted(reused), first_uses=first_uses,
+                   weight_changes=changes, checkpoints=[row["step"] for row in check_points],
+                   restarts=restarts, journal_sha256=snapshot["journal"])
+    if replay_native:
+        replay(folder, cfg, rows)
+    if archive is not None:
+        runner.save(archive, {"config": cfg, "summary": summary, "journal": rows})
+    return summary
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--seed", type=int, default=90601)
+    parser.add_argument("--arm", choices=ARMS, default="joint")
+    parser.add_argument("--block-steps", type=int, default=12)
+    parser.add_argument("--steps", type=int, default=72)
+    parser.add_argument("--every", type=int, default=36)
+    parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--keep-frames", action="store_true")
+    parser.add_argument("--audit", type=Path, help="audit and export the committed journal")
+    parser.add_argument("--replay-native", action="store_true")
+    args = parser.parse_args()
+    if args.audit:
+        print(json.dumps(audit(args.folder.resolve(), args.audit, args.replay_native)))
+    else:
+        run(args.folder.resolve(), args.seed, args.arm, args.block_steps, args.steps,
+            args.every, args.resume, args.keep_frames)
+
+
+if __name__ == "__main__":
+    main()
