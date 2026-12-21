@@ -7,9 +7,24 @@ from neural_scaling import runner
 
 from .motors import summarize
 from .report import compare
-from .study import FOLLOWUP_ARMS, earliest_group
+from .study import FOLLOWUP_ARMS, earliest_group, validate_click
 
 RESULTS = Path(__file__).with_name("results")
+
+
+class ClickReceipts(unittest.TestCase):
+    def test_post_receipts_match_guest_protocol(self):
+        validate_click({"click": "post", "used": True, "post": "aabb"})
+        validate_click({"click": "post", "used": False})
+        for event in (
+            {"click": "post", "used": True},
+            {"click": "post", "used": True, "post": "x"},
+            {"click": "post", "used": True, "post": "a" * 49},
+            {"click": "post", "used": False, "post": "a"},
+            {"click": "light", "used": True, "post": "a"},
+        ):
+            with self.subTest(event=event), self.assertRaises(ValueError):
+                validate_click(event)
 
 
 class WorkbenchResults(unittest.TestCase):

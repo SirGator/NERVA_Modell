@@ -4,6 +4,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -28,6 +29,17 @@ def earliest_group(result):
     earliest = min((value for value in quorums if value is not None), default=None)
     return tuple(action for action, value in zip(MOTOR_ACTIONS, quorums, strict=True)
                  if value is not None and value == earliest)
+
+
+def validate_click(event):
+    require(event.get("click") in FUNCTIONS and type(event.get("used")) is bool,
+            "invalid click receipt")
+    sent = event["click"] == "post" and event["used"]
+    require(set(event) == ({"click", "used", "post"} if sent else {"click", "used"}),
+            "invalid click receipt fields")
+    if sent:
+        require(isinstance(event["post"], str) and re.fullmatch(r"[ab]{1,48}", event["post"]),
+                "invalid posted text")
 
 
 def run(folder, seed, arm, block_steps, target, every, resume, keep_frames):
@@ -174,8 +186,7 @@ def audit(folder, archive=None, replay_native=False):
                 require(row["rgb"] == key and row["reads"] >= 2, "physical image chain differs")
                 event = row["event"]
                 if action == "click":
-                    require(set(event) == {"click", "used"} and event["click"] in FUNCTIONS
-                            and type(event["used"]) is bool, "invalid click receipt")
+                    validate_click(event)
                     if event["used"] and row["after"] != key:
                         function = event["click"]
                         successful += 1
