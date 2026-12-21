@@ -196,3 +196,14 @@ Schritt 10.000 eine Folge von 1.644 alternierenden
 Positionen ohne blockierte Bewegung im zweiten
 Positionsblock. Die periodische Bewegung tritt damit
 auch bei eingefrorenen Gewichten auf.
+
+Am gemeinsamen Checkpoint bei Schritt 10.000
+(vier Minuten Modellzeit) lagen die sichtbaren
+Aufrufe bei 18 im plastischen Arm, fünf im
+eingefrorenen Arm und 1.210 im Zufallsarm. Die
+längste Folge alternierender Zeigerpositionen
+umfasste 28, 1.644 beziehungsweise sieben Schritte.
+Die Blockade des plastischen Arms äußerte sich
+überwiegend als Stillstand am Rand, während der
+eingefrorene Arm nach der ersten Neupositionierung
+überwiegend zwischen zwei Punkten wechselte.
