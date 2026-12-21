@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import json
 import re
+from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -153,7 +154,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
     discovered = set()
     reused = set()
     first_uses = {}
-    successful = changes = 0
+    successful = changes = blocked_moves = interventions = 0
+    actions = Counter()
     check_points = []
     positioned_blocks = 0
     restarts = []
@@ -210,12 +212,15 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                 if cfg.get("reachable_quorum"):
                     action = reachable_action(result, xy)
                     require(row.get("applied") == action, "reachable action differs")
+                    interventions += action != result["action"]
                 else:
                     require("applied" not in row, "unexpected host action")
                 xy, clipped, blocked = motion(xy, action)
                 require((list(xy), clipped, blocked) ==
                         (row["xy"], row["clipped"], row["blocked"]), "motion differs")
                 require(row["rgb"] == key and row["reads"] >= 2, "physical image chain differs")
+                actions[action] += 1
+                blocked_moves += blocked
                 event = row["event"]
                 if action == "click":
                     validate_click(event)
@@ -243,7 +248,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                         model_us=step * cfg["step_us"], host_us=row["us"],
                         visible_uses=successful, discovered=sorted(discovered),
                         reused=sorted(reused), first_uses=first_uses.copy(),
-                        weight_changes=changes, checkpoints=[r["step"] for r in check_points],
+                        action_counts=dict(sorted(actions.items())), blocked_moves=blocked_moves,
+                        interventions=interventions, weight_changes=changes, checkpoints=[r["step"] for r in check_points],
                         restarts=restarts.copy(), journal_sha256=checkpoint_hash.hexdigest(),
                     )
                     if cfg.get("reachable_quorum"):
