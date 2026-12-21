@@ -1,10 +1,14 @@
 import csv
+import json
 import unittest
 from collections import Counter
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from neural_scaling import runner
 
+from .checkpoint_report import ARMS as CHECKPOINT_ARMS, compare_checkpoints
 from .motors import summarize
 from .report import compare
 from .study import FOLLOWUP_ARMS, cycle_exit_action, earliest_group, reachable_action, validate_click
@@ -43,6 +47,32 @@ class ReachableQuorum(unittest.TestCase):
         self.assertEqual(cycle_exit_action(result, right, [left, right, left, right]), "up")
         result["quorum_us"] = [1, None, None, None, 2, None, None]
         self.assertEqual(cycle_exit_action(result, right, [left, right, left, right]), "left")
+
+
+class CheckpointReport(unittest.TestCase):
+    def test_comparison_requires_matched_initial_observations(self):
+        with TemporaryDirectory() as work:
+            root = Path(work)
+            for arm in CHECKPOINT_ARMS:
+                folder = root / f"90601-{arm}"
+                folder.mkdir()
+                (folder / "manifest.json").write_text(json.dumps({"seed": 90601, "arm": arm}))
+                rows = [
+                    {"kind": "start"},
+                    {"kind": "position", "after": "same"},
+                    {"kind": "live", "result": {"cells": 1, "edges": 2, "topology": 3}},
+                ]
+                (folder / "journal.jsonl").write_text("\n".join(map(json.dumps, rows)))
+
+            def audited(folder, *, at_step):
+                return {"arm": folder.name.split("-", 1)[1], "seed": 90601, "steps": at_step}
+
+            with patch("baby1_workbench.checkpoint_report.audit", side_effect=audited):
+                self.assertEqual(len(compare_checkpoints(root, 90601, 2500)), 3)
+                journal = root / "90601-random" / "journal.jsonl"
+                journal.write_text(journal.read_text().replace('"same"', '"different"'))
+                with self.assertRaisesRegex(ValueError, "initial image"):
+                    compare_checkpoints(root, 90601, 2500)
 
 
 class WorkbenchResults(unittest.TestCase):

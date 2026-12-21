@@ -404,3 +404,15 @@ Oberfläche sowohl ohne Eingaben als auch bei
 einem frischen plastischen Lauf. Die alten
 Checkpoints gehören weiterhin zur ursprünglichen
 Gastkonfiguration.
+
+Der gemeinsame Messpunkt eines Seeds lässt sich
+per `checkpoint_report` prüfen. Der Bericht
+akzeptiert nur die drei erwarteten Arme mit
+derselben Gastkonfiguration und demselben
+Startbild und Netzbestand. Er prüft die
+committeten Journale und gibt je Arm die
+Kennzahlen zum gewählten Schritt aus.
+
+```sh
+python3 -B -m baby1_workbench.checkpoint_report "$WORK" --seed 90601 --at-step 25000
+```
