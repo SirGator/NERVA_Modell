@@ -794,3 +794,27 @@ VM-Probe läuft mit Seed 90602 und gemeinsamen
 Messpunkten bei 2.500 und 25.000 Schritten. Der
 Anpassungsarm verwendet `--arm joint-motor-adaptation`,
 der Vergleichsarm `--arm joint-tie-break`.
+
+## Wiederverwendungsphase bis Minute 19
+
+Unter der stabilisierten Gastkonfiguration erreichten
+alle drei Arme für Seed 90602 Schritt 47.500
+(19 Minuten Modellzeit). Der Vergleich unten
+verwendet nur Aktionen nach dem gemeinsamen
+Explorationscheckpoint bei Schritt 25.000.
+
+| Arm | Sichtbare Aufrufe im Intervall | Zuvor beobachtete Funktionen erneut genutzt | Blockierte Bewegungen im Intervall |
+| --- | ---: | ---: | ---: |
+| Plastisch mit Losregel | 0 | 0 | 15.314 |
+| Eingefroren | 0 | 0 | 7.062 |
+| Zufall | 2.659 | 12 | 459 |
+
+Der plastische Arm wählte 18.915-mal aufwärts,
+3.584-mal abwärts und einmal links. Es gab keinen
+Klick. Der Zufallsarm setzte im selben Abschnitt
+2.741 Klicks. Damit blieb die Verhaltenslücke bis
+Minute 19 bei der Aktionswahl sichtbar, auch
+nach weiteren Positionswechseln. In diesem
+Vergleich gibt es weiterhin keinen Nachweis
+eines Vorteils gegenüber Zufall. Die native
+Motoranpassung läuft als separater Versuch.
