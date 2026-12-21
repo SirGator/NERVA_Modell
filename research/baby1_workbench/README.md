@@ -93,3 +93,5 @@ python3 -B -m unittest baby1_workbench.test_study baby0.test_lab
 ```
 
 [Motorgleichstände und gepaarter Folgeversuch](TIE_BREAK.md)
+
+[Protokoll für eine Stunde Modellzeit](LONG_RUN.md)
