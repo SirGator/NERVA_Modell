@@ -442,3 +442,26 @@ Stelle wieder her. Der Vergleich nutzt Seed
 des Branches `sensory-long-run-display`. Beide
 Arme führen 2.500 Schritte aus. Der Rückmeldearm
 setzt nach Schritt 1.250 aus einem Checkpoint fort.
+
+## Zwischenstand der nativen Motorrückmeldung
+
+Beide Arme starteten mit demselben Bildhash
+und derselben ersten blockierten Bewegung
+bei Schritt 35. Nach 1.250 geprüften Schritten
+reduzierte die Rückmeldung die Zahl
+blockierter Bewegungen von 1.201 auf 139.
+Sichtbare Funktionsaufrufe stiegen von eins
+auf 213. Der Host änderte keine der
+nativen Entscheidungen.
+
+Alle 213 sichtbaren Aufrufe betrafen
+Schreiben. Das Modell klickte mit
+Rückmeldung 331-mal auf Schreiben und
+einmal auf Lesen. Der Aufruf von Lesen
+hatte keine sichtbare Wirkung. Die Probe
+zeigt damit mehr Interaktion mit einer
+einzelnen Funktion. Die Zahl verschiedener
+sichtbar genutzter Funktionen blieb bei
+eins. Der Rückmeldearm setzte nach dem
+geprüften Checkpoint bei Schritt 1.250
+fort.
