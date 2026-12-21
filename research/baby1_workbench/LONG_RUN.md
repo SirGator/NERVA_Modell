@@ -891,3 +891,39 @@ brach kontrolliert ab. Der gespeicherte Stand bei
 von seinem Checkpoint bei 2.500 bis 5.000 fort,
 damit die beiden committeten Stände zunächst
 bei gleicher Modellzeit geprüft werden können.
+
+## Gastoberfläche bei langen Phasen ohne wirksame Eingabe
+
+Der Vergleichsarm der Motoranpassung verlor die
+Gastoberfläche nach einem Neustart. Das letzte
+gültige Bild vor dem Abbruch war bei Schritt 7.055
+unverändert und lag rund 612 Sekunden nach Beginn
+der protokollierten Laufzeit. Der gesicherte
+Checkpoint blieb bei Schritt 5.000. Die genaue
+Ursache der Abschaltung ist offen.
+
+Der Standardstart des privaten Offline-Gasts
+übernimmt jetzt die deaktivierten Autostarts
+von Light Locker und Xfce Power Manager aus
+der Langlaufkonfiguration. Zusätzlich werden
+die Xorg-Zeiten für Blanking und DPMS beim Start
+des X-Servers auf null gesetzt. Die Prüfung
+der aktiven Oberfläche bleibt als
+Voraussetzung für jede Modellaktion erhalten.
+
+Eine neue Leerlaufprobe ohne Eingaben erfasst
+stabile Gastbilder vor, während und nach der
+bisher auffälligen 600-Sekunden-Marke. Bestehende
+Checkpoints gehören zu der Gastversion, unter
+der sie erzeugt wurden. Die Probe startet
+deshalb in einem separaten Gast mit der neuen
+Startkonfiguration.
+
+Der VM-Funktionstest mit nativer Motoranpassung
+erreichte Schritt 12, stellte den modell- und
+gastseitigen Checkpoint wieder her und setzte bis
+Schritt 24 fort. Das Audit bestätigte den Neustart
+und das fortgesetzte Journal. Die Leerlaufprobe
+ist beim ersten geprüften Zwischenstand bis
+Sekunde 60 gültig. Die Prüfung nach Sekunde 600
+steht noch aus.

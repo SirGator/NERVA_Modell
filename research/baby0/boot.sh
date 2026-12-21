@@ -31,6 +31,14 @@ Exec=/usr/bin/python3 -I /opt/ndm/guest.py
 Terminal=false
 StartupNotify=false
 ENTRY
+  cat >ndm/idle.conf <<'XORG'
+Section "ServerFlags"
+    Option "BlankTime" "0"
+    Option "StandbyTime" "0"
+    Option "SuspendTime" "0"
+    Option "OffTime" "0"
+EndSection
+XORG
   cat >ndm/room.rules <<'RULE'
 SUBSYSTEM=="virtio-ports", ATTR{name}=="org.nerva.ndm", SYMLINK+="virtio-ports/org.nerva.ndm", MODE="0660", TAG+="uaccess"
 RULE
@@ -38,9 +46,23 @@ RULE
 #!/bin/sh
 set -eu
 dest=${rootmnt:?}
-mkdir -p "$dest/opt/ndm" "$dest/etc/xdg/autostart" "$dest/etc/udev/rules.d"
+# The private guest presents a continuous optical surface to the model.
+mkdir -p "$dest/opt/ndm" "$dest/etc/xdg/autostart" "$dest/etc/udev/rules.d" "$dest/etc/X11/xorg.conf.d"
+cp /ndm/idle.conf "$dest/etc/X11/xorg.conf.d/90-nerva-idle.conf"
 cp /ndm/guest.py "$dest/opt/ndm/guest.py"
 cp /ndm/room.desktop "$dest/etc/xdg/autostart/nerva-ndm.desktop"
+cat >"$dest/etc/xdg/autostart/light-locker.desktop" <<'LOCKER'
+[Desktop Entry]
+Type=Application
+Name=Light Locker
+Hidden=true
+LOCKER
+cat >"$dest/etc/xdg/autostart/xfce4-power-manager.desktop" <<'POWER'
+[Desktop Entry]
+Type=Application
+Name=Xfce Power Manager
+Hidden=true
+POWER
 cp /ndm/room.rules "$dest/etc/udev/rules.d/66-ndm.rules"
 INSTALL
   chmod 755 scripts/init-bottom/ndm
