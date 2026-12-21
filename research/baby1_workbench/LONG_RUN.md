@@ -327,3 +327,22 @@ Funktionsaufruf. Ein einzelner Schritt am
 Phasenübergang belegt keine gezielte
 Wiederverwendung. Der einstündige Vergleich und
 die Wiederholung mit Seed 90602 laufen weiter.
+
+## Zwei Starts nach zwei Minuten Modellzeit
+
+Alle sechs Checkpoints bei Schritt 5.000 wurden
+mit denselben Regeln ausgewertet.
+
+| Seed | Aufrufe plastisch | Aufrufe eingefroren | Aufrufe Zufall | Blockierte Entscheidungen plastisch |
+| --- | ---: | ---: | ---: | ---: |
+| 90601 | 12 | 1 | 603 | 4.913 |
+| 90602 | 1 | 0 | 641 | 4.951 |
+
+Die Randblockade tritt früh in beiden plastischen
+Starts auf. Bei Seed 90602 war die einzige sichtbar
+genutzte Funktion Schreiben. Der eingefrorene Start
+hatte keine blockierte Bewegung und keinen
+sichtbaren Funktionsaufruf. Dies spricht dafür,
+Bewegungsblockaden und Funktionswahl getrennt
+zu messen. Die Ergebnisse liegen noch vor dem
+ersten geplanten Positionswechsel.
