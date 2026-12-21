@@ -13,6 +13,8 @@ from .motors import summarize
 from .report import compare
 from .study import FOLLOWUP_ARMS, cycle_exit_action, earliest_group, reachable_action, validate_click
 
+from .workflow import NoteWorkflow
+
 RESULTS = Path(__file__).with_name("results")
 
 
@@ -73,6 +75,28 @@ class CheckpointReport(unittest.TestCase):
                 journal.write_text(journal.read_text().replace('"same"', '"different"'))
                 with self.assertRaisesRegex(ValueError, "initial image"):
                     compare_checkpoints(root, 90601, 2500)
+
+
+class NoteWorkflowReceipts(unittest.TestCase):
+    def test_only_a_changed_then_restored_note_earns_post_credit(self):
+        workflow = NoteWorkflow()
+        for event in (
+            {"key": "a"},
+            {"click": "write", "used": True},
+            {"click": "read", "used": True},
+            {"click": "post", "used": True, "post": "a"},
+            {"click": "read", "used": True},
+            {"click": "read", "used": True},
+            {"click": "post", "used": True, "post": "a"},
+            {"click": "read", "used": True},
+            {"key": "b"},
+            {"click": "post", "used": True, "post": "ab"},
+        ):
+            workflow.observe(event)
+        self.assertEqual(workflow.restorations, 2)
+        self.assertEqual(workflow.restored_posts, 1)
+        with self.assertRaisesRegex(ValueError, "posted text differs"):
+            workflow.observe({"click": "post", "used": True, "post": "a"})
 
 
 class WorkbenchResults(unittest.TestCase):

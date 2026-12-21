@@ -16,6 +16,8 @@ from ndm_desktop.model import digest, exchange
 from neural_scaling import runner
 from sensor_adaptation.capture import place
 
+from .workflow import NoteWorkflow
+
 STEP_US = 24_000
 ORIGINS = ((340, 194), (340, 394), (940, 394))
 ARMS = ("joint", "frozen", "random")
@@ -197,6 +199,7 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
     first_uses = {}
     successful = changes = blocked_moves = interventions = feedback_count = 0
     actions = Counter()
+    workflow = NoteWorkflow()
     position_tail = []
     cycle_exits = 0
     alternating_steps = longest_alternation = 0
@@ -297,6 +300,7 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                     require(event == {"key": action}, "invalid key receipt")
                 else:
                     require(not event, "unexpected guest event")
+                workflow.observe(event)
                 changes += result["changes"]
                 key = row["after"]
                 step += 1
@@ -310,6 +314,7 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                         visible_uses=successful, discovered=sorted(discovered),
                         reused=sorted(reused), first_uses=first_uses.copy(),
                         action_counts=dict(sorted(actions.items())), blocked_moves=blocked_moves,
+                        note_restorations=workflow.restorations, restored_posts=workflow.restored_posts,
                         interventions=interventions, longest_position_alternation=longest_alternation,
                         weight_changes=changes, checkpoints=[r["step"] for r in check_points],
                         restarts=restarts.copy(), journal_sha256=checkpoint_hash.hexdigest(),

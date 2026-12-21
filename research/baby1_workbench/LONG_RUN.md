@@ -489,3 +489,33 @@ Gastkonfiguration wie in der ersten Minute.
 Der Zehn-Minuten-Vergleich erfasst, ob die
 Rückmeldung auch über Positionswechsel hinweg
 mehrere sichtbare Funktionen erschließt.
+
+## Zusammenhängende Bedienfolgen
+
+Das Journal rekonstruiert Texteingabe, Löschen,
+Speichern und Laden aus den bestätigten
+Gastaktionen. Ein Ladevorgang zählt, wenn
+er einen zuvor gespeicherten Text wiederherstellt,
+der vom aktuellen Text abweicht. Ein vollständiger
+Ablauf zählt erst, wenn der Gast diesen
+wiederhergestellten Text anschließend tatsächlich
+sendet, ohne dass das Modell ihn in der Zwischenzeit
+bearbeitet oder neu speichert. Der Sendebeleg
+enthält den genauen Text und wird gegen den
+rekonstruierten Zustand geprüft.
+
+Bei Seed 90601 nach 25.000 Schritten zählte
+das Audit 165 Wiederherstellungen und einen
+vollständigen Ablauf im Zufallsarm. Beide
+neuronalen Arme erreichten null. Bei Seed
+90602 unter der neuen Gastkonfiguration
+zählte der Zufallsarm nach 7.500 Schritten
+31 Wiederherstellungen und keinen vollständigen
+Ablauf. Beide neuronalen Arme lagen bei null.
+Auch in der Rückmeldeprobe gab es bis Schritt
+2.500 in beiden Armen keine Wiederherstellung.
+Der einzelne Ablauf im Zufallsarm zeigt, warum
+die Messung eine Zufallsreferenz benötigt.
+Die Auswertung erfasst beobachtete Abfolgen.
+Eine vorgegebene Aufgabe mit einem Zieltext
+ist Teil eines späteren Versuchs.
