@@ -250,3 +250,19 @@ Seeds und einer Bewegungsrichtung übereinstimmen. Mit
 `--start-frame=SHA256` wird das erwartete Bild nach der
 Verschiebung vor dem ersten Modellschritt erzwungen.
 Die lernenden Arme bleiben während der Probe plastisch.
+
+Die Auswertung liest pro Start alle vier Arme. Wenn die
+Probeordner beispielsweise `86000-left-joint`,
+`86000-left-initial`, `86000-left-frozen` und
+`86000-left-random` heißen, genügt ihr gemeinsames Präfix.
+
+```sh
+python3 -m baby0.compare_transfer --steps 60 "$RUNS/86000-left" "$RUNS/86000-up"
+```
+
+Der JSON-Bericht enthält bestätigte Zieltreffer,
+Aktionszählungen und die Prüfsumme jeder Rohprobe. Die
+Auswertung prüft die Schrittbudgets, Bildketten, das
+Modellalter und die gepaarten Startbedingungen. Eine
+unvollständige oder abweichende Paarung bricht die
+Auswertung ab.

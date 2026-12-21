@@ -1,20 +1,55 @@
 """Deterministic tests of the external laboratory. No display or running QEMU needed."""
 
 import hashlib
+import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from .compare_transfer import compare
 from .control import Operator, valid
 from .guest import Toys
 from .run import record_use
 from .state import Journal, detach, locked
+from .transfer import ARMS
 from .vm import DIRECTIONS, FUNCTIONS, Surface, motion
 
 
 class Lab(unittest.TestCase):
+    def test_compare_transfer_rejects_unpaired_or_inconsistent_probes(self):
+        with TemporaryDirectory() as tmp:
+            group = Path(tmp) / "probe"
+            for arm in ARMS:
+                directory = Path(f"{group}-{arm}")
+                directory.mkdir()
+                hit = arm == "joint"
+                record = dict(
+                    arm=arm, seed=1, sensor=2, direction="left", moves=8, target="page",
+                    guest_step=12, guest_digest="guest", start_frame="before", start_xy=[1, 2],
+                    model_step=0 if arm == "initial" else 12, hits=int(hit),
+                    first_hit=1 if hit else None,
+                    steps=[dict(step=1, rgb="before", after="after", action="click",
+                                event=dict(click="page", used=hit), changes=0, growth=0)],
+                )
+                (directory / "probe.json").write_text(json.dumps(record))
+
+            self.assertEqual(compare([group], 1)["successes"],
+                             dict(joint=1, initial=0, frozen=0, random=0))
+            with self.assertRaisesRegex(ValueError, "duplicate probe condition"):
+                compare([group, group], 1)
+            path = Path(f"{group}-random") / "probe.json"
+            record = json.loads(path.read_text())
+            record["start_xy"] = [2, 1]
+            path.write_text(json.dumps(record))
+            with self.assertRaisesRegex(ValueError, "unmatched probe conditions"):
+                compare([group], 1)
+            record["hits"] = 1
+            path.write_text(json.dumps(record))
+            with self.assertRaisesRegex(ValueError, "incorrect target count"):
+                compare([group], 1)
+
     def test_guest_semantics(self):
         with TemporaryDirectory() as tmp:
             note = Path(tmp) / "Notiz.txt"
