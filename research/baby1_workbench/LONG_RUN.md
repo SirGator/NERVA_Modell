@@ -746,3 +746,13 @@ Zieltext. Die Beobachtung vergleicht zwei frühe
 plastische Läufe. Die passenden Zufalls- und
 eingefrorenen Arme der Zieltextaufgaben stehen
 an diesem Messpunkt noch aus.
+
+Am gemeinsamen Messpunkt nach 12.500 Schritten
+blieb das Muster auch über den ersten Positionswechsel
+hinweg sichtbar. Der Textarm hatte 3.021 sichtbare
+Schreibaufrufe und 19 blockierte Bewegungen. Der Arm
+mit Feldern hatte 1.439 sichtbare Aufrufe über Zeichnen
+und Folge sowie 4.785 blockierte Bewegungen. Keiner
+der beiden Arme sendete den Zieltext oder stellte ihn
+aus einer Notiz wieder her. Beide Läufe setzen bis
+zum Zehn-Minuten-Checkpoint fort.
