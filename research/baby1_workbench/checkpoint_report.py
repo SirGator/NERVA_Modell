@@ -13,14 +13,18 @@ from .study import audit
 ARMS = ("joint-tie-break", "frozen", "random")
 
 
-def compare_checkpoints(root, seed, step, *, motor_feedback=False):
+def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptation=False):
+    require(not (motor_feedback and motor_adaptation), "choose one motor intervention")
     summaries = []
     design = initial_image = inventory = None
-    arms = (
-        [(root / name, "joint-tie-break", feedback)
-         for name, feedback in (("native", False), ("feedback", True))]
-        if motor_feedback else [(root / f"{seed}-{arm}", arm, False) for arm in ARMS]
-    )
+    if motor_feedback:
+        arms = [(root / "native", "joint-tie-break", False),
+                (root / "feedback", "joint-tie-break", True)]
+    elif motor_adaptation:
+        arms = [(root / "native", "joint-tie-break", False),
+                (root / "adaptation", "joint-motor-adaptation", False)]
+    else:
+        arms = [(root / f"{seed}-{arm}", arm, False) for arm in ARMS]
     for folder, arm, feedback in arms:
         summary = audit(folder, at_step=step)
         cfg = load(folder / "manifest.json")
@@ -56,11 +60,15 @@ def main():
     parser.add_argument("guests", type=Path)
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--at-step", type=int, required=True)
-    parser.add_argument("--motor-feedback", action="store_true",
+    motors = parser.add_mutually_exclusive_group()
+    motors.add_argument("--motor-feedback", action="store_true",
                         help="compare plastic runs in the native and feedback subdirectories")
+    motors.add_argument("--motor-adaptation", action="store_true",
+                        help="compare plastic runs in the native and adaptation subdirectories")
     args = parser.parse_args()
     print(json.dumps(compare_checkpoints(
-        args.guests, args.seed, args.at_step, motor_feedback=args.motor_feedback
+        args.guests, args.seed, args.at_step, motor_feedback=args.motor_feedback,
+        motor_adaptation=args.motor_adaptation
     ), indent=2))
 
 

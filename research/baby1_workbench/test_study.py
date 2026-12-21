@@ -109,6 +109,34 @@ class CheckpointReport(unittest.TestCase):
                     compare_checkpoints(root, 90602, 5000, motor_feedback=True)
 
 
+    def test_motor_adaptation_keeps_the_same_start_and_seed(self):
+        with TemporaryDirectory() as work:
+            root = Path(work)
+            arms = {"native": "joint-tie-break", "adaptation": "joint-motor-adaptation"}
+            rows = [
+                {"kind": "start"},
+                {"kind": "position", "after": "same"},
+                {"kind": "live", "result": {"cells": 1, "edges": 2, "topology": 3}},
+            ]
+            for name, arm in arms.items():
+                folder = root / name
+                folder.mkdir()
+                (folder / "manifest.json").write_text(json.dumps({"seed": 90602, "arm": arm}))
+                (folder / "journal.jsonl").write_text("\n".join(map(json.dumps, rows)))
+
+            def audited(folder, *, at_step):
+                return {"arm": arms[folder.name], "seed": 90602, "steps": at_step}
+
+            with patch("baby1_workbench.checkpoint_report.audit", side_effect=audited):
+                report = compare_checkpoints(root, 90602, 2500, motor_adaptation=True)
+                self.assertEqual([row["arm"] for row in report], list(arms.values()))
+                guest = root / "adaptation" / "manifest.json"
+                guest.write_text(json.dumps({"seed": 90602, "arm": arms["adaptation"],
+                                             "note_target": "ab"}))
+                with self.assertRaisesRegex(ValueError, "configuration differs"):
+                    compare_checkpoints(root, 90602, 2500, motor_adaptation=True)
+
+
 class NoteWorkflowReceipts(unittest.TestCase):
     def test_cli_passes_note_target_to_the_runner(self):
         from .study import main

@@ -756,3 +756,41 @@ und Folge sowie 4.785 blockierte Bewegungen. Keiner
 der beiden Arme sendete den Zieltext oder stellte ihn
 aus einer Notiz wieder her. Beide Läufe setzen bis
 zum Zehn-Minuten-Checkpoint fort.
+
+## Lokale Anpassung nach Motoraktivität
+
+Der optionale native Modus `joint-motor-adaptation`
+plant nach einer ausgewählten Motoraktion einen
+kurzen hemmenden Eingang für genau diese Motorgruppe
+zu Beginn des nächsten Modellschritts. Die Amplitude
+beträgt −0,5 pro Zelle, der Eingang liegt 250 µs
+nach Schrittbeginn. Warten erzeugt keinen Impuls.
+Die Adaptation verwendet den vorhandenen Ereignisplan
+und wird damit gemeinsam mit der neuronalen Aktivität
+gespeichert. Die lokalen Lernregeln und die
+Entscheidung aus dem frühesten Quorum mit Losregel
+bleiben bestehen. Die Gastquittung und die
+Zeigerposition gehen in diese Anpassung nicht ein.
+
+Die gepaarte Probe aus zwei identischen Offline-Gästen
+vergleicht den nativen Arm mit dem Anpassungsarm.
+Ausgewertet werden blockierte Bewegungen,
+Funktionsvielfalt, zusammenhängende Bedienfolgen
+und Wiederverwendung. Der Bericht prüft dieselbe
+Konfiguration, dasselbe Startbild und dieselbe
+anfängliche Netzinventur und erwartet im
+Anpassungsarm genau die tatsächlich ausgewählte
+Motorgruppe im nativen Ereignisprotokoll.
+
+```sh
+python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
+  --seed 90602 --at-step 2500 --motor-adaptation
+```
+
+Die native Prüfung bestätigte, dass der Eingang nur
+die ausgewählte Gruppe erreicht, für Warten ausbleibt
+und einen serialisierten Neustart übersteht. Die
+VM-Probe läuft mit Seed 90602 und gemeinsamen
+Messpunkten bei 2.500 und 25.000 Schritten. Der
+Anpassungsarm verwendet `--arm joint-motor-adaptation`,
+der Vergleichsarm `--arm joint-tie-break`.
