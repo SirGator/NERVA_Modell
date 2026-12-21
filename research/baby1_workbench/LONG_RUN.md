@@ -718,3 +718,31 @@ Minute bei der Aktionswahl. Er klickte in diesem Zeitraum
 überhaupt nicht. Die VM lieferte in allen drei Armen
 beide Checkpoints. Die Läufe setzen bis zur Einstundenmarke
 fort.
+
+## Früher Messpunkt der Zieltextläufe
+
+Die beiden plastischen Zieltextläufe für Seed 90602
+sind bei 7.500 Schritten (drei Minuten Modellzeit)
+ausgewertet. Dieser Messpunkt liegt vor dem ersten
+Positionswechsel. Beide Aufgaben verlangten `ab`.
+Die Läufe verwenden zwei Gastversionen, weil die
+optischen Felder erst in die zweite Version
+aufgenommen wurden. Die Sensorprobe in derselben
+Gastversion bestätigte zuvor unveränderte Textbilder
+ohne Felder.
+
+| Anzeige | Sichtbare Aufrufe | Genutzte Funktionen | Blockierte Bewegungen | Zielsendungen |
+| --- | ---: | --- | ---: | ---: |
+| Zieltext | 2.098 | Schreiben | 17 | 0 |
+| Zieltext mit Feldern | 1.292 | Zeichnen und Folge | 2.459 | 0 |
+
+Mit Feldern wechselte das beobachtete Verhalten.
+Es gab zwei sichtbar genutzte Funktionen und eine
+Phase wiederholt blockierter Aufwärtsbewegung.
+Der Textarm klickte 7.417-mal und nutzte als einzige
+sichtbare Funktion Schreiben. Keiner der beiden Arme
+stellte eine Notiz wieder her oder sendete den
+Zieltext. Die Beobachtung vergleicht zwei frühe
+plastische Läufe. Die passenden Zufalls- und
+eingefrorenen Arme der Zieltextaufgaben stehen
+an diesem Messpunkt noch aus.
