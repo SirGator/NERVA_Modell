@@ -75,6 +75,10 @@ class Toys:
 
 
 def main():
+    import subprocess
+
+    subprocess.run(["/usr/bin/xset", "s", "off"], check=True)
+    subprocess.run(["/usr/bin/xset", "-dpms"], check=False)
     import gi
 
     gi.require_version("Gtk", "3.0")

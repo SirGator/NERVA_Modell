@@ -404,3 +404,24 @@ Oberfläche sowohl ohne Eingaben als auch bei
 einem frischen plastischen Lauf. Die alten
 Checkpoints gehören weiterhin zur ursprünglichen
 Gastkonfiguration.
+
+## Gast ohne automatische Bildschirmabschaltung
+
+Der Gast mit zusätzlich deaktiviertem Xfce Power
+Manager prüfte die GTK-Oberfläche ohne Eingaben
+alle zehn Sekunden. Er lieferte auch bei Sekunde
+630 gültige Bilder. Die drei vorherigen Varianten
+hatten die Oberfläche bei Sekunde 600 verloren.
+Die Änderung besteht aus den X11-Einstellungen im
+Gastprozess und zwei deaktivierten Autostart-
+Einträgen im privaten Live-Abbild. Die Prüfung
+der aktiven Oberfläche vor jeder Eingabe gilt
+weiterhin.
+
+Diese Gastkonfiguration liegt auf einem separaten
+Branch. Der neue Vergleich mit Seed 90602 beginnt
+für alle Arme mit frischen Gästen. Der plastische
+Arm hat seinen Checkpoint nach 5.000 Schritten
+geprüft, die Kontrollarme starten danach auf
+derselben Gastkonfiguration. Ergebnisse aus
+früheren Gästen bleiben als eigene Läufe erhalten.

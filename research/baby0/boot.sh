@@ -41,6 +41,18 @@ dest=${rootmnt:?}
 mkdir -p "$dest/opt/ndm" "$dest/etc/xdg/autostart" "$dest/etc/udev/rules.d"
 cp /ndm/guest.py "$dest/opt/ndm/guest.py"
 cp /ndm/room.desktop "$dest/etc/xdg/autostart/nerva-ndm.desktop"
+cat >"$dest/etc/xdg/autostart/light-locker.desktop" <<'LOCKER'
+[Desktop Entry]
+Type=Application
+Name=Light Locker
+Hidden=true
+LOCKER
+cat >"$dest/etc/xdg/autostart/xfce4-power-manager.desktop" <<'POWER'
+[Desktop Entry]
+Type=Application
+Name=Xfce Power Manager
+Hidden=true
+POWER
 cp /ndm/room.rules "$dest/etc/udev/rules.d/66-ndm.rules"
 INSTALL
   chmod 755 scripts/init-bottom/ndm
