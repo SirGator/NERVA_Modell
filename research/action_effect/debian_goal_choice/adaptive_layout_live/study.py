@@ -53,13 +53,17 @@ def check_outcome(outcome, expected, action, swapped):
         require(outcome[actual] == expected[reference], f"physical {actual} differs")
 
 
-def session(root, seed, binary, *, letter=None, modes=None, controllers=None):
+def session(root, seed, binary, *, letter=None, modes=None, controllers=None,
+            schedule=None, slots=SLOTS):
     if modes is None:
         modes = {arm: arm for arm in ARMS}
     if controllers is None:
         controllers = {}
-    if letter is None:
-        letter = SEEDS[seed]
+    fixed_context = schedule is None
+    if fixed_context:
+        if letter is None:
+            letter = SEEDS[seed]
+        schedule = [("pattern", letter, swapped) for swapped in PHASES]
     folder = root / str(seed)
     folder.mkdir(mode=0o700)
     frames = folder / "frames"
@@ -69,18 +73,29 @@ def session(root, seed, binary, *, letter=None, modes=None, controllers=None):
     rng = Random(seed)
     records = []
     layouts = []
+    contexts = []
+    previous = None
     with room.lab.guest(folder, None, room.desktop.ORIGIN) as vm, ExitStack() as stack:
         models = {arm: stack.enter_context(host_process(binary, folder, arm)) for arm in modes}
         inventory = {arm: ask(proc, "init", seed=seed, mode=modes[arm], motor_groups=mapping)
                      for arm, proc in models.items()}
-        pre, setup = room.fill(vm, frames, "pattern", letter, True, False)
-        require(pre.key == refs["pattern", letter, "wait"]["before"], "wrong start image")
-        for phase, swapped in enumerate(PHASES, 1):
+        for phase, (scene, letter, swapped) in enumerate(schedule, 1):
             layouts.append(room.lab.set_layout(vm, swapped))
-            for index in range(1, SLOTS + 1):
-                slot = (phase - 1) * SLOTS + index
+            setup = []
+            if previous != (scene, letter):
+                refresh = previous is None or previous[0] != scene
+                pre, setup = room.fill(vm, frames, scene, letter, refresh, previous is not None,
+                                       physical_key=mapped(letter, swapped))
+                previous = (scene, letter)
+            expected = refs[scene, letter, "wait"]
+            require(pre.key == expected["before"], f"{seed}/{phase}: wrong start image")
+            phase_tonic = None
+            for index in range(1, slots + 1):
+                slot = (phase - 1) * slots + index
                 before, tonic = room.prestate(vm, frames, pre)
-                require(tonic == refs["pattern", letter, "wait"]["tonic"], "tonic inputs changed")
+                require(tonic == expected["tonic"], "tonic inputs changed")
+                if phase_tonic is None:
+                    phase_tonic = tonic
                 proposals = {arm: ask(proc, "propose", tonic=tonic) for arm, proc in models.items()}
                 for arm in rng.sample(tuple(modes), len(modes)):
                     proposal = proposals[arm]
@@ -91,7 +106,7 @@ def session(root, seed, binary, *, letter=None, modes=None, controllers=None):
                     if controller is not None:
                         action = controller.choose(action)
                     outcome = room.act(vm, frames, before, action)
-                    check_outcome(outcome, refs["pattern", letter, mapped(action, swapped)], action, swapped)
+                    check_outcome(outcome, refs[scene, letter, mapped(action, swapped)], action, swapped)
                     feedback = ask(models[arm], "feedback", motor=action, pulses=outcome["pulse"])
                     require(feedback["motor"] == action and feedback["opportunity"] == slot,
                             "wrong feedback receipt")
@@ -100,10 +115,13 @@ def session(root, seed, binary, *, letter=None, modes=None, controllers=None):
                     cleanup = restore(vm, frames, before, letter, action, swapped)
                     records.append({"phase": phase, "index": index, "arm": arm, "proposal": proposal,
                                     "outcome": outcome, "feedback": feedback, **cleanup})
-                if index % 8 == 0:
+                if index % 8 == 0 or index == slots:
                     print(seed, phase, index, flush=True)
-    return {"seed": seed, "letter": letter, "tonic": tonic, "setup": setup,
-            "layouts": layouts, "inventory": inventory, "records": records}
+            contexts.append({"scene": scene, "letter": letter, "tonic": phase_tonic, "setup": setup})
+    data = {"seed": seed, "layouts": layouts, "inventory": inventory, "records": records}
+    if fixed_context:
+        return data | {key: contexts[0][key] for key in ("letter", "tonic", "setup")}
+    return data | {"contexts": contexts}
 
 
 def capture(binary, root):

@@ -16,22 +16,26 @@ from . import study
 RESULTS = Path(__file__).with_name("results")
 
 
-def verify_session(data, refs, binary=None, private=None, *, letter=None, modes=None, controllers=None):
+def verify_session(data, refs, binary=None, private=None, *, letter=None, modes=None, controllers=None,
+                   schedule=None, slots=study.SLOTS):
     seed = data["seed"]
-    if letter is None:
-        letter = study.SEEDS[seed]
+    fixed_context = schedule is None
+    if fixed_context:
+        if letter is None:
+            letter = study.SEEDS[seed]
+        require(data["letter"] == letter, "wrong sensor context")
+        schedule = [("pattern", letter, swapped) for swapped in study.PHASES]
+        contexts = [{"scene": "pattern", "letter": letter, "tonic": data["tonic"],
+                     "setup": data["setup"] if phase == 1 else []}
+                    for phase, _ in enumerate(schedule, 1)]
+    else:
+        contexts = data["contexts"]
     if modes is None:
         modes = {arm: arm for arm in study.ARMS}
     if controllers is None:
         controllers = {}
     mapping = study.groups(seed)
-    wait = refs["pattern", letter, "wait"]
-    require(data["letter"] == letter and data["tonic"] == wait["tonic"], "wrong sensor context")
-    require(len(data["setup"]) == 48 and all(
-        event == {"hid": letter, "key": letter, "hardware": study.room.lab.QCODE[letter]}
-        for event in data["setup"]
-    ), "wrong setup receipts")
-    require(len(data["layouts"]) == len(study.PHASES), "missing layout receipt")
+    require(len(data["layouts"]) == len(contexts) == len(schedule), "missing phase context or layout")
     original = data["layouts"][0]["original"]
     rng = Random(seed)
     records = iter(data["records"])
@@ -46,7 +50,18 @@ def verify_session(data, refs, binary=None, private=None, *, letter=None, modes=
                 require(study.ask(proc, "init", seed=seed, mode=modes[arm], motor_groups=mapping)
                         == data["inventory"][arm], "native inventory differs")
                 hosts[arm] = proc
-        for phase, swapped in enumerate(study.PHASES, 1):
+        previous = None
+        for phase, (scene, letter, swapped) in enumerate(schedule, 1):
+            context = contexts[phase - 1]
+            wait = refs[scene, letter, "wait"]
+            require((context["scene"], context["letter"], context["tonic"]) ==
+                    (scene, letter, wait["tonic"]), "wrong sensor context")
+            setup_hid = study.mapped(letter, swapped)
+            setup_count = 48 if previous != (scene, letter) else 0
+            require(context["setup"] == [{
+                "hid": setup_hid, "key": letter, "hardware": study.room.lab.QCODE[setup_hid],
+            }] * setup_count, "wrong setup receipts")
+            previous = (scene, letter)
             layout = data["layouts"][phase - 1]
             require(layout["layout"] == (["b", "a"] if swapped else ["a", "b"])
                     and layout["original"] == original and layout["matching_rows"]
@@ -56,8 +71,8 @@ def verify_session(data, refs, binary=None, private=None, *, letter=None, modes=
             if controllers:
                 for panel in panels.values():
                     panel.update(autonomous_visible=0, last_half_autonomous_visible=0, interventions=[])
-            for index in range(1, study.SLOTS + 1):
-                slot = (phase - 1) * study.SLOTS + index
+            for index in range(1, slots + 1):
+                slot = (phase - 1) * slots + index
                 for arm in rng.sample(tuple(modes), len(modes)):
                     row = next(records, None)
                     require(row is not None and (row["phase"], row["index"], row["arm"]) ==
@@ -70,7 +85,7 @@ def verify_session(data, refs, binary=None, private=None, *, letter=None, modes=
                     controller = controllers.get(arm)
                     if controller is not None:
                         action = controller.choose(action)
-                    expected = refs["pattern", letter, study.mapped(action, swapped)]
+                    expected = refs[scene, letter, study.mapped(action, swapped)]
                     study.check_outcome(outcome, expected, action, swapped)
                     require(row["restored"] == wait["before"], "restore differs from original RGB")
                     cleanup_hid = study.mapped(letter, swapped)
@@ -81,7 +96,7 @@ def verify_session(data, refs, binary=None, private=None, *, letter=None, modes=
                     require(receipt["opportunity"] == slot and receipt["motor"] == action,
                             "wrong native feedback receipt")
                     if arm in hosts:
-                        require(study.ask(hosts[arm], "propose", tonic=data["tonic"]) == proposal,
+                        require(study.ask(hosts[arm], "propose", tonic=context["tonic"]) == proposal,
                                 "native proposal differs on replay")
                         require(study.ask(hosts[arm], "feedback", motor=action, pulses=outcome["pulse"])
                                 == receipt, "native feedback differs on replay")
@@ -101,17 +116,23 @@ def verify_session(data, refs, binary=None, private=None, *, letter=None, modes=
                     if controllers:
                         if action == proposal["action"]:
                             panels[arm]["autonomous_visible"] += hit
-                            if index > study.SLOTS // 2:
+                            if index > slots // 2:
                                 panels[arm]["last_half_autonomous_visible"] += hit
                         else:
                             panels[arm]["interventions"].append(index)
                     if index == 1:
                         panels[arm]["first"] = {"visible": hit, "action": action}
-                    if index > study.SLOTS // 2:
+                    if index > slots // 2:
                         panels[arm]["last_half"] += hit
-            phases.append({"phase": phase, "swapped": swapped, "arms": panels})
+            panel = {"phase": phase, "swapped": swapped, "arms": panels}
+            if not fixed_context:
+                panel["context"] = letter
+            phases.append(panel)
         require(next(records, None) is None, "unexpected trailing outcomes")
-    return {"seed": seed, "context": letter, "phases": phases}
+    summary = {"seed": seed, "phases": phases}
+    if fixed_context:
+        summary["context"] = data["letter"]
+    return summary
 
 
 def audit(bundle, binary=None, private=None):

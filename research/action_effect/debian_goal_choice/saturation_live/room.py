@@ -65,10 +65,10 @@ def feedback(prior, outcome):
             "pixels": signals["pixels"]["changed"]}
 
 
-def fill(vm, frames, scene, letter, refresh, filled):
+def fill(vm, frames, scene, letter, refresh, filled, *, physical_key=None):
     if refresh:
         corpus.setup(vm, scene, filled)
-    receipts = [lab.key(vm, letter) for _ in range(48)]
+    receipts = [lab.key(vm, physical_key or letter) for _ in range(48)]
     require(all(e["key"] == letter for e in receipts), "wrong physical context keys")
     before = capture.Image.save(frames, capture.stable(vm))
     return before, receipts
