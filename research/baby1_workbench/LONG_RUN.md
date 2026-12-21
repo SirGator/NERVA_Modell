@@ -137,3 +137,22 @@ Das Journal enthält die native und die ausgeführte
 Aktion. Die Prüfung berechnet die Hostentscheidung
 aus der protokollierten Positionsfolge und den
 nativen Quoren erneut.
+
+## Gepaarter Stand nach zwei Minuten
+
+Alle drei Journale wurden mit `--summary --at-step 5000`
+bis zum gemeinsamen Messpunkt ausgewertet.
+
+| Arm | Sichtbare Aufrufe bis Schritt 2.500 | Weitere Aufrufe bis Schritt 5.000 | Verschiedene sichtbare Funktionen insgesamt |
+| --- | ---: | ---: | ---: |
+| Plastisch mit Losregel | 12 | 0 | 3 |
+| Eingefroren | 1 | 0 | 1 |
+| Zufall | 279 | 324 | 12 |
+
+Die Vergleichsprobe zeigt für diesen Start, dass der
+Rückstand im zweiten Abschnitt weiter wächst. Die
+Zufallsauswahl interagiert mit allen zwölf Funktionen.
+Daher ist die Funktionsvielfalt allein kein Nachweis
+für Lernen. Schritt 5.000 liegt noch innerhalb des
+ersten Positionsblocks und vor der Auswertung der
+Wiederverwendung.
