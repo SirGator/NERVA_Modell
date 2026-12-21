@@ -207,3 +207,15 @@ Die Blockade des plastischen Arms äußerte sich
 überwiegend als Stillstand am Rand, während der
 eingefrorene Arm nach der ersten Neupositionierung
 überwiegend zwischen zwei Punkten wechselte.
+
+Bei Schritt 15.000 (sechs Minuten Modellzeit)
+sind 18, fünf und 1.764 sichtbare Aufrufe für
+plastisches Lernen, eingefrorene Gewichte und
+Zufall protokolliert. Seit Schritt 10.000
+erzielt nur die Zufallsreferenz weitere Aufrufe.
+Die Pendelbewegung des eingefrorenen Arms blieb
+über 6.644 aufeinanderfolgende Schritte bestehen.
+Im plastischen Arm blockierten 11.476 von 15.000
+Entscheidungen wegen einer Bewegung am Rand. Die Auswertung
+betrifft weiterhin einen Seed. Der Zehn-Minuten-
+Checkpoint ist der erste geplante Phasenendpunkt.
