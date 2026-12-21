@@ -178,3 +178,21 @@ Aktionswahl kann auch ohne blockierte Bewegung in
 einer periodischen Folge verharren. Die Bewertung
 weiterer Ansätze muss daher zusätzlich die Bewegung
 über mehr als einen Schritt berücksichtigen.
+
+Die Checkpoint-Auswertung misst auch die längste
+ununterbrochene Folge, in der die protokollierte
+Zeigerposition zwischen genau zwei verschiedenen
+Punkten wechselt. Positionswechsel des Versuchsleiters
+unterbrechen die Folge. Die Randprobe zeigt eine solche
+Folge über 2.053 Schritte.
+
+Im Langzeitlauf wurde der Zeiger nach Schritt 8.333
+erstmals neu positioniert. Zwischen diesem Wechsel
+und Schritt 10.000 erzielte der plastische Arm sechs
+weitere sichtbare Aufrufe, der eingefrorene Arm vier.
+Der plastische Arm blockierte in diesem Abschnitt
+796-mal am Rand. Der eingefrorene Arm zeigte bis
+Schritt 10.000 eine Folge von 1.644 alternierenden
+Positionen ohne blockierte Bewegung im zweiten
+Positionsblock. Die periodische Bewegung tritt damit
+auch bei eingefrorenen Gewichten auf.

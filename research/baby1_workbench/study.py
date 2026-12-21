@@ -156,6 +156,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
     first_uses = {}
     successful = changes = blocked_moves = interventions = 0
     actions = Counter()
+    position_tail = []
+    alternating_steps = longest_alternation = 0
     check_points = []
     positioned_blocks = 0
     restarts = []
@@ -187,6 +189,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                     require(remainder == 0 and row["block"] == block == positioned_blocks,
                             "position outside block boundary")
                     positioned_blocks += 1
+                    position_tail.clear()
+                    alternating_steps = 0
                     xy = tuple(row["xy"])
                     require(xy == ORIGINS[block % len(ORIGINS)], "position differs from curriculum")
                 key = row["after"]
@@ -219,6 +223,12 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                 require((list(xy), clipped, blocked) ==
                         (row["xy"], row["clipped"], row["blocked"]), "motion differs")
                 require(row["rgb"] == key and row["reads"] >= 2, "physical image chain differs")
+                if len(position_tail) == 2 and xy == position_tail[0] and xy != position_tail[1]:
+                    alternating_steps = max(3, alternating_steps + 1)
+                    longest_alternation = max(longest_alternation, alternating_steps)
+                else:
+                    alternating_steps = 0
+                position_tail = [*position_tail[-1:], xy]
                 actions[action] += 1
                 blocked_moves += blocked
                 event = row["event"]
@@ -249,7 +259,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                         visible_uses=successful, discovered=sorted(discovered),
                         reused=sorted(reused), first_uses=first_uses.copy(),
                         action_counts=dict(sorted(actions.items())), blocked_moves=blocked_moves,
-                        interventions=interventions, weight_changes=changes, checkpoints=[r["step"] for r in check_points],
+                        interventions=interventions, longest_position_alternation=longest_alternation,
+                        weight_changes=changes, checkpoints=[r["step"] for r in check_points],
                         restarts=restarts.copy(), journal_sha256=checkpoint_hash.hexdigest(),
                     )
                     if cfg.get("reachable_quorum"):
