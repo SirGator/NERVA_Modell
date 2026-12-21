@@ -104,15 +104,7 @@ def play(cfg, args, folder, vm, model, log, state):
             # Require equal successive full frames after the physical response.
             delay = start + args.interval_ms * 1000 - 34000 - applied_us
             time.sleep(max(12500, delay) / 1e6)
-            screen = vm.read()
-            for reads in range(2, 10):
-                time.sleep(0.020)
-                sample = vm.read()
-                if sample == screen:
-                    break
-                screen = sample
-            else:
-                raise RuntimeError("no stable response frame")
+            screen, reads = vm.settled_frame()
             captured = log.us()
             after = digest(screen)
             new = record_use(state, impact)

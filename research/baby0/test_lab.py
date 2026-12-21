@@ -11,7 +11,7 @@ from .control import Operator, valid
 from .guest import Toys
 from .run import record_use
 from .state import Journal, detach, locked
-from .vm import DIRECTIONS, FUNCTIONS, motion
+from .vm import DIRECTIONS, FUNCTIONS, Surface, motion
 
 
 class Lab(unittest.TestCase):
@@ -58,6 +58,15 @@ class Lab(unittest.TestCase):
                 self.assertEqual(blocked, after == point)
                 point = after
             self.assertTrue(clipped and blocked)
+
+    def test_frame_settling_checks_consecutive_reads(self):
+        surface = SimpleNamespace(read=lambda: next(frames))
+        with patch("baby0.vm.time.sleep"):
+            frames = iter([b"a", b"b", b"b"])
+            self.assertEqual(Surface.settled_frame(surface), (b"b", 3))
+            frames = iter(bytes([value]) for value in range(9))
+            with self.assertRaisesRegex(RuntimeError, "no stable response frame"):
+                Surface.settled_frame(surface)
 
     def test_operator(self):
         with TemporaryDirectory() as tmp:

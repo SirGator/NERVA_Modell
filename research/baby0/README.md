@@ -218,3 +218,35 @@ Gast ausgeführte Funktion. `new` nennt die erstmals ausgelöste Kachel,
 `seen` die kumulative Bitmaske. Bei einer verspäteten Veränderung am
 Sicherungsrand dokumentiert `kind=settled` den zusätzlichen Bildwechsel.
 `control`, `manual`, `checkpoint` und `start` sind keine Modellschritte.
+
+## Gepaarte Probe nach einer Cursorverschiebung
+
+`baby0.transfer` lädt den Gast aus dem bestätigten
+`joint`-Checkpoint. Die Modellseite stammt je nach Arm aus
+dem passenden `joint`-, `frozen`- oder `random`-Checkpoint.
+`initial` erzeugt ein neues lernendes Modell mit demselben
+Modell- und Sensorseed. Gast und Modelle behalten ihre
+ursprünglichen Dateien. Die Proben schreiben in neue Ordner.
+
+```sh
+python3 -m baby0.transfer "$SOURCE" "$PROBE" \
+  --arm joint --direction left --moves 8 --target page --steps 60
+```
+
+Der Gast muss vor der kontrollierten Bewegung das
+gespeicherte Bildschirmbild exakt reproduzieren. Die
+Bewegung verändert die Zeigerposition. Vor dem ersten
+Modellschritt wird die noch offene Aktionskopie gelöscht.
+Anschließend kommen alle Aktionen vom jeweiligen Modell.
+Die Zielfunktion dient ausschließlich der Auswertung
+bestätigter Gastaktionen. `probe.json` enthält den ersten
+Treffer, die Zahl der Treffer und die vollständige
+Schrittfolge mit Bildprüfsummen. Eine fehlende Zielauslösung
+bis zum Ende ergibt `first_hit: null`.
+
+Für einen gepaarten Vergleich müssen Startbild,
+Zeigerposition und Gastprüfsumme bei allen Armen eines
+Seeds und einer Bewegungsrichtung übereinstimmen. Mit
+`--start-frame=SHA256` wird das erwartete Bild nach der
+Verschiebung vor dem ersten Modellschritt erzwungen.
+Die lernenden Arme bleiben während der Probe plastisch.

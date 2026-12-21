@@ -89,6 +89,16 @@ class Surface:
         require(raw is not None, "lost active GTK surface")
         return raw
 
+    def settled_frame(self):
+        screen = self.read()
+        for reads in range(2, 10):
+            time.sleep(0.020)
+            sample = self.read()
+            if sample == screen:
+                return screen, reads
+            screen = sample
+        raise RuntimeError("no stable response frame")
+
     def event(self):
         while b"\n" not in self.pending:
             data = self.link.recv(512)
