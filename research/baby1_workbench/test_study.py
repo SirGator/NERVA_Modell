@@ -113,10 +113,22 @@ class NoteWorkflowReceipts(unittest.TestCase):
     def test_cli_passes_note_target_to_the_runner(self):
         from .study import main
 
-        with patch("sys.argv", ["study", "trial", "--note-target", "ab"]), \
+        with patch("sys.argv", ["study", "trial", "--note-target", "ab", "--note-symbols"]), \
                 patch("baby1_workbench.study.run") as run:
             main()
         self.assertEqual(run.call_args.kwargs["note_target"], "ab")
+        self.assertTrue(run.call_args.kwargs["note_symbols"])
+
+    def test_guest_displays_only_the_symbols_of_an_explicit_two_letter_cue(self):
+        from baby0.guest import message_display
+        from .study import note_instruction
+
+        for target in ("ab", "ba", "aa", "bb"):
+            plain = note_instruction(target)
+            self.assertEqual(message_display(plain), (plain, ""))
+            self.assertEqual(message_display(note_instruction(target, symbols=True)), (plain, target))
+        with self.assertRaisesRegex(ValueError, "exactly two"):
+            note_instruction("aba", symbols=True)
 
     def test_task_requires_the_requested_restored_note(self):
         workflow = NoteWorkflow(target="ab")

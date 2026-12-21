@@ -9,6 +9,7 @@ from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from baby0.guest import NOTE_INSTRUCTION_PREFIX, NOTE_SYMBOL_SUFFIX
 from baby0.state import Journal, atomic, checkpoint, environment, load, locked, organism, verify
 from baby0.vm import ACTIONS, FUNCTIONS, guest, motion, require
 from context_desktop_loop import study as desktop
@@ -76,10 +77,11 @@ def cycle_exit_action(result, xy, history):
     return min(candidates, default=(None, None, action))[2]
 
 
-def note_instruction(target):
+def note_instruction(target, *, symbols=False):
     require(isinstance(target, str) and re.fullmatch(r"[ab]{2,16}", target),
             "note target must contain 2 to 16 letters a or b")
-    return f"Speichern, lesen und senden: {target}"
+    require(not symbols or len(target) == 2, "note symbols require exactly two letters")
+    return NOTE_INSTRUCTION_PREFIX + target + (NOTE_SYMBOL_SUFFIX if symbols else "")
 
 
 def queue_motor_feedback(model, action):
@@ -88,8 +90,11 @@ def queue_motor_feedback(model, action):
 
 
 def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
-        reachable_quorum=False, avoid_position_cycle=False, motor_feedback=False, *, note_target=None):
-    instruction = note_instruction(note_target) if note_target is not None else None
+        reachable_quorum=False, avoid_position_cycle=False, motor_feedback=False, *,
+        note_target=None, note_symbols=False):
+    require(not note_symbols or note_target is not None, "note symbols require a note target")
+    instruction = (note_instruction(note_target, symbols=note_symbols)
+                   if note_target is not None else None)
     require(not motor_feedback or (arm == "joint-tie-break" and not reachable_quorum),
             "motor feedback requires native joint-tie-break decisions")
     require(not avoid_position_cycle or reachable_quorum,
@@ -108,6 +113,8 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
             cfg["motor_feedback"] = True
         if instruction is not None:
             cfg["note_target"] = note_target
+        if note_symbols:
+            cfg["note_symbols"] = True
         if resume:
             directory, saved = verify(folder)
             require(cfg == load(folder / "manifest.json"), "run configuration differs")
@@ -218,7 +225,10 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
     successful = changes = blocked_moves = interventions = feedback_count = 0
     actions = Counter()
     note_target = cfg.get("note_target")
-    instruction = note_instruction(note_target) if note_target is not None else None
+    note_symbols = cfg.get("note_symbols", False)
+    require(not note_symbols or note_target is not None, "note symbols require a note target")
+    instruction = (note_instruction(note_target, symbols=note_symbols)
+                   if note_target is not None else None)
     instructed = False
     workflow = NoteWorkflow(target=note_target)
     position_tail = []
@@ -351,6 +361,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                     if instruction is not None:
                         summary.update(note_target=note_target, target_posts=workflow.target_posts,
                                        target_restored_posts=workflow.target_restored_posts)
+                    if note_symbols:
+                        summary["note_symbols"] = True
                     if cfg.get("reachable_quorum"):
                         summary["reachable_quorum"] = True
                     if cfg.get("avoid_position_cycle"):
@@ -393,6 +405,8 @@ def main():
     parser.add_argument("--avoid-position-cycle", action="store_true")
     parser.add_argument("--motor-feedback", action="store_true")
     parser.add_argument("--note-target", help="show a save, restore and send task in the guest")
+    parser.add_argument("--note-symbols", action="store_true",
+                        help="also display two large colored symbols for a two-letter target")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--audit", type=Path, help="audit and export the committed journal")
     mode.add_argument("--summary", action="store_true", help="audit the latest committed checkpoint")
@@ -407,7 +421,8 @@ def main():
     else:
         run(args.folder.resolve(), args.seed, args.arm, args.block_steps, args.steps,
             args.every, args.resume, args.keep_frames, args.reachable_quorum,
-            args.avoid_position_cycle, args.motor_feedback, note_target=args.note_target)
+            args.avoid_position_cycle, args.motor_feedback, note_target=args.note_target,
+            note_symbols=args.note_symbols)
 
 
 if __name__ == "__main__":

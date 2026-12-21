@@ -645,3 +645,42 @@ die Reihenfolge der beiden Buchstaben in diesem Bildpaar
 am nativen Eingang vertreten ist. Die Probe erfasst die
 Sensoreingabe für vier kurze Zieltexte an einer festen
 Position. Sie misst keinen Lern- oder Erkennungserfolg.
+
+## Zwei sichtbare Zeichenfelder für den Zieltext
+
+Mit `--note-target ab --note-symbols` zeigt derselbe
+Offline-Gast zusätzlich zwei große Felder oben rechts.
+Ein bernsteinfarbenes Feld steht für A, ein blaues
+für B. Die Position der Felder trägt die Reihenfolge.
+Die Nachricht, die Bedienmöglichkeiten und die
+Bewertung des tatsächlich gesendeten Texts bleiben
+gleich. Die Option gilt für genau zwei Buchstaben.
+
+Die VM-Probe wiederholte am selben Zeigerstand beide
+Darstellungen in derselben Gastversion. Ohne Felder
+ergaben leere Nachricht, `ab` und `ba` jeweils
+dieselben RGB-Hashes wie in der vorherigen Probe.
+
+| Zielpaar | Ereignisdifferenz, nur Text | Ereignisdifferenz, mit Feldern | Adressdifferenz, nur Text | Adressdifferenz, mit Feldern |
+| --- | ---: | ---: | ---: | ---: |
+| `ab` / `ba` | 2 | 57 | 0 | 6 |
+| `ab` / `aa` | 14 | 41 | 0 | 3 |
+| `ab` / `bb` | 15 | 55 | 1 | 5 |
+| `ba` / `aa` | 14 | 54 | 0 | 3 |
+| `ba` / `bb` | 15 | 46 | 1 | 3 |
+| `aa` / `bb` | 15 | 70 | 1 | 2 |
+
+Alle sechs Zielpaare unterscheiden sich nun in
+mindestens zwei aktiven Rezeptoradressen. Die Messung
+beschreibt die Eingabe am Sensor bei einer festen
+Ausgangsposition. Ein Lernerfolg muss im Vergleich
+mit denselben sichtbaren Aufgaben und Kontrollarmen
+gemessen werden.
+
+Der plastische VM-Funktionstest mit Feldern setzte bei
+Seed 90602 nach Schritt 12 fort. Nach 24 Schritten
+bestätigte das Audit dieselbe Aufgabe, vier sichtbare
+Zeichenaufrufe und null Sendungen des Zieltexts. Der
+gepaarte Explorationslauf beginnt mit 25.000 Schritten
+pro Arm. Der Lauf mit reinem Text verwendet weiterhin
+die zuvor festgehaltene Gastversion.

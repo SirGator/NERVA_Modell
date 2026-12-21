@@ -2,11 +2,23 @@
 
 import json
 import os
+import re
 from pathlib import Path
 
 
 def letters(text):
     return len(text) <= 48 and all(32 <= ord(ch) <= 126 for ch in text)
+
+
+NOTE_INSTRUCTION_PREFIX = "Speichern, lesen und senden: "
+NOTE_SYMBOL_SUFFIX = " [Felder]"
+
+
+def message_display(message):
+    prefix = re.escape(NOTE_INSTRUCTION_PREFIX)
+    suffix = re.escape(NOTE_SYMBOL_SUFFIX)
+    match = re.fullmatch(rf"({prefix}([ab]{{2}})){suffix}", message)
+    return (match[1], match[2]) if match else (message, "")
 
 
 HELP = (
@@ -196,7 +208,11 @@ def main():
                 ctx.stroke()
             ctx.select_font_face("DejaVu Sans")
             text(52, 61, "POST", 19, mint)
-            text(160, 62, s.message or "–", 21)
+            message, symbols = message_display(s.message)
+            text(160, 62, message or "–", 21)
+            for x, symbol in zip((960, 1120), symbols):
+                box(x + 16, 16, 128, 68, amber if symbol == "a" else blue)
+                text(x + 65, 66, symbol.upper(), 46, ink)
             for i, t in enumerate(("Farben", "Zählen", "Formen", "Folge", "Licht", "Zeichnen",
                                    "Bilderbuch", "Löschen", "Speichern", "Lesen", "Senden", "Anleitung")):
                 x, y = 40 + (i % 4) * 300, 100 + (i // 4) * 200
