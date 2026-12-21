@@ -390,3 +390,17 @@ Langzeitlauf nicht aus. Das Paketmanifest
 des Debian-Live-Abbilds enthält Light Locker.
 Ein weiterer isolierter Test prüft dessen
 Autostart als zusätzliche Einflussgröße.
+
+Der isolierte Gast mit zusätzlich deaktiviertem
+Light-Locker-Autostart lieferte bei Sekunde 590
+ein gültiges Bild und scheiterte bei Sekunde 600.
+Die kombinierte Änderung behebt den Ausfall
+damit ebenfalls nicht. Im verwendeten
+Debian-Live-Abbild wurde die Startdatei
+`etc/xdg/autostart/xfce4-power-manager.desktop`
+nachgewiesen. Ein neuer Versuch deaktiviert
+zusätzlich diesen Gast-Autostart. Er prüft die
+Oberfläche sowohl ohne Eingaben als auch bei
+einem frischen plastischen Lauf. Die alten
+Checkpoints gehören weiterhin zur ursprünglichen
+Gastkonfiguration.
