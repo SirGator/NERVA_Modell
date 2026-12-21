@@ -156,3 +156,25 @@ Daher ist die Funktionsvielfalt allein kein Nachweis
 für Lernen. Schritt 5.000 liegt noch innerhalb des
 ersten Positionsblocks und vor der Auswertung der
 Wiederverwendung.
+
+## Ergebnis der Randprobe nach 2.500 Schritten
+
+Bei gleichem Seed und gleicher Modellzeit stiegen die
+sichtbaren Aufrufe mit der Hostregel von 12 auf 34.
+Die Anzahl verschiedener sichtbarer Funktionen blieb
+bei drei. Blockierte Bewegungen sanken von 2.413 auf
+null. Der Host griff 138-mal ein. Die Zufallsreferenz
+erreichte im selben Zeitfenster 279 sichtbare Aufrufe
+über zwölf Funktionen.
+
+Alle 34 Aufrufe erfolgten in der ersten Hälfte. In den
+letzten 1.250 Schritten wechselte der Zeiger nur noch
+zwischen den Koordinaten (144, 386) und (176, 386).
+Jede Position wurde 625-mal erreicht. Alle Entscheidungen
+in diesem Abschnitt kamen direkt aus dem nativen
+Motorreadout ohne Hosteingriff. Die Randregel beseitigt
+in dieser Probe Stillstand am Rand, doch die native
+Aktionswahl kann auch ohne blockierte Bewegung in
+einer periodischen Folge verharren. Die Bewertung
+weiterer Ansätze muss daher zusätzlich die Bewegung
+über mehr als einen Schritt berücksichtigen.
