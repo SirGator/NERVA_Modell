@@ -447,3 +447,24 @@ und die drei committeten Journale.
 Die Änderung verbessert die Verfügbarkeit der
 Umgebung. Die frühe Randblockade des plastischen
 Arms bleibt bei dieser Konfiguration messbar.
+
+## Erster Positionswechsel im neuen Gast
+
+Der geprüfte gemeinsame Stand bei Schritt
+10.000 liegt nach dem Positionswechsel bei
+Schritt 8.333. Der plastische Arm nutzte
+vor dem Wechsel Schreiben und danach Licht
+und Zeichnen. Insgesamt erreichte er acht
+sichtbare Aufrufe. Die Zufallsreferenz
+erreichte 1.269 Aufrufe über alle zwölf
+Funktionen. Der eingefrorene Arm blieb
+bei null Aufrufen. Die blockierten
+Bewegungen betrugen 8.541, 283 und 824.
+
+Der Zufallsarm stellte 56-mal eine Notiz
+wieder her. Kein Arm führte die vollständige
+Folge bis zum Senden einer wiederhergestellten
+Notiz aus. Diese Messung prüft die Reaktion
+auf die erste neue Ausgangsposition.
+Sie liegt vor der vorgesehenen Prüfung
+gezielter Wiederverwendung.
