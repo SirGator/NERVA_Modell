@@ -118,7 +118,9 @@ def replay(folder, cfg, rows):
                             "native checkpoint diverged")
 
 
-def audit(folder, archive=None, replay_native=False):
+def audit(folder, archive=None, replay_native=False, *, at_step=None):
+    require(at_step is None or (at_step > 0 and archive is None and not replay_native),
+            "checkpoint selection requires a positive summary step")
     slot, snapshot = verify(folder)
     cfg = load(folder / "manifest.json")
     require(digest(gzip.decompress((slot / "screen.rgb.gz").read_bytes())) == snapshot["after"],
@@ -134,6 +136,8 @@ def audit(folder, archive=None, replay_native=False):
     restarts = []
     last_us = 0
     inventory = None
+    summary = None
+    requested_step = snapshot["step"] if at_step is None else at_step
     with (folder / "journal.jsonl").open("rb") as stream:
         checkpoint_hash = hashlib.sha256()
         while stream.tell() < snapshot["offset"]:
@@ -205,6 +209,15 @@ def audit(folder, archive=None, replay_native=False):
             elif kind == "checkpoint":
                 require(row["after"] == key, "checkpoint differs from physical image")
                 check_points.append(row)
+                if step == requested_step:
+                    summary = dict(
+                        seed=cfg["seed"], arm=cfg["arm"], steps=step,
+                        model_us=step * cfg["step_us"], host_us=row["us"],
+                        visible_uses=successful, discovered=sorted(discovered),
+                        reused=sorted(reused), first_uses=first_uses.copy(),
+                        weight_changes=changes, checkpoints=[r["step"] for r in check_points],
+                        restarts=restarts.copy(), journal_sha256=checkpoint_hash.hexdigest(),
+                    )
             else:
                 raise ValueError(f"unknown journal event {kind}")
             if archive is not None or replay_native:
@@ -216,11 +229,7 @@ def audit(folder, archive=None, replay_native=False):
     final = check_points[-1]
     require((final["model"], final["guest"]) == (snapshot["files"]["model.ndm"],
                                                 snapshot["files"]["vm.bin"]), "checkpoint pair differs")
-    summary = dict(seed=cfg["seed"], arm=cfg["arm"], steps=step,
-                   model_us=step * cfg["step_us"], host_us=snapshot["us"], visible_uses=successful,
-                   discovered=sorted(discovered), reused=sorted(reused), first_uses=first_uses,
-                   weight_changes=changes, checkpoints=[row["step"] for row in check_points],
-                   restarts=restarts, journal_sha256=snapshot["journal"])
+    require(summary is not None, "requested step has no committed checkpoint")
     if replay_native:
         replay(folder, cfg, rows)
     if archive is not None:
@@ -241,10 +250,14 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--audit", type=Path, help="audit and export the committed journal")
     mode.add_argument("--summary", action="store_true", help="audit the latest committed checkpoint")
+    parser.add_argument("--at-step", type=int, help="select an earlier checkpoint for --summary")
     parser.add_argument("--replay-native", action="store_true")
     args = parser.parse_args()
+    if args.at_step is not None and not args.summary:
+        parser.error("--at-step requires --summary")
     if args.audit or args.summary:
-        print(json.dumps(audit(args.folder.resolve(), args.audit, args.replay_native)))
+        print(json.dumps(audit(args.folder.resolve(), args.audit, args.replay_native,
+                               at_step=args.at_step)))
     else:
         run(args.folder.resolve(), args.seed, args.arm, args.block_steps, args.steps,
             args.every, args.resume, args.keep_frames)

@@ -55,3 +55,11 @@ committete Checkpoint auswerten. Die Prüfung umfasst
 das Journal bis zu diesem Checkpoint und erzeugt kein
 zusätzliches Archiv. Für einen vollständigen Export
 steht `--audit PFAD` zur Verfügung.
+
+Für einen Vergleich bei gleicher Modellzeit wählt
+`--summary --at-step 25000` den Zehn-Minuten-Checkpoint,
+sobald alle Arme ihn erreicht haben. Auch wenn ein neuerer
+Checkpoint vorliegt, prüft die Auswertung das vollständige
+committete Journal und gibt die Kennzahlen zum gewählten
+Schritt aus. Die alten VM- und Modelldateien können durch
+den Wechsel der Checkpoint-Slots bereits überschrieben sein.
