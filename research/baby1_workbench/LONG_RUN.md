@@ -281,3 +281,27 @@ Der reduzierte Anteil an Pendelbewegungen brachte
 in diesem Abschnitt keinen Vorteil beim
 Funktionsaufruf. Der Lauf setzte anschließend
 aus dem Zwischencheckpoint fort.
+
+Die Pendelprobe erreichte den Endcheckpoint bei
+Schritt 2.500 nach dem Neustart bei Schritt 1.250.
+Die Prüfung bestätigte die Übergänge und die
+gespeicherten Positionen. Der erste Eingang
+nach der anfänglichen Neupositionierung war in
+beiden Proben bildgleich.
+
+| Merkmal nach 2.500 Schritten | Randregel | Rand- und Pendelregel |
+| --- | ---: | ---: |
+| Längste alternierende Positionsfolge | 2.053 | 4 |
+| Verschiedene Zeigerpositionen | 58 | 74 |
+| Verschiedene Zeigerpositionen in der zweiten Hälfte | 2 | 17 |
+| Sichtbare Funktionsaufrufe | 34 | 12 |
+| Verschiedene sichtbare Funktionen | 3 | 3 |
+| Eingriffe des Hosts | 138 | 690 |
+
+Von den 690 Eingriffen der kombinierten Regel
+betrafen 516 den Ausstieg aus einer Pendelfolge.
+In der zweiten Hälfte kam es in beiden Armen
+zu keinem weiteren sichtbaren Funktionsaufruf.
+Die Bewegungsvielfalt stieg, ohne dass mehr
+Funktionen erreicht oder häufiger ausgelöst
+wurden. Der Befund betrifft einen Netzstart.
