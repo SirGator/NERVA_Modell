@@ -53,20 +53,25 @@ def check_outcome(outcome, expected, action, swapped):
         require(outcome[actual] == expected[reference], f"physical {actual} differs")
 
 
-def session(root, seed, binary):
+def session(root, seed, binary, *, letter=None, modes=None, controllers=None):
+    if modes is None:
+        modes = {arm: arm for arm in ARMS}
+    if controllers is None:
+        controllers = {}
+    if letter is None:
+        letter = SEEDS[seed]
     folder = root / str(seed)
     folder.mkdir(mode=0o700)
     frames = folder / "frames"
     frames.mkdir(mode=0o700)
     refs = room.reference()
-    letter = SEEDS[seed]
     mapping = groups(seed)
     rng = Random(seed)
     records = []
     layouts = []
     with room.lab.guest(folder, None, room.desktop.ORIGIN) as vm, ExitStack() as stack:
-        models = {arm: stack.enter_context(host_process(binary, folder, arm)) for arm in ARMS}
-        inventory = {arm: ask(proc, "init", seed=seed, mode=arm, motor_groups=mapping)
+        models = {arm: stack.enter_context(host_process(binary, folder, arm)) for arm in modes}
+        inventory = {arm: ask(proc, "init", seed=seed, mode=modes[arm], motor_groups=mapping)
                      for arm, proc in models.items()}
         pre, setup = room.fill(vm, frames, "pattern", letter, True, False)
         require(pre.key == refs["pattern", letter, "wait"]["before"], "wrong start image")
@@ -77,16 +82,21 @@ def session(root, seed, binary):
                 before, tonic = room.prestate(vm, frames, pre)
                 require(tonic == refs["pattern", letter, "wait"]["tonic"], "tonic inputs changed")
                 proposals = {arm: ask(proc, "propose", tonic=tonic) for arm, proc in models.items()}
-                for arm in rng.sample(ARMS, len(ARMS)):
+                for arm in rng.sample(tuple(modes), len(modes)):
                     proposal = proposals[arm]
                     require(proposal["opportunity"] == slot, "wrong proposal clock")
                     audit_proposal(proposal, mapping)
+                    controller = controllers.get(arm)
                     action = proposal["action"]
+                    if controller is not None:
+                        action = controller.choose(action)
                     outcome = room.act(vm, frames, before, action)
                     check_outcome(outcome, refs["pattern", letter, mapped(action, swapped)], action, swapped)
                     feedback = ask(models[arm], "feedback", motor=action, pulses=outcome["pulse"])
                     require(feedback["motor"] == action and feedback["opportunity"] == slot,
                             "wrong feedback receipt")
+                    if controller is not None:
+                        controller.observe(action, bool(feedback["observations"]))
                     cleanup = restore(vm, frames, before, letter, action, swapped)
                     records.append({"phase": phase, "index": index, "arm": arm, "proposal": proposal,
                                     "outcome": outcome, "feedback": feedback, **cleanup})

@@ -16,9 +16,14 @@ from . import study
 RESULTS = Path(__file__).with_name("results")
 
 
-def verify_session(data, refs, binary=None, private=None):
+def verify_session(data, refs, binary=None, private=None, *, letter=None, modes=None, controllers=None):
     seed = data["seed"]
-    letter = study.SEEDS[seed]
+    if letter is None:
+        letter = study.SEEDS[seed]
+    if modes is None:
+        modes = {arm: arm for arm in study.ARMS}
+    if controllers is None:
+        controllers = {}
     mapping = study.groups(seed)
     wait = refs["pattern", letter, "wait"]
     require(data["letter"] == letter and data["tonic"] == wait["tonic"], "wrong sensor context")
@@ -36,9 +41,9 @@ def verify_session(data, refs, binary=None, private=None):
         hosts = {}
         if binary is not None:
             work = Path(stack.enter_context(TemporaryDirectory()))
-            for arm in study.ARMS:
+            for arm in modes:
                 proc = stack.enter_context(study.host_process(binary, work, arm))
-                require(study.ask(proc, "init", seed=seed, mode=arm, motor_groups=mapping)
+                require(study.ask(proc, "init", seed=seed, mode=modes[arm], motor_groups=mapping)
                         == data["inventory"][arm], "native inventory differs")
                 hosts[arm] = proc
         for phase, swapped in enumerate(study.PHASES, 1):
@@ -47,10 +52,13 @@ def verify_session(data, refs, binary=None, private=None):
                     and layout["original"] == original and layout["matching_rows"]
                     and (layout["digest"] != original) == swapped, "invalid layout")
             panels = {arm: {"visible": 0, "last_half": 0, "wait": 0, "first": None}
-                      for arm in study.ARMS}
+                      for arm in modes}
+            if controllers:
+                for panel in panels.values():
+                    panel.update(autonomous_visible=0, last_half_autonomous_visible=0, interventions=[])
             for index in range(1, study.SLOTS + 1):
                 slot = (phase - 1) * study.SLOTS + index
-                for arm in rng.sample(study.ARMS, len(study.ARMS)):
+                for arm in rng.sample(tuple(modes), len(modes)):
                     row = next(records, None)
                     require(row is not None and (row["phase"], row["index"], row["arm"]) ==
                             (phase, index, arm), "missing or out-of-order physical outcome")
@@ -59,6 +67,9 @@ def verify_session(data, refs, binary=None, private=None):
                     require(action in ("a", "b", "wait") and proposal["opportunity"] == slot,
                             "wrong action or opportunity")
                     study.audit_proposal(proposal, mapping)
+                    controller = controllers.get(arm)
+                    if controller is not None:
+                        action = controller.choose(action)
                     expected = refs["pattern", letter, study.mapped(action, swapped)]
                     study.check_outcome(outcome, expected, action, swapped)
                     require(row["restored"] == wait["before"], "restore differs from original RGB")
@@ -74,6 +85,8 @@ def verify_session(data, refs, binary=None, private=None):
                                 "native proposal differs on replay")
                         require(study.ask(hosts[arm], "feedback", motor=action, pulses=outcome["pulse"])
                                 == receipt, "native feedback differs on replay")
+                    if controller is not None:
+                        controller.observe(action, bool(receipt["observations"]))
                     if private is not None:
                         key = outcome["before"], outcome["after"]
                         if (measured := measurements.get(key)) is None:
@@ -85,6 +98,13 @@ def verify_session(data, refs, binary=None, private=None):
                     hit = outcome["pixels"] > 0
                     panels[arm]["visible"] += hit
                     panels[arm]["wait"] += action == "wait"
+                    if controllers:
+                        if action == proposal["action"]:
+                            panels[arm]["autonomous_visible"] += hit
+                            if index > study.SLOTS // 2:
+                                panels[arm]["last_half_autonomous_visible"] += hit
+                        else:
+                            panels[arm]["interventions"].append(index)
                     if index == 1:
                         panels[arm]["first"] = {"visible": hit, "action": action}
                     if index > study.SLOTS // 2:
