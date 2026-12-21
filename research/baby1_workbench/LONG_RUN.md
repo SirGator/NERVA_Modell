@@ -370,3 +370,23 @@ Ein Bildschirmausfall ist damit belegt.
 Ob der X-Server, ein Energiesparmechanismus
 oder ein anderer Prozess den Ausfall auslöst,
 bleibt offen.
+
+Im zweiten plastischen Start (Seed 90602)
+trat dieselbe fehlgeschlagene Oberflächenprüfung
+rund 606 Sekunden nach der letzten wirksamen
+Eingabe auf. Der letzte gesicherte Schritt
+ist 5.000. Im ersten Start betrug der gemessene
+Abstand rund 607 Sekunden.
+
+Zwei getrennte Offline-Gäste wurden danach
+ohne Eingaben beobachtet. Ein Gast verwendete
+die ursprüngliche Konfiguration. Im anderen
+wurden der X11-Bildschirmschoner und DPMS
+mit `xset` deaktiviert. Beide lieferten bei
+Sekunde 590 eine gültige Oberfläche und bei
+Sekunde 600 keine gültige Oberfläche mehr.
+Die Änderung allein reicht daher für den
+Langzeitlauf nicht aus. Das Paketmanifest
+des Debian-Live-Abbilds enthält Light Locker.
+Ein weiterer isolierter Test prüft dessen
+Autostart als zusätzliche Einflussgröße.
