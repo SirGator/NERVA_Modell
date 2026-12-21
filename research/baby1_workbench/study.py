@@ -57,8 +57,27 @@ def reachable_action(result, xy):
     return min(candidates, default=(None, None, "wait"))[2]
 
 
+def cycle_exit_action(result, xy, history):
+    action = reachable_action(result, xy)
+    if len(history) != 4:
+        return action
+    a, b, c, d = history
+    if a != c or b != d or a == b or motion(xy, action)[0] != a:
+        return action
+    candidates = (
+        (time_us, index, candidate)
+        for index, (candidate, time_us) in enumerate(
+            zip(MOTOR_ACTIONS, result["quorum_us"], strict=True)
+        )
+        if time_us is not None and motion(xy, candidate)[0] not in (a, b)
+    )
+    return min(candidates, default=(None, None, action))[2]
+
+
 def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
-        reachable_quorum=False):
+        reachable_quorum=False, avoid_position_cycle=False):
+    require(not avoid_position_cycle or reachable_quorum,
+            "position cycle control requires reachable quorum")
     require(not reachable_quorum or arm == "joint-tie-break",
             "reachable quorum control requires joint-tie-break")
     require(block_steps > 0 and target > 0 and every > 0, "positive step counts required")
@@ -67,6 +86,8 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
                    step_us=STEP_US, environment=environment(), keep_frames=keep_frames)
         if reachable_quorum:
             cfg["reachable_quorum"] = True
+        if avoid_position_cycle:
+            cfg["avoid_position_cycle"] = True
         if resume:
             directory, saved = verify(folder)
             require(cfg == load(folder / "manifest.json"), "run configuration differs")
@@ -75,6 +96,7 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
             directory, saved = None, {}
             atomic(folder / "manifest.json", cfg, durable=True)
         state = dict(step=saved.get("step", 0), xy=saved.get("xy", desktop.ORIGIN))
+        history = [tuple(xy) for xy in saved.get("position_history", ())]
         if directory is not None:
             state["slot"] = saved["slot"]
         frames = folder / "frames"
@@ -95,6 +117,7 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
                     block = state["step"] // block_steps
                     origin = ORIGINS[block % len(ORIGINS)]
                     place(vm, origin)
+                    history.clear()
                     screen, _ = vm.settled_frame()
                     after = digest(screen)
                     state["xy"] = vm.xy
@@ -108,7 +131,8 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
                 action = result["action"]
                 decision = {}
                 if reachable_quorum:
-                    action = reachable_action(result, vm.xy)
+                    action = (cycle_exit_action(result, vm.xy, history) if avoid_position_cycle
+                              else reachable_action(result, vm.xy))
                     decision["applied"] = action
                 impact = vm.act(action, "model")
                 screen, reads = vm.settled_frame()
@@ -117,6 +141,9 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
                            reads=reads, result=result, **decision, **impact)
                 key = after
                 state.update(step=result["step"], xy=vm.xy)
+                if avoid_position_cycle:
+                    history = [*history[-3:], vm.xy]
+                    state["position_history"] = history
                 if keep_frames:
                     desktop.keep_rgb(frames, screen)
                 if state["step"] % every == 0 or state["step"] == target:
@@ -157,6 +184,7 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
     successful = changes = blocked_moves = interventions = 0
     actions = Counter()
     position_tail = []
+    cycle_exits = 0
     alternating_steps = longest_alternation = 0
     check_points = []
     positioned_blocks = 0
@@ -215,6 +243,10 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                 require(cfg["arm"] in LEARNING_ARMS or result["changes"] == 0, "frozen weights changed")
                 if cfg.get("reachable_quorum"):
                     action = reachable_action(result, xy)
+                    if cfg.get("avoid_position_cycle"):
+                        selected = cycle_exit_action(result, xy, position_tail)
+                        cycle_exits += selected != action
+                        action = selected
                     require(row.get("applied") == action, "reachable action differs")
                     interventions += action != result["action"]
                 else:
@@ -223,12 +255,12 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                 require((list(xy), clipped, blocked) ==
                         (row["xy"], row["clipped"], row["blocked"]), "motion differs")
                 require(row["rgb"] == key and row["reads"] >= 2, "physical image chain differs")
-                if len(position_tail) == 2 and xy == position_tail[0] and xy != position_tail[1]:
+                if len(position_tail) >= 2 and xy == position_tail[-2] and xy != position_tail[-1]:
                     alternating_steps = max(3, alternating_steps + 1)
                     longest_alternation = max(longest_alternation, alternating_steps)
                 else:
                     alternating_steps = 0
-                position_tail = [*position_tail[-1:], xy]
+                position_tail = [*position_tail[-3:], xy]
                 actions[action] += 1
                 blocked_moves += blocked
                 event = row["event"]
@@ -265,6 +297,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                     )
                     if cfg.get("reachable_quorum"):
                         summary["reachable_quorum"] = True
+                    if cfg.get("avoid_position_cycle"):
+                        summary["cycle_exits"] = cycle_exits
             else:
                 raise ValueError(f"unknown journal event {kind}")
             if archive is not None or replay_native:
@@ -273,6 +307,9 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                 "journal checksum differs")
     require(step == snapshot["step"] and key == snapshot["after"]
             and xy == tuple(snapshot["xy"]), "committed state differs")
+    if cfg.get("avoid_position_cycle"):
+        require(snapshot["position_history"] == [list(point) for point in position_tail],
+                "committed position history differs")
     final = check_points[-1]
     require((final["model"], final["guest"]) == (snapshot["files"]["model.ndm"],
                                                 snapshot["files"]["vm.bin"]), "checkpoint pair differs")
@@ -295,6 +332,7 @@ def main():
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--keep-frames", action="store_true")
     parser.add_argument("--reachable-quorum", action="store_true")
+    parser.add_argument("--avoid-position-cycle", action="store_true")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--audit", type=Path, help="audit and export the committed journal")
     mode.add_argument("--summary", action="store_true", help="audit the latest committed checkpoint")
@@ -308,7 +346,8 @@ def main():
                                at_step=args.at_step)))
     else:
         run(args.folder.resolve(), args.seed, args.arm, args.block_steps, args.steps,
-            args.every, args.resume, args.keep_frames, args.reachable_quorum)
+            args.every, args.resume, args.keep_frames, args.reachable_quorum,
+            args.avoid_position_cycle)
 
 
 if __name__ == "__main__":

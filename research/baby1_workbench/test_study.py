@@ -7,7 +7,7 @@ from neural_scaling import runner
 
 from .motors import summarize
 from .report import compare
-from .study import FOLLOWUP_ARMS, earliest_group, reachable_action, validate_click
+from .study import FOLLOWUP_ARMS, cycle_exit_action, earliest_group, reachable_action, validate_click
 
 RESULTS = Path(__file__).with_name("results")
 
@@ -34,6 +34,15 @@ class ReachableQuorum(unittest.TestCase):
         self.assertEqual(reachable_action(result, (80, 200)), "right")
         result["quorum_us"] = [1, None, None, None, None, None, None]
         self.assertEqual(reachable_action(result, (80, 200)), "wait")
+
+
+    def test_cycle_exit_requires_two_distinct_repeated_positions(self):
+        left, right = (144, 386), (176, 386)
+        result = {"action": "left", "quorum_us": [1, 4, 3, None, 2, None, None]}
+        self.assertEqual(cycle_exit_action(result, right, [left, right]), "left")
+        self.assertEqual(cycle_exit_action(result, right, [left, right, left, right]), "up")
+        result["quorum_us"] = [1, None, None, None, 2, None, None]
+        self.assertEqual(cycle_exit_action(result, right, [left, right, left, right]), "left")
 
 
 class WorkbenchResults(unittest.TestCase):

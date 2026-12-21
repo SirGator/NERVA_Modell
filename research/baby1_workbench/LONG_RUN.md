@@ -248,3 +248,23 @@ nicht ableiten. Die Auswertung rekonstruiert
 Handlungsoptionen aus dem beobachteten Verlauf.
 Ob eine alternative Wahl die Folgezustände
 dauerhaft verändert, erfordert einen neuen Lauf.
+
+Die Folgeprobe ergänzt zur Randregel die Option
+`--avoid-position-cycle`. Nach vier Positionen
+in der Folge A–B–A–B greift sie nur ein, wenn die
+nächste Entscheidung wieder nach A führen würde
+und ein Bewegungsquorum aus beiden Positionen
+hinaus verfügbar ist. Sie verwendet das früheste
+dieser Quoren. Der Checkpoint speichert die
+letzten vier Positionen. Beim Positionswechsel
+durch das Versuchsprotokoll beginnt die Erkennung
+von vorn. Die Auditfunktion berechnet die
+Entscheidungen und den gespeicherten Verlauf
+aus dem Journal erneut.
+
+Der Lauf mit Seed 90601 ist auf 2.500 Schritte
+ausgelegt. Er startet nach Schritt 1.250 aus VM-
+und Modellcheckpoint neu. Vergleichswert ist die
+abgeschlossene 2.500-Schritte-Randprobe ohne
+Pendelerkennung. Die Probe prüft eine Intervention
+des Hosts. Die lokale Lernregel bleibt gleich.
