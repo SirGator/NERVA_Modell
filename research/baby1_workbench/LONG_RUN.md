@@ -123,3 +123,17 @@ Entscheidung unter Berücksichtigung der ausführbaren
 Quoren aus der Randblockade herausführt. Eine solche
 Probe prüft die Aktionswahl und liefert für sich
 keinen Nachweis erworbener Navigation.
+
+Die Randprobe lässt sich mit `--arm joint-tie-break
+--reachable-quorum` ausführen. Für den Vergleich der
+ersten Modellminute gelten Seed 90601, Blocklänge
+8.333 und Zielschritt 2.500. Die VM hält die Position
+für die Prüfung bereit. Ist die native Entscheidung
+blockiert, führt der Host das zeitlich früheste
+ausführbare Quorum aus. Bei gleichem Zeitpunkt
+entscheidet die feste Motorreihenfolge. Gibt es
+keine ausführbare Alternative, wartet der Host.
+Das Journal enthält die native und die ausgeführte
+Aktion. Die Prüfung berechnet die Hostentscheidung
+aus der protokollierten Positionsfolge und den
+nativen Quoren erneut.

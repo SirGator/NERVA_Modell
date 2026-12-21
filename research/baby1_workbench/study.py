@@ -42,11 +42,30 @@ def validate_click(event):
                 "invalid posted text")
 
 
-def run(folder, seed, arm, block_steps, target, every, resume, keep_frames):
+def reachable_action(result, xy):
+    action = result["action"]
+    if not motion(xy, action)[2]:
+        return action
+    candidates = (
+        (time_us, index, candidate)
+        for index, (candidate, time_us) in enumerate(
+            zip(MOTOR_ACTIONS, result["quorum_us"], strict=True)
+        )
+        if time_us is not None and not motion(xy, candidate)[2]
+    )
+    return min(candidates, default=(None, None, "wait"))[2]
+
+
+def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
+        reachable_quorum=False):
+    require(not reachable_quorum or arm == "joint-tie-break",
+            "reachable quorum control requires joint-tie-break")
     require(block_steps > 0 and target > 0 and every > 0, "positive step counts required")
     with locked(folder, resume):
         cfg = dict(seed=seed, sensor=desktop.SENSOR, arm=arm, block_steps=block_steps,
                    step_us=STEP_US, environment=environment(), keep_frames=keep_frames)
+        if reachable_quorum:
+            cfg["reachable_quorum"] = True
         if resume:
             directory, saved = verify(folder)
             require(cfg == load(folder / "manifest.json"), "run configuration differs")
@@ -86,11 +105,15 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames):
                 result = model.step(screen)
                 require(result["step"] == state["step"] + 1 and result["mode"] == arm, "model clock")
                 action = result["action"]
+                decision = {}
+                if reachable_quorum:
+                    action = reachable_action(result, vm.xy)
+                    decision["applied"] = action
                 impact = vm.act(action, "model")
                 screen, reads = vm.settled_frame()
                 after = digest(screen)
                 log.append("live", step=result["step"], rgb=key, after=after,
-                           reads=reads, result=result, **impact)
+                           reads=reads, result=result, **decision, **impact)
                 key = after
                 state.update(step=result["step"], xy=vm.xy)
                 if keep_frames:
@@ -184,6 +207,11 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                     inventory = observed_inventory
                 require(observed_inventory == inventory, "native inventory changed")
                 require(cfg["arm"] in LEARNING_ARMS or result["changes"] == 0, "frozen weights changed")
+                if cfg.get("reachable_quorum"):
+                    action = reachable_action(result, xy)
+                    require(row.get("applied") == action, "reachable action differs")
+                else:
+                    require("applied" not in row, "unexpected host action")
                 xy, clipped, blocked = motion(xy, action)
                 require((list(xy), clipped, blocked) ==
                         (row["xy"], row["clipped"], row["blocked"]), "motion differs")
@@ -218,6 +246,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                         weight_changes=changes, checkpoints=[r["step"] for r in check_points],
                         restarts=restarts.copy(), journal_sha256=checkpoint_hash.hexdigest(),
                     )
+                    if cfg.get("reachable_quorum"):
+                        summary["reachable_quorum"] = True
             else:
                 raise ValueError(f"unknown journal event {kind}")
             if archive is not None or replay_native:
@@ -247,6 +277,7 @@ def main():
     parser.add_argument("--every", type=int, default=36)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--keep-frames", action="store_true")
+    parser.add_argument("--reachable-quorum", action="store_true")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--audit", type=Path, help="audit and export the committed journal")
     mode.add_argument("--summary", action="store_true", help="audit the latest committed checkpoint")
@@ -260,7 +291,7 @@ def main():
                                at_step=args.at_step)))
     else:
         run(args.folder.resolve(), args.seed, args.arm, args.block_steps, args.steps,
-            args.every, args.resume, args.keep_frames)
+            args.every, args.resume, args.keep_frames, args.reachable_quorum)
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ from neural_scaling import runner
 
 from .motors import summarize
 from .report import compare
-from .study import FOLLOWUP_ARMS, earliest_group, validate_click
+from .study import FOLLOWUP_ARMS, earliest_group, reachable_action, validate_click
 
 RESULTS = Path(__file__).with_name("results")
 
@@ -25,6 +25,15 @@ class ClickReceipts(unittest.TestCase):
         ):
             with self.subTest(event=event), self.assertRaises(ValueError):
                 validate_click(event)
+
+
+class ReachableQuorum(unittest.TestCase):
+    def test_only_blocked_actions_are_replaced(self):
+        result = {"action": "left", "quorum_us": [1, 5, 5, None, 6, None, None]}
+        self.assertEqual(reachable_action(result, (100, 200)), "left")
+        self.assertEqual(reachable_action(result, (80, 200)), "right")
+        result["quorum_us"] = [1, None, None, None, None, None, None]
+        self.assertEqual(reachable_action(result, (80, 200)), "wait")
 
 
 class WorkbenchResults(unittest.TestCase):
