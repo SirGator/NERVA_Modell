@@ -869,3 +869,25 @@ Berichte vor und nach der Anpassung. Das
 Journalformat und die bereits gespeicherten
 Checkpoints waren dabei unverändert nutzbar.
 Die Langzeitmessungen selbst bleiben ausstehend.
+
+## Zieltextaufgabe nach zehn Modellminuten
+
+Beide plastischen Zieltextläufe erreichten den
+25.000-Schritte-Checkpoint. Der Textarm erzielte
+5.871 sichtbare Aufrufe, alle für Schreiben.
+Der Arm mit Farbfeldern blieb bei 1.439 sichtbaren
+Aufrufen über Zeichnen und Folge. In keinem Lauf
+wurde der Zieltext `ab` gesendet oder aus einer
+Notiz wiederhergestellt. Die eingefrorenen und
+zufälligen Kontrollarme laufen separat bis zu
+demselben Messpunkt.
+
+Der getrennte Versuch zur nativen Motoranpassung
+erreichte im Vergleichsarm den gemeinsamen
+Checkpoint bei 5.000 Schritten, verlor danach
+bei Schritt 7.056 die aktive Gastoberfläche und
+brach kontrolliert ab. Der gespeicherte Stand bei
+5.000 blieb erhalten. Der Anpassungsarm setzt
+von seinem Checkpoint bei 2.500 bis 5.000 fort,
+damit die beiden committeten Stände zunächst
+bei gleicher Modellzeit geprüft werden können.
