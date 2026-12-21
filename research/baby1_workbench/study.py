@@ -17,6 +17,17 @@ from sensor_adaptation.capture import place
 STEP_US = 24_000
 ORIGINS = ((340, 194), (340, 394), (940, 394))
 ARMS = ("joint", "frozen", "random")
+FOLLOWUP_ARMS = ("joint", "joint-tie-break", "random")
+MOTOR_ACTIONS = ("left", "right", "up", "down", "click", "a", "b")
+LEARNING_ARMS = {"joint", "joint-tie-break"}
+
+
+def earliest_group(result):
+    quorums = result["quorum_us"]
+    require(len(quorums) == len(MOTOR_ACTIONS), "wrong motor quorum count")
+    earliest = min((value for value in quorums if value is not None), default=None)
+    return tuple(action for action, value in zip(MOTOR_ACTIONS, quorums, strict=True)
+                 if value is not None and value == earliest)
 
 
 def run(folder, seed, arm, block_steps, target, every, resume, keep_frames):
@@ -145,12 +156,18 @@ def audit(folder, archive=None, replay_native=False):
                 action = result["action"]
                 require(action in ACTIONS and result["step"] == row["step"]
                         and result["mode"] == cfg["arm"], "invalid native action or clock")
-                require(cfg["arm"] == "random" or action == result["native"], "external action")
+                eligible = earliest_group(result)
+                strict = eligible[0] if len(eligible) == 1 else "wait"
+                require(result["native"] == strict, "native quorum readout differs")
+                if cfg["arm"] == "joint-tie-break" and len(eligible) > 1:
+                    require(action in eligible, "tie resolution escaped the earliest group")
+                elif cfg["arm"] != "random":
+                    require(action == strict, "external action")
                 observed_inventory = tuple(result[field] for field in ("cells", "edges", "topology"))
                 if inventory is None:
                     inventory = observed_inventory
                 require(observed_inventory == inventory, "native inventory changed")
-                require(cfg["arm"] == "joint" or result["changes"] == 0, "frozen weights changed")
+                require(cfg["arm"] in LEARNING_ARMS or result["changes"] == 0, "frozen weights changed")
                 xy, clipped, blocked = motion(xy, action)
                 require((list(xy), clipped, blocked) ==
                         (row["xy"], row["clipped"], row["blocked"]), "motion differs")
@@ -204,7 +221,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--seed", type=int, default=90601)
-    parser.add_argument("--arm", choices=ARMS, default="joint")
+    parser.add_argument("--arm", choices=tuple(dict.fromkeys((*ARMS, *FOLLOWUP_ARMS))), default="joint")
     parser.add_argument("--block-steps", type=int, default=12)
     parser.add_argument("--steps", type=int, default=72)
     parser.add_argument("--every", type=int, default=36)

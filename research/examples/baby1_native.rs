@@ -65,11 +65,13 @@ enum Mode {
     Joint,
     Frozen,
     Random,
+    #[serde(rename = "joint-tie-break")]
+    JointTieBreak,
 }
 
 impl Mode {
     fn learns(self) -> bool {
-        self == Self::Joint
+        matches!(self, Self::Joint | Self::JointTieBreak)
     }
 }
 
@@ -394,19 +396,18 @@ impl Agent {
         let mut early = motor_quorum
             .into_iter()
             .enumerate()
-            .filter(|&(_, t)| t.is_some() && t == first)
-            .map(|(i, _)| i);
-        let native = early
-            .next()
-            .filter(|_| early.next().is_none())
-            .unwrap_or(EFFECTORS);
-        let selected = if self.mode == Mode::Random {
-            let mut draw = Draw(self.random);
-            let a = (draw.unit() * ACTIONS.len() as f32) as usize;
-            self.random = draw.0;
-            a
-        } else {
-            native
+            .filter(|&(_, time)| time.is_some() && time == first)
+            .map(|(index, _)| index)
+            .peekable();
+        let leading = early.next();
+        let native = leading.filter(|_| early.peek().is_none()).unwrap_or(EFFECTORS);
+        let selected = match self.mode {
+            Mode::Random => self.draw_action(ACTIONS.len()),
+            Mode::JointTieBreak if native == EFFECTORS && leading.is_some() => {
+                let tied: Vec<_> = leading.into_iter().chain(early).collect();
+                tied[self.draw_action(tied.len())]
+            }
+            _ => native,
         };
         self.clock += 1;
         let (cells, edges, topology) = layout(&self.tissue);
@@ -421,6 +422,13 @@ impl Agent {
                 json!({"first_motor_us": first_motor, "first_inhibitor_us": first_inhibitor});
         }
         Ok(answer)
+    }
+
+    fn draw_action(&mut self, choices: usize) -> usize {
+        let mut draw = Draw(self.random);
+        let choice = (draw.unit() * choices as f32) as usize;
+        self.random = draw.0;
+        choice.min(choices - 1)
     }
 
     fn validate(&self) -> Result<()> {

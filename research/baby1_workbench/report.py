@@ -9,16 +9,16 @@ from baby0.vm import require
 from neural_scaling import runner
 from selectivity.tables import write
 
-from .study import ARMS, ORIGINS, audit
+from .study import ARMS, FOLLOWUP_ARMS, ORIGINS, audit
 
 SEEDS = (90601, 90602)
 STEPS = 72
 BLOCK_STEPS = 12
 
 
-def compare(sessions):
+def compare(sessions, arms=ARMS):
     require([(r["summary"]["seed"], r["summary"]["arm"]) for r in sessions] ==
-            list(product(SEEDS, ARMS)), "incomplete paired design")
+            list(product(SEEDS, arms)), "incomplete paired design")
     starts = set()
     binaries = set()
     paired = {}
@@ -36,7 +36,8 @@ def compare(sessions):
         inventory = tuple(live[0]["result"][key] for key in ("cells", "edges", "topology"))
         seed, arm = summary["seed"], summary["arm"]
         require(paired.setdefault(seed, inventory) == inventory, "unpaired network start")
-        require(summary["restarts"] == ([36] if (seed, arm) == (90601, "joint") else []),
+        resumed_arm = "joint-tie-break" if arms == FOLLOWUP_ARMS else "joint"
+        require(summary["restarts"] == ([36] if (seed, arm) == (90601, resumed_arm) else []),
                 "unexpected restart schedule")
         table.append(dict(
             seed=seed, arm=arm, steps=summary["steps"], model_us=summary["model_us"],
@@ -54,15 +55,17 @@ def main():
     parser.add_argument("guests", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--replay-native", action="store_true")
+    parser.add_argument("--tie-break-study", action="store_true")
     args = parser.parse_args()
+    arms = FOLLOWUP_ARMS if args.tie_break_study else ARMS
     args.output.mkdir(parents=True, exist_ok=True)
     records = []
     with TemporaryDirectory() as work:
-        for seed, arm in product(SEEDS, ARMS):
+        for seed, arm in product(SEEDS, arms):
             path = Path(work) / f"{seed}-{arm}.json.gz"
             audit(args.guests / f"{seed}-{arm}", path, args.replay_native)
             records.append(runner.load(path))
-    table = compare(records)
+    table = compare(records, arms)
     runner.save(args.output / "observations.json.gz", {"records": records})
     write(args.output / "sessions.csv", table)
     for row in table:

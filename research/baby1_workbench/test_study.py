@@ -5,7 +5,9 @@ from pathlib import Path
 
 from neural_scaling import runner
 
+from .motors import summarize
 from .report import compare
+from .study import FOLLOWUP_ARMS, earliest_group
 
 RESULTS = Path(__file__).with_name("results")
 
@@ -22,6 +24,15 @@ class WorkbenchResults(unittest.TestCase):
             {key: "" if value is None else str(value) for key, value in row.items()}
             for row in table
         ])
+
+    def test_quorum_diagnosis_reproduces_baseline_motor_counts(self):
+        rows = summarize({"records": self.records})
+        with (RESULTS / "motors.csv").open() as stream:
+            published = list(csv.DictReader(stream))
+        self.assertEqual(published, [{key: str(value) for key, value in row.items()} for row in rows])
+        joint = [row for row in rows if row["arm"] == "joint"]
+        self.assertEqual(sum(row["tie"] for row in joint), 52)
+        self.assertEqual(sum(row["no_quorum"] for row in joint), 6)
 
     def test_every_visible_function_is_a_native_click_and_reuse_crosses_blocks(self):
         totals = Counter()
@@ -43,6 +54,39 @@ class WorkbenchResults(unittest.TestCase):
             self.assertEqual(summary["visible_uses"], count)
             totals[arm] += count
         self.assertEqual(totals, {"joint": 14, "frozen": 10, "random": 21})
+
+
+class TieBreakResults(unittest.TestCase):
+    def test_only_the_earliest_tied_groups_are_eligible(self):
+        self.assertEqual(
+            earliest_group({"quorum_us": [None, 4, 2, None, 2, None, 3]}), ("up", "click")
+        )
+        self.assertEqual(earliest_group({"quorum_us": [None] * 7}), ())
+
+    def test_followup_resolves_only_ties_and_replays_both_seeds(self):
+        directory = Path(__file__).with_name("tie_break_results")
+        records = runner.load(directory / "observations.json.gz")["records"]
+        compare(records, FOLLOWUP_ARMS)
+        for record in records:
+            if record["config"]["arm"] != "joint-tie-break":
+                continue
+            resolved = 0
+            for row in record["journal"]:
+                if row["kind"] != "live":
+                    continue
+                result = row["result"]
+                eligible = earliest_group(result)
+                if len(eligible) > 1:
+                    self.assertIn(result["action"], eligible)
+                    resolved += 1
+                else:
+                    self.assertEqual(result["action"], result["native"])
+            self.assertGreater(resolved, 0)
+        rows = summarize({"records": records})
+        with (directory / "motors.csv").open() as stream:
+            self.assertEqual(list(csv.DictReader(stream)), [
+                {key: str(value) for key, value in row.items()} for row in rows
+            ])
 
 
 if __name__ == "__main__":
