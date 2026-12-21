@@ -595,3 +595,53 @@ Zielsendungen. Die Probe belegt die Funktionsfähigkeit
 des Versuchsaufbaus. Der längere Vergleich startet mit
 25.000 Schritten pro Arm und Positionsblöcken zu 8.333
 Schritten. Die drei Gäste laufen dafür nacheinander.
+
+## Funktionsvielfalt nach dem ersten Positionswechsel
+
+Am gemeinsamen Messpunkt nach 12.500 Schritten (fünf
+Minuten Modellzeit) hatte der Arm mit Motorrückmeldung
+1.518 sichtbare Aufrufe, weiterhin ausschließlich
+Schreiben. Der Arm ohne Rückmeldung erzielte acht
+Aufrufe über Schreiben, Licht und Zeichnen.
+Blockierte Bewegungen sanken mit Rückmeldung von
+8.918 auf 1.716. Beide Arme hatten null bestätigte
+Wiederherstellungen und null vollständige Notizabläufe.
+Die erhöhte Interaktion blieb in diesem Seed auch
+über den ersten Positionswechsel auf eine Funktion
+konzentriert.
+
+Der getrennte Dreiarmvergleich unter der neuen
+Gastkonfiguration wurde nach 20.000 Schritten (acht
+Minuten Modellzeit) geprüft. Der plastische Arm blieb
+bei acht sichtbaren Aufrufen über drei Funktionen.
+Der eingefrorene Arm blieb bei null. Der Zufallsarm
+erzielte 2.462 sichtbare Aufrufe über zwölf Funktionen
+und 84 Wiederherstellungen. Keiner der drei Arme
+vollendete einen Notizablauf in diesem Zeitfenster.
+
+## Auflösung des Zieltexts im Bildsensor
+
+Eine getrennte VM-Probe hielt den Zeiger auf der
+ersten Ausgangsposition (340, 194) fest und erfasste
+stabile RGB-Bilder mit leerer Nachricht sowie den
+Zieltexten `ab`, `ba`, `aa` und `bb`. Eine
+erneute Anzeige von `ab` ergab dasselbe RGB-Bild.
+Die aufgezeichneten Bilder wurden mit der Rust-Funktion
+`transduce` des nativen Modells ausgewertet, einschließlich
+der 8-mal-8-RGB-Mittelung, Kontrastschwellen und
+Impulszeiten.
+
+| Bildpaar | Unterschiedliche Ereignisse (Zeit, Adresse) | Unterschiedliche aktive Adressen |
+| --- | ---: | ---: |
+| Leere Nachricht und `ab` | 38 | 11 |
+| `ab` und `ba` | 2 | 0 |
+| `ab` und `aa` | 14 | 0 |
+| `ab` und `bb` | 15 | 1 |
+
+Gezählt wurde die symmetrische Differenz der jeweiligen
+Mengen. Bei `ab` und `ba` unterscheidet sich nur der
+Zeitpunkt eines einzelnen Impulses. Das zeigt, wie schwach
+die Reihenfolge der beiden Buchstaben in diesem Bildpaar
+am nativen Eingang vertreten ist. Die Probe erfasst die
+Sensoreingabe für vier kurze Zieltexte an einer festen
+Position. Sie misst keinen Lern- oder Erkennungserfolg.
