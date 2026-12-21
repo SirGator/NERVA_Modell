@@ -346,3 +346,27 @@ sichtbaren Funktionsaufruf. Dies spricht dafür,
 Bewegungsblockaden und Funktionswahl getrennt
 zu messen. Die Ergebnisse liegen noch vor dem
 ersten geplanten Positionswechsel.
+
+## Unterbrechung durch schwarzes Gastbild
+
+Der plastische Arm von Seed 90601 scheiterte nach
+dem gesicherten Schritt 32.500 wiederholt an der
+Oberflächenprüfung. Zwei Fortsetzungen endeten
+jeweils nach Schritt 32.847. Eine dieser
+Fortsetzungen archivierte das Bild, an dem
+die Prüfung scheiterte. Es war ein gültiges
+PPM-Bild mit 1.280 × 800 Pixeln, sämtliche Pixel
+waren schwarz. Der letzte gültige Bildhash war
+über die blockierten Rechtsbewegungen hinweg
+gleich geblieben.
+
+Die VM erhielt nach der fehlgeschlagenen
+Oberflächenprüfung keine weitere Aktion.
+Der gültige Checkpoint umfasst weiterhin
+32.500 Schritte beziehungsweise 13 Minuten
+Modellzeit. Die ungesicherten Schritte
+fließen nicht in die Versuchsstatistik ein.
+Ein Bildschirmausfall ist damit belegt.
+Ob der X-Server, ein Energiesparmechanismus
+oder ein anderer Prozess den Ausfall auslöst,
+bleibt offen.
