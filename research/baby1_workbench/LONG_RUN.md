@@ -268,3 +268,16 @@ und Modellcheckpoint neu. Vergleichswert ist die
 abgeschlossene 2.500-Schritte-Randprobe ohne
 Pendelerkennung. Die Probe prüft eine Intervention
 des Hosts. Die lokale Lernregel bleibt gleich.
+
+Am Zwischencheckpoint bei Schritt 1.250 begrenzte
+die Pendelregel die längste alternierende Folge
+auf vier Schritte. Die Randprobe ohne Pendelregel
+erreichte beim gleichen Schritt 803. Die zusätzliche
+Regel führte 245 Ausweichbewegungen aus. Die Zahl
+sichtbarer Funktionsaufrufe sank dabei von 34 auf
+12, bei denselben drei sichtbaren Funktionen.
+Beide Arme blieben frei von blockierten Bewegungen.
+Der reduzierte Anteil an Pendelbewegungen brachte
+in diesem Abschnitt keinen Vorteil beim
+Funktionsaufruf. Der Lauf setzte anschließend
+aus dem Zwischencheckpoint fort.
