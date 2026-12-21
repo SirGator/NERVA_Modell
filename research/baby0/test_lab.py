@@ -139,5 +139,26 @@ class Lab(unittest.TestCase):
                     Journal(root, f, saved)
 
 
+    def test_journal_limit_applies_to_append_and_resume(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "journal.jsonl"
+            with path.open("w+b") as stream:
+                log = Journal(root, stream, {}, max_bytes=96)
+                log.append("start", step=0)
+                offset = stream.tell()
+                saved = {"offset": offset, "journal": log.hash.hexdigest()}
+                with self.assertRaisesRegex(ValueError, "journal limit"):
+                    log.append("live", step=1, payload="a" * 100)
+                self.assertEqual(stream.tell(), offset)
+
+            with path.open("r+b") as stream:
+                with self.assertRaisesRegex(ValueError, "journal bounds"):
+                    Journal(root, stream, saved, max_bytes=offset - 1)
+                log = Journal(root, stream, saved, max_bytes=96)
+                log.append("end", step=0)
+                self.assertGreater(stream.tell(), offset)
+
+
 if __name__ == "__main__":
     unittest.main()

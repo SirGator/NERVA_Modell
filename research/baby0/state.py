@@ -19,6 +19,7 @@ from ndm_desktop.vm import ISO
 from .vm import HERE, LAB, QEMU, parent_guard, require
 
 MAX_BYTES = 2 * 1024**3
+MAX_RECORD_BYTES = 2048
 
 
 def binary():
@@ -131,14 +132,15 @@ def verify(folder):
 
 
 class Journal:
-    def __init__(self, path, stream, saved):
+    def __init__(self, path, stream, saved, *, max_bytes=MAX_BYTES):
         self.path = path
+        self.max_bytes = max_bytes
         self.stream = stream
         self.hash = hashlib.sha256()
         self.start = time.monotonic_ns() // 1000 - saved.get("us", 0)
         if saved:
             remaining = saved["offset"]
-            require(0 <= remaining <= MAX_BYTES, "journal bounds")
+            require(0 <= remaining <= self.max_bytes, "journal bounds")
             while remaining:
                 chunk = stream.read(min(remaining, 1024 * 1024))
                 require(chunk, "journal shortened")
@@ -158,7 +160,7 @@ class Journal:
     def append(self, kind, **fields):
         record = {"kind": kind, "us": self.us(), **fields}
         data = json.dumps(record, separators=(",", ":"), allow_nan=False).encode() + b"\n"
-        require(len(data) <= 2048 and self.stream.tell() + len(data) <= MAX_BYTES, "journal limit")
+        require(len(data) <= MAX_RECORD_BYTES and self.stream.tell() + len(data) <= self.max_bytes, "journal limit")
         self.stream.write(data)
         self.stream.flush()
         self.hash.update(data)

@@ -1,4 +1,5 @@
 import csv
+import math
 import json
 import unittest
 from collections import Counter
@@ -6,16 +7,29 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from baby0.state import MAX_BYTES, MAX_RECORD_BYTES
 from neural_scaling import runner
 
 from .checkpoint_report import ARMS as CHECKPOINT_ARMS, compare_checkpoints
 from .motors import summarize
 from .report import compare
-from .study import FOLLOWUP_ARMS, cycle_exit_action, earliest_group, reachable_action, validate_click
+from .study import (
+    FOLLOWUP_ARMS, MAX_JOURNAL_BYTES, STEP_US, cycle_exit_action, earliest_group,
+    reachable_action, validate_click,
+)
 
 from .workflow import NoteWorkflow
 
 RESULTS = Path(__file__).with_name("results")
+
+
+class JournalCapacity(unittest.TestCase):
+    def test_day_long_run_records_fit_the_baby1_journal_limit(self):
+        steps = 24 * 60 * 60 * 1_000_000 // STEP_US
+        records = steps + math.ceil(steps / 8333) + 2 * math.ceil(steps / 2500) + 2
+        self.assertEqual(steps, 3_600_000)
+        self.assertLess(MAX_BYTES, records * MAX_RECORD_BYTES)
+        self.assertLess(records * MAX_RECORD_BYTES, MAX_JOURNAL_BYTES)
 
 
 class ClickReceipts(unittest.TestCase):

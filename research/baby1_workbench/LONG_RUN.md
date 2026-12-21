@@ -839,3 +839,33 @@ Schwerpunkt lag weiterhin auf einer einzelnen
 Funktion. Die Messung liegt vor dem ersten
 Positionswechsel. Beide Arme setzen bis zum
 Zehn-Minuten-Checkpoint fort.
+
+## Journalbudget für sechs und 24 Stunden
+
+Bei 24 ms Modellzeit pro Schritt entsprechen sechs
+Stunden 900.000 Schritten, 24 Stunden 3.600.000
+Schritten. Der plastische Lauf bei Seed 90602 hatte
+nach 57.500 committeten Schritten 38.279.308 Byte
+im Journal. Eine lineare Hochrechnung ergibt rund
+2,23 GiB für 24 Stunden. Das bisherige Limit von
+2 GiB hätte damit für diesen Verlauf voraussichtlich
+nicht ausgereicht.
+
+Baby-1 verwendet für neue Läufe und Fortsetzungen
+8 GiB als maximales Journalbudget. Bei der
+vorhandenen Grenze von 2.048 Byte je Eintrag
+passen 3,6 Millionen Aktionsschritte, die
+Positionswechsel alle 8.333 Schritte, ein
+Checkpoint samt möglicher Bildberuhigung alle
+2.500 Schritte und zwei Start- beziehungsweise
+Aufgabenereignisse rechnerisch in rund 6,87 GiB.
+Zusätzliche Neustarts verwenden den verbleibenden
+Platz. Der gemeinsame Journalcode behält sein
+bisheriges Standardlimit für andere Anwendungen.
+
+Die Prüfung bei 52.500 Schritten ergab für alle
+drei bestehenden Baby-1-Arme byteidentische
+Berichte vor und nach der Anpassung. Das
+Journalformat und die bereits gespeicherten
+Checkpoints waren dabei unverändert nutzbar.
+Die Langzeitmessungen selbst bleiben ausstehend.

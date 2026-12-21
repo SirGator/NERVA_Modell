@@ -20,6 +20,7 @@ from sensor_adaptation.capture import place
 from .workflow import NoteWorkflow
 
 STEP_US = 24_000
+MAX_JOURNAL_BYTES = 8 * 1024**3
 ORIGINS = ((340, 194), (340, 394), (940, 394))
 ARMS = ("joint", "frozen", "random")
 FOLLOWUP_ARMS = ("joint", "joint-tie-break", "random")
@@ -133,7 +134,7 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
         with ((folder / "journal.jsonl").open("r+b" if resume else "x+b") as stream,
               guest(folder, directory / "vm.bin" if directory else None, state["xy"]) as vm,
               organism(folder, cfg, directory / "model.ndm" if directory else None) as model):
-            log = Journal(folder, stream, saved)
+            log = Journal(folder, stream, saved, max_bytes=MAX_JOURNAL_BYTES)
             screen, _ = vm.settled_frame()
             key = digest(screen)
             require(not resume or key == saved["after"], "guest image differs after restore")
@@ -215,6 +216,7 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
     require(at_step is None or (at_step > 0 and archive is None and not replay_native),
             "checkpoint selection requires a positive summary step")
     slot, snapshot = verify(folder)
+    require(0 < snapshot["offset"] <= MAX_JOURNAL_BYTES, "journal bounds")
     cfg = load(folder / "manifest.json")
     require(digest(gzip.decompress((slot / "screen.rgb.gz").read_bytes())) == snapshot["after"],
             "checkpoint frame differs")
