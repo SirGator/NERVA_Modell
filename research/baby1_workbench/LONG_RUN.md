@@ -416,3 +416,29 @@ Kennzahlen zum gewählten Schritt aus.
 ```sh
 python3 -B -m baby1_workbench.checkpoint_report "$WORK" --seed 90601 --at-step 25000
 ```
+
+## Lokale Rückmeldung über eine blockierte Bewegung
+
+Der native plastische Host verarbeitet pro Schritt
+das Gastbild. Die bisherige Eingabe enthält
+keinen eigenen Messwert für blockierte Bewegungen.
+In einer gepaarten Probe übermittelt
+`--motor-feedback` deshalb nach jeder quittierten
+Blockade deren Bewegungsrichtung. Der native Host
+plant einen hemmenden Eingang von −0,5 pro Zelle
+in der betroffenen Motorgruppe bei Beginn
+des nächsten Modellschritts. Die aktive Gruppe
+des nächsten Schritts wird weiterhin aus den
+nativen Quoren bestimmt. Es gibt keine
+Positions- oder Quorumfilterung durch den Host.
+
+Die ausstehende Rückmeldung liegt im Ereignisplan
+des gemeinsamen Modellkerns und wird mit dem
+Modellcheckpoint gespeichert. Das VM-Journal
+verknüpft den Impuls mit der blockierten
+Bewegung. Das Replay stellt ihn an derselben
+Stelle wieder her. Der Vergleich nutzt Seed
+90602, denselben nativen Build und die Gastdateien
+des Branches `sensory-long-run-display`. Beide
+Arme führen 2.500 Schritte aus. Der Rückmeldearm
+setzt nach Schritt 1.250 aus einem Checkpoint fort.

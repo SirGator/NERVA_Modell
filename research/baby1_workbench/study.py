@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 from baby0.state import Journal, atomic, checkpoint, environment, load, locked, organism, verify
 from baby0.vm import ACTIONS, FUNCTIONS, guest, motion, require
 from context_desktop_loop import study as desktop
-from ndm_desktop.model import digest
+from ndm_desktop.model import digest, exchange
 from neural_scaling import runner
 from sensor_adaptation.capture import place
 
@@ -74,8 +74,15 @@ def cycle_exit_action(result, xy, history):
     return min(candidates, default=(None, None, action))[2]
 
 
+def queue_motor_feedback(model, action):
+    require(exchange(model.proc, {"blocked_motion": action}) == {"feedback_queued": True},
+            "native motor feedback was not confirmed")
+
+
 def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
-        reachable_quorum=False, avoid_position_cycle=False):
+        reachable_quorum=False, avoid_position_cycle=False, motor_feedback=False):
+    require(not motor_feedback or (arm == "joint-tie-break" and not reachable_quorum),
+            "motor feedback requires native joint-tie-break decisions")
     require(not avoid_position_cycle or reachable_quorum,
             "position cycle control requires reachable quorum")
     require(not reachable_quorum or arm == "joint-tie-break",
@@ -88,6 +95,8 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
             cfg["reachable_quorum"] = True
         if avoid_position_cycle:
             cfg["avoid_position_cycle"] = True
+        if motor_feedback:
+            cfg["motor_feedback"] = True
         if resume:
             directory, saved = verify(folder)
             require(cfg == load(folder / "manifest.json"), "run configuration differs")
@@ -136,6 +145,9 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
                     decision["applied"] = action
                 impact = vm.act(action, "model")
                 screen, reads = vm.settled_frame()
+                if motor_feedback and impact["blocked"]:
+                    queue_motor_feedback(model, action)
+                    decision["feedback"] = action
                 after = digest(screen)
                 log.append("live", step=result["step"], rgb=key, after=after,
                            reads=reads, result=result, **decision, **impact)
@@ -164,6 +176,8 @@ def replay(folder, cfg, rows):
                     frame = desktop.read_rgb(folder / "frames", row["rgb"])
                     require(model.step(frame) == row["result"], "native response diverged")
                     desktop.read_rgb(folder / "frames", row["after"])
+                    if "feedback" in row:
+                        queue_motor_feedback(model, row["feedback"])
                 elif row["kind"] == "checkpoint":
                     require(model.save(root / f'checkpoint-{row["step"]}.ndm') == row["model"],
                             "native checkpoint diverged")
@@ -181,7 +195,7 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
     discovered = set()
     reused = set()
     first_uses = {}
-    successful = changes = blocked_moves = interventions = 0
+    successful = changes = blocked_moves = interventions = feedback_count = 0
     actions = Counter()
     position_tail = []
     cycle_exits = 0
@@ -261,6 +275,11 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                 else:
                     alternating_steps = 0
                 position_tail = [*position_tail[-3:], xy]
+                if cfg.get("motor_feedback") and blocked:
+                    require(row.get("feedback") == action, "blocked motion feedback differs")
+                    feedback_count += 1
+                else:
+                    require("feedback" not in row, "unexpected motor feedback")
                 actions[action] += 1
                 blocked_moves += blocked
                 event = row["event"]
@@ -299,6 +318,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                         summary["reachable_quorum"] = True
                     if cfg.get("avoid_position_cycle"):
                         summary["cycle_exits"] = cycle_exits
+                    if cfg.get("motor_feedback"):
+                        summary["motor_feedback"] = feedback_count
             else:
                 raise ValueError(f"unknown journal event {kind}")
             if archive is not None or replay_native:
@@ -333,6 +354,7 @@ def main():
     parser.add_argument("--keep-frames", action="store_true")
     parser.add_argument("--reachable-quorum", action="store_true")
     parser.add_argument("--avoid-position-cycle", action="store_true")
+    parser.add_argument("--motor-feedback", action="store_true")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--audit", type=Path, help="audit and export the committed journal")
     mode.add_argument("--summary", action="store_true", help="audit the latest committed checkpoint")
@@ -347,7 +369,7 @@ def main():
     else:
         run(args.folder.resolve(), args.seed, args.arm, args.block_steps, args.steps,
             args.every, args.resume, args.keep_frames, args.reachable_quorum,
-            args.avoid_position_cycle)
+            args.avoid_position_cycle, args.motor_feedback)
 
 
 if __name__ == "__main__":

@@ -424,6 +424,21 @@ impl Agent {
         Ok(answer)
     }
 
+    fn blocked_motion(&mut self, direction: &str) -> Result<()> {
+        if self.mode != Mode::JointTieBreak || self.clock == 0 {
+            return Err("blocked-motion feedback requires an active joint-tie-break agent".into());
+        }
+        let group = ACTIONS[..4].iter().position(|&action| action == direction)
+            .ok_or("blocked-motion feedback requires a movement direction")?;
+        let onset = self.tissue.current_time().0.checked_add(250).ok_or("feedback clock")?;
+        for cell in 0..PER_ACTION {
+            self.tissue.schedule_external_input(
+                SimTime(onset), nid(MOTOR + group * PER_ACTION + cell), -0.5,
+            )?;
+        }
+        Ok(())
+    }
+
     fn draw_action(&mut self, choices: usize) -> usize {
         let mut draw = Draw(self.random);
         let choice = (draw.unit() * choices as f32) as usize;
@@ -496,6 +511,9 @@ enum Request {
     Save {
         save: PathBuf,
     },
+    BlockedMotion {
+        blocked_motion: String,
+    },
 }
 
 fn main() -> Result<()> {
@@ -541,6 +559,10 @@ fn main() -> Result<()> {
                 agent.save(&save)?;
                 json!({"saved": true})
             }
+            Request::BlockedMotion { blocked_motion } => {
+                agent.blocked_motion(&blocked_motion)?;
+                json!({"feedback_queued": true})
+            }
         };
         writeln!(out, "{answer}")?;
         out.flush()?;
@@ -564,6 +586,33 @@ mod tests {
         assert_eq!(b["changes"], 0);
         live.validate()?;
         frozen.validate()
+    }
+
+    #[test]
+    fn blocked_motion_targets_one_motor_group_and_survives_serialization() -> Result<()> {
+        let mut agent = Agent::new(90601, Mode::JointTieBreak, Competition::Baseline)?;
+        let frame = [0; 192];
+        assert!(agent.blocked_motion("right").is_err());
+        agent.observe(&frame, 8, 8, false)?;
+        assert!(agent.blocked_motion("click").is_err());
+        agent.blocked_motion("right")?;
+        let bytes = postcard::to_stdvec(&agent)?;
+        let mut restored: Agent = postcard::from_bytes(&bytes)?;
+        restored.validate()?;
+        let mut arrivals = Vec::new();
+        let reply = restored.observe_with_events(&frame, 8, 8, false, |event| {
+            if let ObservationEvent::ExternalInput { time, target, amplitude } = event
+                && *amplitude == -0.5
+            {
+                arrivals.push((*time, *target));
+            }
+            false
+        })?;
+        assert_eq!(reply, agent.observe(&frame, 8, 8, false)?);
+        assert_eq!(arrivals, (0..PER_ACTION)
+            .map(|cell| (SimTime(STEP_US + 250), nid(MOTOR + PER_ACTION + cell)))
+            .collect::<Vec<_>>());
+        Ok(())
     }
 
     #[test]
