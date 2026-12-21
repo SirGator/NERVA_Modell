@@ -585,3 +585,13 @@ Der Abschlussnachweis erfordert einen Vorteil über die
 Zufallsreferenz. Derselbe Zieltext in allen Armen hält
 die optische Aufgabe konstant. Weitere Zieltexte müssen
 in eigenen gepaarten Durchläufen geprüft werden.
+
+Der VM-Funktionstest mit Seed 90602 und Ziel `ab` erreichte
+in allen drei Armen den 24-Schritte-Checkpoint. Der
+plastische Arm startete nach Schritt 12 neu. Das Audit
+bestätigte den gemeinsamen Aufgabenstart und den Zieltext
+in allen drei Journalen. Alle Arme erzielten null
+Zielsendungen. Die Probe belegt die Funktionsfähigkeit
+des Versuchsaufbaus. Der längere Vergleich startet mit
+25.000 Schritten pro Arm und Positionsblöcken zu 8.333
+Schritten. Die drei Gäste laufen dafür nacheinander.
