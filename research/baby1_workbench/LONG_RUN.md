@@ -96,3 +96,30 @@ blockierter Bewegungen und die Zahl sichtbarer
 Funktionsaufrufe je 2.500 Schritte. Die Prüfung
 zielgerichteter Wiederverwendung bleibt eine eigene
 Verhaltensmessung.
+
+## Zweite Minute und Motorquoren
+
+Nach 5.000 Schritten ist der plastische Arm weiter am
+linken Rand. In der zweiten Minute wählte er in allen
+2.500 Schritten links und erzielte keinen weiteren
+Funktionsaufruf. In jedem dieser Schritte erreichte
+ausschließlich die Linksgruppe das früheste Quorum.
+Mindestens eine ausführbare Motoraktion erreichte
+jeweils ein späteres Quorum innerhalb desselben
+nativen Schritts. Ausführbar bedeutet hier, dass
+die Aktion nach dem Bewegungsmodell am aktuellen
+Zeigerstand nicht am Rand blockiert wäre. Die
+Aussage betrifft die protokollierten Quoren,
+während der Gast weiterhin die Linksaktion erhielt.
+
+Auch in der ersten Minute war bei allen 2.413
+blockierten Bewegungen eine ausführbare Aktion
+unter den gemeldeten Quoren. Bei 2.411 davon war
+die blockierte Gruppe allein zuerst. Eine andere
+Losregel für Gleichstände hätte diese Entscheidungen
+unverändert gelassen. Damit lässt sich in einer
+kontrollierten Folgeprobe gezielt prüfen, ob eine
+Entscheidung unter Berücksichtigung der ausführbaren
+Quoren aus der Randblockade herausführt. Eine solche
+Probe prüft die Aktionswahl und liefert für sich
+keinen Nachweis erworbener Navigation.
