@@ -227,10 +227,12 @@ def main():
     parser.add_argument("--every", type=int, default=36)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--keep-frames", action="store_true")
-    parser.add_argument("--audit", type=Path, help="audit and export the committed journal")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--audit", type=Path, help="audit and export the committed journal")
+    mode.add_argument("--summary", action="store_true", help="audit the latest committed checkpoint")
     parser.add_argument("--replay-native", action="store_true")
     args = parser.parse_args()
-    if args.audit:
+    if args.audit or args.summary:
         print(json.dumps(audit(args.folder.resolve(), args.audit, args.replay_native)))
     else:
         run(args.folder.resolve(), args.seed, args.arm, args.block_steps, args.steps,

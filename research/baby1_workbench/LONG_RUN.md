@@ -50,5 +50,8 @@ wait
 Nach einer Unterbrechung denselben Aufruf für den
 jeweiligen Arm mit `--resume` wiederholen, sobald ein
 Checkpoint vorliegt und der bisherige Prozess beendet
-ist. Die Auswertung des vollständigen Journals erfolgt
-mit `--audit PFAD` für jeden Arm separat.
+ist. Mit `--summary` lässt sich für jeden Arm der letzte
+committete Checkpoint auswerten. Die Prüfung umfasst
+das Journal bis zu diesem Checkpoint und erzeugt kein
+zusätzliches Archiv. Für einen vollständigen Export
+steht `--audit PFAD` zur Verfügung.
