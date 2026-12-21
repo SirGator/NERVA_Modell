@@ -223,3 +223,28 @@ Im plastischen Arm blockierten 11.476 von 15.000
 Entscheidungen wegen einer Bewegung am Rand. Die Auswertung
 betrifft weiterhin einen Seed. Der Zehn-Minuten-
 Checkpoint ist der erste geplante Phasenendpunkt.
+
+## Ausführbare Alternativen während der Pendelbewegung
+
+Die Auswertung betrachtet die längste alternierende
+Positionsfolge je Lauf. Die ersten zwei Schritte
+bestimmen die beiden Positionen. Für jeden weiteren
+Schritt prüft sie anhand der protokollierten Quoren,
+ob eine Bewegung aus diesen beiden Positionen
+heraus möglich gewesen wäre.
+
+| Lauf | Länge der Folge | Geprüfte Schritte | Quorum für Bewegung aus der Folge | Klickquorum |
+| --- | ---: | ---: | ---: | ---: |
+| Randprobe mit Hostregel | 2.053 | 2.051 | 2.051 | 1.025 |
+| Eingefroren bis Minute zehn | 8.310 | 8.308 | 8.308 | 4.154 |
+| Plastisch bis Minute zehn | 28 | 26 | 26 | 26 |
+
+In allen geprüften Schritten der längsten Folgen
+lag eine Bewegungsalternative vor. Das Klickquorum
+gibt zusätzlich an, dass die Klickgruppe die
+Schwelle erreichte. Eine sichtbare Wirkung des
+Klicks lässt sich aus dieser Schwelle allein
+nicht ableiten. Die Auswertung rekonstruiert
+Handlungsoptionen aus dem beobachteten Verlauf.
+Ob eine alternative Wahl die Folgezustände
+dauerhaft verändert, erfordert einen neuen Lauf.
