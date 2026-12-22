@@ -3128,3 +3128,13 @@ blieben die Cursor zwischen Schritt 20.001 und 22.500 stehen.
 Keines der je 2.500 Klick-Quoren gelangte in das Auswahlfenster.
 Beide Arme blieben ohne Funktionsaufruf. Der Bericht liegt
 unter `checkpoint-22500-quorum-recovery.json`.
+
+Am Ende der zehnminütigen Exploration standen 73 Aufrufe im
+Hemmungsarm und fünf im Ein-Schritt-Filterarm. Beide entdeckten
+ausschließlich `pattern`. Zwischen Schritt 22.501 und 25.000
+änderte sich die Position in beiden Armen je einmal, ohne
+sichtbaren Funktionsaufruf. Bis zum gemeinsamen Checkpoint
+bildete, speicherte oder sendete keiner der beiden Arme den
+exakten Zieltext. Die Wiederverwendungsphase läuft weiter.
+Der verifizierte Bericht liegt unter
+`checkpoint-25000-quorum-recovery.json`.
