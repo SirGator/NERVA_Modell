@@ -2105,3 +2105,15 @@ Population ein und belegt fortgesetzte neuronale
 Aktivität und lokale Gewichtsänderungen im selben
 Lauf. Welche Änderungen die Motorik langfristig
 wieder aktivieren könnten, bleibt offen.
+
+Der Startcheckpoint des langen Metaplastizitätsarms
+ist bei 646,4 kumulierten Modellsekunden gesichert.
+Der Geräte-Audit bestätigte 159 gesendete
+Aktionsfenster von 160. Der native Neustart prüfte
+Checkpoint-Hash, Modellzeit, letzte Aktionskopie
+und die weiterhin aktive Metaplastizität. Der
+1.200-Fenster-Anschlussblock wurde aus diesem
+Modell- und Gastzustand gestartet. In seinen ersten
+40 geprüften Fenstern wurden 40 Aktionen gesendet.
+Der Vergleich über den späteren Aktivitätsrückgang
+des Kontrollarms steht noch aus.
