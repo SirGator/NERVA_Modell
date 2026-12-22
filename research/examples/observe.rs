@@ -266,7 +266,19 @@ impl Checkpoints {
                 }
             };
             let path = args.next().ok_or("missing checkpoint path")?;
-            if path.is_empty() || path.to_str().is_some_and(|value| value.starts_with("--")) {
+            if path.is_empty()
+                || matches!(
+                    path.to_str(),
+                    Some(
+                        "--load-model"
+                            | "--save-model"
+                            | "--enable-visual-exposure"
+                            | "--motor-homeostasis-input-rate"
+                            | "--motor-homeostasis-learning"
+                            | "--resume-motor-homeostasis"
+                    )
+                )
+            {
                 return Err("missing checkpoint path".into());
             }
             *slot = Some(path.into());
@@ -606,6 +618,10 @@ mod tests {
         assert_eq!(paths.load.as_deref(), Some(Path::new("old state")));
         assert!(parse(&["--unknown"]).is_err());
         assert!(parse(&["--save-model"]).is_err());
+        assert_eq!(
+            parse(&["--load-model", "--source.nvm"])?.load.as_deref(),
+            Some(Path::new("--source.nvm")),
+        );
         assert_eq!(
             parse(&["--motor-homeostasis-input-rate", "35"])?.motor_homeostasis_input_rate,
             Some(35.0),

@@ -1201,27 +1201,27 @@ JSON-Anfragen für die Gewichts- und Stromprobe direkt an
 Verzeichnis `research` übergeben. Die Pfade in den Anfragen
 zeigen auf die erhaltenen lokalen Checkpoints und Bilder.
 
-#### Feste motorische LTD im ersten gepaarten Gastlauf
+#### Feste motorische LTD in zwei gepaarten Gastläufen
 
-Bei Seed 54 begannen beide Arme mit identischen Startpixeln.
-Der Geräte-Audit bestätigte in jedem Arm alle 1.200 Fenster.
+Beide Paare begannen jeweils mit identischen Startpixeln.
+Der Geräte-Audit bestätigte in jedem der vier Arme alle 1.200 Fenster.
 Die Variante halbierte LTD an Afferenzen zu Motorzellen.
 Die lokale LTP-Skala betrug eins.
 
-| Maß | Basis | Halbierte motorische LTD |
-| --- | ---: | ---: |
-| Motorgewichtssumme am Ende | 90,544 | 130,004 |
-| Verschiedene Handlungsmuster | 547 | 280 |
-| Linke und rechte Klicks | 380 | 106 |
-| Abwärtsrollen | 644 | 1.039 |
-| Wirksame Zeigerbewegungen | 1.185 | 990 |
-| Blockierte Bewegungen | 15 | 210 |
+| Maß | Seed 54, Basis | Seed 54, LTD halbiert | Seed 55, Basis | Seed 55, LTD halbiert |
+| --- | ---: | ---: | ---: | ---: |
+| Motorgewichtssumme am Ende | 90,544 | 130,004 | 92,248 | 133,019 |
+| Verschiedene Handlungsmuster | 547 | 280 | 583 | 342 |
+| Linke und rechte Klicks | 380 | 106 | 467 | 636 |
+| Abwärtsrollen | 644 | 1.039 | 206 | 0 |
+| Wirksame Zeigerbewegungen | 1.185 | 990 | 1.166 | 1.056 |
+| Blockierte Bewegungen | 15 | 210 | 34 | 144 |
 
-In diesem Netzstart erhielt der Eingriff mehr Motorgewicht
-und verringerte die beobachtete Handlungsvielfalt. Der
-zweite physische Seed und der direkte Vergleich mit der
-adaptiven Regel liefern weitere Evidenz. Journale und
-CPU-Fingerabdrücke liegen unter
+In beiden Seeds erhielt der Eingriff mehr Motorgewicht und
+verringerte die beobachtete Handlungsvielfalt. Bei Seed 54
+nahm Abwärtsrollen zu. Bei Seed 55 stieg die Klickzahl.
+Der direkte physische Vergleich mit der adaptiven Regel läuft.
+Journale und CPU-Fingerabdrücke liegen unter
 `nerva-action-timing-IBUNpeiY/motor-metaplasticity.h2uuy7MO/physical`.
 
 #### Motorische Homöostase mit realer Desktop-Rückkopplung
@@ -1258,6 +1258,16 @@ Die Startszene war eine neue Gastkopie mit einem anderen
 Firefox-Bild als in der archivierten Dialogfolge. Journale,
 Startbild, Originalbefehle und Fingerabdrücke liegen unter
 `nerva-action-timing-IBUNpeiY/motor-homeostasis-physical.uI1UoUNR`.
+
+Im ersten Arm des Minutenvergleichs wurde derselbe
+Sollwert 35 über 1.200 Fenster mit eingefrorenen Gewichten
+angewandt. Die Ausgabe blieb über alle sechs Abschnitte
+zu je zehn Modellsekunden erhalten. Sie trat pro Abschnitt
+in 187, 199, 200, 200, 199 und 199 Fenstern auf. Über die
+ganze Minute wurden 582 Handlungsmuster, 499 wirksame
+Zeigerbewegungen und 262 Klicks erfasst. Der Geräte-Audit
+bestätigte alle Fenster. Der gepaarte Arm mit Sollwert 50
+läuft vom selben Gast- und Modellstand.
 
 #### Motorische Homöostase mit aktivem lokalem Lernen
 
