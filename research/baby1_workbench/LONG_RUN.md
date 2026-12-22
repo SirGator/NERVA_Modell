@@ -1645,3 +1645,22 @@ traf dabei häufiger eine Randbegrenzung. Die gemessene
 Vielfalt beschreibt die Exploration dieser ersten
 Modellminute. Eine nachhaltige Wiederverwendung ist
 an diesem Checkpoint noch nicht belegt.
+
+### Zweite Modellminute mit langsamer Motorschwelle
+
+Das gepaarte Checkpoint-Audit für Schritte 2.501 bis
+5.000 zeigt, dass sich die breitere erste Exploration
+im nächsten Intervall nicht fortsetzte.
+
+| Arm | Sichtbare Aufrufe | Zuvor benutzte Funktionen | Blockierte Bewegungen | Längster stationärer Aktionswechsel |
+| --- | ---: | --- | ---: | ---: |
+| Standard-Motorschwelle | 1.250 | Farbe | 0 | 47 |
+| Langsame Motorschwelle | 0 | keine | 593 | 23 |
+
+Der Standardarm wechselte zwischen Klicks und
+Tastendrücken und rief ausschließlich Farbe auf.
+Der langsamere Arm führte 593 Aufwärtsbewegungen
+aus, die alle blockiert waren. Der Rückgang der
+stationären Alternation ging in diesem Intervall
+mit weniger Funktionsaufrufen einher. Der Vergleich
+läuft bis Schritt 25.000 weiter.
