@@ -1365,3 +1365,12 @@ Anwendungsbild. Die Prüfung mit echten Rückwirkungen im Gast
 folgt aus demselben Mousepad-Startsnapshot. Rohdaten, Versionen
 und Checkpoint-Fingerabdrücke liegen unter
 `nerva-action-timing-IBUNpeiY/motor-rule-interaction.8Fw5kB1N`.
+
+Die Kameraprüfung des Sollwert-50-Arms fand drei wiederholte
+Einfügungen derselben Ziffer. Auf den einzelnen Tastenbefehl
+`0` in den nullbasierten Fenstern 20, 27 und 57 folgte im
+jeweils nächsten Bild ein zusätzliches Nullzeichen im
+Mousepad-Dokument. Die Beispiele wurden nachträglich aus
+den archivierten Bildern bestimmt. Sie zeigen eine
+wiederholbare Wirkung des Tastendrucks. Ob das Modell die
+Wirkung gelernt hat, bleibt mit diesen Beobachtungen offen.
