@@ -4221,3 +4221,42 @@ Sie bewertet die Wirkungen der
 ausgegebenen Tasten nicht.
 Die Berichte stehen unter
 `action-copy-extended-transplant-gain-*.json.gz`.
+
+Die Markerprüfung der ersten drei
+versiegelten adaptiven
+Verlängerungsblöcke fand den
+Firefox-Dialog zur Tastaturnavigation
+in 16 getrennten Sichtbarkeitsfolgen.
+Eine Folge lief über die
+Checkpoint-Grenze vom zweiten zum
+dritten Block und wurde nur einmal
+gezählt. Bei 14 Folgen hatte das
+Modell F7 ein oder zwei Fenster
+vor dem sichtbaren Beginn gesendet.
+Über die drei Blöcke gab es
+insgesamt 33 Fenster mit F7.
+Die restlichen zwei Sichtbarkeitsfolgen
+hatten in diesem Zeitfenster kein F7.
+
+Die Bildmarker für Abmeldung und
+Anmeldung fehlten in allen drei
+adaptiven Blöcken. Im vierten
+Basisblock blieb der Marker des
+Abmeldedialogs durchgehend sichtbar,
+während keine Modellaktion ausgeführt
+wurde. Die Prüfung erfasst exakte
+sichtbare Bildmerkmale und ihre
+zeitliche Beziehung zu Aktionen.
+Sie prüft nicht, ob NERVA den
+Dialog absichtlich hervorrief.
+Der Bericht mit Bild- und
+Journalprüfsummen steht unter
+`adaptive-three-block-visible-effects.json`.
+
+Der Geräte-Audit des vierten
+adaptiven Blocks bestätigte in
+den ersten 1.000 Fenstern
+999 Aktionsfenster und 454
+Positionswechsel. Alle 1.000
+Entscheidungen stimmten mit der
+parallelen Kontrollinstanz überein.
