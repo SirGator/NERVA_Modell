@@ -1518,3 +1518,15 @@ Der Geräte-Audit des abgeschlossenen Mousepad-Arms mit
 Sollwert 35 bestätigte 159 aktive Fenster von 160. Der
 Gast- und Modellcheckpoint dieses Arms wurde gemeinsam
 gesichert.
+
+Die ersten 80 Fenster der Fortsetzung ab 646,4
+Modellsekunden wurden unabhängig aus dem CPU-Checkpoint
+wiederholt. Der Replay reproduzierte Befehle, Motorvektoren
+und Zeitgrenzen bis 650,4 Modellsekunden. Der Geräte-Audit
+bestätigte 77 aktive Fenster und 39 wirksame
+Zeigerbewegungen. Im selben Ausschnitt wurden 17.624.046
+Gewichtsänderungen und 4.200 motorische Wartungsänderungen,
+aber keine Strukturänderungen registriert. Die Zähler
+umfassen wiederholte Änderungen derselben Synapsen.
+Das Prüfprotokoll liegt unter
+`nerva-action-timing-IBUNpeiY/action-reuse.kMi1thsi/continuation-prefix-replay.json`.
