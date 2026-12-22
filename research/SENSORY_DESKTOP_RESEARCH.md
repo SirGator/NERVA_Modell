@@ -1794,3 +1794,31 @@ Obergrenze muss im geschlossenen Regelkreis gemessen
 werden.
 Das Replay-Protokoll liegt unter
 `nerva-action-timing-IBUNpeiY/action-reuse.kMi1thsi/continuation-motor-local-homeostasis-states.json`.
+
+Im ersten gepaarten Replay zur Eigenstromobergrenze
+erhielten beide Arme denselben ursprünglichen
+Modellcheckpoint, Mousepad-Bilder und dieselben
+aufgezeichneten Aktionskopien. STDP und motorische
+Homöostase mit Eingabesollwert 35 blieben aktiv.
+Grenze 0 reproduzierte in allen 160 Fenstern die
+aufgezeichneten Motorvektoren, Befehle und Zeitgrenzen.
+Bei Grenze 1 stimmten diese Werte gemeinsam in 110
+Fenstern überein. Beide Arme hatten in 159 Fenstern
+einen von null verschiedenen Motorvektor. Die Summe
+aller Motorvektorwerte stieg von 6.351 auf 6.388.
+Der beobachtete maximale Eigenstrom entsprach in
+beiden Armen der jeweiligen Obergrenze.
+Damit ist für diesen anfangs aktiven Abschnitt eine
+Änderung der Ausgabe bei ähnlicher Aktivität belegt.
+Ob mehr Eigenstrom während des späteren Rückgangs
+hilft, bleibt zu messen. Im Replay beeinflusst die
+veränderte Ausgabe die nachfolgenden Eingaben nicht.
+Die Einzelberichte liegen unter
+`nerva-action-timing-IBUNpeiY/motor-rule-interaction.8Fw5kB1N/current-limit.Iuh59vbb/`
+als `limit-0.json` und `limit-1.json`.
+
+Der Geräte-Audit des zweiten längeren Mousepad-Blocks
+prüfte die ersten 1.199 Fenster und bestätigte 33 aktive
+Fenster, drei Zeigerbewegungen, zwei Scrollaktionen und
+einen Linksklick. Der gemeinsame Gast- und
+Modellcheckpoint wurde noch geschrieben.
