@@ -2248,3 +2248,22 @@ beitragen.
 Das Protokoll steht als
 `adaptive-long-prefix-600-motion-camera-masked.json`
 im Ordner der Regelvergleiche.
+
+Die Motoraktivität blieb mit Metaplastizität über
+800 Anschlussfenster durchgehend in gesendeten
+Aktionen sichtbar. Ohne Metaplastizität bestätigte
+der Geräte-Audit im selben Zeitraum 252 aktive
+Fenster. In den Fenstern 601–800 sendete der
+Kontrollarm 16-mal, der adaptive Arm 200-mal.
+
+Im adaptiven Arm stieg die Zahl verschiedener
+Tastenkombinationen im vierten Abschnitt
+von 158 auf 170. Zugleich sank der Anteil der
+Rückkehrbewegungen von 31 unter 94 auf 20 unter
+95 wirksamen Zeigerbewegungen. Die zuvor
+beobachtete Konzentration der Handlungen setzte
+sich in diesem Verlauf somit nicht fort.
+Der gemeinsame Checkpoint des Blocks steht noch
+aus. Die Rohdaten stehen als
+`adaptive-long-paired-prefix-800.json` im Ordner
+der Regelvergleiche.
