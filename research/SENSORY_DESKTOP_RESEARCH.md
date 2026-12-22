@@ -740,3 +740,42 @@ python3 -B -m observatory.audit_task "$BLOCK" --through 896
 NERVA_OBSERVER_BINARY="$OBSERVER" python3 -B -m observatory.reconstruct \
   "$CARRIED" "$BLOCK" "$OUT/reconstructed" --windows 586
 ```
+
+#### Helligkeitsgegenprobe am Abmeldedialog
+
+Der native Replay stellte den CPU-Zustand unmittelbar
+vor Index 586 mit bereits aktiver lokaler Helligkeitsanpassung
+wieder her. In den folgenden 128 Fenstern reproduzierten
+die Originalbilder die beobachteten Entscheidungen,
+Motorvektoren, Spikezahlen und Modellzeiten exakt. Alle
+Gegenproben erhielten denselben Ausgangszustand und dieselben
+aufgezeichneten Geräterückmeldungen. Die Varianten spielten
+entweder die Dialogfolge ab oder wiederholten das letzte
+Bild vor dem Abmeldedialog. Bei den Helligkeitsvarianten
+wurde der jeweilige Faktor auf jeden RGB-Kanal angewandt,
+auf ganze Werte abgerundet und bei 255 begrenzt.
+
+| Bildfolge | Mittlerer RGB-Wert im ersten Bild | Aktive Fenster | Richtungsfenster | Motorspikes |
+| --- | ---: | ---: | ---: | ---: |
+| Aufgezeichneter Abmeldedialog | 82,5 | 1 | 0 | 5 |
+| Abmeldedialog mit Faktor 5/3 | 123,5 | 11 | 0 | 15 |
+| Abmeldedialog mit Faktor 1905/1024 | 135,3 | 18 | 1 | 23 |
+| Vorheriges Bild mit Faktor 3/5 | 80,9 | 3 | 0 | 5 |
+| Vorheriges Bild unverändert | 135,3 | 31 | 2 | 38 |
+
+Der Faktor 1905/1024 wurde so gewählt, dass der mittlere
+RGB-Wert des ersten Dialogbilds bis auf 0,002 dem vorherigen
+Bild entspricht. Er blieb für alle 128 Fenster konstant.
+Die Aufhellung stellte einen Teil der Handlungsausgaben
+wieder her. Bei nahezu gleichem RGB-Mittel blieben
+Unterschiede zwischen der Dialogfolge und dem wiederholten
+vorherigen Bild. Die Gegenprobe variiert die globale
+Helligkeit und lässt Unterschiede im lokalen Kontrast,
+Bildinhalt und zeitlichen Verlauf bestehen.
+Die Ergebnisse stammen aus dem Replay. Die laufende
+Gastsequenz und ihre Ausgaben blieben davon unberührt.
+
+Die prüfbare Rekonstruktion hat SHA-256
+`ef8a484be8ea9c2dbe5224aab631a2a70439ec1c442c271a6ce6b5b109779b9d`.
+Der Modellstand, die Transformationen und die Einzelantworten
+liegen im privaten Archiv unter `logout-dialog-586`.
