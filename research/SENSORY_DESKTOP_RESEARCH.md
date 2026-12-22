@@ -1910,3 +1910,36 @@ Die Einzelberichte stehen als
 `application-learning-campaign/exploration-report.json`
 im Mousepad-Versuchsordner und
 `paired-35-exploration.json` im Ordner der Regelvergleiche.
+
+Der zweite kurze Desktopvergleich bei Sollwert 50
+ist abgeschlossen. Beide Arme starteten aus demselben
+Modellcheckpoint und mit identischen Startpixeln.
+Der Geräte-Audit bestätigte alle 320 Aktionskopien.
+
+| Metrik in 160 Fenstern | Ohne Metaplastizität | Mit Metaplastizität |
+| --- | ---: | ---: |
+| Fenster mit gesendeter Aktion | 55 | 73 |
+| Verschiedene gesendete Tastenkombinationen | 35 | 37 |
+| Effektive Anzahl der Tastenkombinationen | 28,27 | 26,00 |
+| Wirksame Zeigerbewegungen | 4 | 1 |
+| Klicks | 2 | 6 |
+| Scrollaktionen | 0 | 0 |
+
+Mit Metaplastizität wurden bei Sollwert 50 in diesem
+Paar häufiger Aktionen gesendet. Zugleich waren die
+Tastenkombinationen stärker auf häufig wiederkehrende
+Muster konzentriert und der Zeiger bewegte sich
+seltener. Die beiden Sollwerte wurden am selben
+Modellstart geprüft. Acht Modellsekunden pro Arm
+geben keine Auskunft über langfristige Vielfalt oder
+Erwerb einer Handlung-Wirkungs-Assoziation.
+Die Rohzählung liegt als `paired-50-exploration.json`
+im Ordner der Regelvergleiche.
+
+Der längere geschlossene Arm mit Sollwert 35 und
+Metaplastizität wurde vom gemeinsamen Modellursprung
+und Anwendungssnapshot gestartet. Er schreibt
+zunächst nach 160 Fenstern einen Gast- und
+Modellcheckpoint. Der folgende Block ist auf 1.200
+Fenster ausgelegt und übernimmt den lokalen
+Regelzustand aus diesem Checkpoint.
