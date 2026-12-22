@@ -181,3 +181,60 @@ liegen unter `nerva-action-timing-IBUNpeiY`.
 python3 -B -m observatory.pointer_audit "$ARCHIVED_BLOCK" \
   --first 1152 --windows 128 --partial
 ```
+
+### Geschlossener Gastvergleich
+
+Zwei Netzstarts liefen je 6,4 Modellsekunden pro Arm auf
+dem regulären Debian-Desktop. Beide Arme eines Seeds
+begannen mit pixelgleichen Startbildern. Seed 54 begann
+mit der bisherigen gemeinsamen Mausauswahl, Seed 55 mit
+der getrennten Richtungsauswahl. Die Plastizität und
+die regulären Aktionskopien waren überall aktiv. Das
+QEMU-Geräteaudit prüfte die tatsächlich ausgeführten
+Sequenzen einschließlich der Meldungen vom Bildschirmrand.
+
+| Seed | Richtungsauswahl | Ortsänderungen | Blockierte Bewegungen | Klicks | Verschiedene Handlungsmuster | Rückkehr zur vorletzten Position |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 54 | Gemeinsame Mausgruppe | 30 | 21 | 5 | 68 | 5 |
+| 54 | Getrennt und reguliert | 126 | 2 | 17 | 98 | 40 |
+| 55 | Gemeinsame Mausgruppe | 36 | 38 | 32 | 89 | 1 |
+| 55 | Getrennt und reguliert | 120 | 8 | 68 | 101 | 28 |
+
+Ein Fenster kann mit der neuen Auslese eine Bewegung und
+ein Klick- oder Radereignis ausführen. Die Effekte des
+größeren Ausgabebudgets, der Gruppentrennung und der lokalen
+Abzüge sind im Gastvergleich gemeinsam enthalten. Wenn die
+vorletzte Zeigerposition erneut erreicht wurde, zählte das
+als Rückkehr. Diese Rückkehr trat auch mit der neuen Auslese
+auf. Die Messung erfasst motorische Exploration. Ob das Modell
+Umweltwirkungen assoziiert und später wieder hervorruft,
+bleibt Gegenstand längerer Vergleiche mit eingefrorener
+synaptischer Plastizität.
+
+Mit der aufgezeichneten Beobachtungs- und Rückmeldungsfolge
+reproduzierte der unabhängige native Replay alle 512 Fenster
+und nach einem Neustart jeweils denselben finalen
+CPU-Modellcheckpoint. Der Neustart lag nach Fenster 64.
+Die physische Probe lief mit einem Vorabstand von
+`e843f2b`. Dessen spätere Validierung schließt auch einen
+gespeicherten Abzug von 32 aus, der nach dem Abklingen im
+regulären Schritt unerreichbar ist.
+Die Programmprüfsumme, Startbilder, Journale und
+Checkpoints sind verzeichnet. [Messwerte und Prüfsummen](desktop-direction-regulation.csv)
+
+```bash
+python3 -B -m observatory.live "$STATE" "$OUT/base" \
+  --independent-desktop --split-desktop-motor --decision-frames-only \
+  --fixed-clock --cells 256 --resolution 64 --keyboard full \
+  --mode desktop-peak --distributed --verify --delay 0.4 \
+  --steps 128 --save-model --task 'Explore the desktop.' --seed 54
+python3 -B -m observatory.audit_task "$OUT/base"
+python3 -B -m observatory.exploration "$OUT/base"
+```
+
+Für den regulierten Arm kommen `--desktop-direction-regulation`
+und `--match-start "$OUT/base/start.png"` hinzu. Bei Seed 55
+spiegeln sich Reihenfolge und Referenzbild. Die unveränderten
+Aufrufe und Replays liegen im privaten Archiv
+`nerva-action-timing-IBUNpeiY/desktop-direction-pair`.
+[Lean-Schranke für die relative Bewertung](https://github.com/SirGator/NERVA_Math/commit/beb5429)

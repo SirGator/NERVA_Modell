@@ -344,3 +344,31 @@ blockierte Bewegungen und 420 Klicks. Alle 2.400
 aufgezeichneten Entscheidungen stimmten mit dem nativen
 zweiten Modellprozess überein. Der gemeinsame Checkpoint
 ist der Ausgangspunkt für Abschnitt zwei.
+
+Die folgende Auswertung beginnt mit dem 512 Fenster langen
+Bibliothekslauf und setzt dessen Handlungshistorie bei der
+Wiederaufnahme fort. Ein Muster ist die geordnete Liste der
+in einem Fenster tatsächlich zugestellten Tasten und
+Mausbefehle. Neu bedeutet erstmals im beobachteten Verlauf
+aufgetreten. Die letzte Zeile umfasst 352 Fenster.
+
+| Ende in Modellsekunden | Neue Muster | Wiederkehrende Muster | Ortsänderungen | Rückkehr zur vorletzten Position | Blockierte Bewegungen | Klicks |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 25,6 | 96 | 0 | 51 | 10 | 159 | 14 |
+| 51,2 | 253 | 65 | 222 | 37 | 5 | 141 |
+| 76,8 | 162 | 160 | 163 | 54 | 37 | 134 |
+| 102,4 | 52 | 176 | 13 | 13 | 185 | 78 |
+| 128,0 | 4 | 133 | 15 | 15 | 174 | 54 |
+| 145,6 | 3 | 98 | 5 | 4 | 141 | 13 |
+
+Die Zahl neuer Kombinationen nahm nach der anfänglichen
+Zunahme ab. Zwischen 76,8 und 128 Modellsekunden kehrte
+jede wirksame Bewegung zur vorletzten Zeigerposition
+zurück. Hier sind wirksame Bewegungen, Vielfalt und
+Wiederholung als frühe Verhaltensmaße erfasst. Eine
+gelernte Handlung-Wirkungs-Zuordnung bleibt offen.
+
+```bash
+python3 -B -m observatory.exploration "$LIBRARY/acquisition" \
+  "$RECOVERED/block-01" --block-windows 512
+```
