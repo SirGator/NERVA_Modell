@@ -1695,3 +1695,28 @@ auf und alle 600 Aufwärtsbewegungen wurden blockiert.
 Die acht in der ersten Modellminute beobachteten
 Funktionen wurden damit in den beiden folgenden
 Intervallen im langsameren Arm nicht wieder aufgerufen.
+
+### Erreichbare Bewegungsalternativen bei blockierten Aktionen
+
+Das Intervallaudit zählt blockierte Richtungen und
+prüft die aufgezeichneten Motorquoren am jeweiligen
+Cursorstand. Ein bewegendes Alternativquorum erfordert
+eine tatsächlich andere erreichbare Position.
+
+| Intervall und Arm | Blockiert | Erreichbares Alternativquorum | Bewegendes Alternativquorum |
+| --- | ---: | ---: | ---: |
+| 5.000–7.500, Standard-Motorschwelle | 0 | 0 | 0 |
+| 5.000–7.500, langsame Motorschwelle | 600 | 600 | 600 |
+| 150.000–175.000, plastisch mit Losregel | 17.815 | 17.815 | 17.815 |
+| 150.000–175.000, eingefroren | 4.154 | 0 | 0 |
+| 150.000–175.000, Zufall | 483 | 294 | 248 |
+
+Im plastischen Arm und bei langsamer Motorschwelle
+war jede blockierte Aktion eine Aufwärtsbewegung
+mit einer bereits vorhandenen bewegenden Alternative.
+Im eingefrorenen Arm fehlte bei jeder blockierten
+Abwärtsbewegung ein erreichbares Alternativquorum.
+Die Daten grenzen den Engpass in diesen Intervallen
+auf die Aktionswahl beziehungsweise die Verfügbarkeit
+von Quoren ein. Die Auswertung verändert die
+Aktionswahl und die lokalen Lernregeln nicht.

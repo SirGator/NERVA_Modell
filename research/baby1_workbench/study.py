@@ -256,6 +256,9 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
     requested_step = snapshot["step"] if at_step is None else at_step
     interval_start = None
     interval_uses = Counter()
+    interval_blocked_actions = Counter()
+    interval_blocked_with_alternative = 0
+    interval_blocked_with_movement = 0
     interval_cycle_reentries = interval_cycle_exit_options = 0
     stationary_actions = deque(maxlen=2)
     stationary_steps = longest_stationary_alternation = 0
@@ -351,6 +354,16 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                     alternating_steps = 0
                 position_tail = [*position_tail[-3:], xy]
                 if from_step is not None and from_step <= step < requested_step:
+                    if blocked:
+                        interval_blocked_actions[action] += 1
+                        reachable = []
+                        for candidate, time_us in zip(MOTOR_ACTIONS, result["quorum_us"], strict=True):
+                            if time_us is not None:
+                                position, _, blocked_candidate = motion(previous_xy, candidate)
+                                if not blocked_candidate:
+                                    reachable.append(position)
+                        interval_blocked_with_alternative += bool(reachable)
+                        interval_blocked_with_movement += any(pos != previous_xy for pos in reachable)
                     if xy != previous_xy:
                         stationary_actions.clear()
                         stationary_steps = 0
@@ -427,6 +440,9 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                             ),
                             action_counts=dict(sorted((actions - start_actions).items())),
                             blocked_moves=blocked_moves - start_blocked,
+                            blocked_actions=dict(sorted(interval_blocked_actions.items())),
+                            blocked_moves_with_reachable_quorum=interval_blocked_with_alternative,
+                            blocked_moves_with_displacing_quorum=interval_blocked_with_movement,
                             position_cycle_reentries=interval_cycle_reentries,
                             position_cycle_exit_options=interval_cycle_exit_options,
                             stationary_action_reentries=stationary_reentries,
