@@ -2200,3 +2200,26 @@ Gast und die beiden wiederaufgenommenen Läufe
 bis Schritt 2.500 liegen unter
 `baby1-painted-cursor.39DZlcW9`. Laufende
 Vergleiche behalten ihren bisherigen Gast-Build.
+
+### Erste Modellminute mit kombinierter Motorrückmeldung
+
+Beide Arme mit 15-µs-Quorumsfenster erreichten
+Schritt 2.500 und bestanden den gepaarten Audit.
+Die Variante mit Rückmeldung quittierte 493
+Hemmimpulse nach blockierten Bewegungen.
+
+| Arm | Sichtbare Aufrufe | Unterschiedliche Funktionen | Blockierte Bewegungen |
+| --- | ---: | ---: | ---: |
+| Quorumsfenster | 1.203 | 2 | 4 |
+| Quorumsfenster mit Motorrückmeldung | 5 | 3 | 493 |
+
+Die erste Rückmeldung folgte auf eine blockierte
+Aufwärtsbewegung bei Schritt 9. Die erste
+abweichende Modellaktion erschien bei Schritt 15
+bei noch gleichem Eingangsbild. Die Eingangsbildfolge
+wich ab Schritt 16 ab. Der Rückmeldungsarm nutzte
+zusätzlich Schreiben, hatte aber deutlich weniger
+sichtbare Aufrufe und mehr blockierte Bewegungen.
+Dieser erste Messpunkt zeigt damit keinen Vorteil
+bei der Aufrufzahl. Der abschließende Vergleich
+umfasst alle drei vorgesehenen Positionen.
