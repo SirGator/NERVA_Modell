@@ -4,7 +4,7 @@ import argparse
 from hashlib import sha256
 from itertools import islice
 from pathlib import Path
-from statistics import mean
+from statistics import mean, median
 import subprocess
 from tempfile import TemporaryDirectory
 import json
@@ -52,6 +52,7 @@ def replay(source, stimulus, binary, output, windows, *, scratch=None):
                 "motor_active": sum(any(row["motor"]) for row in chunk),
                 "motor_spikes": sum(sum(row["motor"]) for row in chunk),
                 "final_mean_current": mean(chunk[-1]["current"]),
+                "final_median_current": median(chunk[-1]["current"]),
                 "weight_changes": sum(row["weight_changes"] for row in chunk),
             })
 

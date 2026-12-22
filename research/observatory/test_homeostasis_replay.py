@@ -25,7 +25,7 @@ class HomeostasisReplayTests(unittest.TestCase):
             ]
             active = [
                 {"end": 5_050_000, "motor": [2, 1], "current": [0.0, 0.5], "weight_changes": 2},
-                {"end": 5_100_000, "motor": [1, 0], "current": [0.5, 1.0], "weight_changes": 4},
+                {"end": 5_100_000, "motor": [1, 0], "current": [0.0, 0.0, 1.5], "weight_changes": 4},
             ]
 
             def restore(folder, key, destination):
@@ -58,7 +58,7 @@ class HomeostasisReplayTests(unittest.TestCase):
                 self.assertEqual(report["stimulus_journal"], "recording")
                 self.assertEqual(report["results"]["active"], [{
                     "windows": 2, "motor_active": 2, "motor_spikes": 4,
-                    "final_mean_current": 0.75, "weight_changes": 6,
+                    "final_mean_current": 0.5, "final_median_current": 0.0, "weight_changes": 6,
                 }])
                 active[1]["end"] = rows[1]["end"]
                 with self.assertRaisesRegex(ValueError, "wrong model clock"):
