@@ -2006,3 +2006,36 @@ auf. Im vorigen Intervall gab es dort keine.
 Die beobachtete Quorumslage hängt damit auch vom
 Intervall ab. Die Zufallskontrolle nutzte erneut
 alle zwölf Funktionen.
+
+## Quorumsfenster mit lokaler Motorrückmeldung
+
+Im ursprünglichen Quorumsvergleich rief der
+Fensterarm zwischen Schritt 15.001 und 17.500
+351-mal eine Funktion auf, darunter erstmals
+Buch und Radieren. Gleichzeitig verzeichnete er
+1.927 blockierte Bewegungen. Der Standardarm
+rief in diesem Intervall keine Funktion auf
+und verzeichnete 1.057 Blockierungen.
+
+Die bestehende lokale Motorrückmeldung kann
+jetzt mit dem nativen Quorumsfenster kombiniert
+werden. Nur eine vom Gast bestätigte blockierte
+Bewegung löst den Hemmimpuls für die betroffene
+Motorgruppe im Folgeschritt aus. Die Auswahl der
+Aktion bleibt beim Modell. Der gepaarte Versuch
+vergleicht das gleiche 15-µs-Fenster mit und ohne
+Rückmeldung bei Seed 90602 und identischer
+Gastumgebung bis Schritt 25.000. Das Audit
+prüft die Rückmeldung und lehnt zusätzliche
+Hostkorrekturen in beiden Armen ab.
+
+Der Aufbau liegt lokal unter
+`baby1-quorum-feedback.FAkkz1An`. Das native
+Binary wird aus festgehaltenen Git-Ständen
+gebaut. Der Versuch startet nach dem gemeinsamen
+Endpunkt des laufenden Quorumsfenster-Vergleichs.
+
+```sh
+python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
+  --seed 90602 --at-step 25000 --quorum-feedback
+```
