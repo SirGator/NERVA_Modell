@@ -1668,3 +1668,20 @@ Der Geräte-Audit bestätigte in den ersten 1.199 Fenstern
 des längeren Gastblocks 279 aktive Fenster. Das Journal
 enthielt bereits alle 1.200 Fenster. Der gemeinsame
 Gast- und Modellcheckpoint wurde noch geschrieben.
+
+Der native Integrationsaudit prüfte die Spannungen direkt
+an den Eingangsereignissen. Beide 40-Fenster-Abschnitte
+reproduzierten die Gastaufzeichnung für Befehle,
+Motorvektoren und Zeitgrenzen. Außerhalb der Refraktärzeit
+sank der Median des Abstands zwischen Schwelle und
+Potenzial plus Eingang von 0,03247 auf 0,02478. Zugleich
+stieg das fünfte Perzentil dieses Abstands von 0,00168
+auf 0,00881. Die seltenen schwellenächsten Integrationen
+entfernten sich somit von der Schwelle, während der
+Median sich annäherte. Die Zahl registrierter Spikes sank
+von 1.248 auf 26 und die Zahl der in die Refraktärzeit
+fallenden Integrationen von 1.246 auf 26. Das schließt
+eine Zunahme refraktär blockierter Eingänge in diesem
+Vergleich aus.
+Das Protokoll liegt unter
+`nerva-action-timing-IBUNpeiY/action-reuse.kMi1thsi/continuation-motor-integration.json`.
