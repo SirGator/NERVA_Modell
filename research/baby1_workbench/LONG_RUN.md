@@ -2143,3 +2143,19 @@ beendete das Zeitfenster aber ohne weitere
 Funktionsnutzung. Der Abschlussbericht schaltet
 den separat vorbereiteten Vergleich mit lokaler
 Motorrückmeldung frei.
+
+Der Abschlussaudit kann jetzt mit `--wait-seconds`
+auf die einzeln publizierten Checkpoints warten.
+Ein Arm, der seinen Zielcheckpoint bereits erreicht
+hat, gilt als fertig, während das Audit weiter auf
+die ausstehenden Arme wartet. Es liest die
+Checkpoint-Marker und prüft anschließend alle
+zugehörigen Journale. Ein abgelaufenes Zeitlimit
+benennt die noch ausstehenden Arme. Der Audit
+stoppt oder startet keine VM-Prozesse.
+
+```sh
+python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
+  --seed 90602 --at-step 25000 --from-step 22500 \
+  --quorum-feedback --wait-seconds 14400
+```

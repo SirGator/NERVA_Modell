@@ -2,6 +2,8 @@
 
 import argparse
 import json
+import math
+import time
 from pathlib import Path
 
 from baby0.state import load
@@ -13,10 +15,31 @@ from .study import MOTOR_ADAPTATION_ARMS, QUORUM_WINDOW_ARM, audit
 ARMS = ("joint-tie-break", "frozen", "random")
 
 
+def wait_for_checkpoints(folders, step, seconds):
+    require(math.isfinite(seconds) and seconds >= 0, "invalid checkpoint wait duration")
+    deadline = time.monotonic() + seconds
+    pending = {folder: folder / "current.json" for folder in folders}
+    while pending:
+        for folder, marker in list(pending.items()):
+            if not marker.exists() and not marker.is_symlink():
+                continue
+            try:
+                complete = load(marker)["step"] >= step
+            except FileNotFoundError:
+                continue
+            if complete:
+                del pending[folder]
+        if pending:
+            remaining = deadline - time.monotonic()
+            require(remaining > 0, f"checkpoint {step} still pending in: "
+                    + ", ".join(sorted(folder.name for folder in pending)))
+            time.sleep(min(10, remaining))
+
+
 def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptation=False,
                         include_controls=False, cycle_control=False, motor_duration=False,
                         motor_threshold=False, quorum_window=False, quorum_feedback=False,
-                        from_step=None):
+                        from_step=None, wait_seconds=None):
     require(sum((motor_feedback, motor_adaptation, cycle_control, motor_duration,
                  motor_threshold, quorum_window, quorum_feedback)) <= 1,
             "choose one motor intervention")
@@ -45,6 +68,8 @@ def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptat
             arms.extend((root / arm, arm, False) for arm in ARMS[1:])
     else:
         arms = [(root / f"{seed}-{arm}", arm, False) for arm in ARMS]
+    if wait_seconds is not None:
+        wait_for_checkpoints((folder for folder, _, _ in arms), step, wait_seconds)
     for folder, arm, feedback in arms:
         checkpoint = {"at_step": step}
         if from_step is not None:
@@ -94,6 +119,8 @@ def main():
     parser.add_argument("--at-step", type=int, required=True)
     parser.add_argument("--from-step", type=int,
                         help="also report actions after this earlier committed checkpoint")
+    parser.add_argument("--wait-seconds", type=float,
+                        help="wait for every arm's committed checkpoint before auditing")
     motors = parser.add_mutually_exclusive_group()
     motors.add_argument("--motor-feedback", action="store_true",
                         help="compare plastic runs in the native and feedback subdirectories")
@@ -121,7 +148,7 @@ def main():
         motor_threshold=args.motor_threshold,
         quorum_window=args.quorum_window,
         quorum_feedback=args.quorum_feedback,
-        from_step=args.from_step
+        from_step=args.from_step, wait_seconds=args.wait_seconds
     ), indent=2))
 
 

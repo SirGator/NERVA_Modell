@@ -11,7 +11,7 @@ from baby0.state import MAX_BYTES, MAX_RECORD_BYTES
 from baby0.vm import HEIGHT, WIDTH, ROOM_CURSOR, Surface, rendered_cursor_matches
 from neural_scaling import runner
 
-from .checkpoint_report import ARMS as CHECKPOINT_ARMS, compare_checkpoints
+from .checkpoint_report import ARMS as CHECKPOINT_ARMS, compare_checkpoints, wait_for_checkpoints
 from .motors import summarize
 from .report import compare
 from .study import (
@@ -111,6 +111,19 @@ class ReachableQuorum(unittest.TestCase):
 
 
 class CheckpointReport(unittest.TestCase):
+    def test_wait_tracks_each_arms_committed_checkpoint(self):
+        with TemporaryDirectory() as work:
+            first, second = (Path(work) / name for name in ("first", "second"))
+            first.mkdir()
+            second.mkdir()
+            (first / "current.json").write_text('{"step": 25}')
+            with self.assertRaisesRegex(ValueError, "pending in: second"):
+                wait_for_checkpoints([first, second], 25, 0)
+            (second / "current.json").write_text('{"step": 20}')
+            with patch("baby1_workbench.checkpoint_report.time.sleep",
+                       side_effect=lambda _: (second / "current.json").write_text('{"step": 25}')):
+                wait_for_checkpoints([first, second], 25, 30)
+
     def test_motor_duration_compares_native_arms(self):
         with TemporaryDirectory() as work:
             root = Path(work)
