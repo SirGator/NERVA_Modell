@@ -2790,3 +2790,43 @@ dieser Referenz nicht mehr sichtbar.
 Das Protokoll steht als
 `adaptive-second-motion-order-reproduced.json`
 im Ordner der Regelvergleiche.
+
+Nach 40 Modellsekunden im zweiten
+Anschlussblock lagen 797 von 800
+Aktionsfenstern mit Metaplastizität
+und 27 ohne vor. Im vierten
+200-Fenster-Abschnitt sendete der
+adaptive Arm in jedem Fenster eine
+Aktion und nutzte 173 unterschiedliche
+Kombinationen. Davon waren 133 aus
+dem vorherigen Block bekannt und
+40 dort noch nicht beobachtet.
+
+In der isolierten Bewegungsfolge
+dieses Abschnitts lagen 15
+Rückkehrbewegungen in Serien. Der
+Median der neu geordneten
+Verschiebungsfolgen lag bei 11 und
+das 95. Perzentil bei 19. Die
+längste beobachtete Serie umfasste
+drei Rückkehrbewegungen. Die
+auffällig langen Serien der frühen
+Abschnitte wiederholten sich damit
+hier nicht im selben Maß.
+Das Protokoll steht als
+`adaptive-second-paired-prefix-800.json`
+im Ordner der Regelvergleiche.
+
+Für eine Prüfung an einem zweiten
+Ausgangsnetz wurde ein gepaarter
+Replay mit Seed 55 gestartet.
+Beide Arme verwenden den früher
+gesicherten 256-Fenster-Checkpoint
+mit visueller Adaption und
+Richtungsregulation. Sie erhalten
+dieselben aufgezeichneten Mousepad-
+Bilder und Aktionskopien wie zuvor.
+Die andere Vorgeschichte und
+Regelkonfiguration gegenüber Seed 54
+begrenzen die direkte Zuordnung
+eines Unterschieds zum Seed.
