@@ -2920,3 +2920,27 @@ Klick lag fünfmal in der Gruppe, sowohl mit als auch
 ohne den Filter in der Rechnung auf denselben Quoren.
 Das ist eine Auswertung des laufenden Protokolls vor
 dem ersten gemeinsamen Checkpoint.
+
+### Erster gepaarter Checkpoint mit nativem Richtungsfilter
+
+Nach 2.500 Schritten hatten Richtungsfilter und motorische
+Hemmung dasselbe Startbild und dieselbe Netzwerktopologie.
+
+| Arm | Sichtbare Aufrufe | Entdeckte Funktionen | Blockierte Bewegungen | Exakte Zieltextbildungen |
+| --- | ---: | --- | ---: | ---: |
+| Motorische Hemmung | 0 | – | 1.210 | 0 |
+| Richtungsfilter | 5 | Muster | 2.249 | 0 |
+
+Die fünf Aufrufe mit Richtungsfilter gingen in dieser
+Modellminute mit mehr blockierten Bewegungen einher.
+Beide Arme blieben ohne Speicherung, Wiederherstellung
+oder Sendung des exakten Zieltexts. Der Stundenversuch
+läuft weiter.
+
+Im separaten Host-Kontrollversuch blieb der Cursor von
+Schritt 30.001 bis 32.500 erneut stehen, während der
+Kontrollarm je 1.250-mal A und B drückte. Der native
+Vergleich blieb überwiegend im Positionszyklus und
+erzielte zwei sichtbare Aufrufe. Die Anwendung der
+Hostregeln führte in diesem Intervall zu 579 weiteren
+Eingriffen und keinem sichtbaren Aufruf.
