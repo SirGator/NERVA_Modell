@@ -1625,3 +1625,23 @@ Funktionsaufrufe werden getrennt erfasst.
 python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
   --seed 90602 --at-step 25000 --motor-threshold
 ```
+
+### Erste Modellminute mit langsamer Motorschwelle
+
+Beide Arme bestanden das gepaarte Audit bei Schritt 2.500
+mit identischem Startbild und gleicher Graphstruktur.
+Die Aktionswahl war in beiden Armen nativ.
+
+| Arm | Sichtbare Aufrufe | Unterschiedliche Funktionen | Blockierte Bewegungen | Längste Positionsalternation |
+| --- | ---: | ---: | ---: | ---: |
+| Standard-Motorschwelle | 1.036 | 4 | 5 | 5 |
+| Langsame Motorschwelle | 119 | 8 | 497 | 12 |
+
+Die langsamere Schwelle ging mit einer breiteren
+Funktionsauswahl und weniger Aufrufen einher. Der Arm
+rief Buch, Zählen, Zeichnen, Radieren, Seite, Muster,
+Senden und Form auf. Er bewegte sich häufiger und
+traf dabei häufiger eine Randbegrenzung. Die gemessene
+Vielfalt beschreibt die Exploration dieser ersten
+Modellminute. Eine nachhaltige Wiederverwendung ist
+an diesem Checkpoint noch nicht belegt.
