@@ -283,7 +283,6 @@ Xfce-Bildschirmfoto-Werkzeugs. Alle 1.200 Entscheidungen
 stimmten mit dem parallel mitgeführten Modellprozess
 überein. Das gespeicherte CPU-Modell und die letzte
 Aktionskopie wurden gegen das Journal geprüft.
-Die Wiederholung mit einem zweiten Seed läuft.
 
 Der Minutenversuch verwendet den Aufruf des regulierten
 Arms mit `--steps 1200` und dem pixelgleichen Startbild
@@ -310,9 +309,39 @@ beobachtete Muster. Beide starteten mit demselben
 Kamerabild. Der Unterschied in der Bewegungsausgabe
 stammt aus einem einzelnen gepaarten Netzstart.
 
-Der Geräte-Audit bestätigte alle 1.200 Fenster. Das
-Journal des Gefrierarms hat SHA-256
-`dae8ecae19183bf01604fb0587b0fa340046b3a3e5eaa0eb20b37995ddc312a8`.
-Der erste Versuch mit Seed 55 verlor während der
-Exploration die Verbindung zum Gast. Der erneute
-Versuch verwendet den unveränderten Startcheckpoint.
+### Gepaarter Minutenvergleich der Lernregime
+
+Nach Wiederherstellung des zweiten Testgasts wurden alle
+vier Arme abgeschlossen. Bei Seed 54 lief der plastische
+Arm zuerst. Bei Seed 55 begann der eingefrorene Arm.
+Die Startbilder waren pixelgleich. Der Geräte-Audit
+prüfte alle 4.800 Fenster. In jedem Fenster sandte das
+Modell einen Richtungsbefehl. Die Richtungsregel und die
+reguläre Aktionskopie blieben in beiden Lernregimen aktiv.
+Die Gefrierbedingung schaltet Lernen, Strukturentwicklung
+und Homöostase gemeinsam ab.
+
+| Seed | Lernregime | Ortsänderungen | Blockierte Bewegungen | Rückkehr zur vorletzten Position | Neue Handlungsmuster | Klicks |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 54 | Plastisch | 1.185 | 15 | 387 | 547 | 380 |
+| 54 | Eingefroren | 1.067 | 133 | 387 | 520 | 384 |
+| 55 | Plastisch | 1.166 | 34 | 355 | 583 | 467 |
+| 55 | Eingefroren | 1.082 | 118 | 520 | 425 | 583 |
+
+In diesen beiden Netzstarts gab es mit aktiver Plastizität
+mehr wirksame Bewegungen und mehr neue Handlungsmuster.
+Die eingefrorenen Modelle erzeugten mehr Klicks. Die
+Auswertung zählt ausgeführte Befehle und Zeigerpositionen.
+Für die Wiederverwendung einer bestimmten Umweltwirkung
+sind eigene Messungen nötig.
+
+Der erste Versuch mit Seed 55 verlor während der Erkundung
+die Gastverbindung. Seine Aufnahmen sind archiviert. Der
+erfolgreiche Neustart verwendete denselben Startcheckpoint und
+bestand die pixelgenaue Prüfung vor der Übergabe.
+
+| Arm | SHA-256 des Journals |
+| --- | --- |
+| 54 eingefroren | `dae8ecae19183bf01604fb0587b0fa340046b3a3e5eaa0eb20b37995ddc312a8` |
+| 55 eingefroren | `871d15eb684f693f29c1938d2ada8b0370edc1d7c64f7fb4b1ad8e8bebc4ed47` |
+| 55 plastisch | `82a9fa2857b40c0004ce9cc01cbe1d0352440eee55af085c886e76db54e7de1d` |
