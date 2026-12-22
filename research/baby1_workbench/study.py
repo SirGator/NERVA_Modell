@@ -550,7 +550,7 @@ def main():
     args = parser.parse_args()
     if args.at_step is not None and not args.summary:
         parser.error("--at-step requires --summary")
-    if args.audit or args.summary:
+    if args.audit or args.summary or args.replay_native:
         print(json.dumps(audit(args.folder.resolve(), args.audit, args.replay_native,
                                at_step=args.at_step)))
     else:

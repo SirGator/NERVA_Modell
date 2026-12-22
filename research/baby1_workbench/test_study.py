@@ -19,7 +19,8 @@ from .motors import summarize
 from .report import compare
 from .study import (
     FOLLOWUP_ARMS, MAX_JOURNAL_BYTES, MOTOR_ADAPTATION_ARMS, STEP_US, cycle_exit_action, earliest_group,
-    earliest_group, reachable_action, reachable_quorum_delays, stationary_action_reentry, validate_click,
+    earliest_group, main as study_main, reachable_action, reachable_quorum_delays,
+    stationary_action_reentry, validate_click,
 )
 
 from .workflow import NoteWorkflow
@@ -126,6 +127,15 @@ class ReachableQuorum(unittest.TestCase):
 
 
 class CheckpointReport(unittest.TestCase):
+    def test_native_replay_dispatches_to_audit_without_starting_a_guest(self):
+        argv = ["study", "existing-run", "--replay-native"]
+        with patch("sys.argv", argv), patch("builtins.print"), \
+                patch("baby1_workbench.study.audit", return_value={}) as audit, \
+                patch("baby1_workbench.study.run") as run:
+            study_main()
+        audit.assert_called_once_with(Path("existing-run").resolve(), None, True, at_step=None)
+        run.assert_not_called()
+
     def test_wait_tracks_each_arms_committed_checkpoint(self):
         with TemporaryDirectory() as work:
             first, second = (Path(work) / name for name in ("first", "second"))
