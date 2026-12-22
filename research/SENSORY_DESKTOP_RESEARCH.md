@@ -1396,3 +1396,16 @@ ihre Ausgaben abwichen. Der Versuch prüft deshalb die
 motorische Reaktion auf dieselbe Eingabefolge.
 Das Protokoll liegt unter
 `nerva-action-timing-IBUNpeiY/motor-rule-interaction.8Fw5kB1N/recorded-mousepad-report.json`.
+
+Die Ortsprüfung der jeweils 160 Kamerabilder verwendete einen
+exakten RGB-Ausschnitt der Mousepad-Menüleiste. Bei Sollwert 50
+war er in 84 Bildern sichtbar, davon 33 mit gesendetem Befehl.
+Bei Sollwert 35 war er in 158 Bildern sichtbar, davon 157 mit
+gesendetem Befehl. In beiden Journals fehlten die beiden
+Bildmerkmale für Abmeldedialog und Anmeldung. Damit blieb der
+Großteil der Befehle des 35er-Arms mit sichtbarer Menüleiste
+verbunden. Die Kategorisierung erfasst die Sichtbarkeit dieses
+Ausschnitts und prüft bei verdeckter Leiste nicht, welche
+Anwendung fokussiert war. Die Bildprüfung ist in
+`nerva-action-timing-IBUNpeiY/action-reuse.kMi1thsi/application-visibility.json`
+gesichert.
