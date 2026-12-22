@@ -125,8 +125,8 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
     require(not note_symbols or note_target is not None, "note symbols require a note target")
     instruction = (note_instruction(note_target, symbols=note_symbols)
                    if note_target is not None else None)
-    require(not motor_feedback or (arm == "joint-tie-break" and not reachable_quorum),
-            "motor feedback requires native joint-tie-break decisions")
+    require(not motor_feedback or (arm in ("joint-tie-break", QUORUM_WINDOW_ARM) and not reachable_quorum),
+            "motor feedback requires native quorum selection")
     require(not avoid_position_cycle or reachable_quorum,
             "position cycle control requires reachable quorum")
     require(not reachable_quorum or arm in TIE_BREAK_ARMS,

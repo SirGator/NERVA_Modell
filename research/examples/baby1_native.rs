@@ -466,8 +466,8 @@ impl Agent {
     }
 
     fn blocked_motion(&mut self, direction: &str) -> Result<()> {
-        if self.mode != Mode::JointTieBreak || self.clock == 0 {
-            return Err("blocked-motion feedback requires an active joint-tie-break agent".into());
+        if !matches!(self.mode, Mode::JointTieBreak | Mode::JointQuorumWindow) || self.clock == 0 {
+            return Err("blocked-motion feedback requires an active quorum-selection agent".into());
         }
         let group = ACTIONS[..4].iter().position(|&action| action == direction)
             .ok_or("blocked-motion feedback requires a movement direction")?;
@@ -646,7 +646,14 @@ mod tests {
 
     #[test]
     fn blocked_motion_targets_one_motor_group_and_survives_serialization() -> Result<()> {
-        let mut agent = Agent::new(90601, Mode::JointTieBreak, Competition::Baseline)?;
+        for mode in [Mode::JointTieBreak, Mode::JointQuorumWindow] {
+            check_blocked_motion(mode)?;
+        }
+        Ok(())
+    }
+
+    fn check_blocked_motion(mode: Mode) -> Result<()> {
+        let mut agent = Agent::new(90601, mode, Competition::Baseline)?;
         let frame = [0; 192];
         assert!(agent.blocked_motion("right").is_err());
         agent.observe(&frame, 8, 8, false)?;

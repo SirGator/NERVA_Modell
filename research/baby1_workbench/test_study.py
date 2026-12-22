@@ -202,6 +202,11 @@ class CheckpointReport(unittest.TestCase):
                 manifest.write_text(json.dumps(cfg))
                 with self.assertRaisesRegex(ValueError, "unexpected motor feedback"):
                     compare_checkpoints(root, 90602, 5000, motor_feedback=True)
+                cfg["arm"] = "joint-quorum-window"
+                (root / "native" / "manifest.json").write_text(json.dumps(cfg))
+                manifest.write_text(json.dumps(dict(cfg, motor_feedback=True)))
+                report = compare_checkpoints(root, 90602, 5000, quorum_feedback=True)
+                self.assertEqual([row["name"] for row in report], ["native", "feedback"])
 
 
     def test_motor_adaptation_keeps_the_same_start_and_seed(self):
