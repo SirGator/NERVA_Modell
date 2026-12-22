@@ -1741,3 +1741,30 @@ acht Wiedereintritte in Positionszyklen gegenüber
 belegen einzelne Wiederholungen und die Nutzung
 weiterer Funktionen. Das Intervall enthält keine
 Aufgabenprobe für situationsgerechte Auswahl.
+
+### Zeitabstand zum ersten bewegenden Alternativquorum
+
+Das Audit misst pro blockierter Bewegung die
+Differenz zwischen dem global frühesten Quorum und
+dem frühesten Quorum für eine andere erreichbare
+Position. Ein Abstand von null bedeutet einen
+exakten Gleichstand.
+
+| Intervall und Arm | Bewegende Alternativen | Gleichstände | Median, µs | Maximum, µs |
+| --- | ---: | ---: | ---: | ---: |
+| 7.500–10.000, Standard-Motorschwelle | 109 | 0 | 5 | 67 |
+| 7.500–10.000, langsame Motorschwelle | 272 | 1 | 37 | 82 |
+| 150.000–175.000, plastisch mit Losregel | 17.815 | 1.154 | 12 | 15 |
+| 150.000–175.000, eingefroren | 0 | 0 | – | – |
+| 150.000–175.000, Zufall | 248 | 138 | 0 | 3.052 |
+
+Eine Losregel für exakte Gleichstände kann im
+plastischen Arm nur bei 1.154 der 17.815 blockierten
+Schritte eine bewegende Alternative berücksichtigen.
+Eine Auswahl aus Quoren innerhalb von 15 µs nach dem
+ersten Quorum hätte in diesem aufgezeichneten
+Intervall alle bewegenden Alternativen erfasst.
+Das ist eine Aussage über gespeicherte Quorumszeiten.
+Die Wirkung einer solchen Auswahl auf nachfolgende
+Sensorbilder und lokale Gewichtsänderungen bleibt
+im geschlossenen VM-Lauf zu prüfen.

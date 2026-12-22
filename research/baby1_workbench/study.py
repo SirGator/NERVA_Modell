@@ -7,6 +7,7 @@ import json
 import re
 from collections import Counter, deque
 from pathlib import Path
+from statistics import median
 from tempfile import TemporaryDirectory
 
 from baby0.guest import NOTE_INSTRUCTION_PREFIX, NOTE_SYMBOL_SUFFIX
@@ -85,6 +86,23 @@ def cycle_exit_action(result, xy, history):
 def stationary_action_reentry(history, action):
     """Return whether an action returns to a two-action alternation."""
     return len(history) == 2 and action == history[0] and action != history[1]
+
+
+def reachable_quorum_delays(result, xy):
+    """Return earliest usable action and movement delays from the first quorum."""
+    quorums = result["quorum_us"]
+    first = min((time for time in quorums if time is not None), default=None)
+    if first is None:
+        return None, None
+    reachable, displacing = [], []
+    for candidate, time in zip(MOTOR_ACTIONS, quorums, strict=True):
+        if time is not None:
+            position, _, blocked = motion(xy, candidate)
+            if not blocked:
+                reachable.append(time - first)
+                if position != xy:
+                    displacing.append(time - first)
+    return min(reachable, default=None), min(displacing, default=None)
 
 
 def note_instruction(target, *, symbols=False):
@@ -258,7 +276,7 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
     interval_uses = Counter()
     interval_blocked_actions = Counter()
     interval_blocked_with_alternative = 0
-    interval_blocked_with_movement = 0
+    interval_blocked_movement_delays = []
     interval_cycle_reentries = interval_cycle_exit_options = 0
     stationary_actions = deque(maxlen=2)
     stationary_steps = longest_stationary_alternation = 0
@@ -356,14 +374,10 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                 if from_step is not None and from_step <= step < requested_step:
                     if blocked:
                         interval_blocked_actions[action] += 1
-                        reachable = []
-                        for candidate, time_us in zip(MOTOR_ACTIONS, result["quorum_us"], strict=True):
-                            if time_us is not None:
-                                position, _, blocked_candidate = motion(previous_xy, candidate)
-                                if not blocked_candidate:
-                                    reachable.append(position)
-                        interval_blocked_with_alternative += bool(reachable)
-                        interval_blocked_with_movement += any(pos != previous_xy for pos in reachable)
+                        reachable, movement = reachable_quorum_delays(result, previous_xy)
+                        interval_blocked_with_alternative += reachable is not None
+                        if movement is not None:
+                            interval_blocked_movement_delays.append(movement)
                     if xy != previous_xy:
                         stationary_actions.clear()
                         stationary_steps = 0
@@ -442,7 +456,14 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                             blocked_moves=blocked_moves - start_blocked,
                             blocked_actions=dict(sorted(interval_blocked_actions.items())),
                             blocked_moves_with_reachable_quorum=interval_blocked_with_alternative,
-                            blocked_moves_with_displacing_quorum=interval_blocked_with_movement,
+                            blocked_moves_with_displacing_quorum=len(interval_blocked_movement_delays),
+                            blocked_movement_delays_us=dict(
+                                ties=interval_blocked_movement_delays.count(0),
+                                minimum=min(interval_blocked_movement_delays, default=None),
+                                median=median(interval_blocked_movement_delays)
+                                if interval_blocked_movement_delays else None,
+                                maximum=max(interval_blocked_movement_delays, default=None),
+                            ),
                             position_cycle_reentries=interval_cycle_reentries,
                             position_cycle_exit_options=interval_cycle_exit_options,
                             stationary_action_reentries=stationary_reentries,

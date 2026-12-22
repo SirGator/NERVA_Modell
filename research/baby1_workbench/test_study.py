@@ -15,7 +15,7 @@ from .motors import summarize
 from .report import compare
 from .study import (
     FOLLOWUP_ARMS, MAX_JOURNAL_BYTES, MOTOR_ADAPTATION_ARMS, STEP_US, cycle_exit_action, earliest_group,
-    reachable_action, stationary_action_reentry, validate_click,
+    reachable_action, reachable_quorum_delays, stationary_action_reentry, validate_click,
 )
 
 from .workflow import NoteWorkflow
@@ -48,6 +48,18 @@ class ClickReceipts(unittest.TestCase):
 
 
 class ReachableQuorum(unittest.TestCase):
+    def test_quorum_delays_distinguish_stationary_and_displacing_actions(self):
+        xy = (80, 200)
+        self.assertEqual(reachable_quorum_delays(
+            {"quorum_us": [1, 5, None, None, 2, None, None]}, xy,
+        ), (1, 4))
+        self.assertEqual(reachable_quorum_delays(
+            {"quorum_us": [1, 1, None, None, None, None, None]}, xy,
+        ), (0, 0))
+        self.assertEqual(reachable_quorum_delays(
+            {"quorum_us": [1, None, None, None, None, None, None]}, xy,
+        ), (None, None))
+
     def test_stationary_action_cycle_requires_two_distinct_actions(self):
         self.assertTrue(stationary_action_reentry(["click", "b"], "click"))
         self.assertFalse(stationary_action_reentry(["click", "click"], "click"))
