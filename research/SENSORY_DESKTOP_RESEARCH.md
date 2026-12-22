@@ -2508,3 +2508,36 @@ Die Regeln waren eingefroren und der Gast
 lief während dieser Probe nicht. Die Daten
 stehen als `motor-swap-320-report.json`
 im Ordner der Regelvergleiche.
+
+Der Gewichtsversuch wurde um drei
+Interpolationsstufen erweitert. Jede der 105
+Afferenzen wurde zwischen ihrem Kontrollwert
+und adaptiven Wert interpoliert. Die beiden
+Empfängerzustände blieben eingefroren und
+erhielten jeweils dieselben zwei
+40-Fenster-Eingabefolgen. Die Endpunkte
+reproduzierten die Ergebnisse des vollständigen
+Tauschs exakt.
+
+| Anteil adaptiver Gewichte | Gewichtssumme | Motorische Spikes im Kontrollzustand | Motorische Spikes im adaptiven Zustand |
+| --- | ---: | ---: | ---: |
+| 0 % | 26,928 | 19–25 | 1 |
+| 25 % | 27,624 | 1.723–1.764 | 1 |
+| 50 % | 28,320 | 2.520–2.582 | 1–2 |
+| 75 % | 29,016 | 3.040–3.060 | 415–505 |
+| 100 % | 29,712 | 3.431–3.467 | 1.778–1.883 |
+
+Die Spannen geben beide aufgezeichneten
+Eingabefolgen an. Der Kontrollzustand reagierte
+bereits bei 25 % adaptivem Anteil mit deutlich
+mehr Spikes. Der adaptive Zustand reagierte
+erst bei den getesteten Stufen ab 75 % stark.
+Damit hängt die Wirkung derselben
+Gewichtseinstellung wesentlich vom
+Empfängerzustand ab. Die Stufen lokalisieren
+keinen exakten Schwellenwert. Sie eignen sich
+auch nicht zur Bestimmung einer optimalen
+Gewichtssumme für den laufenden Desktop.
+Das Protokoll steht als
+`motor-swap-320-interpolation.json` im Ordner
+der Regelvergleiche.

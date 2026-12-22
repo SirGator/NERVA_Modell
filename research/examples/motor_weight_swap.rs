@@ -18,6 +18,9 @@ struct Experiment {
     control: PathBuf,
     adaptive: PathBuf,
     observations: Vec<Input>,
+    /// Fractions of the difference from each recipient to its donor.
+    #[serde(default)]
+    fractions: Vec<f32>,
 }
 
 fn motor_weights(target: &Model, donor: &Model) -> Result<Vec<(SynapseId, f32)>> {
@@ -73,6 +76,13 @@ fn main() -> Result<()> {
     if plan.observations.is_empty() {
         return Err("at least one observation is required".into());
     }
+    if plan
+        .fractions
+        .iter()
+        .any(|f| !f.is_finite() || !(0.0..=1.0).contains(f))
+    {
+        return Err("interpolation fractions must be finite and within 0..=1".into());
+    }
     let mut control = Model::load_checkpoint(&plan.control)?;
     let mut adaptive = Model::load_checkpoint(&plan.adaptive)?;
     if control.next_observation_us() != adaptive.next_observation_us()
@@ -97,14 +107,14 @@ fn main() -> Result<()> {
         let other = motor_weights(recipient, donor)?;
         let mut sham = recipient.diagnostic_fork()?;
         let mut swapped = recipient.diagnostic_fork()?;
-        for (id, value) in own {
+        for &(id, value) in &own {
             sham.diagnostic_synapse_weight(id, value)?;
         }
         if !sham.same_replay_state(recipient) {
             return Err("rewriting unchanged motor weights altered replay state".into());
         }
         let count = other.len();
-        for (id, value) in other {
+        for &(id, value) in &other {
             swapped.diagnostic_synapse_weight(id, value)?;
         }
         result[label] = json!({
@@ -112,6 +122,25 @@ fn main() -> Result<()> {
             "sham": evaluate(&mut sham, &plan.observations, &frames)?,
             "swapped": evaluate(&mut swapped, &plan.observations, &frames)?,
         });
+        if !plan.fractions.is_empty() {
+            let mut curve = Vec::new();
+            for &fraction in &plan.fractions {
+                let mut branch = recipient.diagnostic_fork()?;
+                let mut mass = 0.0;
+                for (&(id, original), &(_, donor)) in own.iter().zip(&other) {
+                    let original = f64::from(original);
+                    let weight =
+                        (original + f64::from(fraction) * (f64::from(donor) - original)) as f32;
+                    branch.diagnostic_synapse_weight(id, weight)?;
+                    mass += f64::from(weight);
+                }
+                curve.push(json!({
+                    "fraction":fraction,"mass":mass,
+                    "response":evaluate(&mut branch, &plan.observations, &frames)?,
+                }));
+            }
+            result[label]["curve"] = json!(curve);
+        }
     }
     println!("{result}");
     Ok(())
