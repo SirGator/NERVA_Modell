@@ -3072,3 +3072,25 @@ Wiederverwendung folgt.
 Die verifizierten Intervallberichte liegen in den Messverzeichnissen
 als `checkpoint-57500-quorum-controls.json` und
 `checkpoint-10000-quorum-recovery.json`.
+
+### Fünfte Modellminute der Motorstudie und 24 Minuten Zieltext
+
+Zwischen Schritt 10.001 und 12.500 blieb der Cursor in beiden
+Armen des Motorversuchs stehen. Nach den 73 `pattern`-Aufrufen
+im vorigen Intervall wählte der Hemmungsarm je 1.250-mal B und
+eine blockierte Aufwärtsbewegung. Der Ein-Schritt-Richtungsfilter
+wählte je 1.250-mal blockierte Abwärts- und Rechtsbewegungen.
+Kein Arm rief in diesem Intervall eine Funktion auf oder bildete
+den exakten Zieltext. Die Aufrufe des Hemmungsarms setzten sich
+damit in der folgenden Modellminute nicht fort.
+
+Im parallelen Zieltext-Stundenlauf rief der plastische Arm
+zwischen Schritt 57.501 und 60.000 keine Funktion auf.
+Der eingefrorene Arm rief erstmals `write` auf und die
+Zufallskontrolle erreichte 236 Aufrufe verteilt über alle
+zwölf Funktionen. Die Zufallskontrolle bildete den exakten
+Zieltext sechsmal und sendete ihn einmal. In keinem Arm
+wurde er gespeichert oder wiederhergestellt.
+
+Die Reports heißen `checkpoint-12500-quorum-recovery.json`
+und `checkpoint-60000-quorum-controls.json`.
