@@ -110,6 +110,19 @@ class NativeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "observer or checkpoint changed"):
                 journal.native_input(folder, meta, observer=source)
 
+    def test_device_audit_rejects_an_unreported_or_different_motor_current_limit(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            meta = dict(parent="parent", new_environment=True, protocol="independent-desktop",
+                        apps=["continue"], motor_homeostasis_input_rate=35.0,
+                        motor_homeostasis_current_limit=1.0)
+            for recorded in ({}, {"motor_homeostasis_current_limit": 0.5}):
+                journal.store(folder / "header.json.gz",
+                              dict(keys=[], motor_homeostasis_input_rate=35.0, **recorded))
+                with patch.object(audit_task, "recorded_inputs", return_value=(meta, [], [])):
+                    with self.assertRaisesRegex(ValueError, "unexpected motor homeostasis"):
+                        audit_task.audit(folder)
+
     def test_task_free_transfer_retains_feedback_but_starts_at_the_new_pointer(self):
         with tempfile.TemporaryDirectory() as work:
             parent, child = (Path(work) / name for name in ("source", "new-guest"))
