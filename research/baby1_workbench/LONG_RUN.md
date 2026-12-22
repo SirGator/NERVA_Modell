@@ -2159,3 +2159,44 @@ python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
   --seed 90602 --at-step 25000 --from-step 22500 \
   --quorum-feedback --wait-seconds 14400
 ```
+
+### Systemzeiger als Quelle verbleibender Bildabweichungen
+
+Bei zwei weiteren 128-Schritte-Läufen mit
+Cursorprüfung wichen fünf Folgebilder voneinander
+ab. Die erste Abweichung lag bei Schritt 38
+innerhalb von 16 × 23 Pixeln an der Cursorposition
+(404, 664). Im Differenzbild war die Form des
+weißen Systemzeigers sichtbar. Die gezeichnete
+Cursorposition, gewählte Aktion und Gastquittung
+stimmten in diesem Schritt überein.
+
+In einem getrennten Gast-Build blendet ein
+GTK-`realize`-Handler den Systemzeiger des
+Zeichenfensters aus:
+
+```python
+window = widget.get_window()
+cursor = Gdk.Cursor.new_for_display(window.get_display(), Gdk.CursorType.BLANK_CURSOR)
+window.set_cursor(cursor)
+```
+
+Der Baby-1-Cursor wird weiter vom Gast gezeichnet
+und mit der optischen Positionsprüfung kontrolliert.
+Zwei Läufe dieses Builds mit Seed 90602 und je
+128 Schritten reproduzierten alle Eingangs- und
+Folgebilder, Aktionen, Gastquittungen, nativen
+Resultate sowie den Modellcheckpoint exakt.
+In beiden Läufen trat ein sichtbarer
+Funktionsaufruf auf. Damit ist die Wiederholung
+innerhalb dieses Gast-Builds geprüft. Die
+Laufresultate sind wegen des geänderten
+Sensorbilds nicht direkt mit den bisherigen
+Gastversionen vergleichbar.
+
+Bildpaare und Differenzbild liegen lokal unter
+`baby1-optical-frames.ngeisg84`. Der alternative
+Gast und die beiden wiederaufgenommenen Läufe
+bis Schritt 2.500 liegen unter
+`baby1-painted-cursor.39DZlcW9`. Laufende
+Vergleiche behalten ihren bisherigen Gast-Build.
