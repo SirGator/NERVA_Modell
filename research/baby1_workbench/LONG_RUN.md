@@ -1579,3 +1579,23 @@ Erreichbarkeitskorrekturen und keinen Eingriff
 durch die Pendelregel. Die Unterschiede in Aufrufen
 und Funktionsvielfalt wurden daher mit
 Erreichbarkeitskorrekturen beobachtet.
+
+### Abschluss des nativen Motorvergleichs nach zehn Modellminuten
+
+Beide Arme mit Seed 90602 erreichten 25.000 Schritte
+ohne Neustart und ohne Eingriff in die native Aktionswahl.
+
+| Arm | Sichtbare Aufrufe | Unterschiedliche Funktionen | Blockierte Bewegungen | Längste Positionsalternation |
+| --- | ---: | ---: | ---: | ---: |
+| Einstufige Hemmung | 3.971 | 6 | 4.131 | 5 |
+| Zweistufige Hemmung | 3 | 1 | 8.265 | 3 |
+
+Die zweistufige Hemmung änderte 1.425.880 lokale Gewichte
+gegenüber 1.198.477 im einstufigen Arm. Die drei
+Funktionsaufrufe der zweistufigen Variante fanden bereits
+in der ersten Modellminute statt. Dieser Aufbau zeigt
+damit keinen Vorteil für Exploration. Der Einstufenarm
+erzielte im früheren Vierarmversuch 8.204 Aufrufe bei
+demselben Seed. Die Anzahl der Aufrufe ist über diese
+getrennten Ausführungen nicht stabil. Dauer und Dosis
+wurden im Zweistufenarm gemeinsam verändert.
