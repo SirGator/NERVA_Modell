@@ -3606,3 +3606,33 @@ ein lokales Ereignis. In vier der
 ersten fünf vollständigen Abschnitte
 lagen die Serien innerhalb der
 jeweiligen Permutationsreferenz.
+
+Der versiegelte adaptive Checkpoint
+bei 826,4 Modellsekunden erhielt im
+gekreuzten Replay dieselben 400 frühen
+Desktopbeobachtungen und Aktionskopien
+wie der zuvor geprüfte Zustand bei
+706,4 Modellsekunden. In beiden Armen
+blieben lokale Plastizität und
+Metaplastizität aktiv und die Topologie
+fixiert. Nur die motorische Homöostase
+wurde im Vergleichsarm ausgeschaltet.
+
+| Abschnitt | Motorspikes mit Homöostase | Ohne Homöostase |
+| --- | ---: | ---: |
+| 1–100 | 4.540 | 4.600 |
+| 101–200 | 4.463 | 4.410 |
+| 201–300 | 4.472 | 4.138 |
+| 301–400 | 4.471 | 3.928 |
+
+Beide Arme gaben in allen 400 Fenstern
+Tasten aus. Wie am Checkpoint bei
+706,4 Sekunden stieg die Motoraktivität
+im letzten Abschnitt mit Homöostase.
+Im ersten Abschnitt war die Richtung
+umgekehrt. Der Vergleich betrifft
+damit auch die Dauer des Eingriffs.
+Die Befehle wurden im Gast nicht
+ausgeführt. Der vollständige Bericht
+liegt als `adaptive-826-crossed-homeostasis.json`
+im Ordner der Regelvergleiche.
