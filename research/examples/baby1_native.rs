@@ -54,7 +54,6 @@ const EFFECTORS: usize = ACTIONS.len() - 1;
 const COMPETITORS: usize = MOTOR + EFFECTORS * PER_ACTION;
 const CELLS: usize = COMPETITORS + EFFECTORS;
 const STEP_US: u64 = 24_000;
-const MOTOR_QUORUM_WINDOW_US: u64 = 15;
 const MAX_FILE: u64 = 64 * 1024 * 1024;
 const MAGIC: &[u8] = b"BABY1\x01";
 
@@ -76,6 +75,8 @@ enum Mode {
     JointMotorSlowThreshold,
     #[serde(rename = "joint-quorum-window")]
     JointQuorumWindow,
+    #[serde(rename = "joint-quorum-window-22")]
+    JointQuorumWindow22,
 }
 
 impl Mode {
@@ -84,7 +85,15 @@ impl Mode {
     }
 
     fn breaks_ties(self) -> bool {
-        matches!(self, Self::JointTieBreak | Self::JointQuorumWindow) || self.adapts_motor()
+        self == Self::JointTieBreak || self.quorum_window_us().is_some() || self.adapts_motor()
+    }
+
+    fn quorum_window_us(self) -> Option<u64> {
+        match self {
+            Self::JointQuorumWindow => Some(15),
+            Self::JointQuorumWindow22 => Some(22),
+            _ => None,
+        }
     }
 
     fn adapts_motor(self) -> bool {
@@ -425,12 +434,12 @@ impl Agent {
             .peekable();
         let leading = early.next();
         let native = leading.filter(|_| early.peek().is_none()).unwrap_or(EFFECTORS);
-        let selected = match self.mode {
-            Mode::Random => self.draw_action(ACTIONS.len()),
-            Mode::JointQuorumWindow => {
+        let selected = match (self.mode, self.mode.quorum_window_us()) {
+            (Mode::Random, _) => self.draw_action(ACTIONS.len()),
+            (_, Some(window_us)) => {
                 let eligible: Vec<_> = motor_quorum.into_iter().enumerate()
                     .filter(|&(_, time)| matches!((first, time), (Some(first), Some(time))
-                        if time - first <= MOTOR_QUORUM_WINDOW_US))
+                        if time - first <= window_us))
                     .map(|(index, _)| index)
                     .collect();
                 match eligible.as_slice() {
@@ -439,7 +448,7 @@ impl Agent {
                     _ => eligible[self.draw_action(eligible.len())],
                 }
             }
-            mode if mode.breaks_ties() && native == EFFECTORS && leading.is_some() =>
+            (mode, _) if mode.breaks_ties() && native == EFFECTORS && leading.is_some() =>
             {
                 let tied: Vec<_> = leading.into_iter().chain(early).collect();
                 tied[self.draw_action(tied.len())]

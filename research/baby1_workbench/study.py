@@ -28,12 +28,12 @@ ORIGINS = ((340, 194), (340, 394), (940, 394))
 ARMS = ("joint", "frozen", "random")
 FOLLOWUP_ARMS = ("joint", "joint-tie-break", "random")
 QUORUM_WINDOW_ARM = "joint-quorum-window"
-QUORUM_WINDOW_US = 15
+QUORUM_WINDOWS_US = {QUORUM_WINDOW_ARM: 15, "joint-quorum-window-22": 22}
 MOTOR_ACTIONS = ("left", "right", "up", "down", "click", "a", "b")
 MOTOR_ADAPTATION_ARMS = (
     "joint-motor-adaptation", "joint-motor-adaptation-two-step", "joint-motor-slow-threshold",
 )
-TIE_BREAK_ARMS = {"joint-tie-break", QUORUM_WINDOW_ARM, *MOTOR_ADAPTATION_ARMS}
+TIE_BREAK_ARMS = {"joint-tie-break", *QUORUM_WINDOWS_US, *MOTOR_ADAPTATION_ARMS}
 LEARNING_ARMS = {"joint", *TIE_BREAK_ARMS}
 
 
@@ -298,7 +298,7 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
     interval_position_changes = 0
     interval_click_delays = Counter()
     click_index = MOTOR_ACTIONS.index("click")
-    quorum_window = QUORUM_WINDOW_US if cfg["arm"] == QUORUM_WINDOW_ARM else 0
+    quorum_window = QUORUM_WINDOWS_US.get(cfg["arm"], 0)
     stationary_actions = deque(maxlen=2)
     stationary_steps = longest_stationary_alternation = 0
     stationary_reentries = 0
@@ -352,8 +352,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                 eligible = earliest_group(result)
                 strict = eligible[0] if len(eligible) == 1 else "wait"
                 require(result["native"] == strict, "native quorum readout differs")
-                if cfg["arm"] == QUORUM_WINDOW_ARM:
-                    candidates = earliest_group(result, window_us=QUORUM_WINDOW_US)
+                if quorum_window:
+                    candidates = earliest_group(result, window_us=quorum_window)
                     require(action in (candidates or ("wait",)), "action escaped the quorum window")
                 elif cfg["arm"] in TIE_BREAK_ARMS and len(eligible) > 1:
                     require(action in eligible, "tie resolution escaped the earliest group")
@@ -551,7 +551,7 @@ def main():
     parser.add_argument("folder", type=Path)
     parser.add_argument("--seed", type=int, default=90601)
     parser.add_argument("--arm", choices=tuple(dict.fromkeys((
-        *ARMS, *FOLLOWUP_ARMS, *MOTOR_ADAPTATION_ARMS, QUORUM_WINDOW_ARM,
+        *ARMS, *FOLLOWUP_ARMS, *MOTOR_ADAPTATION_ARMS, *QUORUM_WINDOWS_US,
     ))), default="joint")
     parser.add_argument("--block-steps", type=int, default=12)
     parser.add_argument("--steps", type=int, default=72)
