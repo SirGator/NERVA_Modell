@@ -897,6 +897,16 @@ unter `motor-projection.PIrXMuId` im selben privaten Archiv.
 Das Diagnoseprogramm nimmt die zusätzlichen Anteile als
 JSON-Feld `"recovery": [0.011, 0.125]` entgegen.
 
+Der nächste gemeinsame Checkpoint ist bei 518,4
+Modellsekunden gesichert. Der Geräte-Audit bestätigte
+alle 2.400 Fenster des zweiten Blocks. In diesem Block
+gab es keine Gerätebefehle und keine Motorspikes. Die
+Stichproben des sichtbaren Abmeldedialogs lagen bei
+einem mittleren RGB-Kanalwert von 82,5. Der dritte
+Block führt den gespeicherten Gast- und Modellzustand
+weiter. Der zweite CPU-Checkpoint hat SHA-256
+`6efb92516da2e2d5445fe53f70149b5f31077b4e7f2e20c6e99c540c3e2e9d44`.
+
 #### Erste physische Modellminute mit lokaler Ratenkorrektur
 
 Für Seed 54 waren der Startbildschirm und die ausführbare
@@ -990,8 +1000,19 @@ stieg in beiden Fällen.
 Die Vorschläge aus dem Replay wurden nicht an den Gast
 gesendet. Die Daten und CPU-Zwischenstände liegen privat
 unter `nerva-action-timing-IBUNpeiY/motor-metaplasticity.h2uuy7MO`.
-Der Vergleich setzt die Spuren für beide Seeds bis Fenster
-1.200 fort.
+Der Vergleich bis Fenster 1.200 bestätigte bei beiden Seeds
+den Erhalt der Motorgewichte. Die Vielfalt der Vorschläge
+war über die ganze Modellminute geringer. Die Klickzahl
+nahm bei Seed 54 ab und bei Seed 55 zu.
+
+| Seed | Summe der Motorgewichte bisher → LTD 0,5 | Verschiedene Muster bisher → LTD 0,5 | Klickfenster bisher → LTD 0,5 |
+| ---: | ---: | ---: | ---: |
+| 54 | 90,54 → 130,00 | 525 → 227 | 380 → 79 |
+| 55 | 92,25 → 133,17 | 558 → 254 | 467 → 655 |
+
+Der Kontrollarm reproduzierte in beiden Fällen alle 1.200
+Entscheidungen, Motorvektoren und Zeitgrenzen. Seine CPU-
+Endzustände waren bytegleich mit den physischen Referenzen.
 
 Dass der bisherige Pfad lesbar bleibt, wurde am privaten
 CPU-Checkpoint des Bibliotheksgasts geprüft. Der neue
@@ -1000,3 +1021,94 @@ bytegenau und reproduzierte danach 128 Beobachtungen
 einschließlich der Motorvektoren, Spikezahlen und
 Modellzeiten. Der Vollbild-Gastlauf verwendet weiterhin
 seine eigene Checkpoint-Kette.
+
+#### Lokale Anpassung der motorischen Lernempfindlichkeit
+
+Mit `--motor-metaplasticity` führt die unmittelbare
+Pair-STDP-Regel für jede aktive motorische Afferenz je eine
+Spur für positive und negative Änderungen. Jede Spur
+speichert den geglätteten Betrag des bisherigen Vorschlags
+und die aktuelle Lernempfindlichkeit. Der aktuelle Vorschlag
+verwendet zunächst die gespeicherten Faktoren. Danach
+bewegt der beobachtete Unterschied zum Erwartungswert die
+Empfindlichkeit innerhalb ihres Bereichs. Wiederholte
+gleichartige Vorschläge senken sie zur Untergrenze.
+Abweichende Vorschläge können sie wieder anheben.
+
+Der effektive Faktor ist das Produkt aus Synapsenfaktor,
+Zellfaktor und dem Grundfaktor der motorischen Region.
+Die Zelle bildet ihre lokale Feuerrate mit einer
+Zeitkonstante von zwei Modellsekunden. Über dem
+experimentellen Zielwert von 80 Hz dämpft sie positive
+und negative Gewichtsänderungen gemeinsam. Die
+Homöostase des intrinsischen Stroms und des Strukturtriebs
+folgt ihrer eigenen Regel. Die neuronale Dämpfung
+übersteigt den Faktor eins nie.
+
+| Faktor | LTP | LTD |
+| --- | ---: | ---: |
+| Synapse bei erster Beobachtung | 1 | 0,625 |
+| Untergrenze bei wiederholten Vorschlägen | 0,6 | 0,125 |
+| Motorischer Grundfaktor | 1 | 0,8 |
+
+Je Lernvorschlag wird die zuständige Spur mit einem
+Anteil von 1/256 aktualisiert. Der Vorschlagsbetrag wird
+mit 0,00012 normiert und bei eins begrenzt. Die Parameter
+dienen dem Vergleich mit der festen LTD-Skalierung und
+sind Forschungswerte.
+
+```bash
+python3 -B -m observatory.live "$STATE" "$OUT" "${OPTIONS[@]}" \
+  --motor-metaplasticity
+```
+
+Die nativen Checkpoints sichern beide Synapsenspuren
+und die Feuerratenspuren. Beim Entfernen einer Synapse
+oder Zelle werden ihre Spuren entfernt. Der Neustarttest
+erhält bereits angepasste Faktoren und die folgenden
+Motorimpulse. Lean prüft den Einheitsbereich einer
+Mischung und die Abnahme eines gewichteten Fehlers bei
+konstantem Vorschlag in exakter reeller Arithmetik. Die
+Kontraktion bezieht sich auf die Lernspur unter dieser
+Bedingung. Die Stabilität des rückgekoppelten Netzes ist
+eine eigene empirische Frage. [Formale Kontraktionsschranke](https://github.com/SirGator/NERVA_Math/commit/9a2ef4c)
+
+Im ersten Replay-Abschnitt veränderten sich die
+Synapsenfaktoren an allen 105 motorischen Afferenzen
+beider Seeds. Der Median der effektiven LTD-Skala lag
+nach 320 Fenstern bei 0,150 für Seed 54 und bei 0,147
+für Seed 55. Der zelluläre Faktor lag im Median bei
+eins. Bei Seed 55 dämpften einzelne Motorzellen mit
+höherer Feuerrate ihre Updates geringfügig.
+
+| Seed | Summe der Motorgewichte Basis / feste LTD / adaptiv | Verschiedene Muster Basis / feste LTD / adaptiv | Klickfenster Basis / feste LTD / adaptiv |
+| ---: | ---: | ---: | ---: |
+| 54 | 118,50 / 127,21 / 129,68 | 150 / 181 / 188 | 43 / 58 / 51 |
+| 55 | 120,11 / 129,57 / 132,21 | 199 / 187 / 195 | 144 / 185 / 174 |
+
+Die Eingabebilder und rückgemeldeten Geräteaktionen sind
+in allen drei Bedingungen aufgezeichnete Referenzen.
+Die adaptive Variante sendete ihre Vorschläge im Replay
+nicht an den Gast. Die neuen Beobachter laden zudem
+reale CPU-Checkpoints der Versionen 1 bis 4 und
+speichern sie bytegenau erneut. Die Replays und die
+Kompatibilitätsprüfung liegen privat unter
+`nerva-action-timing-IBUNpeiY/adaptive-motor-gains.BklWSTHR`.
+
+Nach 1.200 Fenstern erzeugte die adaptive Regel in beiden
+Seeds mehr Handlungsmuster als die feste LTD-Variante.
+Der bisherige Kontrollarm erreichte die größte Vielfalt.
+Die Motorgewichtssumme lag in beiden adaptiven Armen über
+ihrem jeweiligen Ausgangswert von 125,76 und 128,00.
+
+| Seed | Summe der Motorgewichte Basis / feste LTD / adaptiv | Verschiedene Muster Basis / feste LTD / adaptiv | Klickfenster Basis / feste LTD / adaptiv |
+| ---: | ---: | ---: | ---: |
+| 54 | 90,54 / 130,00 / 141,13 | 525 / 227 / 343 | 380 / 79 / 89 |
+| 55 | 92,25 / 133,17 / 143,90 | 558 / 254 / 345 | 467 / 655 / 628 |
+
+Der Median der effektiven LTD-Skala betrug am Ende 0,128
+beziehungsweise 0,122. Der zelluläre Faktor lag dann im
+Median bei 0,928 und 0,890. In beiden Seeds wurde der
+adaptive Replay nach Fenster 320 aus dem gespeicherten
+Zustand fortgesetzt. Die physische Prüfung beider Seeds
+ist für den freigegebenen Vergleichsgast eingeplant.

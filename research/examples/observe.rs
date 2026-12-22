@@ -12,7 +12,7 @@ use nerva::{
 use nerva_qemu::{Result, capture::Frame, vision_encoder::Encoding};
 use nerva_vm::model::{
     Architecture, KeyboardLayout, Model, ModelConfig, SensorConfig, SensorMode, SpikeCoding, Step,
-    WINDOW_US,
+    WINDOW_US, motor_metaplasticity_config,
 };
 #[path = "observe/protocol.rs"]
 mod protocol;
@@ -314,6 +314,10 @@ fn check_settings(model: &Model, settings: &Settings) -> Result<()> {
         || model.visual_exposure_enabled() != settings.visual_exposure
         || rule.three_factor_config() != three_factor
         || rule.contribution_filter() != contribution
+        || rule.metaplasticity_config()
+            != settings
+                .motor_metaplasticity
+                .then(motor_metaplasticity_config)
         || rule.rate_correction_tau_us()
             != settings.rate_correction.then_some(protocol::RATE_TAU_US)
         || rule.weight_update_mode() != WeightUpdateMode::DirectF32
@@ -746,6 +750,49 @@ mod tests {
     }
 
     #[test]
+    fn native_restart_preserves_learned_motor_gains() -> Result<()> {
+        let mut config: Settings = serde_json::from_value(settings())?;
+        config.motor_metaplasticity = true;
+        config.cells = 64;
+        let mut model = config.build()?;
+        let frame = Frame::new(8, 8, vec![255; 192])?;
+        for _ in 0..32 {
+            model.step(&frame)?;
+        }
+        let mut changed = 0;
+        let start = nerva::core::SimTime(model.next_observation_us());
+        for edge in model.network().synapses() {
+            let post = model.network().neuron(edge.post()).unwrap();
+            if let Some(factors) =
+                model
+                    .diagnostic_learning_rule()
+                    .metaplasticity_factors(edge.id(), post, start)
+                && factors.synapse != motor_metaplasticity_config().ceiling
+            {
+                changed += 1;
+            }
+        }
+        assert!(changed > 0);
+        let path = std::env::temp_dir().join(format!(
+            "nerva-adaptive-plasticity-{}.nvm",
+            std::process::id()
+        ));
+        model.save_checkpoint(&path)?;
+        let result = Model::load_checkpoint(&path);
+        std::fs::remove_file(path)?;
+        let mut restored = result?;
+        check_settings(&restored, &config)?;
+        assert!(model.same_replay_state(&restored));
+        let a = model.step(&frame)?;
+        let b = restored.step(&frame)?;
+        assert_eq!(a.motor_counts, b.motor_counts);
+        assert!(model.same_replay_state(&restored));
+        config.motor_metaplasticity = false;
+        assert!(check_settings(&restored, &config).is_err());
+        Ok(())
+    }
+
+    #[test]
     fn restored_exposure_uses_the_previous_frame_and_keeps_motor_feedback() -> Result<()> {
         let mut settings: Settings = serde_json::from_value(settings())?;
         settings.keyboard = "full".into();
@@ -809,6 +856,7 @@ mod tests {
                 pair_stdp: false,
                 rate_correction: false,
                 motor_plasticity: None,
+                motor_metaplasticity: false,
                 neuromodulation: false,
                 distributed: false,
                 motor_scale: None,

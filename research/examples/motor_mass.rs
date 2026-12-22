@@ -44,6 +44,8 @@ fn pools(state: &Model, fresh: &Model) -> Result<Vec<Vec<Contact>>> {
             != fresh.diagnostic_learning_rule().three_factor_config()
         || state.diagnostic_learning_rule().contribution_filter()
             != fresh.diagnostic_learning_rule().contribution_filter()
+        || state.diagnostic_learning_rule().metaplasticity_config()
+            != fresh.diagnostic_learning_rule().metaplasticity_config()
     {
         return Err("settings differ from checkpoint".into());
     }
@@ -140,8 +142,10 @@ fn panel(
     drop(fresh);
     let first_motor = state.sensor_config().channels() + state.processing_ids().len();
     let boundary = SimTime(state.next_observation_us() - 1);
-    let local_state = (0..groups.len())
-        .map(|index| -> Result<_> {
+    let local_state = groups
+        .iter()
+        .enumerate()
+        .map(|(index, contacts)| -> Result<_> {
             let id = NeuronId((first_motor + index) as u64);
             let mut cell = state
                 .network()
@@ -150,10 +154,22 @@ fn panel(
                 .clone();
             cell.advance_to(boundary)?;
             let s = cell.homeostatic_state();
-            Ok(json!({
+            let mut diagnostics = json!({
                 "input_rate":s.input_avg,"firing_rate":s.firing_avg,
                 "current":s.intrinsic_current,"structural_drive":s.structural_drive,
-            }))
+            });
+            let rule = state.diagnostic_learning_rule();
+            if rule.metaplasticity_config().is_some() {
+                diagnostics["metaplasticity"] =
+                    json!(contacts.iter().filter_map(|edge| {
+                    rule.metaplasticity_factors(edge.id, &cell, boundary).map(|p| json!({
+                        "id":edge.id.0, "synapse":<[f32;2]>::from(p.synapse),
+                        "neuron":<[f32;2]>::from(p.neuron), "region":<[f32;2]>::from(p.region),
+                        "effective":<[f32;2]>::from(p.effective()),
+                    }))
+                }).collect::<Vec<_>>());
+            }
+            Ok(diagnostics)
         })
         .collect::<Result<Vec<_>>>()?;
     state.freeze()?;

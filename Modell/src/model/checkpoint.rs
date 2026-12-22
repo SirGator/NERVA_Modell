@@ -197,6 +197,10 @@ impl Model {
 
     fn validate_checkpoint(&self) -> Result<()> {
         self.simulation.validate_checkpoint()?;
+        let learning = self.simulation.plasticity_rule();
+        if learning.metaplasticity_config().is_some() && learning.three_factor_config().is_some() {
+            return Err("checkpoint combines metaplasticity and delayed learning".into());
+        }
         let sensor = self.sensor_config();
         sensor.validate()?;
         if let Some(exposure) = self.visual_exposure {

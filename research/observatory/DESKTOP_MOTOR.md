@@ -428,8 +428,26 @@ verschiedenen Handlungsmuster von 126 auf 158. Zugleich
 sanken die wirksamen Zeigerbewegungen von 187 auf 155.
 Der reale Bilderstrom kann sich durch die anderen Klicks
 und Radaktionen ändern und damit die Richtungswahl in
-späteren Fenstern beeinflussen. Die ganze Modellminute
-und der zweite Netzstart werden separat ausgewertet.
+späteren Fenstern beeinflussen.
+
+Nach der vollständigen Modellminute bestätigte der
+Geräte-Audit alle 1.200 Fenster. Beide Bedingungen
+erzeugten in jedem Fenster eine Ausgabe. Die zusätzliche
+Nutzungshemmung brachte häufiger Klicks und mehr neue
+Muster hervor. Der Zeiger wurde zugleich häufiger am
+Bildschirmrand blockiert.
+
+| Maß für Seed 54 | Ratenkorrektur | Ratenkorrektur und Nutzungshemmung |
+| --- | ---: | ---: |
+| Verschiedene Handlungsmuster | 341 | 447 |
+| Links- und Rechtsklicks | 142 | 425 |
+| Abwärtsrollen | 977 | 560 |
+| Wirksame Zeigerbewegungen | 1.165 | 855 |
+| Blockierte Bewegungen | 35 | 345 |
+
+Die Startpixel waren identisch. Der physische Vergleich
+mit Seed 55 läuft. Die vollständigen Geräteprotokolle
+liegen im Unterverzeichnis `physical` des privaten Archivs.
 
 | Arm | SHA-256 des Journals |
 | --- | --- |

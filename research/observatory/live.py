@@ -30,6 +30,7 @@ def model_settings(args, motor_plasticity):
                 pair_stdp=args.pair_stdp, distributed=args.distributed, motor_scale=args.motor_scale,
                 **({"rate_correction": True} if args.rate_correction else {}),
                 **({"motor_plasticity": motor_plasticity} if motor_plasticity is not None else {}),
+                **({"motor_metaplasticity": True} if args.motor_metaplasticity else {}),
                 **({"split_desktop_motor": True} if args.split_desktop_motor else {}),
                 **({"desktop_direction_regulation": True} if args.desktop_direction_regulation else {}),
                 **({"desktop_button_regulation": True} if args.desktop_button_regulation else {}),
@@ -178,6 +179,8 @@ def run(args):
         motor_plasticity = [1.0 if scale is None else scale for scale in scales]
         if not all(0.0 <= scale <= 1.0 for scale in motor_plasticity):
             raise ValueError("motor LTP and LTD scales must lie in 0..=1")
+        if args.motor_metaplasticity:
+            raise ValueError("select fixed or adaptive motor plasticity")
     if args.act_every > 1 and (args.mode != "tap" or not args.preopened):
         raise ValueError("periodic actuation is a preopened tap-only development condition")
     if not (state / "machine.qcow2").is_file() or not (state / "iso.sha256").is_file():
@@ -199,6 +202,8 @@ def run(args):
             raise ValueError("cannot add rate correction to an existing checkpoint")
         if motor_plasticity is not None and motor_plasticity != old["config"].get("motor_plasticity"):
             raise ValueError("cannot change motor plasticity on an existing checkpoint")
+        if args.motor_metaplasticity and not old["config"].get("motor_metaplasticity"):
+            raise ValueError("cannot add motor metaplasticity to an existing checkpoint")
         if args.split_desktop_motor and not old["config"].get("split_desktop_motor"):
             raise ValueError("cannot change the motor groups of an existing checkpoint")
         if args.desktop_direction_regulation and not old["config"].get("desktop_direction_regulation"):
@@ -252,9 +257,10 @@ def run(args):
         raise ValueError("split desktop motor output requires desktop mouse keys")
     if config.get("visual_exposure") and config["coding"] == "on_off":
         raise ValueError("visual exposure requires a brightness-based encoder")
-    if (config.get("motor_plasticity") is not None and config["architecture"] == "hippocampal"
+    if ((config.get("motor_plasticity") is not None or config.get("motor_metaplasticity"))
+            and config["architecture"] == "hippocampal"
             and not config["pair_stdp"]):
-        raise ValueError("motor plasticity scaling requires pair STDP")
+        raise ValueError("motor plasticity policies require pair STDP")
     inhibition = config.get("blocked_motion_inhibition")
     motion_feedback = inhibition is not None or config.get("desktop_direction_regulation", False)
     if motion_feedback and not config.get("split_desktop_motor"):
@@ -459,6 +465,8 @@ def main():
                         help="scale potentiation of motor afferents between zero and one")
     parser.add_argument("--motor-ltd-scale", type=float,
                         help="scale depression of motor afferents between zero and one")
+    parser.add_argument("--motor-metaplasticity", action="store_true",
+                        help="adapt motor-afferent LTP and LTD locally while running pair STDP")
     parser.add_argument("--distributed", action="store_true", help="cover all core cells and balance motor pool sizes")
     parser.add_argument("--motor-scale", type=float, help="multiplier on initial motor projection weights")
     parser.add_argument("--coding", choices=["poisson", "on_off", "deterministic"], default="poisson")

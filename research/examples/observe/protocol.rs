@@ -38,6 +38,8 @@ pub struct Settings {
     #[serde(default)]
     pub motor_plasticity: Option<PlasticityScale>,
     #[serde(default)]
+    pub motor_metaplasticity: bool,
+    #[serde(default)]
     pub distributed: bool,
     #[serde(default)]
     pub motor_scale: Option<f32>,
@@ -96,22 +98,25 @@ impl Settings {
             coding: self.coding.parse()?,
             ..SensorConfig::default()
         };
-        let learning = match self.motor_plasticity {
-            Some(scale) => {
-                if !self.pair_stdp
-                    && (self.neuromodulation || config.architecture == Architecture::Hippocampal)
-                {
-                    return Err("motor plasticity scaling requires pair STDP".into());
-                }
-                LearningRule::PairStdpWithMotorPlasticity(scale)
-            }
-            None if self.pair_stdp => LearningRule::PairStdp,
-            None => LearningRule::Automatic,
+        if (self.motor_metaplasticity || self.motor_plasticity.is_some())
+            && !self.pair_stdp
+            && (self.neuromodulation || config.architecture == Architecture::Hippocampal)
+        {
+            return Err("motor plasticity policies require pair STDP".into());
+        }
+        let learning = match (self.motor_metaplasticity, self.motor_plasticity) {
+            (true, Some(_)) => return Err("select fixed or adaptive motor plasticity".into()),
+            (true, None) => LearningRule::PairStdpWithMotorMetaplasticity,
+            (false, Some(scale)) => LearningRule::PairStdpWithMotorPlasticity(scale),
+            (false, None) if self.pair_stdp => LearningRule::PairStdp,
+            (false, None) => LearningRule::Automatic,
         };
         let mut model = Model::with_sensor_and_learning(config, sensor, learning)?;
         if self.desktop_direction_regulation {
             if !self.split_desktop_motor {
-                return Err("desktop direction regulation requires separate desktop motor groups".into());
+                return Err(
+                    "desktop direction regulation requires separate desktop motor groups".into(),
+                );
             }
             model.enable_desktop_direction_regulation()?;
         }

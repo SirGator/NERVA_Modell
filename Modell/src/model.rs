@@ -112,6 +112,8 @@ pub enum LearningRule {
     PairStdp,
     /// Scale local pair updates of motor afferents by the sign of the update.
     PairStdpWithMotorPlasticity(nerva::learning::PlasticityScale),
+    /// Adapt the learning gains of motor afferents from local pair proposals.
+    PairStdpWithMotorMetaplasticity,
     ThreeFactor,
     /// Same three-factor timing with synapse-local f64 publication carry.
     ThreeFactorAccumulated,
@@ -121,6 +123,21 @@ pub enum LearningRule {
     ThreeFactorGain64,
     ThreeFactorPotentiatingOnly,
     ThreeFactorDepressingOnly,
+}
+
+pub fn motor_metaplasticity_config() -> nerva::learning::MetaplasticityConfig {
+    use nerva::learning::{MetaplasticityConfig, PlasticityScale};
+
+    MetaplasticityConfig {
+        role: NeuronRole::Motor,
+        floor: PlasticityScale::new(0.6, 0.125).unwrap(),
+        ceiling: PlasticityScale::new(1.0, 0.625).unwrap(),
+        regional: PlasticityScale::new(1.0, 0.8).unwrap(),
+        adaptation: 1.0 / 256.0,
+        reference_step: 0.00012,
+        firing_tau_us: 2_000_000.0,
+        firing_target_hz: 80.0,
+    }
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -382,7 +399,9 @@ impl Model {
             LearningRule::Automatic => {
                 config.neuromodulation || config.architecture == Architecture::Hippocampal
             }
-            LearningRule::PairStdp | LearningRule::PairStdpWithMotorPlasticity(_) => false,
+            LearningRule::PairStdp
+            | LearningRule::PairStdpWithMotorPlasticity(_)
+            | LearningRule::PairStdpWithMotorMetaplasticity => false,
             LearningRule::ThreeFactor
             | LearningRule::ThreeFactorAccumulated
             | LearningRule::ThreeFactorConstantPositive
@@ -419,6 +438,9 @@ impl Model {
                     scale,
                 },
             ),
+            LearningRule::PairStdpWithMotorMetaplasticity => {
+                rule.with_metaplasticity(motor_metaplasticity_config())?
+            }
             LearningRule::ThreeFactorGain64 => rule.with_learning_signal_gain(64.)?,
             LearningRule::ThreeFactorPotentiatingOnly => {
                 rule.with_contribution_filter(nerva::learning::WeightContribution::PotentiatingOnly)
