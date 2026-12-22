@@ -2869,3 +2869,23 @@ prüft die 50 Modellminuten nach der Exploration mit
 `--quorum-recovery`. Die Befehle und die gepinnte
 Framework-Revision liegen unter
 `baby1-native-blocked-recovery.628UDFAw`.
+
+Im zweiten Intervall des Host-Kontrollarms, von
+Schritt 27.501 bis 30.000, lieferten beide Arme null
+sichtbare Funktionsaufrufe und je 2.500 zu späte
+Klick-Quoren. Der native Arm wechselte 2.500-mal die
+Position innerhalb seines vertikalen Zweierzyklus.
+Im Host-Kontrollarm blieb die Position stehen. Er
+wählte je 1.250-mal A und B bei 642 zusätzlichen
+Hosteingriffen. Die Positionszyklen wurden in diesem
+Intervall durch alternierende Tastenaktionen abgelöst.
+Die geringere Zahl von Positionszyklen ging damit in
+dieser Minute ohne zusätzlichen Funktionsabruf einher.
+
+Im neuen nativen Versuch bestätigte das Live-Protokoll
+bei Schritt 40 eine erste Reaktion auf eine blockierte
+Aufwärtsbewegung. Der Arm mit Richtungsfilter nahm das
+Abwärtsquorum und änderte seine Position. Der
+Hemmungsarm wählte in diesem Schritt ebenfalls abwärts.
+Der Vergleich des vollständigen ersten Checkpoints
+läuft noch.
