@@ -1336,6 +1336,15 @@ Ihr Vorversuch stoppte am Abmeldedialog ohne Modellfenster
 und ohne Gerätebefehl. Beim Replay ergab der so gespeicherte
 CPU-Zustand bytegenau denselben Checkpoint wie die Quelle.
 
+Im ersten Mousepad-Arm mit aktiver STDP und Sollwert 50
+bestätigte der Geräte-Audit alle 160 Fenster. In 55 Fenstern
+gingen Befehle an den Gast. Die Kamerafolge zeigt, dass
+Tastendrücke Inhalt in das zunächst leere Dokument einfügten.
+Der Gegenarm mit Sollwert 35 lud denselben Modellstand und
+hatte denselben Fingerabdruck des ersten Kamerabilds. Die
+Aufzeichnungen liegen unter
+`nerva-action-timing-IBUNpeiY/action-reuse.kMi1thsi`.
+
 Im ersten Vierfachvergleich erhielten alle Arme dasselbe
 gehaltene Bild aus einer offenen Mousepad-Sitzung, denselben
 Checkpoint nach 638,4 Modellsekunden und keine neuen
