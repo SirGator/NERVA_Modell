@@ -2350,3 +2350,21 @@ Bewegung blockiert wurde. Der eingefrorene Arm
 nutzte Zeichnen in diesem Lauf erstmals.
 Der Stundenendpunkt wird weiterhin für alle
 vier Arme gemeinsam geprüft.
+
+### Erste Modellminute der Zieltextaufgabe ohne Systemzeiger
+
+Der gemeinsame Checkpoint bei Schritt 2.500 bestätigte
+die gleiche Aufgabenanzeige und das gleiche
+Graphinventar in allen drei Armen.
+
+| Arm | Sichtbare Aufrufe | Unterschiedliche Funktionen | Blockierte Bewegungen | Notiz-Wiederherstellungen | Zielsendungen |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Plastisch mit Quorumsfenster | 5 | 1 | 2.263 | 0 | 0 |
+| Eingefroren | 0 | 0 | 0 | 0 | 0 |
+| Zufall | 298 | 6 | 36 | 30 | 0 |
+
+Der plastische Arm nutzte ausschließlich Muster.
+Die Zufallskontrolle erreichte bereits mehrere
+Wiederherstellungen, aber keine Sendung des exakten
+Zieltexts. Keiner der Arme vollendete die gewertete
+Bedienfolge. Der einstündige Vergleich läuft weiter.
