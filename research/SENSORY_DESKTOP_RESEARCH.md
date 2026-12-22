@@ -2291,3 +2291,34 @@ ist für den Vergleich mit dem bereits gesicherten
 zweiten Kontrollblock vorbereitet. Seine Ausführung
 setzt den vollständig geprüften ersten Checkpoint
 voraus.
+
+Die erste adaptive Modellminute ist vollständig
+aufgezeichnet. Vor dem gemeinsamen Checkpoint
+ließ sich das Präfix von 1.199 Fenstern in
+beiden Armen abschließend gegen die jeweils
+nachfolgende Aufnahme prüfen.
+
+| Metrik im 1.199-Fenster-Präfix | Ohne Metaplastizität | Mit Metaplastizität |
+| --- | ---: | ---: |
+| Fenster mit gesendeter Aktion | 279 | 1.199 |
+| Motorische Spikes | 2.637 | 54.055 |
+| Verschiedene Tastenkombinationen | 146 | 584 |
+| Wirksame Zeigerbewegungen | 63 | 536 |
+| Rückkehr zur vorherigen Zeigerposition | 13 | 152 |
+| Blockierte Bewegungen | 0 | 61 |
+| Klicks | 20 | 280 |
+| Scrollaktionen | 24 | 279 |
+
+Der Anteil der Rückkehrbewegungen lag im
+adaptiven Arm bei 28,4 % und im Kontrollarm
+bei 20,6 %. Der deutliche Unterschied im
+Aktivitätsniveau geht damit in diesem
+Einzelvergleich mit mehr unterschiedlichen
+Aktionen und zugleich mit häufigerem
+Zurückkehren einher. Ob sich das Verhalten
+nach weiterer Lernzeit stabilisiert oder
+auf andere Ausgangsnetze überträgt, ist
+offen. Der Gast- und Modellcheckpoint wurde
+noch geschrieben. Das Protokoll steht als
+`adaptive-long-paired-prefix-1199.json`
+im Ordner der Regelvergleiche.
