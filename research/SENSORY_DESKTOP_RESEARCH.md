@@ -3433,3 +3433,34 @@ Motorausfall von einem Verstummen
 des gesamten Netzes unterscheiden.
 Der dritte Basisblock wurde aus dem
 geprüften Checkpoint gestartet.
+
+Am Basischeckpoint bei 1.478,4
+Modellsekunden wurde die eingefrorene
+Motorstromprobe mit demselben Dialogbild
+und schwarzen Kontrollbild wiederholt.
+Jeder Arm lief 72 Fenster pro Bild.
+Die Motorgewichte blieben erhalten.
+Die unmittelbare Stromprobe verschob
+den negativen intrinsischen Strom der
+105 Motorzellen anteilig in Richtung null.
+
+| Intervention | Aktive Dialogfenster | Motorspikes beim Dialog |
+| --- | ---: | ---: |
+| Unverändert | 0 | 0 |
+| Scheineingriff | 0 | 0 |
+| Strom zu 12,5 % in Richtung null | 1 | 1 |
+| Strom zu 50 % in Richtung null | 60 | 403 |
+| Motorische Homöostase, Sollwert 35 | 61 | 1.853 |
+| Motorische Homöostase, Sollwert 50 | 0 | 0 |
+
+Beim schwarzen Bild blieben sämtliche
+Arme ohne Motoraktivität. Die Probe
+zeigt, dass sich die Motorantwort auch
+aus diesem späten Checkpoint bei
+erhaltenen Gewichten wieder auslösen
+lässt. Die Bilder wurden gehalten und
+die ausgegebenen Aktionen nicht im Gast
+ausgeführt. Die Anfrage, Einzelantworten
+und Zusammenfassung liegen im Ordner
+der Regelvergleiche unter
+`baseline-1478-motor-recovery-*`.
