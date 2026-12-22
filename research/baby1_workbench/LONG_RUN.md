@@ -3045,3 +3045,30 @@ mit motorischer Hemmung bewegte den Cursor 1.290-mal.
 Kein Klick-Quorum lag bei einem der Arme innerhalb
 des wirksamen Auswahlfensters. Sichtbare Funktionsaufrufe
 und exakte Zieltextbildungen blieben aus.
+
+### Zieltext bei 23 Modellminuten und nativer Richtungsfilter bei vier Minuten
+
+Im Zieltext-Stundenlauf mit Seed 90602 blieb der plastische Arm
+zwischen Schritt 50.001 und 57.500 ohne sichtbaren Funktionsaufruf.
+Er änderte 41-mal die Position, und 7.459 Bewegungen endeten an
+einer Grenze, obwohl jeweils ein anderes bewegendes Quorum vorlag.
+Alle 7.500 Klick-Quoren lagen außerhalb des Auswahlfensters.
+Der eingefrorene Arm verwendete `count` einmal erneut, die
+Zufallskontrolle erreichte 745 Aufrufe über alle zwölf Funktionen.
+Nur die Zufallskontrolle bildete in diesem Intervall den Zieltext
+(zwölfmal) und sendete ihn (dreimal). In keinem Arm wurde der
+Zieltext gespeichert oder wiederhergestellt.
+
+Im getrennten nativen Rückmeldungsversuch rief der Hemmungsarm
+zwischen Schritt 7.501 und 10.000 erstmals `pattern` auf, insgesamt
+73-mal. Er änderte 713-mal die Position. Der Ein-Schritt-Richtungsfilter
+änderte 36-mal die Position, blieb ohne Funktionsaufruf und wählte
+2.464-mal eine blockierte Bewegung. Der Filter veränderte die
+Kandidatengruppe bei 1.234 Entscheidungen. Beide Arme blieben ohne
+exakte Zieltextbildung. Der Befund stammt aus der Explorationsphase.
+Die Stundenläufe prüfen, ob auf frühe Funktionsaufrufe eine spätere
+Wiederverwendung folgt.
+
+Die verifizierten Intervallberichte liegen in den Messverzeichnissen
+als `checkpoint-57500-quorum-controls.json` und
+`checkpoint-10000-quorum-recovery.json`.
