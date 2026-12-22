@@ -3000,3 +3000,29 @@ nicht durchgeführt.
 Die Daten stehen als
 `adaptive-second-motor-current-weight-traffic-1200.json`
 im Ordner der Regelvergleiche.
+
+Der native Homöostase-Eingriff nutzt
+zwei Kopien desselben adaptiven
+Checkpoints. In einer Kopie wird nur
+die motorische Homöostase
+abgeschaltet. Lokale STDP,
+Metaplastizität und der bereits
+erreichte Eigenstromzustand bleiben
+erhalten. Beide Kopien erhalten
+dieselben aufgezeichneten Bilder
+und Aktionskopien. Die Topologie
+bleibt fest.
+
+Der Kurztest mit acht Fenstern
+reproduzierte im unveränderten Arm
+alle Motorvektoren, Befehle und
+Modellzeitgrenzen des Gastjournals.
+Bei abgeschalteter Homöostase
+blieb der Eigenstrom der Motorzellen
+konstant und synaptische
+Gewichtsänderungen wurden weiterhin
+registriert. Der vollständige
+Replay über 400 Fenster des zweiten
+Anschlussblocks läuft. Das Beispiel
+liegt unter
+`research/examples/motor_homeostasis_ablation.rs`.
