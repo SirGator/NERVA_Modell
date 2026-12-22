@@ -194,6 +194,13 @@ Laufverzeichnis verwendet werden. Eine laufende Auswertung mit
 `--live` liest nur vollständig geschriebene Journalzeilen.
 Bei mehreren Abschnitten werden alle aufeinanderfolgenden Verzeichnisse
 in zeitlicher Reihenfolge angegeben.
+Der Geräte-Audit prüft abgeschlossene Abschnitte einer freien
+Sitzung einschließlich der übernommenen Zeigerposition und
+der noch ausstehenden Aktionsrückmeldung.
+
+```bash
+python3 -m observatory.audit_task "$START_CHECKPOINT" "$CAMPAIGN/block-01"
+```
 
 Für einen neuen Gast mit demselben Netz genügt `--save-model`. Der
 Folgelauf verwendet `--carry-model` und eine neue Aufgabe. Das Netz

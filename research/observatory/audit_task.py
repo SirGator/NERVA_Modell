@@ -56,9 +56,11 @@ def audit_document(meta, setup):
 def audit(folder):
     meta = journal.validated(folder)
     fresh_file = meta.get("new_environment") and meta.get("document")
-    if (not (meta.get("task") or meta.get("document")) or meta["apps"] != ["continue"]
-            or (meta["parent"] and not fresh_file)):
-        raise ValueError("expected an initial visible desktop task")
+    independent = meta.get("protocol") == "independent-desktop"
+    continued = independent and meta["parent"] and not meta.get("new_environment")
+    if (not (independent or meta.get("task") or meta.get("document"))
+            or meta["apps"] != ["continue"] or (meta["parent"] and not (fresh_file or continued))):
+        raise ValueError("expected a desktop handover or an independent continuation")
     with gzip.open(folder / "header.json.gz") as stream:
         header = json.load(stream)
         layout = header["keys"]
@@ -66,7 +68,11 @@ def audit(folder):
         actions = list(map(json.loads, stream))
     handover, = [i for i, a in enumerate(actions) if a["type"] == "handover"]
     first = actions[0]
-    if meta.get("document"):
+    if continued or (independent and not (meta.get("document") or meta.get("task"))):
+        if handover != 0 or first["values"]:
+            raise ValueError("unexpected external action at the desktop handover")
+        task = None
+    elif meta.get("document"):
         task = audit_document(meta, actions[:handover+1])
         if "steady_type" in meta["document"]:
             for i in range(4):
@@ -92,17 +98,23 @@ def audit(folder):
                 or not meta.get("document", {}).get("preopened")))):
         raise ValueError("invalid release clock")
     cursor, previous = 0, []
+    pointer = [16384, 16384]
     blocked_feedback = None
     inhibition = meta["config"].get("blocked_motion_inhibition")
-    if fresh_file:
+    if fresh_file or continued:
         parent = Path(meta["parent"])
         if journal.fingerprint(parent / "meta.json") != meta["parent_hash"]:
             raise ValueError("changed model source")
         old = journal.validated(parent)
+        if continued:
+            inherited = ("config", "protocol", "mode", "iso", "library")
+            if (not old.get("native") or old.get("pointer") is None
+                    or any(meta.get(key) != old.get(key) for key in inherited)):
+                raise ValueError("different desktop or missing continuation state")
+            pointer = old["pointer"]
         previous = journal.native_feedback(old, header)
         blocked_feedback = old["native"].get("last_blocked_motion")
     counts = Counter()
-    pointer = [16384, 16384]
     for i, row in enumerate(rows):
         if row["executed"] != previous:
             raise ValueError(f"action copy differs at step {i}")
@@ -163,6 +175,8 @@ def audit(folder):
         counts["twin_matches"] += row["identical"] is True
     if cursor != len(events):
         raise ValueError("unaccounted device events")
+    if meta.get("pointer") is not None and meta["pointer"] != pointer:
+        raise ValueError("saved pointer differs from the device events")
     return dict(task=task, handover_seconds=(times[handover]-meta["clock"])/1e6,
                 windows=len(rows), **counts)
 

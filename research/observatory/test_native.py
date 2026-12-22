@@ -7,7 +7,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from . import journal, live, mirror
+from . import audit_task, journal, live, mirror
 
 
 class NativeTests(unittest.TestCase):
@@ -94,6 +94,46 @@ class NativeTests(unittest.TestCase):
                     changed = meta | {"native": meta["native"] | {"last_blocked_motion": wrong}}
                     with self.assertRaises(ValueError):
                         journal.native_input(folder, changed)
+
+    def test_device_audit_checks_the_pending_motion_and_pointer_of_a_continuation(self):
+        with tempfile.TemporaryDirectory() as work:
+            parent, child = (Path(work) / name for name in ("parent", "child"))
+            parent.mkdir()
+            child.mkdir()
+            common = dict(completed=True, apps=["continue"], steps=1, observations=1,
+                          protocol="independent-desktop", mode="desktop",
+                          config=dict(blocked_motion_inhibition=.5), pointer=[16384, 32767])
+            parent_journal = parent / "journal.jsonl"
+            parent_journal.write_text('{"i":0}\n')
+            journal.store(parent / "meta.json", dict(
+                common, journal_sha256=journal.fingerprint(parent_journal),
+                native=dict(offset=1, last_sent=["kp_2"], last_blocked_motion="kp_2"),
+            ))
+            journal.store(child / "header.json.gz", dict(offset=1, structure_at=1, keys=["kp_2"]))
+            events = (
+                dict(t=1, origin="extern", type="handover", values=[]),
+                dict(t=4, origin="neuronal", type="keys", values=[]),
+                dict(t=5, origin="neuronal", type="abs", values=[16384, 32767]),
+            )
+            (child / "actions.jsonl").write_text("".join(journal.compact(e) + "\n" for e in events))
+            log = child / "journal.jsonl"
+            row = dict(i=0, t=2, decided=3, keys=["kp_2"], sent=["kp_2"], executed=["kp_2"],
+                       blocked_motion="kp_2", blocked_feedback="kp_2", identical=True)
+
+            def save():
+                log.write_text(journal.compact(row) + "\n")
+                journal.store(child / "meta.json", dict(
+                    common, clock=0, parent=str(parent),
+                    parent_hash=journal.fingerprint(parent / "meta.json"),
+                    journal_sha256=journal.fingerprint(log),
+                ))
+
+            save()
+            self.assertEqual(audit_task.audit(child)["blocked_moves"], 1)
+            row["blocked_feedback"] = None
+            save()
+            with self.assertRaisesRegex(ValueError, "feedback differs"):
+                audit_task.audit(child)
 
     @unittest.skipUnless(journal.BINARY.exists(), "build --release --example observe")
     def test_no_partial_on_cancel_and_restart_at_last_action(self):
