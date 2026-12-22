@@ -1467,3 +1467,27 @@ Die stärkere und längere Hemmung veränderte damit bereits
 die Verteilung der Aktionen. An diesem Messpunkt ging
 die kürzere Alternation mit weniger Funktionsvielfalt
 einher. Der Vergleich läuft bis Schritt 25.000 weiter.
+
+## Gemeinsamer Stundenendpunkt des ursprünglichen Dreiervergleichs
+
+Der Abschlussbericht für Seed 90602 prüfte bei Schritt 150.000
+alle drei VM-Arme. Jeder Arm hatte 60 Checkpoints und eine
+durchgehende Modellstunde ohne Neustart oder Hosteingriff.
+Die Tabelle umfasst die 50 Modellminuten nach der
+Exploration bei Schritt 25.000.
+
+| Arm | Sichtbare Aufrufe | Zuvor beobachtete Funktionen erneut aufgerufen | Blockierte Bewegungen | Eintritte in Positionszyklen |
+| --- | ---: | ---: | ---: | ---: |
+| Plastisch mit Losregel | 0 | 0 | 89.230 | 20.842 |
+| Eingefroren | 0 | 0 | 34.479 | 1.204 |
+| Zufall | 15.001 | 12 | 2.249 | 7.512 |
+
+Die Zufallskontrolle erreichte über die volle Stunde 18.099
+Funktionsaufrufe. Der plastische Arm änderte 2.558.817-mal
+lokale Gewichte. Alle acht Aufrufe lagen vor dem
+Explorationscheckpoint und verteilten sich auf drei
+unterschiedliche Funktionen. Der geplante einstündige
+Lauf ist für diesen Aufbau abgeschlossen. Das
+Wiederverwendungsziel verfehlte der plastische Arm.
+Längere Laufzeit mit diesem Aufbau allein hat bis
+zu diesem Endpunkt keine Wiederverwendung gezeigt.
