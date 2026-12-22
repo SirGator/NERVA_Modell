@@ -8,6 +8,45 @@ beobachteter Engpässe. Beide Umgebungen verwenden den gemeinsamen neuronalen
 Kern und lokale Lernregeln. Der Transfer zwischen ihren Schaltungen ist eine
 eigene Forschungsfrage.
 
+## Entwicklungsreihenfolge und Bewertung
+
+| Phase | Fähigkeit | Beobachtbarer Nachweis |
+| --- | --- | --- |
+| 1 | Spontan handeln | Aktionen entstehen ohne vorgegebene Folge. Unterschiedliche und neu auftretende Handlungsmuster werden gezählt. |
+| 2 | Veränderungen wahrnehmen | Sensor- und Folgereaktionen unterscheiden eine tatsächlich veränderte Szene von kontrolliertem Stillstand. |
+| 3 | Handlung und Wirkung assoziieren | Bei gleicher Ausgangslage reagieren erfahrene Zustände anders als eingefrorene oder zeitlich vertauschte Kontrollen. |
+| 4 | Erfahrungen speichern | Die erworbene Reaktion bleibt nach einer Unterbrechung und zwischen anderen Erfahrungen reproduzierbar. |
+| 5 | Bekannte Wirkungen erneut hervorrufen | Das Modell löst eine bereits erkundete Wirkung bei neuer Gelegenheit wieder aus. |
+| 6 | Zwischen Handlungen unterscheiden | Die Auswahl ändert sich zuverlässig mit Situation und erwarteter Wirkung. |
+| 7 | Zielgerichtet handeln | Das Modell erreicht ein extern prüfbares Ziel auch unter zurückgehaltenen Bedingungen. |
+| 8 | Planen und begründen | Mehrere eigene Schritte führen in neuer Kombination zum Ziel. Ausgaben oder überprüfbare Entscheidungen legen den Zusammenhang offen. |
+
+Die aktuelle Explorationsserie misst vor allem Phase 1 bis 3.
+Ein eigener Firefox-Start ist zunächst eine beobachtete
+Interaktion mit sichtbarer Wirkung. Vorhandene Aufgaben geben
+dem Gast Material und später einen Vergleich zum Kompetenzaufbau.
+Die primären Maße sind Vielfalt, neue und wiederkehrende
+Handlungsmuster, gemessene Umweltveränderungen und der Erhalt
+von Effekten über längere Zeitabschnitte. Spätere Aussagen über
+Lernen erfordern gepaarte Wirkungskontrollen oder eine
+Überlegenheit gegenüber eingefrorenen und zufälligen
+Vergleichsverläufen bei gleichem Interaktionsbudget.
+
+Die fensterweise Auswertung erfasst Tasten- und Mausmuster
+gemeinsam, trennt positionierende von blockierten Bewegungen
+und berechnet wirksame Vielfalt aus der Verteilung der
+aktiven Muster. Wiederkehrende Muster werden gegen frühere
+Intervalle und gegen das erste Intervall ausgewiesen.
+Ein Bildhash-Wechsel bleibt eine externe Näherung. Uhren,
+Zeiger und fremde Aktivitäten können den Bildhash ebenfalls
+ändern. Sensorisches Erkennen und kausale Zuordnung brauchen
+deshalb eigene Gegenproben.
+
+```bash
+python3 -m observatory.exploration "$RUN" --block-windows 128
+python3 -m observatory.exploration "$RUN" "$CONTINUED" --block-windows 128 --live
+```
+
 ## Laufzeit und Wissenserwerb
 
 Die Schleife verwendet den sichtbaren Bildschirm als Eingang und
@@ -161,11 +200,11 @@ Zeitschritte, Spikezählungen pro Motor und gesendeten Kanäle überein.
 Die Quellenkennung im Laufjournal entsprach der Prüfsumme des
 schreibgeschützten Mediums.
 
-Der nächste kontrollierte Eingriff betrifft diese physisch
-bestätigte Wiederholung am Rand. Er soll eine lokale Rückmeldung
-bei blockierter Bewegung prüfen und dabei dieselben
-Auswahlgruppen, Startbilder und Interaktionsbudgets beibehalten.
-Die primären Messwerte sind blockierte Wiederholungen,
-Ortsänderungen und der extern bestätigte Zugriff auf die Quelle.
+Der kontrollierte Randversuch hält Auswahlgruppen, Startbilder und
+Interaktionsbudgets gleich. Er prüft eine lokale Rückmeldung bei
+blockierter Bewegung. Die primären Messwerte sind blockierte
+Wiederholungen, Ortsänderungen und die Vielfalt der tatsächlich
+ausgeführten Aktionen. Quellenzugriff und Wiederverwendung
+werden separat als spätere Entwicklungsschritte erfasst.
 Private Journale, Aufnahmen und Quellenkennung liegen unter
 `nerva-desktop-library-V0eEt8Wj`.
