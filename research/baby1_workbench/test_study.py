@@ -93,6 +93,8 @@ class ReachableQuorum(unittest.TestCase):
         delayed_click = {"quorum_us": [123, None, 100, None, 122, None, None]}
         self.assertEqual(earliest_group(delayed_click, window_us=21), ("up",))
         self.assertEqual(earliest_group(delayed_click, window_us=22), ("up", "click"))
+        self.assertEqual(earliest_group(delayed_click, window_us=15, excluded="up"), ("left", "click"))
+        self.assertEqual(earliest_group(result, excluded="left"), ("right",))
 
     def test_quorum_delays_distinguish_stationary_and_displacing_actions(self):
         xy = (80, 200)

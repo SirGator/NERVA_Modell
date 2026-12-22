@@ -9,7 +9,7 @@ from pathlib import Path
 from baby0.state import load
 from baby0.vm import require
 
-from .study import MOTOR_ADAPTATION_ARMS, QUORUM_WINDOW_ARM, QUORUM_WINDOWS_US, audit
+from .study import BLOCKED_QUORUM_RECOVERY_ARM, MOTOR_ADAPTATION_ARMS, QUORUM_WINDOW_ARM, QUORUM_WINDOWS_US, audit
 
 
 ARMS = ("joint-tie-break", "frozen", "random")
@@ -39,9 +39,9 @@ def wait_for_checkpoints(folders, step, seconds):
 def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptation=False,
                         include_controls=False, cycle_control=False, motor_duration=False,
                         motor_threshold=False, quorum_window=False, quorum_feedback=False, quorum_controls=False,
-                        quorum_widths=False, from_step=None, wait_seconds=None):
+                        quorum_widths=False, quorum_recovery=False, from_step=None, wait_seconds=None):
     require(sum((motor_feedback, motor_adaptation, cycle_control, motor_duration,
-                 motor_threshold, quorum_window, quorum_feedback, quorum_controls, quorum_widths)) <= 1,
+                 motor_threshold, quorum_window, quorum_feedback, quorum_controls, quorum_widths, quorum_recovery)) <= 1,
             "choose one motor intervention")
     require(not include_controls or motor_adaptation, "controls require motor adaptation")
     summaries = []
@@ -57,7 +57,10 @@ def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptat
                 (root / "quorum-window", QUORUM_WINDOW_ARM, False)]
     elif quorum_widths:
         arms = [(root / f"window-{width}", arm, False)
-                for arm, width in QUORUM_WINDOWS_US.items()]
+                for arm, width in QUORUM_WINDOWS_US.items() if arm != BLOCKED_QUORUM_RECOVERY_ARM]
+    elif quorum_recovery:
+        arms = [(root / "inhibition", QUORUM_WINDOW_ARM, True),
+                (root / "recovery", BLOCKED_QUORUM_RECOVERY_ARM, True)]
     elif cycle_control:
         arms = [(root / folder, "joint-motor-adaptation", False)
                 for folder in ("adaptation", "cycle-control")]
@@ -84,7 +87,7 @@ def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptat
         require(cfg.get("motor_feedback", False) is feedback,
                 "unexpected motor feedback configuration")
         if any((motor_duration, motor_threshold, quorum_window, motor_feedback,
-                quorum_feedback, quorum_controls, quorum_widths)):
+                quorum_feedback, quorum_controls, quorum_widths, quorum_recovery)):
             require(not cfg.get("reachable_quorum") and not cfg.get("avoid_position_cycle"),
                     "motor comparison requires native actions")
         excluded = {"arm", "motor_feedback"}
@@ -141,6 +144,8 @@ def main():
                         help="compare exact ties with the native 15-microsecond quorum window")
     motors.add_argument("--quorum-feedback", action="store_true",
                         help="compare the native quorum window with and without blocked-motion feedback")
+    motors.add_argument("--quorum-recovery", action="store_true",
+                        help="compare inhibitory feedback with one-step blocked-direction exclusion")
     motors.add_argument("--quorum-widths", action="store_true",
                         help="compare the native 15- and 22-microsecond quorum windows")
     motors.add_argument("--quorum-controls", action="store_true",
@@ -157,6 +162,7 @@ def main():
         motor_threshold=args.motor_threshold,
         quorum_window=args.quorum_window,
         quorum_widths=args.quorum_widths,
+        quorum_recovery=args.quorum_recovery,
         quorum_feedback=args.quorum_feedback, quorum_controls=args.quorum_controls,
         from_step=args.from_step, wait_seconds=args.wait_seconds
     ), indent=2))

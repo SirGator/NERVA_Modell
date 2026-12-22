@@ -77,6 +77,8 @@ enum Mode {
     JointQuorumWindow,
     #[serde(rename = "joint-quorum-window-22")]
     JointQuorumWindow22,
+    #[serde(rename = "joint-blocked-quorum-recovery")]
+    JointBlockedQuorumRecovery,
 }
 
 impl Mode {
@@ -90,7 +92,7 @@ impl Mode {
 
     fn quorum_window_us(self) -> Option<u64> {
         match self {
-            Self::JointQuorumWindow => Some(15),
+            Self::JointQuorumWindow | Self::JointBlockedQuorumRecovery => Some(15),
             Self::JointQuorumWindow22 => Some(22),
             _ => None,
         }
@@ -346,6 +348,8 @@ struct Agent {
     clock: u64,
     random: u64,
     tissue: Tissue,
+    #[serde(skip)]
+    blocked_group: Option<usize>,
 }
 
 impl Agent {
@@ -355,6 +359,7 @@ impl Agent {
             clock: 0,
             random: seed ^ 0xade215,
             tissue: build(seed, mode, competition)?,
+            blocked_group: None,
         })
     }
 
@@ -436,18 +441,7 @@ impl Agent {
         let native = leading.filter(|_| early.peek().is_none()).unwrap_or(EFFECTORS);
         let selected = match (self.mode, self.mode.quorum_window_us()) {
             (Mode::Random, _) => self.draw_action(ACTIONS.len()),
-            (_, Some(window_us)) => {
-                let eligible: Vec<_> = motor_quorum.into_iter().enumerate()
-                    .filter(|&(_, time)| matches!((first, time), (Some(first), Some(time))
-                        if time - first <= window_us))
-                    .map(|(index, _)| index)
-                    .collect();
-                match eligible.as_slice() {
-                    [] => EFFECTORS,
-                    [only] => *only,
-                    _ => eligible[self.draw_action(eligible.len())],
-                }
-            }
+            (_, Some(window_us)) => self.window_action(motor_quorum, window_us),
             (mode, _) if mode.breaks_ties() && native == EFFECTORS && leading.is_some() =>
             {
                 let tied: Vec<_> = leading.into_iter().chain(early).collect();
@@ -474,13 +468,38 @@ impl Agent {
         Ok(answer)
     }
 
+    fn window_action(&mut self, mut quorums: [Option<u64>; EFFECTORS], window_us: u64) -> usize {
+        if let Some(blocked) = self.blocked_group.take() {
+            quorums[blocked] = None;
+        }
+        let Some(first) = quorums.iter().flatten().copied().min() else {
+            return EFFECTORS;
+        };
+        let eligible: Vec<_> = quorums.into_iter().enumerate()
+            .filter(|&(_, time)| time.is_some_and(|time| time - first <= window_us))
+            .map(|(index, _)| index)
+            .collect();
+        match eligible.as_slice() {
+            [] => unreachable!("the first quorum is eligible"),
+            [only] => *only,
+            _ => eligible[self.draw_action(eligible.len())],
+        }
+    }
+
     fn blocked_motion(&mut self, direction: &str) -> Result<()> {
-        if !matches!(self.mode, Mode::JointTieBreak | Mode::JointQuorumWindow) || self.clock == 0 {
+        if !matches!(self.mode, Mode::JointTieBreak | Mode::JointQuorumWindow
+            | Mode::JointBlockedQuorumRecovery) || self.clock == 0
+        {
             return Err("blocked-motion feedback requires an active quorum-selection agent".into());
         }
         let group = ACTIONS[..4].iter().position(|&action| action == direction)
             .ok_or("blocked-motion feedback requires a movement direction")?;
-        self.inhibit_motor(group, 0)
+        if self.mode == Mode::JointBlockedQuorumRecovery {
+            self.blocked_group = Some(group);
+            Ok(())
+        } else {
+            self.inhibit_motor(group, 0)
+        }
     }
 
     fn adapt_motor(&mut self, group: usize) -> Result<bool> {
@@ -516,6 +535,9 @@ impl Agent {
         if self.clock.checked_mul(STEP_US) != Some(self.tissue.current_time().0)
             || self.tissue.network().neuron_count() != CELLS
             || self.tissue.learning_enabled() != self.mode.learns()
+            || self.blocked_group.is_some_and(|group| {
+                self.mode != Mode::JointBlockedQuorumRecovery || self.clock == 0 || group >= 4
+            })
         {
             return Err("invalid Baby-1 state".into());
         }
@@ -524,7 +546,11 @@ impl Agent {
 
     fn save(&self, path: &Path) -> Result<()> {
         self.validate()?;
-        let data = postcard::to_stdvec(self)?;
+        let mut data = postcard::to_stdvec(self)?;
+        // The extra state belongs to this mode; earlier checkpoint layouts stay readable.
+        if self.mode == Mode::JointBlockedQuorumRecovery {
+            data.extend(postcard::to_stdvec(&self.blocked_group)?);
+        }
         let mut file = OpenOptions::new().create_new(true).write(true).open(path)?;
         file.write_all(MAGIC)?;
         file.write_all(&digest(&data).to_le_bytes())?;
@@ -542,7 +568,10 @@ impl Agent {
         if hash != digest(payload).to_le_bytes() {
             return Err("checkpoint checksum".into());
         }
-        let (state, rest) = postcard::take_from_bytes::<Self>(payload)?;
+        let (mut state, mut rest) = postcard::take_from_bytes::<Self>(payload)?;
+        if state.mode == Mode::JointBlockedQuorumRecovery {
+            (state.blocked_group, rest) = postcard::take_from_bytes(rest)?;
+        }
         if !rest.is_empty() {
             return Err("checkpoint trailing bytes".into());
         }
@@ -651,6 +680,23 @@ mod tests {
         assert_eq!(b["changes"], 0);
         live.validate()?;
         frozen.validate()
+    }
+
+    #[test]
+    fn blocked_quorum_recovery_excludes_only_the_next_observation_after_restore() -> Result<()> {
+        let mut agent = Agent::new(90601, Mode::JointBlockedQuorumRecovery, Competition::Baseline)?;
+        agent.observe(&[0; 192], 8, 8, false)?;
+        agent.blocked_motion("right")?;
+        let path = std::env::temp_dir().join(format!("baby1-recovery-{}.ndm", std::process::id()));
+        agent.save(&path)?;
+        let result = Agent::resume(&path);
+        std::fs::remove_file(path)?;
+        let mut restored = result?;
+        assert_eq!(restored.blocked_group, Some(1));
+        let quorums = [None, Some(2), Some(60), None, None, None, None];
+        assert_eq!(restored.window_action(quorums, 15), 2);
+        assert_eq!(restored.window_action(quorums, 15), 1);
+        Ok(())
     }
 
     #[test]

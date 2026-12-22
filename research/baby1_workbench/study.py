@@ -28,7 +28,10 @@ ORIGINS = ((340, 194), (340, 394), (940, 394))
 ARMS = ("joint", "frozen", "random")
 FOLLOWUP_ARMS = ("joint", "joint-tie-break", "random")
 QUORUM_WINDOW_ARM = "joint-quorum-window"
-QUORUM_WINDOWS_US = {QUORUM_WINDOW_ARM: 15, "joint-quorum-window-22": 22}
+BLOCKED_QUORUM_RECOVERY_ARM = "joint-blocked-quorum-recovery"
+QUORUM_WINDOWS_US = {
+    QUORUM_WINDOW_ARM: 15, "joint-quorum-window-22": 22, BLOCKED_QUORUM_RECOVERY_ARM: 15,
+}
 MOTOR_ACTIONS = ("left", "right", "up", "down", "click", "a", "b")
 MOTOR_ADAPTATION_ARMS = (
     "joint-motor-adaptation", "joint-motor-adaptation-two-step", "joint-motor-slow-threshold",
@@ -37,12 +40,13 @@ TIE_BREAK_ARMS = {"joint-tie-break", *QUORUM_WINDOWS_US, *MOTOR_ADAPTATION_ARMS}
 LEARNING_ARMS = {"joint", *TIE_BREAK_ARMS}
 
 
-def earliest_group(result, *, window_us=0):
+def earliest_group(result, *, window_us=0, excluded=None):
     quorums = result["quorum_us"]
     require(len(quorums) == len(MOTOR_ACTIONS), "wrong motor quorum count")
-    earliest = min((value for value in quorums if value is not None), default=None)
-    return tuple(action for action, value in zip(MOTOR_ACTIONS, quorums, strict=True)
-                 if value is not None and value - earliest <= window_us)
+    candidates = [(action, value) for action, value in zip(MOTOR_ACTIONS, quorums, strict=True)
+                  if value is not None and action != excluded]
+    earliest = min((value for _, value in candidates), default=None)
+    return tuple(action for action, value in candidates if value - earliest <= window_us)
 
 
 def validate_click(event):
@@ -127,8 +131,11 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
     require(not note_symbols or note_target is not None, "note symbols require a note target")
     instruction = (note_instruction(note_target, symbols=note_symbols)
                    if note_target is not None else None)
-    require(not motor_feedback or (arm in ("joint-tie-break", QUORUM_WINDOW_ARM) and not reachable_quorum),
+    require(not motor_feedback or (arm in ("joint-tie-break", QUORUM_WINDOW_ARM, BLOCKED_QUORUM_RECOVERY_ARM)
+                                    and not reachable_quorum),
             "motor feedback requires native quorum selection")
+    require(arm != BLOCKED_QUORUM_RECOVERY_ARM or motor_feedback,
+            "blocked quorum recovery requires motor feedback")
     require(not avoid_position_cycle or reachable_quorum,
             "position cycle control requires reachable quorum")
     require(not reachable_quorum or arm in TIE_BREAK_ARMS,
@@ -299,6 +306,10 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
     interval_click_delays = Counter()
     click_index = MOTOR_ACTIONS.index("click")
     quorum_window = QUORUM_WINDOWS_US.get(cfg["arm"], 0)
+    recovers_blocked_quorum = cfg["arm"] == BLOCKED_QUORUM_RECOVERY_ARM
+    require(not recovers_blocked_quorum or cfg.get("motor_feedback"),
+            "blocked quorum recovery requires motor feedback")
+    previous_blocked = None
     stationary_actions = deque(maxlen=2)
     stationary_steps = longest_stationary_alternation = 0
     stationary_reentries = 0
@@ -353,7 +364,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                 strict = eligible[0] if len(eligible) == 1 else "wait"
                 require(result["native"] == strict, "native quorum readout differs")
                 if quorum_window:
-                    candidates = earliest_group(result, window_us=quorum_window)
+                    excluded = previous_blocked if recovers_blocked_quorum else None
+                    candidates = earliest_group(result, window_us=quorum_window, excluded=excluded)
                     require(action in (candidates or ("wait",)), "action escaped the quorum window")
                 elif cfg["arm"] in TIE_BREAK_ARMS and len(eligible) > 1:
                     require(action in eligible, "tie resolution escaped the earliest group")
@@ -424,7 +436,9 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                 if cfg.get("motor_feedback") and blocked:
                     require(row.get("feedback") == action, "blocked motion feedback differs")
                     feedback_count += 1
+                    previous_blocked = action
                 else:
+                    previous_blocked = None
                     require("feedback" not in row, "unexpected motor feedback")
                 actions[action] += 1
                 blocked_moves += blocked

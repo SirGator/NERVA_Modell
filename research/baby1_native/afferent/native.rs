@@ -97,6 +97,7 @@ impl Projection {
             mode: Mode::Frozen,
             clock: parent.clock,
             random: parent.random,
+            blocked_group: None,
             tissue,
         })
     }

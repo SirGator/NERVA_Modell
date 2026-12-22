@@ -110,6 +110,7 @@ impl AcknowledgedAgent {
             mode: baseline.mode,
             clock: baseline.clock,
             random: baseline.random,
+            blocked_group: None,
             tissue,
         };
         Ok(Self {
