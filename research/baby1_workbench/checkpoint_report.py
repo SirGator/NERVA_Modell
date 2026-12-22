@@ -7,20 +7,24 @@ from pathlib import Path
 from baby0.state import load
 from baby0.vm import require
 
-from .study import audit
+from .study import MOTOR_ADAPTATION_ARMS, audit
 
 
 ARMS = ("joint-tie-break", "frozen", "random")
 
 
 def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptation=False,
-                        include_controls=False, cycle_control=False, from_step=None):
-    require(sum((motor_feedback, motor_adaptation, cycle_control)) <= 1,
+                        include_controls=False, cycle_control=False, motor_duration=False,
+                        from_step=None):
+    require(sum((motor_feedback, motor_adaptation, cycle_control, motor_duration)) <= 1,
             "choose one motor intervention")
     require(not include_controls or motor_adaptation, "controls require motor adaptation")
     summaries = []
     design = initial_image = inventory = None
-    if cycle_control:
+    if motor_duration:
+        arms = [(root / folder, arm, False)
+                for folder, arm in zip(("adaptation", "two-step"), MOTOR_ADAPTATION_ARMS, strict=True)]
+    elif cycle_control:
         arms = [(root / folder, "joint-motor-adaptation", False)
                 for folder in ("adaptation", "cycle-control")]
     elif motor_feedback:
@@ -42,6 +46,9 @@ def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptat
         require(summary["seed"] == seed and summary["arm"] == arm, "unexpected seed or arm")
         require(cfg.get("motor_feedback", False) is feedback,
                 "unexpected motor feedback configuration")
+        if motor_duration:
+            require(not cfg.get("reachable_quorum") and not cfg.get("avoid_position_cycle"),
+                    "motor duration comparison requires native actions")
         excluded = {"arm", "motor_feedback"}
         if cycle_control:
             guarded = folder.name == "cycle-control"
@@ -86,6 +93,8 @@ def main():
                         help="compare plastic runs in the native and adaptation subdirectories")
     motors.add_argument("--cycle-control", action="store_true",
                         help="compare motor adaptation with and without host cycle control")
+    motors.add_argument("--motor-duration", action="store_true",
+                        help="compare one-step and two-step native motor adaptation")
     parser.add_argument("--include-controls", action="store_true",
                         help="also audit frozen and random runs alongside motor adaptation")
     args = parser.parse_args()
@@ -94,7 +103,7 @@ def main():
     print(json.dumps(compare_checkpoints(
         args.guests, args.seed, args.at_step, motor_feedback=args.motor_feedback,
         motor_adaptation=args.motor_adaptation, include_controls=args.include_controls,
-        cycle_control=args.cycle_control,
+        cycle_control=args.cycle_control, motor_duration=args.motor_duration,
         from_step=args.from_step
     ), indent=2))
 

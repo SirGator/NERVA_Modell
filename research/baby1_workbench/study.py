@@ -25,7 +25,8 @@ ORIGINS = ((340, 194), (340, 394), (940, 394))
 ARMS = ("joint", "frozen", "random")
 FOLLOWUP_ARMS = ("joint", "joint-tie-break", "random")
 MOTOR_ACTIONS = ("left", "right", "up", "down", "click", "a", "b")
-TIE_BREAK_ARMS = {"joint-tie-break", "joint-motor-adaptation"}
+MOTOR_ADAPTATION_ARMS = ("joint-motor-adaptation", "joint-motor-adaptation-two-step")
+TIE_BREAK_ARMS = {"joint-tie-break", *MOTOR_ADAPTATION_ARMS}
 LEARNING_ARMS = {"joint", *TIE_BREAK_ARMS}
 
 
@@ -311,7 +312,7 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                     require(action in eligible, "tie resolution escaped the earliest group")
                 elif cfg["arm"] != "random":
                     require(action == strict, "external action")
-                if cfg["arm"] == "joint-motor-adaptation" and action != "wait":
+                if cfg["arm"] in MOTOR_ADAPTATION_ARMS and action != "wait":
                     require(result.get("motor_adaptation") == action, "native adaptation differs")
                 else:
                     require("motor_adaptation" not in result, "unexpected native adaptation")
@@ -466,7 +467,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--seed", type=int, default=90601)
-    parser.add_argument("--arm", choices=tuple(dict.fromkeys((*ARMS, *FOLLOWUP_ARMS, "joint-motor-adaptation"))), default="joint")
+    parser.add_argument("--arm", choices=tuple(dict.fromkeys((*ARMS, *FOLLOWUP_ARMS, *MOTOR_ADAPTATION_ARMS))), default="joint")
     parser.add_argument("--block-steps", type=int, default=12)
     parser.add_argument("--steps", type=int, default=72)
     parser.add_argument("--every", type=int, default=36)

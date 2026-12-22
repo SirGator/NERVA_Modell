@@ -14,7 +14,7 @@ from .checkpoint_report import ARMS as CHECKPOINT_ARMS, compare_checkpoints
 from .motors import summarize
 from .report import compare
 from .study import (
-    FOLLOWUP_ARMS, MAX_JOURNAL_BYTES, STEP_US, cycle_exit_action, earliest_group,
+    FOLLOWUP_ARMS, MAX_JOURNAL_BYTES, MOTOR_ADAPTATION_ARMS, STEP_US, cycle_exit_action, earliest_group,
     reachable_action, stationary_action_reentry, validate_click,
 )
 
@@ -72,6 +72,35 @@ class ReachableQuorum(unittest.TestCase):
 
 
 class CheckpointReport(unittest.TestCase):
+    def test_motor_duration_compares_native_arms(self):
+        with TemporaryDirectory() as work:
+            root = Path(work)
+            manifests = []
+            rows = [
+                {"kind": "start"},
+                {"kind": "position", "after": "same"},
+                {"kind": "live", "result": {"cells": 1, "edges": 2, "topology": 3}},
+            ]
+            for name, arm in zip(("adaptation", "two-step"), MOTOR_ADAPTATION_ARMS, strict=True):
+                folder = root / name
+                folder.mkdir()
+                path = folder / "manifest.json"
+                config = {"seed": 90602, "arm": arm, "block_steps": 8333}
+                path.write_text(json.dumps(config))
+                (folder / "journal.jsonl").write_text("\n".join(map(json.dumps, rows)))
+                manifests.append((path, config))
+
+            def audited(folder, *, at_step):
+                return dict(json.loads((folder / "manifest.json").read_text()), steps=at_step)
+
+            with patch("baby1_workbench.checkpoint_report.audit", side_effect=audited):
+                report = compare_checkpoints(root, 90602, 2500, motor_duration=True)
+                self.assertEqual(tuple(row["arm"] for row in report), MOTOR_ADAPTATION_ARMS)
+                path, config = manifests[-1]
+                path.write_text(json.dumps(dict(config, reachable_quorum=True)))
+                with self.assertRaisesRegex(ValueError, "requires native actions"):
+                    compare_checkpoints(root, 90602, 2500, motor_duration=True)
+
     def test_cycle_control_pair_requires_both_flags_for_the_treated_arm(self):
         with TemporaryDirectory() as work:
             root = Path(work)

@@ -1423,3 +1423,32 @@ Erreichbarkeits- oder Pendelregel. Die sichtbaren
 Zeichnen-Aufrufe folgten somit auf eine Änderung der
 Position durch das Versuchsprotokoll bei fortgesetztem
 Aktionsmuster.
+
+## Native Motoranpassung über zwei Schritte
+
+Die bisherigen Audits zeigen sowohl Ortswechsel zwischen
+zwei Positionen als auch stationäre Wechsel zwischen zwei
+Aktionen. Die bisherige Motoranpassung hemmt die zuletzt
+gewählte Gruppe zu Beginn des nächsten Modellschritts.
+Bei alternierenden Entscheidungen ist der betreffende
+Motor beim übernächsten Schritt wieder verfügbar.
+
+Ein optionaler nativer Arm legt dieselbe Hemmungsdosis
+von −0,5 pro Zelle zusätzlich an den Anfang des
+übernächsten Schritts. Die bestehenden Sensoren, die
+lokale Lernregel und die Anordnung der Motorgruppen
+werden gemeinsam verwendet. Die zusätzliche Hemmung
+ist eine Hypothese zur Unterbrechung kurzer
+Aktionsfolgen. Der Vergleich variiert gleichzeitig
+die Dauer und die gesamte Hemmungsdosis.
+
+Der Test bestätigt Zeitpunkt, Zielgruppe und
+Fortsetzung nach dem Laden eines Checkpoints.
+Die beiden VM-Arme laufen mit Seed 90602 und
+identischer Gastkonfiguration bis Schritt 25.000.
+Die Aktionswahl bleibt in beiden Armen beim Modell.
+
+```sh
+python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
+  --seed 90602 --at-step 25000 --motor-duration
+```

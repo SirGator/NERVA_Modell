@@ -69,11 +69,14 @@ enum Mode {
     JointTieBreak,
     #[serde(rename = "joint-motor-adaptation")]
     JointMotorAdaptation,
+    #[serde(rename = "joint-motor-adaptation-two-step")]
+    JointMotorAdaptationTwoStep,
 }
 
 impl Mode {
     fn learns(self) -> bool {
-        matches!(self, Self::Joint | Self::JointTieBreak | Self::JointMotorAdaptation)
+        matches!(self, Self::Joint | Self::JointTieBreak
+            | Self::JointMotorAdaptation | Self::JointMotorAdaptationTwoStep)
     }
 }
 
@@ -405,7 +408,7 @@ impl Agent {
         let native = leading.filter(|_| early.peek().is_none()).unwrap_or(EFFECTORS);
         let selected = match self.mode {
             Mode::Random => self.draw_action(ACTIONS.len()),
-            Mode::JointTieBreak | Mode::JointMotorAdaptation
+            Mode::JointTieBreak | Mode::JointMotorAdaptation | Mode::JointMotorAdaptationTwoStep
                 if native == EFFECTORS && leading.is_some() =>
             {
                 let tied: Vec<_> = leading.into_iter().chain(early).collect();
@@ -438,19 +441,24 @@ impl Agent {
         }
         let group = ACTIONS[..4].iter().position(|&action| action == direction)
             .ok_or("blocked-motion feedback requires a movement direction")?;
-        self.inhibit_motor(group)
+        self.inhibit_motor(group, 0)
     }
 
     fn adapt_motor(&mut self, group: usize) -> Result<bool> {
-        if self.mode != Mode::JointMotorAdaptation || group == EFFECTORS {
+        if !matches!(self.mode, Mode::JointMotorAdaptation | Mode::JointMotorAdaptationTwoStep)
+            || group == EFFECTORS
+        {
             return Ok(false);
         }
-        self.inhibit_motor(group)?;
+        self.inhibit_motor(group, 0)?;
+        if self.mode == Mode::JointMotorAdaptationTwoStep {
+            self.inhibit_motor(group, STEP_US)?;
+        }
         Ok(true)
     }
 
-    fn inhibit_motor(&mut self, group: usize) -> Result<()> {
-        let onset = self.tissue.current_time().0.checked_add(250).ok_or("feedback clock")?;
+    fn inhibit_motor(&mut self, group: usize, delay: u64) -> Result<()> {
+        let onset = self.tissue.current_time().0.checked_add(delay + 250).ok_or("feedback clock")?;
         for cell in 0..PER_ACTION {
             self.tissue.schedule_external_input(
                 SimTime(onset), nid(MOTOR + group * PER_ACTION + cell), -0.5,
@@ -660,6 +668,30 @@ mod tests {
             (0..PER_ACTION).map(|cell| (SimTime(250), nid(MOTOR + 4 * PER_ACTION + cell)))
                 .collect::<Vec<_>>(),
         );
+        Ok(())
+    }
+
+    #[test]
+    fn two_step_motor_adaptation_keeps_its_delayed_pulse_after_restore() -> Result<()> {
+        let mut agent = Agent::new(90601, Mode::JointMotorAdaptationTwoStep, Competition::Baseline)?;
+        assert!(agent.adapt_motor(4)?);
+        let mut restored: Agent = postcard::from_bytes(&postcard::to_stdvec(&agent)?)?;
+        restored.validate()?;
+        for offset in [0, STEP_US] {
+            let mut arrivals = Vec::new();
+            let reply = restored.observe_with_events(&[0; 192], 8, 8, false, |event| {
+                if let ObservationEvent::ExternalInput { time, target, amplitude } = event
+                    && *amplitude == -0.5
+                {
+                    arrivals.push((*time, *target));
+                }
+                false
+            })?;
+            assert_eq!(reply, agent.observe(&[0; 192], 8, 8, false)?);
+            for cell in 0..PER_ACTION {
+                assert!(arrivals.contains(&(SimTime(offset + 250), nid(MOTOR + 4 * PER_ACTION + cell))));
+            }
+        }
         Ok(())
     }
 
