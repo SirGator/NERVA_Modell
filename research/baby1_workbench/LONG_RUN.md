@@ -2223,3 +2223,27 @@ sichtbare Aufrufe und mehr blockierte Bewegungen.
 Dieser erste Messpunkt zeigt damit keinen Vorteil
 bei der Aufrufzahl. Der abschließende Vergleich
 umfasst alle drei vorgesehenen Positionen.
+
+## Geplante Fortsetzung bis 24 Stunden Modellzeit
+
+Die drei Arme des ursprünglichen Langzeitvergleichs
+laufen weiterhin zur Sechs-Stunden-Marke
+(900.000 Schritte). Der lokale Fortsetzungsprozess
+`continue-day.py` wartet auf diese drei Checkpoints.
+Er startet Phase D erst nach dem Abschluss der
+bisherigen Prozesse und dem gemeinsamen Audit von
+Schritt 900.000. Vor der Wiederaufnahme kopiert und
+vergleicht er alle drei Laufverzeichnisse unter
+`six-hour-snapshots`.
+
+Phase D setzt dieselben VM- und Modellzustände mit
+dem bereits verwendeten nativen Build bis Schritt
+3.600.000 fort. Das sind 24 Stunden gesamte
+Modellzeit. Je 25.000 Schritte wird ein Checkpoint
+gesichert. Gemeinsame Audits sind für 12, 18 und
+24 Stunden Modellzeit vorgesehen und werten die
+Aktionen ab dem Sechs-Stunden-Checkpoint aus.
+Der Vergleich prüft, ob die Funktionsnutzung und
+Wiederverwendung bei fortgesetztem lokalen Lernen
+über längere Zeiträume auftreten. Die 24-Stunden-
+Auswertung hat noch nicht begonnen.
