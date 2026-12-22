@@ -1718,3 +1718,23 @@ Fenstern weiterhin keine motorische Ausgabe. Die letzte
 aufgezeichnete Beobachtung begrenzt das vorletzte Fenster
 für die Geräteprüfung. Der gemeinsame Checkpoint dieses
 Blocks wurde zu diesem Zeitpunkt noch geschrieben.
+
+Der erste längere Mousepad-Block ist vollständig
+gesichert. Der Geräte-Audit bestätigte 279 aktive
+Fenster von 1.200 bei vollständiger Übereinstimmung
+der gesendeten Aktionen mit dem Journal. Der
+Modellcheckpoint liegt bei 706,4 kumulierten
+Modellsekunden. Der zweite Block setzt aus diesem
+Gast- und Modellcheckpoint fort.
+
+Die Schwellenrechnung lässt sich aus dem versiegelten
+Block wiederholen. Der Replay-Observer muss den
+Integrationsaudit unterstützen. Die zweite Eingabedatei
+ist der ursprüngliche Observer des Elternlaufs, dessen
+Hash zur Prüfung des Ausgangscheckpoints dient. Aus
+dem Verzeichnis `research`:
+
+```bash
+NERVA_OBSERVER_BINARY="$audit_observer" python3 -m observatory.motor_gain \
+  "$mousepad_block" "$parent_observer" "${gain_report}.json"
+```
