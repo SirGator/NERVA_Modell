@@ -2635,3 +2635,17 @@ Beide Arme blieben in dieser Modellminute ohne
 sichtbaren Funktionsaufruf und ohne exakte Zielsendung.
 Die zuvor in der Dreiarm-Aufgabe beobachteten Abstände
 traten damit auch im laufenden Fenstervergleich auf.
+
+Die erneute Auswertung der aufgezeichneten Quoren zeigt,
+warum das breitere Fenster den Stillstand in dieser Minute
+nicht auflöste. Beide Cursor standen bei (1199, 679).
+Bei beiden Armen lag das erste Quorum für eine tatsächlich
+bewegende Aktion in je 1.250 Schritten 42 µs beziehungsweise
+55 µs nach dem ersten Quorum. Bei 22 µs gab es in keiner
+der beiden Folgen eine bewegende Auswahloption. Bei 55 µs
+wäre je Schritt eine solche Option hinzugekommen. Das Klick-Quorum
+wäre weiterhin außerhalb des Fensters geblieben. Ein Klick an
+der beobachteten Cursorposition würde im Gast das Feld Seite
+treffen. Die Rechnung verwendet die aufgezeichnete Position
+und Quorumsfolge. Eine Änderung der Aktionsauswahl kann in
+einem erneuten Lauf auch folgende Positionen und Quoren verändern.
