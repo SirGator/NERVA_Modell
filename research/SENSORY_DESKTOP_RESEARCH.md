@@ -4087,3 +4087,34 @@ mit seinen Rückkehrserien über dem
 Permutationsreferenz lag.
 Der vollständige Bericht steht unter
 `adaptive-extended-third-block-motion-full.json`.
+
+Die längere Lernkontrolle verwendete
+240 Beobachtungen mit originaler oder
+um 17 Fenster verschobener Aktionskopie,
+danach 192 gemeinsame Beobachtungen
+und 48 eingefrorene Prüffenster ohne
+Aktionskopien. Wie in der kurzen Probe
+betrug das Aktionskopiegewicht 2,0.
+Topologie und Motorhomöostase waren in
+allen Armen während der Probe fixiert
+beziehungsweise deaktiviert.
+
+Nach den gemeinsamen Beobachtungen
+unterschieden sich mit lokalem Lernen
+20 Synapsengewichte. Alle 20 Kontakte
+führten von Kern- zu Motorzellen.
+Die Summe der absoluten Differenzen
+betrug rund `6,56 × 10⁻⁵` und die
+größte Einzeldifferenz rund
+`1,77 × 10⁻⁵`. Die eingefrorenen
+Kontrollarme hatten exakt gleiche
+Gewichte. In allen 48 Prüffenstern
+stimmten pro Paar die exakten Kernspikes,
+Motorvektoren und Tastenausgaben
+überein. Damit blieb die Gewichtsspur
+über den längeren gemeinsamen
+Eingabeabschnitt erhalten, ohne in
+dieser Probe die Ausgaben zu ändern.
+Die Anfrage, Ergebnisse und
+Kontaktzuordnung liegen unter
+`action-copy-learning-extended-*`.
