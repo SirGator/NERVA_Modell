@@ -575,3 +575,16 @@ tatsächlich gesendeten Ereignisse.
 python3 -m observatory.motion_order "$block" "$report" \
   --through 600 --chunk 200 --permutations 5000 --seed 54
 ```
+
+Mehrblockläufe lassen sich während der Ausführung
+prüfen. Der Kampagnen-Audit prüft versiegelte
+Journale, Modell-Hashes, Vorgänger und
+Geräteereignisse und schreibt pro Block einen
+Bericht. Ohne `--pid` endet die Prüfung am ersten
+noch nicht versiegelten Block. Mit `--pid` verfolgt
+sie den angegebenen laufenden Kampagnenprozess.
+
+```bash
+NERVA_OBSERVER_BINARY="$observer" python3 -m observatory.campaign_audit \
+  "$campaign" "$reports" --pid "$campaign_pid"
+```
