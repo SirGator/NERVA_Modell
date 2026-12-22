@@ -512,3 +512,54 @@ und haben die nullbasierten Indizes `(557,558)`,
 `(916,917)`, `(1563,1564)` und `(2107,2109)`.
 Daten und Replay-Treiber liegen unter
 `nerva-action-timing-IBUNpeiY/firefox-visual-forks`.
+
+#### Lokale Helligkeitsanpassung im Wahrnehmungspfad
+
+Der visuelle Encoder kann das Rezeptorgitter in 16
+Felder aufteilen und pro Feld eine Helligkeitsreferenz
+führen. Helle Beobachtungen heben die lokale Referenz
+direkt an. Bei einer Abnahme nähert sich die Referenz mit
+einer Zeitkonstante von 60 Modellsekunden dem Feldmittel.
+Die Verstärkung liegt zwischen eins und zwei. Der Encoder
+begrenzt die angepassten Rezeptorraten auf seine
+konfigurierte Höchstrate, bevor die Raten in Spikes
+umgewandelt werden. Ein anfänglich schwarzer Rezeptor
+bleibt bei null. Bei RGB teilen sich die drei Farbkanäle
+eines Felds dieselbe Verstärkung. Der Encoder erhält
+ausschließlich Bilddaten.
+
+Mit `--visual-exposure` lässt sich diese Versuchseinstellung
+im Debian-Lauf für Graustufen- oder RGB-Helligkeitskodierung
+aktivieren. Native Checkpoints sichern die 16 Referenzen in
+Version 3. Für einen Offline-Fork eines vorhandenen Modells
+kann die erste Referenz aus der zuletzt beobachteten
+Helligkeit übernommen werden.
+
+In 128 Fenstern ab der rekonstruierten F7-Ausgabe sahen
+beide Modelle die exakt aufgezeichneten Kamerabilder
+und erhielten dieselben Aktionskopien. Die ursprüngliche
+Auslese reproduzierte alle 128 archivierten Entscheidungen.
+
+| Sensor | Fenster mit Ausgabe | Motorspikes | Fenster mit Richtungsbefehl |
+| --- | ---: | ---: | ---: |
+| Bisherige Helligkeitskodierung | 36 | 51 | 1 |
+| Lokale Helligkeitsanpassung | 125 | 707 | 23 |
+
+Der Neustart der angepassten Variante nach Fenster 64
+erzeugte dieselben Ausgaben und denselben finalen
+Checkpoint wie die ununterbrochene Ausführung. In der
+Gegenprobe blieben alle Bilder unverändert. Die neuen
+Richtungsbefehle sind Modellausgaben aus dem Replay. Ihr
+Effekt im physischen Regelkreis und ihre Robustheit bei
+deutlich dunkleren Szenen werden separat geprüft.
+
+```bash
+NERVA_OBSERVER_BINARY="$OBSERVER" python3 -B -m observatory.exposure_replay \
+  "$RECONSTRUCTED" "$OUT/exposure" --windows 128 --split 64
+```
+
+Das Startmodell entspricht der Rekonstruktion aus der
+Gegenprobe zur Abdunkelung. Bericht und Checkpoints liegen
+unter `nerva-action-timing-IBUNpeiY/visual-exposure-modal-live-archive`.
+Der Endcheckpoint der angepassten Variante hat SHA-256
+`5ae0c186e917540af865912a5932704df46c61b31667dbd2957ce69649cf3650`.

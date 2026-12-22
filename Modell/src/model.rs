@@ -43,7 +43,7 @@ pub use development_policy::{
     DevelopmentPolicy, EXPLORATION_WINDOW_US, Exploration, ExploratoryFormation,
 };
 pub use sensory::{SensorConfig, SensorMode, SpikeCoding};
-use sensory::{SensorEncoder, SpikeSource};
+use sensory::{SensorEncoder, SpikeSource, VisualExposure};
 
 pub const WINDOW_US: u64 = 50_000;
 
@@ -130,6 +130,8 @@ pub struct Model {
     encoder: SensorEncoder,
     spike_source: SpikeSource,
     sensory_gain: f32,
+    #[serde(skip)]
+    visual_exposure: Option<VisualExposure>,
     decoder: MotorDecoder,
     #[serde(skip)]
     desktop_direction_regulation: Option<DesktopDirectionRegulation>,
@@ -220,6 +222,7 @@ impl Model {
             encoder: self.encoder.clone(),
             spike_source: self.spike_source.clone(),
             sensory_gain: self.sensory_gain,
+            visual_exposure: self.visual_exposure,
             decoder: self.decoder.clone(),
             desktop_direction_regulation: self.desktop_direction_regulation,
             next_start: self.next_start,
@@ -515,6 +518,7 @@ impl Model {
             encoder,
             spike_source: SpikeSource::new(sensor.coding, config.seed),
             sensory_gain: 1.0,
+            visual_exposure: None,
             decoder: MotorDecoder::new(WINDOW_US, config.keyboard.minimum_spikes())?
                 .with_timing_ties(config.motor_timing),
             desktop_direction_regulation: None,
@@ -613,6 +617,19 @@ impl Model {
         self.next_start
     }
 
+    /// Activate bounded receptor adaptation. A restored model can initialize
+    /// from its own last observed brightness without a new camera frame.
+    pub fn enable_visual_exposure(&mut self) -> Result<()> {
+        if self.visual_exposure.is_none() {
+            self.visual_exposure = Some(VisualExposure::from_encoder(&self.encoder)?);
+        }
+        Ok(())
+    }
+
+    pub fn visual_exposure_enabled(&self) -> bool {
+        self.visual_exposure.is_some()
+    }
+
     /// Exact replay comparison for this model's fixed CPU/stateless utility
     /// implementations. Includes queued neural inputs, STDP-owned traces,
     /// sensory generator phase, decoder and execution clocks. Read-only audit
@@ -623,6 +640,7 @@ impl Model {
             && self.simulation.same_replay_state(&other.simulation)
             && self.next_start == other.next_start
             && self.sensory_gain == other.sensory_gain
+            && self.visual_exposure == other.visual_exposure
             && self.pending_motor == other.pending_motor
             && self.desktop_direction_regulation == other.desktop_direction_regulation
             && self.executed_keys == other.executed_keys
@@ -1389,6 +1407,10 @@ impl Model {
             }
         }
         let mut rates = self.encoder.encode(frame)?;
+        let mut visual_exposure = self.visual_exposure;
+        if let Some(exposure) = &mut visual_exposure {
+            exposure.apply(&mut rates, self.encoder.config(), duration_us);
+        }
         for rate in &mut rates {
             rate.rate_hz *= self.sensory_gain;
         }
@@ -1606,6 +1628,7 @@ impl Model {
         let start_us = self.next_start;
         self.next_start = end.checked_add(1).ok_or("simulation time overflow")?;
         self.desktop_direction_regulation = direction_regulation;
+        self.visual_exposure = visual_exposure;
         if direction_regulation.is_some() {
             self.executed_keys.clear();
         }

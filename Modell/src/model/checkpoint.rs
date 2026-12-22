@@ -1,7 +1,7 @@
 //! Versioned CPU model state for local storage. No input replay, QMP handles,
 //! VM data or observational logs. Raw Serde data is an implementation detail.
 
-use super::{DesktopDirectionRegulation, KeyboardLayout, Model, ModelKind, Result};
+use super::{DesktopDirectionRegulation, KeyboardLayout, Model, ModelKind, Result, VisualExposure};
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::Path;
@@ -12,6 +12,7 @@ const MAGIC: &[u8; 8] = b"NERVA-VM";
 // in any of nerva, nerva-qemu and nerva-vm. All header numbers are LE.
 const VERSION: u32 = 1;
 const REGULATED_VERSION: u32 = 2;
+const EXPOSURE_VERSION: u32 = 3;
 const HEADER: u64 = 8 + 4 + 8 + 4;
 
 fn checksum(file: &mut File) -> Result<u32> {
@@ -120,6 +121,14 @@ impl Model {
     /// The target appears atomically and an existing file is never replaced.
     /// Use a directory on a local filesystem supporting hard links.
     pub fn save_checkpoint(&self, path: impl AsRef<Path>) -> Result<()> {
+        if let Some(exposure) = self.visual_exposure {
+            return save(
+                path,
+                *MAGIC,
+                EXPOSURE_VERSION,
+                &(self, self.desktop_direction_regulation, exposure),
+            );
+        }
         match self.desktop_direction_regulation {
             Some(regulation) => save(path, *MAGIC, REGULATED_VERSION, &(self, regulation)),
             None => save(path, *MAGIC, VERSION, self),
@@ -143,6 +152,16 @@ impl Model {
                 model.desktop_direction_regulation = Some(regulation);
                 model
             }
+            EXPOSURE_VERSION => {
+                let (mut model, regulation, exposure): (
+                    Self,
+                    Option<DesktopDirectionRegulation>,
+                    VisualExposure,
+                ) = load(path, *MAGIC, EXPOSURE_VERSION)?;
+                model.desktop_direction_regulation = regulation;
+                model.visual_exposure = Some(exposure);
+                model
+            }
             _ => return Err("unsupported NERVA checkpoint format or version".into()),
         };
         model.validate_checkpoint()?;
@@ -153,6 +172,9 @@ impl Model {
         self.simulation.validate_checkpoint()?;
         let sensor = self.sensor_config();
         sensor.validate()?;
+        if let Some(exposure) = self.visual_exposure {
+            exposure.validate(sensor)?;
+        }
         let cfg = &self.config;
         // Competition may be installed on a frozen graph and then combined
         // with resumed cellular maintenance. This is a valid runtime state.

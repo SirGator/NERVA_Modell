@@ -29,6 +29,7 @@ def model_settings(args):
                 **({"rate_correction": True} if args.rate_correction else {}),
                 **({"split_desktop_motor": True} if args.split_desktop_motor else {}),
                 **({"desktop_direction_regulation": True} if args.desktop_direction_regulation else {}),
+                **({"visual_exposure": True} if args.visual_exposure else {}),
                 **({"blocked_motion_inhibition": args.blocked_motion_inhibition}
                    if args.blocked_motion_inhibition is not None else {}))
 
@@ -187,6 +188,8 @@ def run(args):
             raise ValueError("cannot change the motor groups of an existing checkpoint")
         if args.desktop_direction_regulation and not old["config"].get("desktop_direction_regulation"):
             raise ValueError("cannot add direction regulation to an existing checkpoint")
+        if args.visual_exposure and not old["config"].get("visual_exposure"):
+            raise ValueError("cannot add visual exposure to an existing guest checkpoint")
         if (args.blocked_motion_inhibition is not None
                 and args.blocked_motion_inhibition != old["config"].get("blocked_motion_inhibition")):
             raise ValueError("cannot change blocked motion feedback on an existing checkpoint")
@@ -226,6 +229,8 @@ def run(args):
         raise ValueError("desktop mouse keys require the full keyboard")
     if config.get("split_desktop_motor") and args.mode not in ("desktop", "desktop-peak"):
         raise ValueError("split desktop motor output requires desktop mouse keys")
+    if config.get("visual_exposure") and config["coding"] == "on_off":
+        raise ValueError("visual exposure requires a brightness-based encoder")
     inhibition = config.get("blocked_motion_inhibition")
     motion_feedback = inhibition is not None or config.get("desktop_direction_regulation", False)
     if motion_feedback and not config.get("split_desktop_motor"):
@@ -409,6 +414,8 @@ def main():
     parser.add_argument("--distributed", action="store_true", help="cover all core cells and balance motor pool sizes")
     parser.add_argument("--motor-scale", type=float, help="multiplier on initial motor projection weights")
     parser.add_argument("--coding", choices=["poisson", "on_off", "deterministic"], default="poisson")
+    parser.add_argument("--visual-exposure", action="store_true",
+                        help="use bounded brightness adaptation in the visual receptor fields")
     parser.add_argument("--keyboard", choices=["navigation", "full", "ad", "wasd"], default="navigation")
     parser.add_argument("--mode", choices=["tap", "held", "pointer", "desktop", "desktop-peak"], default="tap")
     parser.add_argument("--steps", type=int, default=100, help="steps per application")

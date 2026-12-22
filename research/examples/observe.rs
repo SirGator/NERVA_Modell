@@ -213,6 +213,7 @@ fn output(value: &Value) -> Result<()> {
 struct Checkpoints {
     load: Option<PathBuf>,
     save: Option<PathBuf>,
+    enable_visual_exposure: bool,
 }
 
 impl Checkpoints {
@@ -222,12 +223,20 @@ impl Checkpoints {
             let slot = match flag.to_str() {
                 Some("--load-model") if paths.load.is_none() => &mut paths.load,
                 Some("--save-model") if paths.save.is_none() => &mut paths.save,
+                Some("--enable-visual-exposure") if !paths.enable_visual_exposure => {
+                    paths.enable_visual_exposure = true;
+                    continue;
+                }
                 _ => {
-                    return Err("usage: observe [--load-model PATH] [--save-model NEW_PATH]".into());
+                    return Err("usage: observe [--load-model PATH] [--save-model NEW_PATH] [--enable-visual-exposure]".into());
                 }
             };
             let path = args.next().ok_or("missing checkpoint path")?;
-            if path.is_empty() || path == "--load-model" || path == "--save-model" {
+            if path.is_empty()
+                || path == "--load-model"
+                || path == "--save-model"
+                || path == "--enable-visual-exposure"
+            {
                 return Err("missing checkpoint path".into());
             }
             *slot = Some(path.into());
@@ -295,6 +304,7 @@ fn check_settings(model: &Model, settings: &Settings) -> Result<()> {
     if model.config() != &expected
         || model.sensor_config() != sensor
         || model.desktop_direction_regulation_enabled() != settings.desktop_direction_regulation
+        || model.visual_exposure_enabled() != settings.visual_exposure
         || rule.three_factor_config() != three_factor
         || rule.rate_correction_tau_us()
             != settings.rate_correction.then_some(protocol::RATE_TAU_US)
@@ -305,9 +315,24 @@ fn check_settings(model: &Model, settings: &Settings) -> Result<()> {
     Ok(())
 }
 
-fn start(settings: &Settings, load: Option<&Path>) -> Result<(Model, Option<Model>, u64)> {
+fn start(
+    settings: &Settings,
+    load: Option<&Path>,
+    enable_visual_exposure: bool,
+) -> Result<(Model, Option<Model>, u64)> {
+    if enable_visual_exposure && (load.is_none() || !settings.visual_exposure) {
+        return Err(
+            "enabling exposure on restore requires a checkpoint and exposure settings".into(),
+        );
+    }
     let model = if let Some(path) = load {
-        let restored = Model::load_checkpoint(path)?;
+        let mut restored = Model::load_checkpoint(path)?;
+        if enable_visual_exposure {
+            if restored.visual_exposure_enabled() {
+                return Err("checkpoint already has visual exposure".into());
+            }
+            restored.enable_visual_exposure()?;
+        }
         check_settings(&restored, settings)?;
         restored
     } else {
@@ -342,7 +367,8 @@ fn main() -> Result<()> {
     }) {
         return Err("blocked motion requires split desktop motor and positive finite inhibition".into());
     }
-    let (mut model, mut baseline, offset) = start(&config, paths.load.as_deref())?;
+    let (mut model, mut baseline, offset) =
+        start(&config, paths.load.as_deref(), paths.enable_visual_exposure)?;
     let mut measurement = if config.bare {
         None
     } else {
@@ -532,9 +558,9 @@ mod tests {
         }
         let path = std::env::temp_dir().join(format!("nerva-rate-{}.state", std::process::id()));
         original.save_checkpoint(&path)?;
-        let (mut restored, _, _) = start(&params, Some(&path))?;
+        let (mut restored, _, _) = start(&params, Some(&path), false)?;
         params.rate_correction = false;
-        let incompatible = start(&params, Some(&path));
+        let incompatible = start(&params, Some(&path), false);
         std::fs::remove_file(path)?;
         assert!(incompatible.is_err());
         original.step(&frame)?;
@@ -554,7 +580,7 @@ mod tests {
         }
         let path = std::env::temp_dir().join(format!("nerva-obs-{}.state", std::process::id()));
         original.save_checkpoint(&path)?;
-        let (mut restored, twin, offset) = start(&params, Some(&path))?;
+        let (mut restored, twin, offset) = start(&params, Some(&path), false)?;
         std::fs::remove_file(&path)?;
         let mut twin = twin.unwrap();
         assert_eq!(offset, 19);
@@ -574,7 +600,7 @@ mod tests {
         assert!(original.same_replay_state(&twin));
         original.step_for(&frame, 1)?;
         original.save_checkpoint(&path)?;
-        assert!(start(&params, Some(&path)).is_err());
+        assert!(start(&params, Some(&path), false).is_err());
         std::fs::remove_file(path)?;
         Ok(())
     }
@@ -645,6 +671,53 @@ mod tests {
     }
 
     #[test]
+    fn restored_exposure_uses_the_previous_frame_and_keeps_motor_feedback() -> Result<()> {
+        let mut settings: Settings = serde_json::from_value(settings())?;
+        settings.keyboard = "full".into();
+        settings.cells = 256;
+        settings.split_desktop_motor = true;
+        settings.desktop_direction_regulation = true;
+        let mut original = settings.build()?;
+        let bright = Frame::new(8, 8, vec![230; 192])?;
+        let dark = Frame::new(8, 8, vec![115; 192])?;
+        original.step(&bright)?;
+        let feedback = Input {
+            frame: PathBuf::new(),
+            feedback: vec!["kp_2".into()],
+            blocked_motion: Some("kp_2".into()),
+        };
+        feedback.apply_feedback(&mut original, None)?;
+
+        let root = std::env::temp_dir();
+        let old_path = root.join(format!("nerva-exposure-source-{}.nvm", std::process::id()));
+        original.save_checkpoint(&old_path)?;
+        settings.visual_exposure = true;
+        let wrong_mode = start(&settings, Some(&old_path), false);
+        let result = start(&settings, Some(&old_path), true);
+        std::fs::remove_file(old_path)?;
+        assert!(wrong_mode.is_err());
+        let (mut exposed, twin, offset) = result?;
+        assert_eq!(offset, 1);
+        assert!(exposed.same_replay_state(&twin.unwrap()));
+        assert!(exposed.step(&dark)?.sensory_spikes > original.step(&dark)?.sensory_spikes);
+
+        feedback.apply_feedback(&mut exposed, None)?;
+        let new_path = root.join(format!("nerva-exposure-{}.nvm", std::process::id()));
+        exposed.save_checkpoint(&new_path)?;
+        let add_twice = start(&settings, Some(&new_path), true);
+        let result = start(&settings, Some(&new_path), false);
+        std::fs::remove_file(new_path)?;
+        assert!(add_twice.is_err());
+        let (mut restored, _, offset) = result?;
+        assert_eq!(offset, 2);
+        assert!(exposed.same_replay_state(&restored));
+        exposed.step(&dark)?;
+        restored.step(&dark)?;
+        assert!(exposed.same_replay_state(&restored));
+        Ok(())
+    }
+
+    #[test]
     fn passive_diagnostics_and_journal_restart_match_the_full_model() -> Result<()> {
         for seed in [42, 43] {
             let params = Settings {
@@ -666,6 +739,7 @@ mod tests {
                 verify: false,
                 split_desktop_motor: false,
                 desktop_direction_regulation: false,
+                visual_exposure: false,
                 blocked_motion_inhibition: None,
                 bare: false,
             };

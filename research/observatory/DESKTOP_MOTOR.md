@@ -283,8 +283,7 @@ Xfce-Bildschirmfoto-Werkzeugs. Alle 1.200 Entscheidungen
 stimmten mit dem parallel mitgeführten Modellprozess
 überein. Das gespeicherte CPU-Modell und die letzte
 Aktionskopie wurden gegen das Journal geprüft.
-Der Vergleich mit eingefrorener Plastizität und einem
-zweiten Seed steht noch aus.
+Die Wiederholung mit einem zweiten Seed läuft.
 
 Der Minutenversuch verwendet den Aufruf des regulierten
 Arms mit `--steps 1200` und dem pixelgleichen Startbild
@@ -300,3 +299,20 @@ Archiv und Befehle liegen unter
 | Modellprogramm | `4a9ab3f968f181752ef9769197b199347709b987a31b773a135730d0d6e07453` |
 | Journal | `7f3944661935d75a54c43b9cf7138fd51b5ec0e2f09bf72213cce16d86444515` |
 | CPU-Modell | `2b470ffa4c4d4a96360d76d4e7a31ac1a13874b42f88807a965fdccc028e19b1` |
+
+Die passende eingefrorene Kontrolle mit Seed 54 erreichte
+1.067 wirksame und 133 blockierte Bewegungen. Sie war
+ebenfalls in allen 1.200 Fenstern aktiv. 387 wirksame
+Bewegungen führten zur vorletzten Position zurück. Der
+Arm erzeugte 384 Klicks und 520 erstmals beobachtete
+Handlungsmuster. Der plastische Arm erzeugte 547 erstmals
+beobachtete Muster. Beide starteten mit demselben
+Kamerabild. Der Unterschied in der Bewegungsausgabe
+stammt aus einem einzelnen gepaarten Netzstart.
+
+Der Geräte-Audit bestätigte alle 1.200 Fenster. Das
+Journal des Gefrierarms hat SHA-256
+`dae8ecae19183bf01604fb0587b0fa340046b3a3e5eaa0eb20b37995ddc312a8`.
+Der erste Versuch mit Seed 55 verlor während der
+Exploration die Verbindung zum Gast. Der erneute
+Versuch verwendet den unveränderten Startcheckpoint.

@@ -14,6 +14,9 @@ use nerva_qemu::{
     vision_encoder::{Encoding, VisionEncoder, grayscale},
 };
 
+mod exposure;
+pub(super) use exposure::VisualExposure;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum SensorMode {
     Pixels,
@@ -144,6 +147,14 @@ impl SensorEncoder {
     pub fn config(&self) -> SensorConfig {
         self.config
     }
+
+    fn last_brightness(&self) -> Option<&[f32]> {
+        match self.config.mode {
+            SensorMode::Pixels => self.pixels.last_brightness(),
+            _ => self.previous.as_deref(),
+        }
+    }
+
     /// Diagnostic features describe the presently visible frame, including the
     /// unchanged start frame. No executed key or future label is accepted here.
     pub fn features(&self, frame: &Frame) -> Result<Vec<f32>> {

@@ -42,6 +42,10 @@ impl VisionEncoder {
         self.width * self.height * if self.mode == Encoding::Change { 2 } else { 1 }
     }
 
+    pub fn last_brightness(&self) -> Option<&[f32]> {
+        self.previous.as_deref()
+    }
+
     /// Convert a frame to rates. The host supplies simulation time and spike
     /// generation. Change mode has separate ON/OFF channels and a silent first
     /// frame. Source sizes may change between frames.
