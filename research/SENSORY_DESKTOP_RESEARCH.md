@@ -3785,3 +3785,32 @@ versiegelt. Sein Geräte-Audit
 bestätigte alle 2.400 Fenster gegen
 die parallele Kontrollinstanz und
 keine motorische Ausgabe.
+
+Die native Spur erfasst außerdem die
+Spikezahl jeder Kernzelle pro Fenster.
+Der Vergleich am Checkpoint bei 886,4
+Sekunden ergab in beiden Homöostase-Armen
+über 120 Fenster dieselben
+Kernzellvektoren mit und ohne
+aufgezeichnete Aktionskopien. Die
+Kernzellen erzeugten in jeder Bedingung
+insgesamt 294.271 Spikes. Mit
+Rückmeldung kamen je Arm 696
+Aktionskopien im Kern an. Gleiche
+Spikezahlen pro Fenster lassen
+Unterschiede in exakten Spikezeiten
+und subthreshold Membranzuständen offen.
+Die Spuren liegen als
+`adaptive-886-feedback-core-trace.json.gz`
+und `adaptive-886-visual-core-trace.json.gz` vor.
+
+Im dritten adaptiven Desktopblock
+bestätigte der Geräte-Audit in den
+ersten 600 Fenstern 599 Aktionsfenster
+und 308 Positionswechsel. Die Zahl
+der Rückkehren in Serien lag im
+ersten 200-Fenster-Abschnitt über
+dem 95. Perzentil der
+Permutationsreferenz und in den
+beiden folgenden Abschnitten
+innerhalb der Referenzgrenzen.
