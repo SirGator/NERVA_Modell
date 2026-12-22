@@ -521,3 +521,25 @@ angewandt werden. Die Auswertung verfolgt dafür die
 versiegelten Vorgängerjournale bis zum gemeinsamen
 Modellursprung und prüft die geerbte Regelkonfiguration
 und Modellzeit entlang der Kette.
+
+Wenn eine Gast-Sicherung das Monitor-Zeitlimit
+überschreitet, kann QEMU die begonnene Sicherung
+anschließend fertigschreiben. Ein vollständig
+aufgezeichneter Anschlussblock kann dann aus
+seinem letzten regulären Checkpoint rekonstruiert
+werden. Beide Schritte benötigen denselben
+ursprünglichen Observer wie das Journal:
+
+```bash
+NERVA_OBSERVER_BINARY="$observer" python3 -m observatory.reconstruct \
+  "$parent" "$incomplete_block" "$replay" --windows "$window_count"
+python3 -m observatory.recover_checkpoint "$guest" "$incomplete_block" "$replay" "$recovered"
+```
+
+Die Wiederherstellung setzt voraus, dass der Gast
+noch pausiert ist und QEMU den erwarteten benannten
+Snapshot für alle beteiligten Datenträger meldet.
+Sie verifiziert das Replay und die Geräteereignisse
+und schreibt einen neuen, fortsetzbaren Ordner. Der
+ursprüngliche unvollständige Ordner bleibt als
+Versuchsnachweis erhalten.

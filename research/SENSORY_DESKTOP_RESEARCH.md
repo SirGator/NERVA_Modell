@@ -2570,3 +2570,24 @@ Eigenstromregelung für die Desktopinteraktion.
 Das Protokoll steht als
 `motor-swap-320-current-recovery.json` im
 Ordner der Regelvergleiche.
+
+Das bisherige Monitor-Zeitlimit von 15 Minuten
+lief beim Sichern des ersten adaptiven
+Anschlussblocks und des achten Basisblocks
+ab. QEMU schrieb beide benannten
+Gast-Snapshots anschließend fertig und
+meldete beide Gäste im pausierten Zustand.
+Die Modellrekonstruktion läuft aus den
+vollständig aufgezeichneten Beobachtungen
+und den jeweiligen Vorgängercheckpoints.
+Die Fortsetzung setzt den Geräte-Audit des
+wiederhergestellten Blocks voraus.
+
+Im achten Basisblock blieben alle 2.400
+aufgezeichneten Fenster ohne motorischen
+Spike. Der Geräte-Audit bestätigte in den
+ersten 2.399 Fenstern keine gesendete Aktion.
+Die visuelle Population emittierte 9.260.986
+Spikes. Bis zur Wiederverknüpfung gilt
+1.118,4 Modellsekunden als letzter gemeinsam
+verifizierter Stand des Basislaufs.
