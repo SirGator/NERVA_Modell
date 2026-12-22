@@ -2121,3 +2121,25 @@ Reproduzierbarkeit der Bilder und der
 Modellcheckpoint-Bytes wurde noch nicht erreicht.
 Die lokalen Journale liegen unter
 `baby1-optical-cursor.zo3vw9ms`.
+
+### Abschluss des Quorumsvergleichs nach zehn Modellminuten
+
+Beide Arme erreichten Schritt 25.000. Ein
+Zustandswechsel im Monitor meldete zunächst einen
+vorzeitigen Stopp, weil ein Arm bereits regulär
+fertig war, während der andere noch lief. Die
+abschließenden Checkpoints wurden danach direkt
+aus den beiden vorhandenen Journalen geprüft.
+
+| Arm | Sichtbare Aufrufe | Unterschiedliche Funktionen | Blockierte Bewegungen |
+| --- | ---: | ---: | ---: |
+| Losregel für exakte Gleichstände | 8 | 3 | 17.832 |
+| 15 µs Quorumsfenster | 2.056 | 5 | 13.755 |
+
+In den letzten drei Modellminuten rief keiner der
+Arme eine Funktion auf. Der Fensterarm kam über
+die gesamte Exploration häufiger zu Aufrufen,
+beendete das Zeitfenster aber ohne weitere
+Funktionsnutzung. Der Abschlussbericht schaltet
+den separat vorbereiteten Vergleich mit lokaler
+Motorrückmeldung frei.
