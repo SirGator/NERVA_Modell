@@ -85,3 +85,28 @@ zeigen reale Kamerawirkungen und einen lokal lernenden Motorpfad in der
 Anwendung. Die [Baby-1-Arbeitsfläche](baby1_workbench/README.md) bleibt
 eine reproduzierbare Diagnose für Quorumzeiten, wirkungslose Bewegungen,
 Zweierzyklen und Wiederverwendung nach einem Positionswechsel.
+
+## Erste freie Beobachtung mit geschlossenem Auftrag
+
+Im gewöhnlichen Xfce-Gast legte die Versuchsleitung eine geschlossene
+`Aufgabe.txt` auf dem Desktop ab. Der Auftrag fordert ein neues
+Dokument mit dem Wort BLUE. Nach der Übergabe verarbeitet der
+256-Neuronen-Lauf RGB-Bilder mit dem vorhandenen Helligkeitssensor
+und dem vollständigen Tastaturprofil `desktop-peak`. Der Modus
+`--independent-desktop` lässt die Auswahl von Anwendungen beim Modell.
+
+In den ersten 40 Beobachtungen entstanden 37 aktive Ausgaben. Die
+häufigste Ausgabe war Num Lock mit sieben Auslösungen. Es gab null
+absolute Zeigerbewegungen und null maustastenauslösende Modellkanäle.
+Das private Bildarchiv reproduzierte Motorvektoren, ausgegebene Tasten
+und Modellzeitschritte in 40 von 40 Fenstern. Der Lernlauf bildete
+768 Kontakte. Die aufgezeichneten Beobachtungen zeigten den Desktop
+und gelegentliche Markierungen. Eine Aufgabenöffnung durch das Modell
+ist darin nicht belegt.
+
+Die Aufnahme dokumentiert den ersten Engpass im realen Desktop.
+Die Fallzahl entspricht einer technischen Integrationsprobe.
+Zufalls- und Gefrierkontrollen für längere Sitzungen sowie die
+Verwendung einer gelesenen Quelle gehören zur weiteren Messung.
+Private Daten und Aufrufparameter liegen unter
+`nerva-independent-desktop-beY1Uzwz`.
