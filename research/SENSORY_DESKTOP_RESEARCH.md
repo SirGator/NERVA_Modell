@@ -2192,3 +2192,31 @@ Der Geräte-Audit bestätigte alle 1.200 Aktionskopien
 beider Präfixe. Das Protokoll steht als
 `adaptive-long-paired-prefix-600.json` im Ordner der
 Regelvergleiche.
+
+Die absoluten Zeigerereignisse der ersten 600
+Anschlussfenster unterscheiden einzelne
+Rückkehrbewegungen von Serien zwischen zwei
+Positionen. Für diese Auswertung zählen nur
+wirksame Positionswechsel. Fenster ohne Bewegung
+unterbrechen die Folge der Positionen nicht.
+
+Mit Metaplastizität kehrten 72 von 270
+Positionswechseln zur vorletzten Position zurück.
+Davon lagen 40 in Serien mit mindestens zwei
+aufeinanderfolgenden Rückkehrbewegungen. Die
+längste Serie umfasste vier Rückkehrbewegungen
+über die Fenster 461–467. Ohne Metaplastizität
+waren alle elf Rückkehrbewegungen unter
+61 Positionswechseln einzeln. Bei gleicher
+Bewegungszahl lagen beide Arme anfangs nahe
+beieinander. Unter den ersten 61 Bewegungen
+zählte der adaptive Arm zwölf Rückkehrbewegungen,
+der Kontrollarm elf. Diese Bewegungszahl war
+nach 132 beziehungsweise 531 Fenstern erreicht.
+Die spätere Häufung von Serien im adaptiven Arm
+ist deshalb zusammen mit der längeren
+motoraktiven Phase zu bewerten.
+Die Auswertung steht als
+`adaptive-long-prefix-600-motion-streaks.json`
+und `adaptive-long-prefix-600-motion-streaks-matched.json`
+im Ordner der Regelvergleiche.
