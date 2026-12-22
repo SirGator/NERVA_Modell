@@ -15,7 +15,7 @@ from .motors import summarize
 from .report import compare
 from .study import (
     FOLLOWUP_ARMS, MAX_JOURNAL_BYTES, STEP_US, cycle_exit_action, earliest_group,
-    reachable_action, validate_click,
+    reachable_action, stationary_action_reentry, validate_click,
 )
 
 from .workflow import NoteWorkflow
@@ -48,6 +48,12 @@ class ClickReceipts(unittest.TestCase):
 
 
 class ReachableQuorum(unittest.TestCase):
+    def test_stationary_action_cycle_requires_two_distinct_actions(self):
+        self.assertTrue(stationary_action_reentry(["click", "b"], "click"))
+        self.assertFalse(stationary_action_reentry(["click", "click"], "click"))
+        self.assertFalse(stationary_action_reentry(["b"], "b"))
+        self.assertFalse(stationary_action_reentry(["click", "b"], "a"))
+
     def test_only_blocked_actions_are_replaced(self):
         result = {"action": "left", "quorum_us": [1, 5, 5, None, 6, None, None]}
         self.assertEqual(reachable_action(result, (100, 200)), "left")

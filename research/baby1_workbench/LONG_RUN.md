@@ -1394,3 +1394,16 @@ derselben Funktion an einer festen Position. Sie liefern
 keinen Nachweis zielgerichteter Wiederverwendung. Beide
 Arme änderten lokale Gewichte. Im Arm mit Hostregeln
 löste die Pendelregel weiterhin keinen Eingriff aus.
+
+Der Intervallbericht erfasst jetzt auch stationäre
+Wechsel zwischen zwei unterschiedlichen Aktionen.
+Ein Wiedereintritt zählt ab der dritten Aktion derselben
+Wechselfolge. Zeigerbewegungen und Positionswechsel
+durch das Versuchsprotokoll beenden die Folge.
+Zwischen den Checkpoints 2.500 und 7.500 meldet das
+Audit im Kontrollarm 4.998 Wiedereintritte in einer
+einzigen Folge von 5.000 Aktionen. Die native
+Motoranpassung hatte 3.332 Wiedereintritte und eine
+längste Folge von fünf Aktionen. Die Kennzahl erfasst
+gewählte Aktionen am selben Ort. Sie misst keine
+Periodizität des gesamten neuronalen Zustands.

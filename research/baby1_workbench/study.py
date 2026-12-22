@@ -5,7 +5,7 @@ import gzip
 import hashlib
 import json
 import re
-from collections import Counter
+from collections import Counter, deque
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -77,6 +77,11 @@ def cycle_exit_action(result, xy, history):
         if time_us is not None and motion(xy, candidate)[0] not in (a, b)
     )
     return min(candidates, default=(None, None, action))[2]
+
+
+def stationary_action_reentry(history, action):
+    """Return whether an action returns to a two-action alternation."""
+    return len(history) == 2 and action == history[0] and action != history[1]
 
 
 def note_instruction(target, *, symbols=False):
@@ -249,6 +254,9 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
     interval_start = None
     interval_uses = Counter()
     interval_cycle_reentries = interval_cycle_exit_options = 0
+    stationary_actions = deque(maxlen=2)
+    stationary_steps = longest_stationary_alternation = 0
+    stationary_reentries = 0
 
     with (folder / "journal.jsonl").open("rb") as stream:
         checkpoint_hash = hashlib.sha256()
@@ -283,6 +291,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                     positioned_blocks += 1
                     position_tail.clear()
                     alternating_steps = 0
+                    stationary_actions.clear()
+                    stationary_steps = 0
                     xy = tuple(row["xy"])
                     require(xy == ORIGINS[block % len(ORIGINS)], "position differs from curriculum")
                 key = row["after"]
@@ -337,6 +347,20 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                 else:
                     alternating_steps = 0
                 position_tail = [*position_tail[-3:], xy]
+                if from_step is not None and from_step <= step < requested_step:
+                    if xy != previous_xy:
+                        stationary_actions.clear()
+                        stationary_steps = 0
+                    else:
+                        if stationary_action_reentry(stationary_actions, action):
+                            stationary_reentries += 1
+                            stationary_steps = max(3, stationary_steps + 1)
+                            longest_stationary_alternation = max(
+                                longest_stationary_alternation, stationary_steps,
+                            )
+                        else:
+                            stationary_steps = 0
+                        stationary_actions.append(action)
                 if cfg.get("motor_feedback") and blocked:
                     require(row.get("feedback") == action, "blocked motion feedback differs")
                     feedback_count += 1
@@ -402,6 +426,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                             blocked_moves=blocked_moves - start_blocked,
                             position_cycle_reentries=interval_cycle_reentries,
                             position_cycle_exit_options=interval_cycle_exit_options,
+                            stationary_action_reentries=stationary_reentries,
+                            longest_stationary_action_alternation=longest_stationary_alternation,
                         )
                     if instruction is not None:
                         summary.update(note_target=note_target, target_posts=workflow.target_posts,
