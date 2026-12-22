@@ -946,10 +946,14 @@ Der VM-Funktionstest mit nativer Motoranpassung
 erreichte Schritt 12, stellte den modell- und
 gastseitigen Checkpoint wieder her und setzte bis
 Schritt 24 fort. Das Audit bestätigte den Neustart
-und das fortgesetzte Journal. Die Leerlaufprobe
-lieferte bis zum geprüften Zwischenstand bei
-Sekunde 360 gültige Bilder. Die Prüfung nach Sekunde 600
-steht noch aus.
+und das fortgesetzte Journal. Die separate
+Leerlaufprobe endete erfolgreich nach 720 Sekunden.
+Auch an den Messpunkten bei 600, 610 und 660
+Sekunden lieferte der Gast jeweils ein gültiges,
+stabiles Bild. Damit blieb die neue Konfiguration
+im frischen Gast über die beiden früheren
+Ausfallzeiten hinaus aktiv. Die Überprüfung eines
+längeren gepaarten Lernlaufs steht noch aus.
 
 ### Leerlaufprobe wiederholen
 
