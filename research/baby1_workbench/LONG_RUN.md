@@ -951,6 +951,36 @@ lieferte bis zum geprüften Zwischenstand bei
 Sekunde 360 gültige Bilder. Die Prüfung nach Sekunde 600
 steht noch aus.
 
+### Leerlaufprobe wiederholen
+
+Aus `research` mit vorbereitetem Offline-Gast ausführen.
+Die Probe sendet während der Messung keine Eingabe.
+`settled_frame()` prüft bei jedem Messpunkt, ob die
+aktive GTK-Fläche erkennbar ist und zwei aufeinanderfolgende
+Bilder übereinstimmen. Änderungen gegenüber dem ersten
+Bild sind zulässig.
+
+```sh
+WORK=$(mktemp -d)
+python3 -B - "$WORK" <<'PYTHON'
+import sys
+import time
+from pathlib import Path
+
+from baby0.vm import guest
+from context_desktop_loop.study import ORIGIN
+
+with guest(Path(sys.argv[1]), None, ORIGIN) as vm:
+    start = time.monotonic()
+    initial, _ = vm.settled_frame()
+    for seconds in (30, 60, 120, 240, 360, 480, 570, 590, 600, 610, 660, 720):
+        time.sleep(max(0, start + seconds - time.monotonic()))
+        frame, reads = vm.settled_frame()
+        elapsed = time.monotonic() - start
+        print(f"{elapsed:.3f}s reads={reads} initial_frame={frame == initial}", flush=True)
+PYTHON
+```
+
 ## Gemeinsamer Kontrollpunkt nach 23 Modellminuten
 
 Das Journal-Audit bei Schritt 57.500 bestätigte alle
