@@ -330,6 +330,9 @@ fn main() -> Result<()> {
     let paths = Checkpoints::parse(std::env::args_os().skip(1))?;
     let mut lines = io::stdin().lock().lines();
     let config: Settings = serde_json::from_str(&lines.next().ok_or("missing settings")??)?;
+    if config.split_desktop_motor && config.keyboard != "full" {
+        return Err("split desktop motor output requires the full keyboard".into());
+    }
     let (mut model, mut baseline, offset) = start(&config, paths.load.as_deref())?;
     let mut measurement = if config.bare {
         None
@@ -358,7 +361,14 @@ fn main() -> Result<()> {
             model.step(&frame)?
         };
         let elapsed_us = now.elapsed().as_micros();
-        let keys: Vec<_> = step.keys.iter().map(|k| k.qcode()).collect();
+        let desktop_keys;
+        let selected = if config.split_desktop_motor {
+            desktop_keys = model.desktop_keys();
+            &desktop_keys
+        } else {
+            &step.keys
+        };
+        let keys: Vec<_> = selected.iter().map(|k| k.qcode()).collect();
         let motor: Vec<_> = model
             .config()
             .keyboard
@@ -382,7 +392,10 @@ fn main() -> Result<()> {
         if let Some(original) = &mut baseline {
             original.record_executed_keys(&executed)?;
             let other = original.step(&frame)?;
-            if step.keys != other.keys || !model.same_replay_state(original) {
+            if step.keys != other.keys
+                || (config.split_desktop_motor && selected != &original.desktop_keys())
+                || !model.same_replay_state(original)
+            {
                 return Err(format!("observation changed the model at step {i}").into());
             }
             row["identical"] = json!(true);
@@ -578,6 +591,7 @@ mod tests {
                 distributed: false,
                 motor_scale: None,
                 verify: false,
+                split_desktop_motor: false,
                 bare: false,
             };
             let mut plain = params.build()?;

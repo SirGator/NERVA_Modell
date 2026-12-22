@@ -1290,6 +1290,12 @@ impl Model {
         self.step_for(frame, WINDOW_US)
     }
 
+    /// Read the last motor window using independent desktop devices.
+    /// The caller records the actually applied key and pointer channels.
+    pub fn desktop_keys(&self) -> Vec<Key> {
+        self.decoder.desktop_keys()
+    }
+
     /// A bounded observation interval, retaining all dynamics and pending events.
     /// Motor decoding retains its 50-ms lookback; shorter phases use Core state.
     pub fn step_for(&mut self, frame: &Frame, duration_us: u64) -> Result<Step> {

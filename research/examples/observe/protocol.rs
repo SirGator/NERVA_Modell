@@ -42,6 +42,8 @@ pub struct Settings {
     #[serde(default)]
     pub verify: bool,
     #[serde(default)]
+    pub split_desktop_motor: bool,
+    #[serde(default)]
     pub bare: bool,
 }
 

@@ -16,7 +16,7 @@ from pathlib import Path
 from statistics import mean, median
 
 import argparse
-MODS = set("shift shift_r ctrl ctrl_r alt alt_r meta_l meta_r".split())
+from .live import DESKTOP_POINTER, MODIFIERS
 
 
 def require(ok, label):
@@ -47,13 +47,16 @@ def audit(folder: Path):
     base = sensory + core
     mi = [j for j, c in enumerate(h["cells"]) if c[1] == 9]
     require([h["cells"][j][0] for j in mi] == list(range(base, base+len(keys))), "motor order")
-    ordinary = [i for i, key in enumerate(keys) if key not in MODS]
+    ordinary = [key for key in keys if key not in MODIFIERS]
+    keyboard = [key for key in ordinary if key not in DESKTOP_POINTER]
+    pointer = [key for key in ordinary if key in DESKTOP_POINTER]
+    split = meta["config"].get("split_desktop_motor", False)
     structure, sampled, windows = {}, {}, []
     source_spikes = Counter()
 
-    def decision(pulses, cutoff=0):
-        valid = {keys[j]: [t for t in pulses[keys[j]] if t >= cutoff] for j in ordinary}
-        peak = max(map(len, valid.values()))
+    def decision(pulses, cutoff=0, pool=ordinary):
+        valid = {key: [t for t in pulses[key] if t >= cutoff] for key in pool}
+        peak = max(map(len, valid.values()), default=0)
         ranked = sorted((min(v), k) for k, v in valid.items() if len(v) == peak and peak > 0)
         gap = ranked[1][0] - ranked[0][0] if len(ranked) > 1 else None
         return dict(gap=gap, winner=ranked[0][1] if ranked and gap != 0 else "-",
@@ -87,8 +90,11 @@ def audit(folder: Path):
         counts = [len(pulses[k]) for k in keys]
         require(counts == row["motor"], "pulse counts")
         actual = decision(pulses)
-        sent = [k for k in row["sent"] if k not in MODS]
-        require(sent == ([] if actual["winner"] == "-" else [actual["winner"]]), "decoder")
+        key_pick = decision(pulses, pool=keyboard)
+        pointer_pick = decision(pulses, pool=pointer)
+        picks = (key_pick, pointer_pick) if split else (actual,)
+        sent = [k for k in row["sent"] if k not in MODIFIERS]
+        require(sent == [pick["winner"] for pick in picks if pick["winner"] != "-"], "decoder")
         require(row["executed"] == (rows[i-1]["sent"] if i else []), "feedback")
         flows = {}
         for tag, src, dst in (("vision", [0], range(1,9)), ("feedback",[9],range(1,9)),
@@ -98,6 +104,8 @@ def audit(folder: Path):
             if tag in row:
                 require(row[tag] == flows[tag][0], tag)
         windows.append(dict(**actual, late=decision(pulses, 2000)["winner"], flows=flows,
+                            pointer_pick=pointer_pick["winner"], keyboard_pick=key_pick["winner"],
+                            pointer_active=pointer_pick["peak"] > 0,
                             floor=sum(w["state"][j][2] == -10 for j in mi), core=len(spikes)))
 
     def summarize(start, end):
@@ -123,6 +131,9 @@ def audit(folder: Path):
                     late_readout_changed=sum(x["winner"] != x["late"] for x in sample),
                     late_winners=Counter(x["late"] for x in sample),
                     unique_count=Counter(x["winner"] for x in sample if x["leaders"] == 1),
+                    desktop_pointer_candidates=Counter(x["pointer_pick"] for x in sample),
+                    desktop_keyboard_candidates=Counter(x["keyboard_pick"] for x in sample),
+                    desktop_pointer_active=sum(x["pointer_active"] for x in sample),
                     mean_leaders=mean(x["leaders"] for x in sample), flows=flows)
 
     # Sampling stride may change after structural development. Match edge IDs,

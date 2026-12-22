@@ -24,10 +24,14 @@ def model_settings(args):
                 rgb=args.rgb, keyboard=args.keyboard, plastic=not args.frozen, feedback=not args.no_feedback,
                 fanout=args.fanout, architecture=args.architecture, verify=args.verify,
                 pair_stdp=args.pair_stdp, distributed=args.distributed, motor_scale=args.motor_scale,
-                **({"rate_correction": True} if args.rate_correction else {}))
+                **({"rate_correction": True} if args.rate_correction else {}),
+                **({"split_desktop_motor": True} if args.split_desktop_motor else {}))
 
 
 MODIFIERS = frozenset("shift shift_r ctrl ctrl_r alt alt_r meta_l meta_r".split())
+DESKTOP_MOVES = dict(kp_4=(-1, 0), kp_6=(1, 0), kp_8=(0, -1), kp_2=(0, 1))
+DESKTOP_BUTTONS = dict(kp_5="left", kp_decimal="right", kp_7="wheel-up", kp_1="wheel-down")
+DESKTOP_POINTER = DESKTOP_MOVES.keys() | DESKTOP_BUTTONS.keys()
 
 
 def physical_channels(mode, layout, result):
@@ -56,17 +60,15 @@ def transmitted(mode, layout, result, index, period):
 
 def apply(device, codes, origin, mode, delay):
     if mode in ("desktop", "desktop-peak"):
-        moves = dict(kp_4=(-1, 0), kp_6=(1, 0), kp_8=(0, -1), kp_2=(0, 1))
-        buttons = dict(kp_5="left", kp_decimal="right", kp_7="wheel-up", kp_1="wheel-down")
         # A numeric keypad used as mouse keys. No targets or app shortcuts.
-        keyboard = [k for k in codes if k not in moves and k not in buttons]
+        keyboard = [k for k in codes if k not in DESKTOP_POINTER]
         device.set_keys(keyboard, origin)
         try:
             for code in codes:
-                if code in moves:
-                    device.direction(*moves[code], origin)
-                elif code in buttons:
-                    device.click(buttons[code], origin)
+                if code in DESKTOP_MOVES:
+                    device.direction(*DESKTOP_MOVES[code], origin)
+                elif code in DESKTOP_BUTTONS:
+                    device.click(DESKTOP_BUTTONS[code], origin)
             if keyboard:
                 time.sleep(min(0.06, delay / 2))
         finally:
@@ -173,6 +175,8 @@ def run(args):
             raise ValueError("continue using the same motor mode")
         if args.rate_correction and not old["config"].get("rate_correction"):
             raise ValueError("cannot add rate correction to an existing checkpoint")
+        if args.split_desktop_motor and not old["config"].get("split_desktop_motor"):
+            raise ValueError("cannot change the motor groups of an existing checkpoint")
     if parent:
         config = old["config"]
         if not old.get("snapshot") or "completed" not in old:
@@ -207,6 +211,8 @@ def run(args):
         raise ValueError("the pointer adapter requires seven navigation channels")
     if args.mode in ("desktop", "desktop-peak") and config["keyboard"] != "full":
         raise ValueError("desktop mouse keys require the full keyboard")
+    if config.get("split_desktop_motor") and args.mode not in ("desktop", "desktop-peak"):
+        raise ValueError("split desktop motor output requires desktop mouse keys")
     iso = (state / "iso.sha256").read_text().split()[0]
     if parent and iso != old["iso"]:
         raise ValueError("checkpoint belongs to another guest image")
@@ -368,6 +374,8 @@ def main():
     parser.add_argument("--apps", nargs="+")
     parser.add_argument("--independent-desktop", action="store_true",
                         help="leave application choice to the model throughout the session")
+    parser.add_argument("--split-desktop-motor", action="store_true",
+                        help="read one mouse channel and one ordinary key independently")
     parser.add_argument("--social", choices=tuple(classroom.KEYS),
                         help="external classroom condition for task-free exploration")
     parser.add_argument("--partner-port", type=int, default=11434)

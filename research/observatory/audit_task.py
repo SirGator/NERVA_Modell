@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from . import instruction, journal
-from .live import physical_channels
+from .live import DESKTOP_BUTTONS, DESKTOP_MOVES, DESKTOP_POINTER, physical_channels
 
 
 def audit_document(meta, setup):
@@ -124,19 +124,18 @@ def audit(folder):
             if sent:
                 expected.append(("keys", []))
         elif meta["mode"] in ("desktop", "desktop-peak"):
-            direction = dict(kp_4=(-1, 0), kp_6=(1, 0), kp_8=(0, -1), kp_2=(0, 1))
-            button = dict(kp_5="left", kp_decimal="right", kp_7="wheel-up", kp_1="wheel-down")
-            keys = [k for k in sent if k not in direction and k not in button]
+            keys = [k for k in sent if k not in DESKTOP_POINTER]
             expected = [("keys", keys)]
             for key in sent:
-                if key in direction:
+                if key in DESKTOP_MOVES:
                     pointer = [min(32767, max(0, p+1024*step))
-                               for p, step in zip(pointer, direction[key])]
+                               for p, step in zip(pointer, DESKTOP_MOVES[key])]
                     expected.append(("abs", pointer))
                     counts["moves"] += 1
-                if key in button:
-                    expected.extend(("button", [button[key], state]) for state in [True, False])
-                    counts[button[key]] += 1
+                if key in DESKTOP_BUTTONS:
+                    button = DESKTOP_BUTTONS[key]
+                    expected.extend(("button", [button, state]) for state in [True, False])
+                    counts[button] += 1
             if keys:
                 expected.append(("keys", []))
         else:

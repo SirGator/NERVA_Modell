@@ -147,15 +147,21 @@ impl MotorDecoder {
     /// use the configured rule; silence also releases all modifiers.
     pub fn decode_keys(&mut self, outputs: &[MotorPulse], until_us: u64) -> Result<Vec<Key>> {
         let counts = self.count(outputs, until_us)?;
-        let mut keys: Vec<_> = Key::ALL
-            .iter()
-            .copied()
-            .filter(|key| key.is_modifier() && counts[*key as usize] > 0)
-            .collect();
+        let mut keys = modifiers(&counts);
         if let Some(key) = self.winner(&counts, |key| !key.is_modifier()) {
             keys.push(key);
         }
         Ok(keys)
+    }
+
+    /// Read the last window as separate keyboard and mouse controls. The desktop
+    /// device maps designated keypad channels to mouse events.
+    pub fn desktop_keys(&self) -> Vec<Key> {
+        let counts = self.retained_counts();
+        let mut keys = modifiers(&counts);
+        keys.extend(self.winner(&counts, |key| !key.is_modifier() && !desktop_pointer(key)));
+        keys.extend(self.winner(&counts, desktop_pointer));
+        keys
     }
 
     fn count(&mut self, outputs: &[MotorPulse], until_us: u64) -> Result<[usize; Key::COUNT]> {
@@ -186,18 +192,38 @@ impl MotorDecoder {
                 self.events.pop_front();
             }
         }
+        self.last_horizon = Some(until);
+        Ok(self.retained_counts())
+    }
+
+    fn retained_counts(&self) -> [usize; Key::COUNT] {
         let mut counts = [0usize; Key::COUNT];
         for event in &self.events {
             counts[event.channel as usize] += 1;
         }
-        self.last_horizon = Some(until);
         for count in &mut counts {
             if *count < self.minimum_spikes {
                 *count = 0;
             }
         }
-        Ok(counts)
+        counts
     }
+}
+
+fn modifiers(counts: &[usize; Key::COUNT]) -> Vec<Key> {
+    Key::ALL
+        .iter()
+        .copied()
+        .filter(|key| key.is_modifier() && counts[*key as usize] > 0)
+        .collect()
+}
+
+fn desktop_pointer(key: Key) -> bool {
+    matches!(
+        key,
+        Key::Numpad1 | Key::Numpad2 | Key::Numpad4 | Key::Numpad5 | Key::Numpad6
+            | Key::Numpad7 | Key::Numpad8 | Key::NumpadDecimal
+    )
 }
 
 /// Stable German ISO-105 channels; the original W/A/S/D/Space retain IDs 0–4.

@@ -1,6 +1,6 @@
 use nerva_qemu::{
     keyboard::Key,
-    motor_decoder::{AdRule, decode_ad},
+    motor_decoder::{AdRule, MotorDecoder, decode_ad},
     signals::MotorPulse,
     test_world::{MotionWorld, PixelEnvironment},
 };
@@ -87,6 +87,43 @@ fn random_tie_control_is_balanced_and_never_creates_activity_from_silence() {
         )
         .is_err()
     );
+}
+
+#[test]
+fn desktop_readout_resolves_keyboard_and_pointer_independently() {
+    let mut decoder = MotorDecoder::new(100, 2).unwrap().with_timing_ties(true);
+    let events = [
+        pulse(Key::Numpad6, 10),
+        pulse(Key::A, 20),
+        pulse(Key::Numpad4, 25),
+        pulse(Key::LeftShift, 30),
+        pulse(Key::A, 40),
+        pulse(Key::Numpad4, 50),
+        pulse(Key::Numpad6, 60),
+        pulse(Key::LeftShift, 65),
+        pulse(Key::A, 70),
+    ];
+    assert_eq!(
+        decoder.decode_keys(&events, 100).unwrap(),
+        [Key::LeftShift, Key::A]
+    );
+    assert_eq!(decoder.desktop_keys(), [Key::LeftShift, Key::A, Key::Numpad6]);
+
+    let ties = [
+        pulse(Key::Numpad6, 120),
+        pulse(Key::Numpad4, 120),
+        pulse(Key::Escape, 130),
+        pulse(Key::Numpad4, 140),
+        pulse(Key::Numpad6, 145),
+    ];
+    decoder.decode_keys(&ties, 200).unwrap();
+    assert!(decoder.desktop_keys().is_empty());
+
+    let click = [pulse(Key::Numpad5, 210), pulse(Key::Numpad5, 220)];
+    decoder.decode_keys(&click, 300).unwrap();
+    assert_eq!(decoder.desktop_keys(), [Key::Numpad5]);
+    decoder.decode_keys(&[], 400).unwrap();
+    assert!(decoder.desktop_keys().is_empty());
 }
 
 #[test]
