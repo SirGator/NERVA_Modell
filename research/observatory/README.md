@@ -83,6 +83,22 @@ kontrollieren. Erst nach vollständigem Start des Desktops den
 Ausgangszustand einmalig anlegen. Ein vorhandener Snapshot wird bei
 neuen Läufen wiederverwendet.
 
+Für lokale Lernquellen kann ein neues Labor zusätzlich ein
+schreibgeschütztes Dateisystem erhalten. Lege begutachtete Dateien
+in `$LIBRARY_FILES` ab. Verwende für `$STATE` ein neues Labor.
+
+```bash
+mkdir -p "$OUT"
+truncate -s 256M "$OUT/library.img"
+mkfs.ext4 -L NERVA-LIB -d "$LIBRARY_FILES" "$OUT/library.img"
+bash observatory/guest.sh "$ISO" "$STATE" --library "$OUT/library.img"
+```
+
+In Thunar erscheint das Medium als `NERVA-LIB`. Der Desktop-Host
+prüft den Nur-Lese-Status des Laufwerks und erfasst die Prüfsumme
+der Quellen im Versuchsjournal. Ein fortgesetzter Gast verwendet
+das ursprünglich registrierte Medium.
+
 ```bash
 python3 - <<'PY'
 from pathlib import Path

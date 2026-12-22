@@ -216,6 +216,10 @@ def run(args):
     iso = (state / "iso.sha256").read_text().split()[0]
     if parent and iso != old["iso"]:
         raise ValueError("checkpoint belongs to another guest image")
+    library_file = state / "library.sha256"
+    library = library_file.read_text().strip() if library_file.is_file() else None
+    if parent and library != old.get("library"):
+        raise ValueError("checkpoint belongs to another library image")
     folder.mkdir(parents=True)
     (folder / "frames").mkdir()
     (folder / "windows").mkdir()
@@ -241,6 +245,8 @@ def run(args):
         meta["facilitator_sha256"] = journal.fingerprint(Path(glyph_session.__file__))
     if independent:
         meta["protocol"] = "independent-desktop"
+    if library is not None:
+        meta["library"] = library
     if education:
         meta["social"] = education
     if carry and "social" in old and not education:
@@ -268,6 +274,11 @@ def run(args):
         with session(state / "qmp.sock", timeout=900) as stream:
             if education or meta.get("isolated_test") or independent:
                 meta["guest_devices"] = classroom.check_device(stream, state, training=bool(education))
+            if library is not None:
+                blocks = [device["inserted"] for device in request(stream, "query-block")
+                          if device.get("inserted", {}).get("node-name") == "nerva-library"]
+                if len(blocks) != 1 or not blocks[0].get("ro"):
+                    raise ValueError("the local library disk must be attached read-only")
             snapshot(stream, name=old["snapshot"] if parent else "desktop")
             with (folder / "actions.jsonl").open("x") as actions, (folder / "journal.jsonl").open("x") as log:
                 def action(item):

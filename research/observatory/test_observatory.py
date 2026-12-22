@@ -1,7 +1,9 @@
 """Offline checks for the experiment boundary, reconstruction and external scoring."""
 import argparse
+from hashlib import sha256
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -17,6 +19,28 @@ from .serve import Log
 
 
 class ObservationTests(unittest.TestCase):
+    def test_guest_requires_the_recorded_library_image(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            iso = root / "boot.iso"
+            library = root / "library.img"
+            state = root / "guest"
+            iso.write_bytes(b"fixture")
+            library.write_bytes(b"replacement")
+            state.mkdir()
+            (state / "machine.qcow2").touch()
+            digest = sha256(b"original").hexdigest()
+            (state / "library.sha256").write_text(digest + "\n")
+            command = ["bash", str(Path(__file__).with_name("guest.sh")), str(iso), str(state)]
+            wrong = subprocess.run(command + ["--library", str(library)], capture_output=True,
+                                   text=True, timeout=15)
+            omitted = subprocess.run(command, capture_output=True, text=True, timeout=15)
+            self.assertNotEqual(wrong.returncode, 0)
+            self.assertIn("Library image differs", wrong.stderr)
+            self.assertNotEqual(omitted.returncode, 0)
+            self.assertIn("Restore this guest with its library image", omitted.stderr)
+            self.assertEqual((state / "library.sha256").read_text().strip(), digest)
+
     def test_external_match_checks_pixels_not_file_encoding(self):
         with tempfile.TemporaryDirectory() as temp:
             frame, other = Path(temp)/"frame.ppm", Path(temp)/"setup.png"

@@ -2,12 +2,18 @@
 # Disposable, offline live Linux. A separate qcow2 disk holds machine snapshots.
 set -euo pipefail
 umask 077
-if [[ $# != 2 && ( $# != 3 || ${3-} != --social && ${3-} != --explore ) ]]; then
-    echo "Usage: $0 DEBIAN_LIVE_ISO NEW_OR_EXISTING_LAB [--social|--explore]" >&2
+if [[ $# != 2 && ( $# != 3 || ${3-} != --social && ${3-} != --explore )
+      && ( $# != 4 || ${3-} != --library ) ]]; then
+    echo "Usage: $0 DEBIAN_LIVE_ISO NEW_OR_EXISTING_LAB [--social|--explore|--library RAW_IMAGE]" >&2
     exit 2
 fi
 iso=$(realpath -- "$1")
 state=$(realpath -m -- "$2")
+library=
+if [[ ${3-} == --library ]]; then
+    library=$(realpath -- "$4")
+    [[ -f $library ]] || { echo 'Library must be a regular image file' >&2; exit 1; }
+fi
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
 app=$(realpath -- "$(dirname -- "${BASH_SOURCE[0]}")/social")
 tools="$root/VM/debian13/tools/usr"
@@ -47,6 +53,23 @@ if [[ -f iso.sha256 ]]; then
 else
     mv iso.current iso.sha256
 fi
+if [[ -n $library ]]; then
+    if [[ -f machine.qcow2 && ! -f library.sha256 ]]; then
+        echo 'A guest snapshot requires its original virtual disks' >&2
+        exit 1
+    fi
+    library_digest=$(sha256sum < "$library")
+    library_digest=${library_digest%% *}
+    if [[ -f library.sha256 ]]; then
+        [[ $(<library.sha256) == "$library_digest" ]] || { echo 'Library image differs' >&2; exit 1; }
+    else
+        printf '%s\n' "$library_digest" > library.sha256.next
+        mv library.sha256.next library.sha256
+    fi
+elif [[ -e library.sha256 ]]; then
+    echo 'Restore this guest with its library image' >&2
+    exit 1
+fi
 if [[ ! -f machine.qcow2 ]]; then
     qemu-img create -f qcow2 machine.qcow2 8G
 fi
@@ -59,6 +82,20 @@ fi
 rm -f -- qmp.sock record.sock
 boot=initrd
 channel=()
+storage=()
+if [[ -n $library ]]; then
+    library_block=$(python3 - "$library" <<'PY'
+import json
+import sys
+
+print(json.dumps({
+    "driver": "raw", "node-name": "nerva-library", "read-only": True,
+    "file": {"driver": "file", "filename": sys.argv[1]},
+}))
+PY
+)
+    storage=(-blockdev "$library_block" -device qemu-xhci -device usb-storage,drive=nerva-library)
+fi
 if [[ ${3-} == --explore ]]; then
     bash "$root/NERVA_Modell/research/intrinsic/build.sh"
     cat initrd explore.cpio > initrd.explore
@@ -72,7 +109,7 @@ elif [[ ${3-} == --social ]]; then
 fi
 exec qemu-system-x86_64 "${firmware[@]}" -accel kvm -m 4096 -smp 4 \
     -nic none -display none -vga std -no-reboot \
-    "${channel[@]}" \
+    "${channel[@]}" "${storage[@]}" \
     -qmp unix:qmp.sock,server=on,wait=off -qmp unix:record.sock,server=on,wait=off \
     -drive file=machine.qcow2,if=virtio,format=qcow2 -cdrom "$iso" \
     -kernel vmlinuz -initrd "$boot" -append 'boot=live components quiet'

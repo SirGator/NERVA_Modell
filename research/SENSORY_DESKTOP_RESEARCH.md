@@ -118,3 +118,23 @@ bis 3,200000 Sekunden weiter. Im nativen Replay stimmten alle
 die letzte tatsächlich gesendete Aktion als Rückmeldung. In der
 Fortsetzung traten eine Zeigerbewegung und eine Radausgabe auf.
 Ein Mausklick wurde weiterhin nicht ausgegeben.
+
+## Maus, Tastatur und lokale Quellen
+
+Eine getrennte Geräteauslese ließ bei pixelgleichem Start in 64
+Fenstern 24 tatsächliche Positionsänderungen und zwei
+Linksklicks zu. Die gemeinsame Geräteauslese erreichte null
+Positionsänderungen. Die eingefrorene Variante mit getrennten
+Geräten bewegte den Zeiger zwölfmal und löste 18 Rechtsklicks aus.
+Der Aufgabenabschluss blieb in allen Kurzläufen offen.
+[Native Auslese und physischer Vergleich](observatory/DESKTOP_MOTOR.md)
+
+Lokale Lernquellen lassen sich als schreibgeschütztes Medium
+an den gewöhnlichen Debian-Gast anschließen. Im technischen
+Funktionstest öffnete die Versuchsleitung dasselbe Medium in
+Thunar, einen Text in LibreOffice Writer und eine lokale Seite
+in Firefox. Der QEMU-Gerätebericht bestätigte den Nur-Lese-Status.
+Die Medienprüfung legt fest, welche Dateien im Gast tatsächlich
+zur Verfügung stehen. Eigenständiges Auffinden und Wiederverwenden
+sind eigene Verhaltensmessungen.
+[Start und Wiederherstellung mit Quellenmedium](observatory/README.md#reproduktion)
