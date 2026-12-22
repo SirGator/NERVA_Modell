@@ -268,8 +268,8 @@ def replay(folder, cfg, rows):
 def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=None):
     require(at_step is None or (at_step > 0 and archive is None and not replay_native),
             "checkpoint selection requires a positive summary step")
-    require(from_step is None or (at_step is not None and 0 < from_step < at_step),
-            "interval requires two ordered positive checkpoint steps")
+    require(from_step is None or (at_step is not None and 0 <= from_step < at_step),
+            "interval requires an earlier checkpoint or the initial observation")
     slot, snapshot = verify(folder)
     require(0 < snapshot["offset"] <= MAX_JOURNAL_BYTES, "journal bounds")
     cfg = load(folder / "manifest.json")
@@ -343,6 +343,9 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                 require(key is None or row["rgb"] == key, "resume image differs")
                 if row["resume"]:
                     restarts.append(step)
+                elif from_step == 0:
+                    interval_start = (successful, blocked_moves, actions.copy(), row["us"])
+                    interval_target_start = workflow.target_counts()
                 key = row["rgb"]
             elif kind == "note_instruction":
                 require(instruction is not None and not instructed and step == 0

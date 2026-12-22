@@ -3236,3 +3236,31 @@ die kanalweise Regulation. Gemessen werden blockierte
 Bewegungen, Positionszyklen, wirksame Klickquoren, sichtbare
 Funktionsaufrufe und Wiederverwendung nach der Exploration.
 Beide VM-Arme haben ihre ersten Modellschritte aufgezeichnet.
+
+### Erste Modellminute mit lokaler Handlungsregulation
+
+Beide Arme erreichten mit gleichem Ausgangsbild, gleichem
+Graphen und Seed 90602 Schritt 2.500. Die gepaarte Prüfung
+verifiziert die Aktuatorwahl sowie die empfangenen
+Blockaderückmeldungen. Beim regulierten Arm rekonstruiert
+sie zusätzlich den lokalen Hemmungszustand für jeden Schritt.
+
+| Messgröße | Motorhemmung | Mit lokaler Regulation |
+| --- | ---: | ---: |
+| Erzeugte Klickquoren | 2.497 | 2.497 |
+| Klickquoren im wirksamen Fenster | 0 | 678 |
+| Blockierte Bewegungen | 1.210 | 344 |
+| Sichtbare Funktionsaufrufe | 0 | 422 |
+| Unterschiedliche sichtbare Funktionen | 0 | 4 |
+
+Die Regulation veränderte die Kandidatengruppe 2.103-mal
+und ließ 676 zuvor zu späte Klickquoren ins Auswahlfenster.
+Von den 422 sichtbaren Aufrufen entfielen 399 auf `erase`,
+zehn auf `count`, neun auf `book` und vier auf `draw`.
+Beide Arme blieben ohne exakte Zieltextbildung oder Sendung.
+Der erste Messpunkt zeigt, dass die Auswahl vorhandene
+Klickquoren häufiger in sichtbare Handlungen umsetzt.
+Ob diese Handlungen später gezielt wiederverwendet werden,
+prüft der laufende Stundenvergleich. Der gemeinsame
+Intervallbericht liegt als `paired-first-minute.json`
+beim Versuch `baby1-motor-regulation.5jquEG`.
