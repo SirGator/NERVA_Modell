@@ -1074,6 +1074,19 @@ nach dem ersten Positionswechsel deutlich
 eingebrochen. Alle vier Journale bestanden das
 gemeinsame Audit ohne protokollierte Eingriffe.
 
+Losregel und Motoranpassung haben den Checkpoint
+bei 25.000 Schritten erreicht und im direkten Audit
+bestanden. Die Motoranpassung erreichte 8.204 Aufrufe
+über fünf Funktionen und 352 Blockaden. Sie rief die
+Zählfunktion nach der formalen Explorationsgrenze bei
+Schritt 24.999 erneut auf. Die Losregel erreichte
+acht Aufrufe über drei Funktionen und 17.832 Blockaden.
+Die eingefrorene Kontrolle ist ebenfalls bei 25.000
+Schritten. Der vollständige Vierarmbericht folgt nach
+Abschluss der Zufallskontrolle. Eine Fortsetzung aller
+vier Arme aus den geprüften Checkpoints bis
+150.000 Schritte ist eingerichtet.
+
 ### Leerlaufprobe wiederholen
 
 Aus `research` mit vorbereitetem Offline-Gast ausführen.
