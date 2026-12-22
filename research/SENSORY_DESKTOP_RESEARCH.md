@@ -4118,3 +4118,30 @@ dieser Probe die Ausgaben zu ändern.
 Die Anfrage, Ergebnisse und
 Kontaktzuordnung liegen unter
 `action-copy-learning-extended-*`.
+
+Die Lean-Analyse
+[`MotorWeightMargin`](https://github.com/SirGator/NERVA_Math/commit/6b5b4ba)
+gibt eine Schranke für eine einzelne
+Motorentscheidung an. Bei festen
+Ankunftszeiten und festen
+Freisetzungs- und Zerfallsfaktoren
+ist die absolute Spannungsänderung
+durch die gewichtete Summe der
+Beträge der Kontaktänderungen
+beschränkt. Liegt diese Schranke
+strikt unter dem Abstand zur
+Spikeschwelle, bleibt die Entscheidung
+unverändert. Die Aussage setzt
+identische anfängliche Spannungsterme
+und gleiche Refraktärbedingungen
+voraus. Die benötigten Schwellenabstände
+wurden für die vollständige
+Desktoptrajektorie noch nicht
+bestimmt.
+
+Der vierte Basisblock ist bei 1.718,4
+Modellsekunden versiegelt. Der
+Geräte-Audit bestätigte alle
+2.400 Fenster gegen die parallele
+Kontrollinstanz. Keines enthielt eine
+motorische Ausgabe.
