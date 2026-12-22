@@ -1646,3 +1646,25 @@ des längeren Gastlaufs 266 aktive Fenster. Die fünf
 200-Fenster-Abschnitte enthielten 158, 56, 22, 16 und
 14 aktive Fenster. Damit hielt der Rückgang in diesem
 Präfix an.
+
+Eine ergänzende Rechnung gewichtete jede Ankunft je Zielzelle
+exponentiell mit der Membranzeitkonstante von 20 ms. Der
+Eingangswert wurde am Beginn des Replays mit null
+initialisiert und bei jeder Ankunft gemessen. Die Rechnung
+berücksichtigt weder den Eigenstrom noch Reset oder
+Refraktärzeit. In den ersten 40 Fenstern erreichte die
+Eingangssumme bei 12.874 von 40.228 Ankünften mindestens
+den Wert 1. In den Fenstern 321–360 war das bei 55 von
+40.218 Ankünften der Fall. Der Median sank nur von
+0,99385 auf 0,97551. Die Lage nahe der Feuerschwelle kann
+damit erklären, warum eine kleine Verschiebung der
+Eingangssumme große Unterschiede in der Häufigkeit
+schwellennaher Eingänge erzeugt. Die Zähler dieser
+Rechnung sind keine vorhergesagten Spikes.
+Das Protokoll liegt unter
+`nerva-action-timing-IBUNpeiY/action-reuse.kMi1thsi/continuation-leaky-input-proxy.json`.
+
+Der Geräte-Audit bestätigte in den ersten 1.199 Fenstern
+des längeren Gastblocks 279 aktive Fenster. Das Journal
+enthielt bereits alle 1.200 Fenster. Der gemeinsame
+Gast- und Modellcheckpoint wurde noch geschrieben.
