@@ -10,7 +10,8 @@ from baby0.state import load
 from baby0.vm import require
 
 from .study import (
-    BLOCKED_QUORUM_RECOVERY_ARM, BLOCKED_QUORUM_RECOVERY_STEPS, MOTOR_ADAPTATION_ARMS,
+    BLOCKED_QUORUM_RECOVERY_ARM, BLOCKED_QUORUM_RECOVERY_STEPS, FROZEN_MOTOR_REGULATION_ARM,
+    MOTOR_ADAPTATION_ARMS,
     MOTOR_HOMEOSTASIS_ARM, MOTOR_REGULATION_ARM, MOTOR_REGULATION_ARMS,
     QUORUM_WINDOW_ARM, QUORUM_WINDOWS_US, SENSORY_ADAPTATION_ARM, audit,
 )
@@ -44,10 +45,12 @@ def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptat
                         include_controls=False, cycle_control=False, motor_duration=False,
                         motor_threshold=False, quorum_window=False, quorum_feedback=False, quorum_controls=False,
                         quorum_widths=False, quorum_recovery=False, recovery_depths=False, motor_regulation=False,
-                        motor_homeostasis=False, sensory_adaptation=False, from_step=None, wait_seconds=None):
+                        motor_homeostasis=False, sensory_adaptation=False, motor_plasticity=False,
+                        from_step=None, wait_seconds=None):
     require(sum((motor_feedback, motor_adaptation, cycle_control, motor_duration,
                  motor_threshold, quorum_window, quorum_feedback, quorum_controls, quorum_widths,
-                 quorum_recovery, recovery_depths, motor_regulation, motor_homeostasis, sensory_adaptation)) <= 1,
+                 quorum_recovery, recovery_depths, motor_regulation, motor_homeostasis, sensory_adaptation,
+                 motor_plasticity)) <= 1,
             "choose one motor intervention")
     require(not include_controls or motor_adaptation, "controls require motor adaptation")
     summaries = []
@@ -71,6 +74,9 @@ def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptat
     elif motor_regulation:
         arms = [(root / "inhibition", QUORUM_WINDOW_ARM, True),
                 (root / "regulation", MOTOR_REGULATION_ARM, True)]
+    elif motor_plasticity:
+        arms = [(root / "regulation", MOTOR_REGULATION_ARM, True),
+                (root / "frozen", FROZEN_MOTOR_REGULATION_ARM, True)]
     elif motor_homeostasis:
         arms = [(root / "regulation", MOTOR_REGULATION_ARM, True),
                 (root / "homeostasis", MOTOR_HOMEOSTASIS_ARM, True)]
@@ -107,7 +113,7 @@ def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptat
                 "unexpected motor feedback configuration")
         if any((motor_duration, motor_threshold, quorum_window, motor_feedback,
                 quorum_feedback, quorum_controls, quorum_widths, quorum_recovery, recovery_depths,
-                motor_regulation, motor_homeostasis, sensory_adaptation)):
+                motor_regulation, motor_homeostasis, sensory_adaptation, motor_plasticity)):
             require(not cfg.get("reachable_quorum") and not cfg.get("avoid_position_cycle"),
                     "motor comparison requires native actions")
         excluded = {"arm", "motor_feedback"}
@@ -168,6 +174,8 @@ def main():
                         help="compare inhibitory feedback with one-step blocked-direction exclusion")
     motors.add_argument("--motor-regulation", action="store_true",
                         help="compare local motor regulation with matched native inhibitory feedback")
+    motors.add_argument("--motor-plasticity", action="store_true",
+                        help="compare identical motor regulation with and without synaptic learning")
     motors.add_argument("--motor-homeostasis", action="store_true",
                         help="compare native motor regulation with and without local cellular homeostasis")
     motors.add_argument("--sensory-adaptation", action="store_true",
@@ -192,6 +200,7 @@ def main():
         quorum_widths=args.quorum_widths,
         quorum_recovery=args.quorum_recovery,
         recovery_depths=args.recovery_depths, motor_regulation=args.motor_regulation,
+        motor_plasticity=args.motor_plasticity,
         motor_homeostasis=args.motor_homeostasis, sensory_adaptation=args.sensory_adaptation,
         quorum_feedback=args.quorum_feedback, quorum_controls=args.quorum_controls,
         from_step=args.from_step, wait_seconds=args.wait_seconds

@@ -30,9 +30,11 @@ ARMS = ("joint", "frozen", "random")
 FOLLOWUP_ARMS = ("joint", "joint-tie-break", "random")
 QUORUM_WINDOW_ARM = "joint-quorum-window"
 MOTOR_REGULATION_ARM = "joint-motor-regulation"
+FROZEN_MOTOR_REGULATION_ARM = "frozen-motor-regulation"
 MOTOR_HOMEOSTASIS_ARM = "joint-motor-homeostasis"
 SENSORY_ADAPTATION_ARM = "joint-sensory-adaptation"
-MOTOR_REGULATION_ARMS = (MOTOR_REGULATION_ARM, MOTOR_HOMEOSTASIS_ARM, SENSORY_ADAPTATION_ARM)
+MOTOR_REGULATION_ARMS = (MOTOR_REGULATION_ARM, MOTOR_HOMEOSTASIS_ARM, SENSORY_ADAPTATION_ARM,
+                         FROZEN_MOTOR_REGULATION_ARM)
 MOTOR_REGULATION_DECAY_US, MOTOR_REGULATION_USE_US = 8, 48
 MOTOR_REGULATION_BLOCKED_US, MOTOR_REGULATION_LIMIT_US = 96, 512
 BLOCKED_QUORUM_RECOVERY_ARM = "joint-blocked-quorum-recovery"
@@ -48,7 +50,7 @@ MOTOR_ADAPTATION_ARMS = (
     "joint-motor-adaptation", "joint-motor-adaptation-two-step", "joint-motor-slow-threshold",
 )
 TIE_BREAK_ARMS = {"joint-tie-break", *QUORUM_WINDOWS_US, *MOTOR_ADAPTATION_ARMS}
-LEARNING_ARMS = {"joint", *TIE_BREAK_ARMS}
+LEARNING_ARMS = {"joint", *TIE_BREAK_ARMS} - {FROZEN_MOTOR_REGULATION_ARM}
 
 
 def earliest_group(result, *, window_us=0, excluded=()):

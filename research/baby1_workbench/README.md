@@ -156,3 +156,52 @@ python3 -B -m baby1_workbench.study "$WORK/relocated" --seed 90601 \
   --block-steps 12 --steps 108 --every 36
 python3 -B -m baby1_workbench.study "$WORK/relocated" --replay-native
 ```
+
+### Zehn Modellminuten und passende Gefrierkontrolle
+
+Der längere Versuch mit Seed 90601 und lokaler Motorregulation
+erreichte Schritt 25.000. Das entspricht zehn Minuten Modellzeit.
+Es gab 4.137 sichtbare Aufrufe, acht erstmals aufgerufene
+Funktionen und sechs blockierte Bewegungen. Die längste
+Positionsalternation dauerte sieben Schritte. In Schritt
+24.999 verschob der Gast die Felder zum ersten Mal.
+Der Zwischenstand enthält daher fast ausschließlich Erfahrungen
+vor diesem Wechsel. Eine bekannte Funktion wurde bis zum
+Checkpoint im verschobenen Layout noch nicht erneut beobachtet.
+Das native Modell und der Gast setzen denselben Lauf fort.
+
+Die Kontrolle `frozen-motor-regulation` verwendet dieselben
+Startgewichte, denselben Graphen, das gleiche Quorumfenster
+und dieselbe lokale Motorregulation. Synaptisches Lernen
+ist deaktiviert. Das Audit verlangt für die beiden Arme
+denselben nativen Build, dieselbe Ausgangsansicht und
+dasselbe Layoutprotokoll. Vergleichbare Lernzeit nach dem
+Wechsel ist ein eigener Messabschnitt.
+
+```bash
+for arm in frozen regulation; do
+  case "$arm" in
+    frozen) mode=frozen-motor-regulation ;;
+    regulation) mode=joint-motor-regulation ;;
+  esac
+  python3 -B -m baby1_workbench.study "$PAIR/$arm" --seed 90601 --arm "$mode" \
+    --motor-feedback --relocated-layout --block-steps 8333 --every 2500 \
+    --painted-cursor-only --verify-rendered-cursor --steps 30000
+done
+python3 -B -m baby1_workbench.checkpoint_report "$PAIR" --motor-plasticity \
+  --seed 90601 --at-step 30000 --from-step 25000
+```
+
+Der erste Zehn-Minuten-Checkpoint stammt aus
+`baby1-relocated-hour-40xfTsgD`. In der gepaarten Kurzprobe mit
+108 Schritten und demselben Seed wurden nach dem ersten
+Layoutwechsel 13 sichtbare Funktionsaufrufe mit Plastizität und
+neun mit eingefrorenem Netz erfasst. Beide Arme riefen vier
+neue Funktionen auf. Im plastischen Arm wurde auch die zuvor
+verwendete Zählfunktion erneut ausgelöst. Die Kurzprobe umfasst
+1,728 Sekunden Modellzeit nach dem Wechsel. Sie zeigt eine erste
+Wiederholung unter veränderter Anordnung. Eine robuste gelernte
+Wiederverwendung über mehrere Seeds und längere Zeit bleibt offen.
+Der gepaarte 30.000-Schritte-Lauf prüft die längere Fortsetzung.
+Messwerte und Befehle liegen unter
+`nerva-action-timing-IBUNpeiY/baby1-matched-probe`.

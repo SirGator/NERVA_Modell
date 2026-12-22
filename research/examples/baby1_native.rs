@@ -87,11 +87,13 @@ enum Mode {
     JointMotorHomeostasis,
     #[serde(rename = "joint-sensory-adaptation")]
     JointSensoryAdaptation,
+    #[serde(rename = "frozen-motor-regulation")]
+    FrozenMotorRegulation,
 }
 
 impl Mode {
     fn learns(self) -> bool {
-        self == Self::Joint || self.breaks_ties()
+        self != Self::FrozenMotorRegulation && (self == Self::Joint || self.breaks_ties())
     }
 
     fn breaks_ties(self) -> bool {
@@ -102,7 +104,8 @@ impl Mode {
         match self {
             Self::JointQuorumWindow | Self::JointBlockedQuorumRecovery
             | Self::JointBlockedQuorumRecoveryTwoStep | Self::JointMotorRegulation
-            | Self::JointMotorHomeostasis | Self::JointSensoryAdaptation => Some(15),
+            | Self::JointMotorHomeostasis | Self::JointSensoryAdaptation
+            | Self::FrozenMotorRegulation => Some(15),
             Self::JointQuorumWindow22 => Some(22),
             _ => None,
         }
@@ -122,7 +125,8 @@ impl Mode {
     }
 
     fn regulates_motor(self) -> bool {
-        matches!(self, Self::JointMotorRegulation | Self::JointMotorHomeostasis | Self::JointSensoryAdaptation)
+        matches!(self, Self::JointMotorRegulation | Self::JointMotorHomeostasis
+            | Self::JointSensoryAdaptation | Self::FrozenMotorRegulation)
     }
 
     fn motor_threshold_adaptation(self) -> (f32, f32) {
@@ -985,9 +989,31 @@ mod tests {
 
     #[test]
     fn blocked_motion_targets_one_motor_group_and_survives_serialization() -> Result<()> {
-        for mode in [Mode::JointTieBreak, Mode::JointQuorumWindow] {
+        for mode in [Mode::JointTieBreak, Mode::JointQuorumWindow, Mode::FrozenMotorRegulation] {
             check_blocked_motion(mode)?;
         }
+        Ok(())
+    }
+
+    #[test]
+    fn frozen_motor_control_only_disables_synaptic_learning() -> Result<()> {
+        let plastic = Agent::new(90601, Mode::JointMotorRegulation, Competition::Baseline)?;
+        let mut frozen = Agent::new(90601, Mode::FrozenMotorRegulation, Competition::Baseline)?;
+        assert!(plastic.tissue.learning_enabled());
+        assert!(!frozen.tissue.learning_enabled());
+        assert_eq!(plastic.mode.quorum_window_us(), frozen.mode.quorum_window_us());
+        assert_eq!(layout(&plastic.tissue), layout(&frozen.tissue));
+        for (a, b) in plastic.tissue.network().synapses().zip(frozen.tissue.network().synapses()) {
+            assert_eq!(a.weight(), b.weight());
+            assert_eq!(a.is_plastic(), b.is_plastic());
+        }
+        let frame = [0; 192];
+        frozen.observe(&frame, 8, 8, false)?;
+        let previous = frozen.motor_regulation_us[1];
+        frozen.blocked_motion("right")?;
+        let next = frozen.observe(&frame, 8, 8, false)?;
+        assert_eq!(next["changes"], 0);
+        assert_eq!(next["motor_regulation_us"][1], previous + REGULATION_BLOCKED_US - REGULATION_DECAY_US);
         Ok(())
     }
 
@@ -998,9 +1024,11 @@ mod tests {
         agent.observe(&frame, 8, 8, false)?;
         assert!(agent.blocked_motion("click").is_err());
         agent.blocked_motion("right")?;
-        let bytes = postcard::to_stdvec(&agent)?;
-        let mut restored: Agent = postcard::from_bytes(&bytes)?;
-        restored.validate()?;
+        let path = std::env::temp_dir().join(format!("baby1-blocked-{}.ndm", std::process::id()));
+        agent.save(&path)?;
+        let result = Agent::resume(&path);
+        std::fs::remove_file(path)?;
+        let mut restored = result?;
         let mut arrivals = Vec::new();
         let reply = restored.observe_with_events(&frame, 8, 8, false, |event| {
             if let ObservationEvent::ExternalInput { time, target, amplitude } = event
