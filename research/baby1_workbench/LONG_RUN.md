@@ -1984,3 +1984,25 @@ Positionsalternationen. Die seltenen Aufrufe und
 häufigeren Randkollisionen zeigen den Zielkonflikt
 dieses Aufbaus. Eine gezielte Wiederverwendung
 wurde im Vergleich nicht nachgewiesen.
+
+### Zweiter gemeinsamer Messpunkt der Sechs-Stunden-Fortsetzung
+
+Alle drei Arme erreichten Schritt 200.000
+(80 Minuten gesamte Modellzeit). Die Tabelle
+umfasst Schritte 175.001 bis 200.000.
+
+| Arm | Sichtbare Aufrufe | Unterschiedliche Funktionen | Blockierte Bewegungen | Blockierungen mit bewegendem Alternativquorum |
+| --- | ---: | ---: | ---: | ---: |
+| Plastisch mit Losregel | 0 | 0 | 17.873 | 17.873 |
+| Eingefroren | 0 | 0 | 9.680 | 4.832 |
+| Zufall | 3.020 | 12 | 481 | 276 |
+
+Der plastische Arm blieb auch im zweiten Intervall
+ohne Funktionsaufruf. Bei jeder blockierten Bewegung
+war weiterhin ein anderes Bewegungsquorum vorhanden.
+Beim eingefrorenen Arm trat nun in etwa der Hälfte
+der blockierten Schritte eine solche Alternative
+auf. Im vorigen Intervall gab es dort keine.
+Die beobachtete Quorumslage hängt damit auch vom
+Intervall ab. Die Zufallskontrolle nutzte erneut
+alle zwölf Funktionen.
