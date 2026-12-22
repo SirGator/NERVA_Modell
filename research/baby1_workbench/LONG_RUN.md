@@ -1228,3 +1228,24 @@ belegt. Die Zufallskontrolle erreichte im selben
 Intervall mehr Aufrufe und eine größere Vielfalt.
 Die Aufrufe allein belegen weiterhin keine
 zielgerichtete Wiederverwendung.
+
+## Motoranpassungsvergleich bis Modellminute 18
+
+Alle vier Arme bestanden das Journalaudit bei Schritt 45.000.
+Die Tabelle umfasst die acht Modellminuten seit der
+Wiederaufnahme bei Schritt 25.000.
+
+| Arm | Sichtbare Aufrufe | Zuvor beobachtete Funktionen erneut aufgerufen | Neu beobachtete Funktionen | Blockierte Bewegungen |
+| --- | ---: | ---: | ---: | ---: |
+| Losregel | 0 | 0 | 0 | 12.814 |
+| Motoranpassung | 13 | 3 | 1 | 22 |
+| Eingefroren | 0 | 0 | 0 | 8.860 |
+| Zufall | 2.337 | 12 | 0 | 403 |
+
+Zwischen Modellminute 12 und 18 rief die Motoranpassung
+Licht erneut und Schreiben erstmals auf. Über das
+gesamte Intervall entfielen 19.908 von 20.000 Aktionen
+auf Aufwärts- und Abwärtsbewegungen. Die Anpassung
+reduzierte blockierte Bewegungen gegenüber der Losregel,
+während die Zufallskontrolle bei Funktionsaufrufen
+und Wiederverwendung vorne blieb.
