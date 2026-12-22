@@ -4180,3 +4180,44 @@ der FP32-Laufzeit oder des
 gesamten Langzeitlaufs. Die Spur
 liegt unter
 `action-copy-weight-transplant-integration.json.gz`.
+
+Die Gewichtsprobe unterstützt den
+optionalen Faktor `contrast_gain`.
+Er vergrößert ausschließlich den
+Abstand zwischen den beiden
+gelernten Gewichten um ihren
+gemeinsamen Mittelwert. Das
+Framework prüft weiterhin die
+zulässigen Gewichtsgrenzen.
+Es handelt sich um einen
+diagnostischen Eingriff in
+eingefrorene Kopien.
+
+In der Probe mit den 20 Kontakten
+aus der längeren Lernkontrolle
+erhielten beide Kopien dieselben
+48 Bilder ohne Aktionskopien.
+
+| Faktor | Fenster mit verändertem Motorvektor | Fenster mit anderer Tastenausgabe |
+| --- | ---: | ---: |
+| 1 | 0 | 0 |
+| 4 | 1 | 0 |
+| 16 | 5 | 1 |
+| 64 | 23 | 4 |
+| 256 | 47 | 22 |
+
+Die Kernspikefolgen blieben bei
+jedem Faktor zwischen den beiden
+Kopien identisch. Faktor 16 war
+die kleinste geprüfte Stufe mit
+einer abweichenden Tastenausgabe.
+Die tatsächlich gelernten Gewichte
+entsprechen Faktor 1. Diese
+Dosisprobe zeigt, dass die
+Richtung der gemessenen
+Gewichtsspur grundsätzlich die
+Ausgabe beeinflussen kann.
+Sie bewertet die Wirkungen der
+ausgegebenen Tasten nicht.
+Die Berichte stehen unter
+`action-copy-extended-transplant-gain-*.json.gz`.

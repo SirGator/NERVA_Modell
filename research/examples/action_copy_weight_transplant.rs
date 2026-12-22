@@ -19,10 +19,15 @@ struct Experiment {
     changes: Vec<(u64, f32, f32)>,
     #[serde(default)]
     integration: bool,
+    contrast_gain: Option<f64>,
 }
 
 fn main() -> Result<()> {
     let request: Experiment = serde_json::from_reader(io::stdin().lock())?;
+    let gain = request.contrast_gain.unwrap_or(1.0);
+    if !gain.is_finite() || gain < 0.0 {
+        return Err("contrast gain must be finite and nonnegative".into());
+    }
     let mut model = Model::load_checkpoint(request.checkpoint)?;
     model.freeze()?;
     let targets = request
@@ -40,10 +45,16 @@ fn main() -> Result<()> {
     for shifted in [false, true] {
         let mut branch = model.diagnostic_fork()?;
         for &(id, aligned, alternative) in &request.changes {
-            branch.diagnostic_synapse_weight(
-                SynapseId(id),
-                if shifted { alternative } else { aligned },
-            )?;
+            let aligned = f64::from(aligned);
+            let alternative = f64::from(alternative);
+            let midpoint = (aligned + alternative) / 2.0;
+            let half_difference = gain * (alternative - aligned) / 2.0;
+            let weight = if shifted {
+                midpoint + half_difference
+            } else {
+                midpoint - half_difference
+            };
+            branch.diagnostic_synapse_weight(SynapseId(id), weight as f32)?;
         }
         if request.integration {
             branch.set_dynamics_auditing(true);
@@ -103,7 +114,7 @@ fn main() -> Result<()> {
     }
     println!(
         "{}",
-        json!({"targets":targets.iter().map(|id| id.0).collect::<Vec<_>>(), "arms":arms})
+        json!({"targets":targets.iter().map(|id| id.0).collect::<Vec<_>>(), "contrast_gain":gain, "arms":arms})
     );
     Ok(())
 }
