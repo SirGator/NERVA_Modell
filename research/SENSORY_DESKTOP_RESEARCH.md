@@ -156,6 +156,10 @@ Aufnahme nicht belegt. Von 210 absoluten Bewegungsbefehlen änderten
 51 den Zeigerort. Alle 159 Befehle ohne Ortsänderung zeigten nach
 unten und trafen bereits den unteren Rand. Das Gerät erfasste sechs
 Links- und acht Rechtsklicks sowie 288 Radereignisse.
+Im unabhängigen nativen Replay stimmten alle 512 Motorentscheidungen,
+Zeitschritte, Spikezählungen pro Motor und gesendeten Kanäle überein.
+Die Quellenkennung im Laufjournal entsprach der Prüfsumme des
+schreibgeschützten Mediums.
 
 Der nächste kontrollierte Eingriff betrifft diese physisch
 bestätigte Wiederholung am Rand. Er soll eine lokale Rückmeldung
