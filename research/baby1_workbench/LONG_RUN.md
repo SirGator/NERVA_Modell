@@ -1001,6 +1001,19 @@ Tastenaktionen hinzu. Die Zahl der entdeckten
 Funktionen blieb bei vier. Gezielte Wiederverwendung
 wurde weiterhin in keinem Arm beobachtet.
 
+Für den Vergleich bis 25.000 Schritte laufen zusätzlich
+ein eingefrorener und ein zufälliger Arm im frischen
+Gast mit identischem Seed, gleicher Gastkonfiguration
+und demselben nativen Host. Das gemeinsame Audit prüft
+auch für diese Arme das Startbild und die anfängliche
+Netzinventur. Die beiden Kontrollverzeichnisse heißen
+`frozen` und `random`.
+
+```sh
+python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
+  --seed 90602 --at-step 25000 --motor-adaptation --include-controls
+```
+
 ### Leerlaufprobe wiederholen
 
 Aus `research` mit vorbereitetem Offline-Gast ausführen.

@@ -126,7 +126,8 @@ class CheckpointReport(unittest.TestCase):
     def test_motor_adaptation_keeps_the_same_start_and_seed(self):
         with TemporaryDirectory() as work:
             root = Path(work)
-            arms = {"native": "joint-tie-break", "adaptation": "joint-motor-adaptation"}
+            arms = {"native": "joint-tie-break", "adaptation": "joint-motor-adaptation",
+                    "frozen": "frozen", "random": "random"}
             rows = [
                 {"kind": "start"},
                 {"kind": "position", "after": "same"},
@@ -143,6 +144,9 @@ class CheckpointReport(unittest.TestCase):
 
             with patch("baby1_workbench.checkpoint_report.audit", side_effect=audited):
                 report = compare_checkpoints(root, 90602, 2500, motor_adaptation=True)
+                self.assertEqual([row["arm"] for row in report], list(arms.values())[:2])
+                report = compare_checkpoints(root, 90602, 2500, motor_adaptation=True,
+                                             include_controls=True)
                 self.assertEqual([row["arm"] for row in report], list(arms.values()))
                 guest = root / "adaptation" / "manifest.json"
                 guest.write_text(json.dumps({"seed": 90602, "arm": arms["adaptation"],

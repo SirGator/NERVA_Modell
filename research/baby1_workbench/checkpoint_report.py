@@ -13,8 +13,10 @@ from .study import audit
 ARMS = ("joint-tie-break", "frozen", "random")
 
 
-def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptation=False):
+def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptation=False,
+                        include_controls=False):
     require(not (motor_feedback and motor_adaptation), "choose one motor intervention")
+    require(not include_controls or motor_adaptation, "controls require motor adaptation")
     summaries = []
     design = initial_image = inventory = None
     if motor_feedback:
@@ -23,6 +25,8 @@ def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptat
     elif motor_adaptation:
         arms = [(root / "native", "joint-tie-break", False),
                 (root / "adaptation", "joint-motor-adaptation", False)]
+        if include_controls:
+            arms.extend((root / arm, arm, False) for arm in ARMS[1:])
     else:
         arms = [(root / f"{seed}-{arm}", arm, False) for arm in ARMS]
     for folder, arm, feedback in arms:
@@ -65,10 +69,14 @@ def main():
                         help="compare plastic runs in the native and feedback subdirectories")
     motors.add_argument("--motor-adaptation", action="store_true",
                         help="compare plastic runs in the native and adaptation subdirectories")
+    parser.add_argument("--include-controls", action="store_true",
+                        help="also audit frozen and random runs alongside motor adaptation")
     args = parser.parse_args()
+    if args.include_controls and not args.motor_adaptation:
+        parser.error("--include-controls requires --motor-adaptation")
     print(json.dumps(compare_checkpoints(
         args.guests, args.seed, args.at_step, motor_feedback=args.motor_feedback,
-        motor_adaptation=args.motor_adaptation
+        motor_adaptation=args.motor_adaptation, include_controls=args.include_controls
     ), indent=2))
 
 
