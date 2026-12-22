@@ -2847,3 +2847,25 @@ erneut außerhalb des jeweiligen Fensters. Beide Läufe
 setzen bis zur Modellstunde fort. Die gepaarte
 Endpunktauswertung ist für das Intervall nach der
 Exploration eingerichtet.
+
+### Native Reaktion auf eine blockierte Bewegung
+
+Der Modus `joint-blocked-quorum-recovery` verwendet dieselbe
+lokale Rückmeldung über eine blockierte Bewegung wie der
+bestehende Hemmungsarm. Bei der nächsten Auswahl lässt er
+nur die zuletzt blockierte Richtung aus. Das 15-µs-Fenster
+beginnt dann beim frühesten Quorum unter den verbleibenden
+Aktionen. Die Wahl verwendet weiterhin die nativen
+Motorquoren und dieselbe Losregel. Die Entscheidung
+verwendet keine Cursorposition und keinen Zieltext.
+Der ausstehende Richtungsfilter gehört zum Checkpoint
+dieses Modus und wird nach einer Entscheidung verbraucht.
+
+Der gepaarte Versuch mit konventioneller Hemmung und
+dieser Variante ist für Seed 90602, die Zieltextaufgabe
+`ab` und je 150.000 Schritte eingerichtet. Beide Arme
+erhalten dieselbe physische Rückmeldung. Der Endpunktbericht
+prüft die 50 Modellminuten nach der Exploration mit
+`--quorum-recovery`. Die Befehle und die gepinnte
+Framework-Revision liegen unter
+`baby1-native-blocked-recovery.628UDFAw`.
