@@ -1961,3 +1961,26 @@ rief in diesem Intervall keine Funktion auf.
 Das Fenster erhöhte in diesem Lauf die Aufrufzahl.
 Die Zahl unterschiedlicher Funktionen war am
 Halbzeitpunkt in beiden Armen gleich.
+
+### Abschluss des Schwellenvergleichs nach zehn Modellminuten
+
+Beide Arme erreichten den gemeinsamen Checkpoint
+bei Schritt 25.000. Die kumulierten Werte erfassen
+die drei vorgesehenen Positionen.
+
+| Arm | Sichtbare Aufrufe | Unterschiedliche Funktionen | Blockierte Bewegungen | Längste Positionsalternation |
+| --- | ---: | ---: | ---: | ---: |
+| Standard-Motorschwelle | 8.080 | 6 | 114 | 7.703 |
+| Langsame Motorschwelle | 186 | 11 | 6.065 | 12 |
+
+Der letzte Funktionsaufruf des langsameren Arms
+lag vor dem Checkpoint bei Schritt 17.500. Die
+abschließenden drei Modellminuten blieben ohne
+sichtbaren Aufruf. Der Standardarm rief Seite
+auch in den späteren Intervallen wiederholt auf.
+Die langsamere Schwelle erweiterte die bisher
+beobachtete Funktionsauswahl und verkürzte
+Positionsalternationen. Die seltenen Aufrufe und
+häufigeren Randkollisionen zeigen den Zielkonflikt
+dieses Aufbaus. Eine gezielte Wiederverwendung
+wurde im Vergleich nicht nachgewiesen.
