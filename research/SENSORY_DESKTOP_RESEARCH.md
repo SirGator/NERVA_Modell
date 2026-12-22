@@ -1421,3 +1421,15 @@ anhaltenden Treffer des Anmeldemerkmals. Das Muster aus
 Seed 54 wiederholte sich damit im zweiten Netzstart. Der
 adaptive Arm lag bei der Handlungsvielfalt zwischen
 festem LTD-Eingriff und Basisarm.
+
+Die beiden 160-Fenster-Journale aus dem Mousepad-Vergleich
+weisen bei Sollwert 50 rund 34,87 Millionen und bei Sollwert
+35 rund 35,18 Millionen synaptische Aktualisierungen aus.
+Die Zahl der Synapsen betrug durchgehend 18.911. Die
+motorischen Wartungsänderungen stiegen von 121 auf 8.400.
+Die Zahl eingegangener Aktionskopien stieg von 168 auf 885.
+Die unterschiedlichen Ausgaben lieferten der Lernregel
+damit auch unterschiedliche Rückkopplungen. Der
+Gastvergleich misst das Verhalten mit diesen
+Rückkopplungen. Die Zahl der Gewichtsänderungen allein
+belegt keinen Lernvorteil.
