@@ -3,7 +3,7 @@
 #[allow(dead_code)]
 mod protocol;
 use nerva::runtime::ObservationEvent;
-use nerva_qemu::{Result, capture::Frame};
+use nerva_qemu::{Result, capture::Frame, motor_decoder::MotorDecoder};
 use nerva_vm::model::{Model, audit::AuditOptions};
 use protocol::Input;
 use serde::Deserialize;
@@ -77,7 +77,31 @@ fn main() -> Result<()> {
                 .iter()
                 .map(|key| key.qcode())
                 .collect::<Vec<_>>();
-            rows.push(json!({"index":i,"start":step.start_us,"spikes":spikes,"arrivals":arrivals,"keys":keys}));
+            let mut prefix_decisions = Vec::new();
+            for duration in [5_000, 10_000, 20_000, 50_000] {
+                let horizon = step.start_us + duration - 1;
+                let prefix = step
+                    .motor_events
+                    .partition_point(|pulse| pulse.at_us <= horizon);
+                let mut decoder = MotorDecoder::new(duration, config.keyboard.minimum_spikes())?
+                    .with_timing_ties(config.motor_timing);
+                decoder.decode_keys(&step.motor_events[..prefix], horizon)?;
+                let prefix_keys = decoder
+                    .desktop_keys()
+                    .iter()
+                    .map(|key| key.qcode())
+                    .collect::<Vec<_>>();
+                let f7_pulses = step.motor_events[..prefix]
+                    .iter()
+                    .filter(|pulse| pulse.channel == index as u64)
+                    .count();
+                prefix_decisions
+                    .push(json!({"duration_us":duration,"keys":prefix_keys,"f7_pulses":f7_pulses}));
+            }
+            rows.push(
+                json!({"index":i,"start":step.start_us,"spikes":spikes,"arrivals":arrivals,
+                "keys":keys,"prefix_decisions":prefix_decisions}),
+            );
         }
         arms.push(json!({"replacement":replace,"rows":rows}));
     }

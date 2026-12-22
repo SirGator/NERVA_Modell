@@ -4522,3 +4522,42 @@ Desktopblock, einen Seed und
 ein festes Ersatzbild ab.
 Die zusätzlichen Einzelspuren
 liegen unter `firefox-f7-additional-events/`.
+
+Die native F7-Probe kann nun
+dieselben Motorpulse mit der
+vorhandenen Desktop-Auslese
+nach 5, 10, 20 und 50 ms
+auswerten. Diese Schattenausgabe
+sendet keine zusätzlichen Tasten
+an den Gast. Die Referenz verwendet
+die normale Zählung mit der im
+Checkpoint konfigurierten
+Zeitauflösung bei Gleichständen.
+
+In der Originalfolge hätte die
+5-ms-Auslese drei der vier
+später beobachteten F7-Ausgaben
+bereits ausgewählt. Die vierte
+erschien erst bei 10 ms.
+Nach Austausch des Vorgängerbildes
+war F7 in keiner der vier Proben
+bei einem der vier Zeitpunkte
+die ausgegebene Taste. Bei den
+Ereignissen 627 und 955 gab es
+trotzdem innerhalb von 20 ms
+je einen F7-Puls. In diesen
+Fällen erklärt allein eine längere
+Wartezeit die fehlende Ausgabe
+nicht. Die Auslese ließ F7 auch
+nach 50 ms aus. Die Ergebnisse
+stehen unter
+`firefox-f7-decoder-prefixes.json.gz`.
+
+Der vierte adaptive Desktopblock
+ist bei 1.006,4 Modellsekunden
+versiegelt. Der Geräte-Audit
+bestätigte alle 1.200 Fenster
+gegen die Kontrollinstanz,
+1.199 Aktionsfenster und 548
+Positionswechsel. Der fünfte
+adaptive Block hat begonnen.
