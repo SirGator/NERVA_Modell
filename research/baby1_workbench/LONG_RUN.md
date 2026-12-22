@@ -3378,3 +3378,24 @@ Alle sichtbaren Funktionsaufrufe der zweiten Minute waren `erase`
 Abschnitt in keinem Arm zusammengesetzt oder gesendet. Die Wirkung
 auf Bewegungszyklen blieb sichtbar. Die Wahl der Funktionen war
 weiterhin auf einen Aufruf konzentriert.
+
+### Gemeinsamer Zwei-Stunden-Checkpoint der Phase C
+
+Die drei Arme des Versuchs `baby1-power-manager.B0kTff1v`
+erreichten einen gemeinsamen überprüfbaren Checkpoint bei
+Schritt 300.000. Die lokale Lernvariante und die Zufallskontrolle
+hatten ihre Zustände zuvor bei Schritt 275.000 wiederhergestellt.
+Der Bericht `checkpoint-300000-resumed.json` prüft das gemeinsame
+Intervall bis zur zweiten Modellstunde.
+
+| Arm | Sichtbare Funktionsaufrufe | Positionswechsel | Wiedereintritte in Positionszweierzyklen |
+| --- | ---: | ---: | ---: |
+| Lokales Lernen | 0 | 7.136 | 4.153 |
+| Eingefroren | 0 | 4.184 | 0 |
+| Zufall | 2.737 | 12.009 | 1.500 |
+
+Die Zufallskontrolle rief zwölf verschiedene Funktionen auf.
+Der Langlauf zeigt die Fortsetzbarkeit der gespeicherten Zustände.
+Bei der bisherigen Lernvariante blieb sichtbare Funktionsnutzung
+in diesen zehn Modellminuten aus. Die Homöostase-Paarung ist ein
+eigener Versuch mit einer anderen motorischen Regelung.
