@@ -2166,3 +2166,29 @@ anhält oder sich auf andere Modellstarts überträgt,
 bleibt offen. Das gepaarte 400-Fenster-Protokoll
 steht als `adaptive-long-paired-prefix-400.json`
 im Ordner der Regelvergleiche.
+
+Nach 600 Anschlussfenstern ist die motorische
+Aktivität mit Metaplastizität weiterhin in jedem
+Fenster in eine gesendete Aktion übergegangen.
+Der Kontrollarm sendete in den Fenstern 401–600
+nur noch in 22 von 200 Fenstern Aktionen.
+
+| Je 200 Fenster mit Metaplastizität | 1–200 | 201–400 | 401–600 |
+| --- | ---: | ---: | ---: |
+| Motorische Spikes | 9.134 | 9.000 | 8.884 |
+| Verschiedene Tastenkombinationen | 171 | 172 | 158 |
+| Effektive Anzahl der Tastenkombinationen | 150,38 | 147,06 | 131,58 |
+| Wirksame Zeigerbewegungen | 92 | 84 | 94 |
+| Rückkehr zur vorherigen Zeigerposition | 21 | 20 | 31 |
+
+Die Aktivität blieb über die ersten 30 Modellsekunden
+des Anschlussblocks hoch. Die Verteilung der
+Tastenkombinationen konzentrierte sich im letzten
+Abschnitt stärker. Dort stieg der Anteil der
+Rückkehrbewegungen auf 33,0 %. Das Ergebnis trennt
+den Erhalt von Motoraktivität vom Erhalt der
+Handlungsvielfalt im selben Verlauf.
+Der Geräte-Audit bestätigte alle 1.200 Aktionskopien
+beider Präfixe. Das Protokoll steht als
+`adaptive-long-paired-prefix-600.json` im Ordner der
+Regelvergleiche.
