@@ -2728,3 +2728,21 @@ In beiden Modellarmen entstand der exakte Text bis zu
 diesem Checkpoint keinmal. Damit lässt sich in diesem
 Versuch fehlende Textbildung von fehlendem Speichern
 bei bereits vorhandenem Zieltext unterscheiden.
+
+### Erste sichtbare Aufrufe im eingefrorenen Zieltextarm
+
+Nach dem Positionswechsel bei Schritt 33.332 rief der
+eingefrorene Arm bei Schritt 33.341 und 33.357 erstmals
+sichtbar Zeichnen auf. Bei beiden Klicks erreichte Klick
+das früheste Quorum. Der plastische Arm blieb im gleichen
+Intervall ohne sichtbare Funktion und verzeichnete 2.464
+blockierte Bewegungen. Die Zufallskontrolle erreichte
+260 sichtbare Aufrufe. Zwischen Schritt 32.501 und 35.000
+entstand der exakte Zieltext in keinem Arm durch Tippen
+oder Löschen. Es gab auch keine exakte Zielsendung.
+
+Im separaten Fenstervergleich erreichten beide Arme den
+gemeinsamen Checkpoint bei Schritt 15.000. Im letzten
+Intervall lagen wieder alle Klick-Quoren außerhalb des
+jeweiligen Fensters. Beide Cursor blieben an der Grenze,
+und keine sichtbare Funktion wurde ausgelöst.
