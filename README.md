@@ -1,5 +1,7 @@
 # Modell- und Versuchscode
 
+[NERVA Sensory auf dem Debian-Desktop](research/SENSORY_DESKTOP_RESEARCH.md)
+
 [LR-0090-I · Erwerb vorhersagbarer Tastaturwirkungen](research/LR-0090-I.md)
 
 [LR-0090-H · Native Aktionskopie und Motorik in Baby-1](research/LR-0090-H.md)

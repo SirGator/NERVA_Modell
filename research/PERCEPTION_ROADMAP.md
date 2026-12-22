@@ -2,6 +2,11 @@
 
 *Ausgangsstand LR-0089, 16. Dezember 2026*
 
+Der [Desktop-Forschungsplan](SENSORY_DESKTOP_RESEARCH.md) führt die
+Entwicklung in echten Debian-Anwendungen weiter. Die folgenden
+Baby-1-Pakete bilden die kontrollierte Referenz für Wahrnehmung,
+Plastizität und Motorik.
+
 NERVA soll in einer isolierten Linux-Umgebung durch eigene Erfahrungen
 dauerhaft Fähigkeiten entwickeln. Die nächste Forschungsphase untersucht,
 wie die bereits erprobten Mechanismen in einem gemeinsamen Gewebe

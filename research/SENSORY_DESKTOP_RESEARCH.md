@@ -1,0 +1,87 @@
+# NERVA Sensory auf dem Debian-Desktop
+
+NERVA soll in einer fortlaufenden Debian-Sitzung selbstständig Erfahrungen
+sammeln, daraus Wissen behalten und es in anderen Anwendungen nutzen.
+Die primäre Umgebung ist der vollständige Desktop mit echten Anwendungen.
+Baby-1 dient als kontrollierte Umgebung zur Reproduktion und Analyse
+beobachteter Engpässe. Beide Umgebungen verwenden den gemeinsamen neuronalen
+Kern und lokale Lernregeln. Der Transfer zwischen ihren Schaltungen ist eine
+eigene Forschungsfrage.
+
+## Laufzeit und Wissenserwerb
+
+Die Schleife verwendet den sichtbaren Bildschirm als Eingang und
+Maus- und Tastaturereignisse als Ausgang. Das Modell darf selbst entscheiden,
+welche Anwendung oder Quelle es öffnet. Die Versuchsleitung darf Ressourcen,
+eine Aufgabenstellung und eine Ausgangssituation vorbereiten. Sie prüft
+Wirkungen und Ergebnisse getrennt vom Modell. Geräteeinstellungen und
+Quittungen bilden die physische Schnittstelle. Anwendungsnamen, DOM, Dateipfade,
+Ergebniswerte und Lösungsfolgen werden dem Modell nur zugänglich, wenn sie
+über den Bildschirm in der Umgebung sichtbar werden.
+
+Beginne mit lokalen Büchern, Dokumentationen, Tutorials, Codebeispielen,
+Webseiten und Lernvideos. Wissenschaftliche Texte nutzen dieselbe
+Quellenschnittstelle. Der spätere Internetzugang ist ein eigener,
+kontrollierter Ausbau der Gastumgebung. Die erste Runde läuft mit bereits
+vorhandenen Offline-Quellen. Prüfe getrennt, ob das Modell eine Quelle
+findet, ihren Inhalt bei späterer Verwendung berücksichtigt und das
+Gelernte auf eine andere Oberfläche oder ein neues Dokument überträgt.
+
+Modellzustand, lokale Lernspuren und Gastzustand werden zusammen gesichert.
+Ein Neustart setzt dieselbe Sitzung fort. Kurze Integrationsprüfungen prüfen
+den Anschluss, reale Lernphasen steigern sich über Stunden und Tage bis zu
+Wochen. Protokolliere Hostzeit, Modellzeit, Gelegenheiten und Speicherbedarf
+getrennt.
+
+## Aufgaben in echten Anwendungen
+
+| Umgebung | Forschungsziel und prüfbares Ergebnis |
+| --- | --- |
+| Debian-Xfce | Fenster, Symbole und Menüs finden. Bewegungszyklen, Fehlklicks und die Zeit bis zur ersten nützlichen Handlung messen. |
+| Dateimanager | Lokale Quellen in wechselnden Ordnern finden und ordnen. Zielordner und Dateiänderungen extern verifizieren. |
+| Texteditor | Einen sichtbaren Auftrag öffnen und später einen eigenständig erzeugten Text speichern. Sichtbaren Puffer und gespeicherte Datei getrennt prüfen. |
+| Firefox | Informationen aus lokalen HTML-Quellen auswählen und bei unbekannter Navigation wiederfinden. Relevante Stellen in einer zweiten Aufgabe anwenden. |
+| GIMP | Farben, Formen und Ebenen in einer neuen Bilddatei bearbeiten. Export und Bildeigenschaften separat prüfen. |
+| Blender | Objekt und Perspektive aktiv erkunden. Erlernte räumliche Beziehungen in einer anderen Szene verwenden. |
+| LibreOffice | Information aus mehreren Quellen in ein strukturiertes Dokument übertragen. Inhalt und gespeicherte Struktur prüfen. |
+| VS Code | Lokale Beispiele und Dokumentation nutzen, eine harmlose Programmieraufgabe bearbeiten und das Ergebnis durch externe Tests bewerten. |
+| Videoschnitt | Zeitliche Beziehungen erkennen, zusammengehörige Abschnitte auswählen und die Reihenfolge im exportierten Ergebnis prüfen. |
+
+Die erste integrierte Aufgabe kombiniert Dateimanager und Texteditor. Ein
+lokales Dokument wird aus dem Desktop heraus gefunden, geöffnet und in einem
+späteren Arbeitsschritt verwendet. Die Referenz beginnt mit geschlossenem
+Dokument. Ein vorbereiteter Editor dient bei Bedarf als getrennte
+Diagnosebedingung. Die erste freie Ausführung prüft, wie weit das Modell mit
+dem heutigen Wahrnehmungs- und Motorpfad kommt.
+
+## Komplexitätsausbau und Vergleich
+
+Steigere Neuronen- und Synapsenzahl, lokale Zustände und Plastizität,
+sensorische Auflösung und Reizvielfalt, Kurz- und Langzeitgedächtnis,
+motorische Präzision, Aufgabentiefe, Transfer sowie selbstständige
+Exploration. Bis zu 100 Mio. Neuronen sind ein Forschungsziel. Vor jeder
+Größenstufe messen wir Modellzeit pro realer Sekunde, Speicher pro Synapse,
+Lernstabilität und den nachweisbaren Nutzen bei gleicher Aufgabe.
+
+Verwende mehrere gepaarte Seeds, eingefrorene Netze und eine budgetgleiche
+Zufallsreferenz. Halte unbekannte Layouts, Quellen und Aufgabenformulierungen
+für die Prüfung zurück. Protokolliere eigene Programmstarts, tatsächliche
+Wirkungen, erfolgreiche Wiederverwendung, nachträglich verifizierte Artefakte,
+vergessene Fähigkeiten und Zeit bis zu einer nützlichen Handlung. Unterscheide
+reine Programmbedienung, Reaktion auf sichtbare Inhalte und Wissenstransfer.
+Nutze Lean bei konkreten Problemen wie Unerreichbarkeit durch den
+Motorpfad, ununterscheidbaren Beobachtungen, Speicherinterferenz oder
+Schranken der Ressourcen. Die tatsächliche Nutzung misst der Gastversuch.
+
+## Vorhandene Versuchspfade
+
+Die [Desktop-Beobachtung](observatory/README.md) verbindet einen laufenden
+NERVA-Prozess mit dem realen Debian-Bildschirm. Sie protokolliert Eingaben
+und speichert Gast und Modell gemeinsam. Der vorhandene
+[Dateiauftrag](observatory/DOCUMENT.md) belegte sichtbare Teilhandlungen.
+Eine selbstständige Öffnung mit anschließender Lösung blieb dort offen.
+Die [Blender-Versuche](action_effect/active_blender/debian_viewport/README.md)
+zeigen reale Kamerawirkungen und einen lokal lernenden Motorpfad in der
+Anwendung. Die [Baby-1-Arbeitsfläche](baby1_workbench/README.md) bleibt
+eine reproduzierbare Diagnose für Quorumzeiten, wirkungslose Bewegungen,
+Zweierzyklen und Wiederverwendung nach einem Positionswechsel.

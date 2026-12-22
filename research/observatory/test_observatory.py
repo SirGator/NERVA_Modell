@@ -42,6 +42,21 @@ class ObservationTests(unittest.TestCase):
         self.assertEqual(live.schedule(argparse.Namespace(task=None, apps=None), dict(task="OPEN HOME")),
                          ("OPEN HOME", ["continue"]))
 
+    def test_independent_desktop_keeps_all_application_choices_in_the_model(self):
+        opts = argparse.Namespace(task=None, apps=None, independent_desktop=True)
+        self.assertEqual(live.schedule(opts, None), (None, ["continue"]))
+        for option, value in (("apps", ["thunar"]), ("preopened", True),
+                              ("glyph_session", True), ("social", "interactive")):
+            bad = argparse.Namespace(**(vars(opts) | {option: value}))
+            with self.subTest(option=option), self.assertRaises(ValueError):
+                live.schedule(bad, None)
+        prior = dict(protocol="independent-desktop")
+        resume = argparse.Namespace(task=None, apps=None)
+        self.assertEqual(live.schedule(resume, prior), (None, ["continue"]))
+        resume.apps = ["mousepad"]
+        with self.assertRaises(ValueError):
+            live.schedule(resume, prior)
+
     def test_modifier_requires_sole_lead_on_external_profile(self):
         layout = ["a", "shift", "ctrl"] + sorted(live.MODIFIERS - {"shift", "ctrl"}) + list(map(str, range(96)))
         for leading, expected in [([5, 5, 5], ["a"]), ([4, 5, 5], ["a"]),

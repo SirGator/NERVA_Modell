@@ -11,6 +11,8 @@ Beweise erreicht das Netz. Die Versuchsleitung schreibt neue Aufträge ausschlie
 wenn die Datei sichtbar geöffnet ist. Voröffnungen sind als eigene
 Entwicklungsbedingung ausgewiesen.
 
+[Primärer Sensory-Forschungspfad auf dem Debian-Desktop](../SENSORY_DESKTOP_RESEARCH.md)
+
 [Lernschwellen, Messabstände und vorübergehende Erfolge](THRESHOLDS.md) ·
 [Schriftgröße, ruhende Schreibmarke und sichtbare Endzeilen](TYPE.md) ·
 [Motorpausen und Dateiprüfungen ohne externen Takt](REST.md) ·
@@ -102,6 +104,24 @@ PY
 
 Jeder Aufruf benötigt ein neues Laufverzeichnis. Pro Gast steuert ein
 Versuchsprozess die Eingaben. Der Betrachter kann gleichzeitig laufen.
+
+Für die primäre Lernumgebung überlässt `--independent-desktop` die
+Anwendungswahl dem Modell. Falls ein Auftrag angegeben ist, legt die
+Versuchsleitung die geschlossene Datei `Aufgabe.txt` vor der Übergabe an.
+Ohne Auftrag beginnt die Sitzung auf dem gespeicherten Desktop.
+Das Profil bleibt beim Wiederaufnehmen eines gemeinsamen Gast- und
+Modellcheckpoints erhalten.
+
+```bash
+python3 -m observatory.live "$STATE" "$OUT/start" --independent-desktop \
+  --mode desktop-peak --keyboard full --resolution 64 --distributed --verify \
+  --task "Write the word BLUE in a new document and save it." --steps 40 --checkpoint
+python3 -m observatory.live "$STATE" "$OUT/continued" --mode desktop-peak \
+  --resume "$OUT/start" --steps 24 --checkpoint
+```
+
+In kontrollierten Referenzläufen kann die Versuchsleitung Anwendungen
+gezielt bereitstellen und wechseln.
 
 ```bash
 python3 -m observatory.live "$STATE" "$OUT/transfer42" --seed 42 \

@@ -120,6 +120,14 @@ def restore_model(parent, query, header, config):
 
 
 def schedule(args, old):
+    independent = getattr(args, "independent_desktop", False) or bool(
+        old and old.get("protocol") == "independent-desktop"
+    )
+    if independent and (
+        args.apps not in (None, ["continue"]) or getattr(args, "social", None)
+        or getattr(args, "glyph_session", False) or getattr(args, "preopened", False)
+    ):
+        raise ValueError("independent desktop excludes external app launches and facilitated sessions")
     if old and old.get("document"):
         if args.task is not None or args.apps not in (None, ["continue"]):
             raise ValueError("the saved guest already contains the assignment")
@@ -132,6 +140,8 @@ def schedule(args, old):
         if args.apps is not None and args.apps != ["continue"]:
             raise ValueError("a desktop task excludes external app launches")
         return task, ["continue"]
+    if independent:
+        return None, ["continue"]
     return None, args.apps if args.apps is not None else ["thunar", "mousepad", "thunar"]
 
 
@@ -180,6 +190,9 @@ def run(args):
         args.task = "Explore the letter keys."
         args.checkpoint = True
     task, args.apps = schedule(args, old if parent else None)
+    independent = args.independent_desktop or bool(parent and old.get("protocol") == "independent-desktop")
+    if independent and (state / "explore.sha256").exists():
+        raise ValueError("use the ordinary Debian guest for independent desktop")
     if args.preopened and (not task or parent or args.glyph_session):
         raise ValueError("preopening is for a fresh file-based development run only")
     if args.steady_type is not None and not (args.preopened and args.fixed_clock):
@@ -220,6 +233,8 @@ def run(args):
     if args.glyph_session:
         meta["protocol"] = "glyphs"
         meta["facilitator_sha256"] = journal.fingerprint(Path(glyph_session.__file__))
+    if independent:
+        meta["protocol"] = "independent-desktop"
     if education:
         meta["social"] = education
     if carry and "social" in old and not education:
@@ -245,7 +260,7 @@ def run(args):
         camera = Path(temp) / "camera.ppm"
         journal.store(folder / "header.json.gz", header)
         with session(state / "qmp.sock", timeout=900) as stream:
-            if education or meta.get("isolated_test"):
+            if education or meta.get("isolated_test") or independent:
                 meta["guest_devices"] = classroom.check_device(stream, state, training=bool(education))
             snapshot(stream, name=old["snapshot"] if parent else "desktop")
             with (folder / "actions.jsonl").open("x") as actions, (folder / "journal.jsonl").open("x") as log:
@@ -268,7 +283,7 @@ def run(args):
                                                 match_panel=args.match_panel, steady_type=args.steady_type)
                             if args.glyph_session:
                                 glyph_session.prepare(device)
-                        elif task:
+                        elif task or independent:
                             action(dict(t=now(), origin="extern", type="handover", values=[]))
                         for phase, app in enumerate(args.apps):
                             if app != "continue":
@@ -351,6 +366,8 @@ def main():
                         help="external tap clock for preopened trials, release every Nth decision")
     parser.add_argument("--delay", type=float, default=0.20, help="minimum seconds between camera requests")
     parser.add_argument("--apps", nargs="+")
+    parser.add_argument("--independent-desktop", action="store_true",
+                        help="leave application choice to the model throughout the session")
     parser.add_argument("--social", choices=tuple(classroom.KEYS),
                         help="external classroom condition for task-free exploration")
     parser.add_argument("--partner-port", type=int, default=11434)
