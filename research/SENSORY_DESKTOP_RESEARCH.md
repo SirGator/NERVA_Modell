@@ -2718,3 +2718,37 @@ des laufenden zweiten Blocks.
 Das Protokoll steht als
 `adaptive-second-paired-prefix-400.json`
 im Ordner der Regelvergleiche.
+
+Die Reihenfolge der wirksamen
+Zeigerbewegungen wurde gegen einen
+Permutationstest geprüft. Pro Abschnitt
+wurden dieselben tatsächlich gemessenen
+Verschiebungsvektoren 5.000-mal neu
+geordnet. Dadurch blieben Richtung und
+Länge der Bewegungen im Vergleich erhalten.
+Der Test wurde nur im Protokoll gerechnet
+und hat keine Aktionen im Gast ausgeführt.
+
+| Metrik im adaptiven Arm | Fenster 1–200 | Fenster 201–400 |
+| --- | ---: | ---: |
+| Beobachtete Rückkehrbewegungen | 25 | 30 |
+| Median bei zufälliger Reihenfolge | 22 | 21 |
+| Rückkehrbewegungen in Serien mit mindestens zwei Rückkehrbewegungen | 22 | 22 |
+| Median derselben Serienzählung bei zufälliger Reihenfolge | 9 | 9 |
+| Längste beobachtete Rückkehrserie | 5 | 8 |
+
+Nur 22 beziehungsweise 24 der 5.000
+Permutationsergebnisse enthielten
+mindestens so viele Rückkehrbewegungen
+in Serien wie beobachtet. Damit ist vor
+allem deren zeitliche Häufung gegenüber
+diesem Vergleich auffällig. Das
+Permutationsmodell erhält weder
+Cursorgrenzen noch wechselnde Bildinhalte
+oder Entscheidungen zwischen den
+Bewegungen. Es ist eine Referenz für
+die Reihenfolge und kein Ersatz für
+einen Zufallsagenten im Desktop.
+Die Rohdaten stehen als
+`adaptive-second-motion-order-comparison.json`
+im Ordner der Regelvergleiche.
