@@ -3557,3 +3557,25 @@ Ausgabe in allen 1.000 Fenstern
 leer. Beide Abschnitte stimmten
 vollständig mit ihren jeweiligen
 parallelen Kontrollinstanzen überein.
+
+Der zweite verlängerte adaptive Block
+erreichte 886,4 Modellsekunden. Er
+ist der erste Langzeitblock dieser
+Kampagne, bei dem der native
+Checkpoint vor dem QEMU-Snapshot
+gesichert wurde. Das während der
+Snapshot-Speicherung als ausstehend
+markierte Manifest enthält die
+Prüfsummen für das native Modell
+und alle 1.200 Beobachtungen.
+Beide Prüfsummen wurden gegen die
+Dateien geprüft.
+
+Der Geräte-Audit bestätigte vor der
+Versiegelung 1.198 Aktionsfenster
+und 575 Positionswechsel in den
+ersten 1.199 Fenstern. Alle diese
+Fenster stimmten mit der parallelen
+Kontrollinstanz überein. Das letzte
+Fenster kommt mit der Prüfung des
+versiegelten Blocks hinzu.
