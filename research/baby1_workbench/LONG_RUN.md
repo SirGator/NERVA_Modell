@@ -1185,3 +1185,23 @@ laufen zur selben Modellzeit weiter. Der neuere
 Vierarmvergleich mit Motoranpassung ist davon
 getrennt und hat seinen Stundenendpunkt noch
 nicht erreicht.
+
+## Ursprünglicher Dreiervergleich bis Minute 40
+
+Alle drei Arme des ursprünglichen Vergleichs mit
+Seed 90602 wurden bei Schritt 100.000 geprüft.
+Die Werte umfassen ausschließlich die Aktionen nach
+dem Explorationscheckpoint bei Schritt 25.000.
+
+| Arm | Sichtbare Aufrufe | Zuvor beobachtete Funktionen erneut aufgerufen | Blockierte Bewegungen |
+| --- | ---: | ---: | ---: |
+| Plastisch mit Losregel | 0 | 0 | 53.532 |
+| Eingefroren | 0 | 0 | 22.269 |
+| Zufall | 9.001 | 12 | 1.403 |
+
+Bis Minute 40 rief der plastische Arm nach der
+Exploration keine Funktion erneut auf. In diesem
+Vergleich blieb die Zufallskontrolle bei derselben
+Modellzeit deutlich aktiver. Der Stundenlauf mit
+Motoranpassung und passenden Kontrollen ist ein
+separater Versuch.
