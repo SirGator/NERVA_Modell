@@ -3180,3 +3180,25 @@ sowie neue Modellschritte nach dem jeweiligen Checkpoint.
 Die 24-Stunden-Fortsetzung und die beiden Wiederholungen
 sind erneut an ihre verifizierten Vorgänger-Endpunkte
 gebunden.
+
+### Gemeinsame Messpunkte nach der Wiederaufnahme
+
+Der Zieltext-Stundenlauf ist bis Schritt 85.000 verifiziert
+(34 Modellminuten). Seit Schritt 77.500 rief der plastische
+Arm keine Funktion auf und wählte 7.464 blockierte Bewegungen.
+Der eingefrorene Arm änderte die Position in allen 7.500
+Schritten, ohne eine Funktion auszulösen. Die Zufallskontrolle
+erreichte 841 Aufrufe, bildete den Zieltext zwölfmal und
+sendete ihn viermal. In keinem Arm wurde der Zieltext im
+Intervall gespeichert oder wiederhergestellt.
+
+Im getrennten Motorversuch erreichten beide Arme Schritt
+35.000. In den ersten vier Modellminuten nach der
+Exploration änderten beide die Position je 78-mal. Der
+Ein-Schritt-Richtungsfilter veränderte die Kandidatengruppe
+4.967-mal und wählte 9.922 blockierte Bewegungen. Die
+motorische Hemmung wählte 4.959 blockierte Bewegungen.
+Beide blieben ohne wirksames Klick-Quorum und ohne
+Funktionsaufruf. Die verifizierten Berichte heißen
+`checkpoint-85000-quorum-controls.json` und
+`checkpoint-35000-quorum-recovery.json`.
