@@ -2667,3 +2667,14 @@ Zeitpunkt. Ein weiteres Quorum zur selben Zeit führte in
 diesem Schritt zum Warten. Die Aufzeichnung unterscheidet
 damit verspätete Klick-Quoren im plastischen Arm und einen
 frühesten Gleichstand im eingefrorenen Arm.
+
+Am gemeinsamen Checkpoint bei Schritt 10.000 hatten
+beide Arme nach dem curriculumgesteuerten Positionswechsel
+dieselben Intervallwerte. Jeder Arm bewegte den Cursor
+in 36 Schritten und verzeichnete 2.464 blockierte Bewegungen.
+Je 1.254 Klick-Quoren folgten dem ersten Quorum um 154 µs
+und je 1.246 um 167 µs. Keines fiel in das jeweilige
+Fenster. Beide Arme blieben seit Schritt 7.500 ohne
+sichtbaren Funktionsaufruf oder exakte Zielsendung.
+Die neue Startposition unterbrach die Blockierung kurz.
+Das bisherige Aktionsmuster trat danach erneut auf.
