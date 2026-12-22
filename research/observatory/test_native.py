@@ -135,6 +135,26 @@ class NativeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "feedback differs"):
                 audit_task.audit(child)
 
+            row["blocked_feedback"] = "kp_2"
+            save()
+            journal.store(child / "meta.json", dict(
+                common, completed=False, steps=2, clock=0, parent=str(parent),
+                parent_hash=journal.fingerprint(parent / "meta.json"),
+            ))
+            with log.open("a") as stream:
+                # The cutoff must be a complete row. A partially appended
+                # marker is insufficient when the journal is being written.
+                stream.write('{"i":1,"t":6}')
+            with self.assertRaisesRegex(ValueError, "subsequent observation"):
+                audit_task.audit(child, through=1)
+            with log.open("a") as stream:
+                stream.write("\n")
+            with (child / "actions.jsonl").open("a") as stream:
+                stream.write(journal.compact(dict(t=7, origin="neuronal", type="keys", values=[]))+"\n")
+            prefix = audit_task.audit(child, through=1)
+            self.assertTrue(prefix["prefix"])
+            self.assertEqual((prefix["windows"], prefix["blocked_moves"]), (1, 1))
+
     @unittest.skipUnless(journal.BINARY.exists(), "build --release --example observe")
     def test_partial_journal_can_reconstruct_the_same_native_state(self):
         config = dict(seed=61, cells=32, resolution=8, rgb=False, coding="poisson",

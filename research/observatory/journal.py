@@ -86,9 +86,11 @@ def process(config, *, load_model=None, save_model=None):
             raise RuntimeError("model exited unsuccessfully")
 
 
-def entries(folder):
+def entries(folder, *, partial=False):
     with (folder / "journal.jsonl").open() as log:
         for i, line in enumerate(log):
+            if partial and not line.endswith("\n"):
+                break
             row = json.loads(line)
             if row["i"] != i:
                 raise ValueError("gap in journal")

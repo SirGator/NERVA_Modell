@@ -3,6 +3,7 @@ import argparse
 from collections import Counter
 import gzip
 from hashlib import sha256
+from itertools import islice
 import json
 from pathlib import Path
 
@@ -53,8 +54,34 @@ def audit_document(meta, setup):
     return sentence
 
 
-def audit(folder):
-    meta = journal.validated(folder)
+def recorded_inputs(folder, through):
+    log = folder / "actions.jsonl"
+    if through is None:
+        meta = journal.validated(folder)
+        with log.open() as stream:
+            actions = list(map(json.loads, stream))
+        return meta, list(journal.entries(folder)), actions
+    if type(through) is not int or through < 1:
+        raise ValueError("use a positive device audit prefix")
+    meta = json.loads((folder / "meta.json").read_text())
+    prefix = list(islice(journal.entries(folder, partial=True), through+1))
+    if len(prefix) != through + 1 or prefix[-1]["t"] <= prefix[-2]["t"]:
+        raise ValueError("prefix requires a subsequent observation to bound the last action")
+    cutoff = prefix.pop()["t"]
+    actions = []
+    with log.open() as stream:
+        for line in stream:
+            if not line.endswith("\n"):
+                break
+            action = json.loads(line)
+            if action["t"] >= cutoff:
+                break
+            actions.append(action)
+    return meta, prefix, actions
+
+
+def audit(folder, through=None):
+    meta, rows, actions = recorded_inputs(folder, through)
     fresh_file = meta.get("new_environment") and meta.get("document")
     independent = meta.get("protocol") == "independent-desktop"
     continued = independent and meta["parent"] and not meta.get("new_environment")
@@ -64,8 +91,6 @@ def audit(folder):
     with gzip.open(folder / "header.json.gz") as stream:
         header = json.load(stream)
         layout = header["keys"]
-    with (folder / "actions.jsonl").open() as stream:
-        actions = list(map(json.loads, stream))
     handover, = [i for i, a in enumerate(actions) if a["type"] == "handover"]
     first = actions[0]
     if continued or (independent and not (meta.get("document") or meta.get("task"))):
@@ -89,11 +114,12 @@ def audit(folder):
     if times != sorted(times):
         raise ValueError("unordered device log")
     events = actions[handover+1:]
-    rows = list(journal.entries(folder))
-    if len(rows) != meta["observations"] or rows[0]["t"] < times[handover]:
+    if (not rows or (through is None and len(rows) != meta["observations"])
+            or rows[0]["t"] < times[handover]):
         raise ValueError("invalid task boundary")
     period = meta.get("act_every", 1)
-    if (type(period) is not int or not 1 <= period <= len(rows)
+    planned_windows = len(rows) if through is None else meta["steps"] * len(meta["apps"])
+    if (type(period) is not int or not 1 <= period <= planned_windows
             or (period > 1 and (meta["mode"] != "tap"
                 or not meta.get("document", {}).get("preopened")))):
         raise ValueError("invalid release clock")
@@ -176,14 +202,16 @@ def audit(folder):
         counts["twin_matches"] += row["identical"] is True
     if cursor != len(events):
         raise ValueError("unaccounted device events")
-    if meta.get("pointer") is not None and meta["pointer"] != pointer:
+    if through is None and meta.get("pointer") is not None and meta["pointer"] != pointer:
         raise ValueError("saved pointer differs from the device events")
     return dict(task=task, handover_seconds=(times[handover]-meta["clock"])/1e6,
-                windows=len(rows), **counts)
+                windows=len(rows), **counts, **({"prefix": True} if through is not None else {}))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folders", type=Path, nargs="+")
-    for directory in parser.parse_args().folders:
-        print(directory.name, audit(directory))
+    parser.add_argument("--through", type=int, help="audit this many windows of the growing journal")
+    args = parser.parse_args()
+    for directory in args.folders:
+        print(directory.name, audit(directory, args.through))

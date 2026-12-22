@@ -92,17 +92,7 @@ def intervals(rows, pointer, block_windows):
 
 
 def observations(folder, live):
-    if not live:
-        yield from journal.entries(folder)
-        return
-    with (folder / "journal.jsonl").open() as stream:
-        for i, line in enumerate(stream):
-            if not line.endswith("\n"):
-                break
-            row = json.loads(line)
-            if row["i"] != i:
-                raise ValueError("gap in journal")
-            yield row
+    yield from journal.entries(folder, partial=live)
 
 
 def report(folders, block_windows, live=False):

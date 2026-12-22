@@ -210,11 +210,15 @@ geschriebene Journalzeilen.
 Bei mehreren Abschnitten werden alle aufeinanderfolgenden Verzeichnisse
 in zeitlicher Reihenfolge angegeben.
 Der Geräte-Audit prüft abgeschlossene Abschnitte einer freien
-Sitzung einschließlich der übernommenen Zeigerposition und
-der noch ausstehenden Aktionsrückmeldung.
+Sitzung einschließlich der übernommenen Zeigerposition und der
+noch ausstehenden Aktionsrückmeldung. Mit `--through` prüft er
+auch den Anfang eines laufenden Abschnitts. Dazu muss ein
+weiteres vollständiges Beobachtungsfenster vorliegen, dessen
+Aufnahmezeit die letzte geprüfte Geräteaktion eingrenzt.
 
 ```bash
 python3 -m observatory.audit_task "$START_CHECKPOINT" "$CAMPAIGN/block-01"
+python3 -m observatory.audit_task "$CAMPAIGN/block-02" --through 1152
 ```
 
 Für eine Offline-Probe kann ein Modellzustand aus einem noch

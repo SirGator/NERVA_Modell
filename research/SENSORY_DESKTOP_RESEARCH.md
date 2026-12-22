@@ -402,3 +402,34 @@ python3 -B -m observatory.visual_events \
   "$LIBRARY/acquisition" "$RECOVERED/block-01" \
   --marker firefox-caret "$RECOVERED/block-01" 480 455 125 816 234
 ```
+
+### Weniger Motoraktivität während eines Dialogs
+
+Im zweiten Fortsetzungsblock gab das Modell bei 189,75
+Modellsekunden F7 aus. In der nächsten Beobachtung war der
+Dialog sichtbar und der Firefox-Hintergrund abgedunkelt.
+Der sichtbare Dialog blieb bis zur Escape-Ausgabe bei 199,90
+Modellsekunden bestehen. Das erste folgende Bild zeigte
+den aufgehellten Hintergrund. Ab dem zweiten folgenden
+Fenster war das Modell in allen nächsten 64 Fenstern aktiv.
+
+| Fenster im zweiten Block, ab null | Zustand | Aktive Fenster | Median der Motorspikes pro Fenster | Fenster mit Richtungsbefehl |
+| --- | --- | ---: | ---: | ---: |
+| 820–883 | Vor dem Dialog | 64 | 9 | 6 |
+| 884–947 | Dialog sichtbar | 18 | 0 | 0 |
+| 948–1.011 | Dialog sichtbar | 18 | 0 | 1 |
+| 1.012–1.075 | Dialog sichtbar | 18 | 0 | 1 |
+| 1.088–1.151 | Nach Escape und Bildwechsel | 64 | 7 | 9 |
+
+Die geöffneten und geschlossenen Ansichten hatten einen mittleren
+RGB-Kanalwert von 134,38 beziehungsweise 249,52 auf der Skala von
+0 bis 255. Der Geräte-Audit bestätigt die bis dahin protokollierten
+Aktionen. Laut Live-Vergleich stimmten alle 1.152 Entscheidungen
+mit dem parallel mitgeführten Modell überein. Die Sequenz zeigt,
+wie ein selbst ausgelöster Bildwechsel
+die weitere Exploration begleiten kann. Eine kontrollierte
+Rekonstruktion prüft, welchen Anteil die Abdunkelung daran hat.
+
+```bash
+python3 -B -m observatory.audit_task "$RECOVERED/block-02" --through 1152
+```
