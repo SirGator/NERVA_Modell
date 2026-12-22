@@ -2,9 +2,18 @@
 # Disposable, offline live Linux. A separate qcow2 disk holds machine snapshots.
 set -euo pipefail
 umask 077
+keep_display_awake=false
+if [[ $# -ge 3 && ${!#} == --keep-display-awake ]]; then
+    keep_display_awake=true
+    set -- "${@:1:$(($# - 1))}"
+fi
 if [[ $# != 2 && ( $# != 3 || ${3-} != --social && ${3-} != --explore )
       && ( $# != 4 || ${3-} != --library ) ]]; then
-    echo "Usage: $0 DEBIAN_LIVE_ISO NEW_OR_EXISTING_LAB [--social|--explore|--library RAW_IMAGE]" >&2
+    echo "Usage: $0 DEBIAN_LIVE_ISO NEW_OR_EXISTING_LAB [--social|--explore|--library RAW_IMAGE] [--keep-display-awake]" >&2
+    exit 2
+fi
+if $keep_display_awake && [[ ${3-} == --social || ${3-} == --explore ]]; then
+    echo 'The display profile requires the ordinary Debian initramfs hooks' >&2
     exit 2
 fi
 iso=$(realpath -- "$1")
@@ -15,7 +24,8 @@ if [[ ${3-} == --library ]]; then
     [[ -f $library ]] || { echo 'Library must be a regular image file' >&2; exit 1; }
 fi
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
-app=$(realpath -- "$(dirname -- "${BASH_SOURCE[0]}")/social")
+observatory=$(realpath -- "$(dirname -- "${BASH_SOURCE[0]}")")
+app="$observatory/social"
 tools="$root/VM/debian13/tools/usr"
 if [[ -x "$tools/bin/qemu-system-x86_64" ]]; then
     export PATH="$tools/bin:$PATH"
@@ -70,8 +80,12 @@ elif [[ -e library.sha256 ]]; then
     echo 'Restore this guest with its library image' >&2
     exit 1
 fi
-if [[ ! -f machine.qcow2 ]]; then
-    qemu-img create -f qcow2 machine.qcow2 8G
+if $keep_display_awake && [[ -f machine.qcow2 && ! -f display-awake.sha256 ]]; then
+    echo 'Use a separate lab directory for the continuous display profile' >&2
+    exit 1
+elif ! $keep_display_awake && [[ -f display-awake.sha256 ]]; then
+    echo 'Restore this lab with --keep-display-awake' >&2
+    exit 1
 fi
 if [[ ! -s vmlinuz || ! -s initrd ]]; then
     bsdtar -xOf "$iso" live/vmlinuz > vmlinuz.new
@@ -81,6 +95,35 @@ if [[ ! -s vmlinuz || ! -s initrd ]]; then
 fi
 rm -f -- qmp.sock record.sock
 boot=initrd
+if $keep_display_awake; then
+    boot=initrd.awake
+    if [[ -f display-awake.sha256 ]]; then
+        sha256sum --check --status display-awake.sha256
+    else
+        stage=$(mktemp -d "$state/display-awake-XXXXXXXX")
+        (
+            cd "$stage"
+            umask 022
+            mkdir -p scripts/init-bottom
+            install -m 755 "$observatory/display-awake.sh" scripts/init-bottom/nerva-display-awake
+            cat >scripts/init-bottom/ORDER <<'ORDER'
+/scripts/init-bottom/nerva-display-awake "$@"
+/scripts/init-bottom/udev "$@"
+[ -e /conf/param.conf ] && . /conf/param.conf
+/scripts/init-bottom/plymouth "$@"
+ORDER
+            find scripts -print0 | LC_ALL=C sort -z | cpio --quiet --null -o -H newc --owner=0:0
+        ) > "$stage/awake.cpio"
+        cat initrd "$stage/awake.cpio" > "$stage/initrd"
+        mv "$stage/initrd" "$boot"
+        sha256sum "$boot" > display-awake.sha256.next
+        mv display-awake.sha256.next display-awake.sha256
+        rm -r -- "$stage"
+    fi
+fi
+if [[ ! -f machine.qcow2 ]]; then
+    qemu-img create -f qcow2 machine.qcow2 8G
+fi
 channel=()
 storage=()
 if [[ -n $library ]]; then

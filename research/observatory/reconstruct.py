@@ -19,7 +19,8 @@ def reconstruct(source, branch, output, windows):
     source_hash = journal.fingerprint(source / "meta.json")
     if (current.get("parent") != str(source) or current.get("parent_hash") != source_hash
             or current.get("new_environment") or current["binary"] != old["binary"]
-            or current["config"] != old["config"] or current["mode"] != old["mode"]):
+            or current["config"] != old["config"] or current["mode"] != old["mode"]
+            or current.get("display_awake") != old.get("display_awake")):
         raise ValueError("expected an unchanged continuation of the source checkpoint")
     start = journal.native_input(source, old)
     config = dict(old["config"], bare=False, verify=False)

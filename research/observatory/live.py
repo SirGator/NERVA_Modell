@@ -246,6 +246,10 @@ def run(args):
     library = library_file.read_text().strip() if library_file.is_file() else None
     if parent and library != old.get("library"):
         raise ValueError("checkpoint belongs to another library image")
+    display_profile = state / "display-awake.sha256"
+    display_awake = display_profile.read_text().split()[0] if display_profile.is_file() else None
+    if parent and display_awake != old.get("display_awake"):
+        raise ValueError("checkpoint belongs to another guest display profile")
     folder.mkdir(parents=True)
     (folder / "frames").mkdir()
     (folder / "windows").mkdir()
@@ -273,6 +277,8 @@ def run(args):
         meta["protocol"] = "independent-desktop"
     if library is not None:
         meta["library"] = library
+    if display_awake is not None:
+        meta["display_awake"] = display_awake
     if args.decision_frames_only:
         meta["recording"] = "observation-frames"
     if education:

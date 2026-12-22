@@ -586,3 +586,48 @@ Helligkeitsanpassung. Der Stundenlauf hat den nächsten
 Block vom gemeinsamen Gast- und Modellcheckpoint aus
 begonnen. Der CPU-Checkpoint hat SHA-256
 `8725d501f6310dd99302c0dc32e5dba83c203ea2492ef78fd3f537e96ecfcc88`.
+
+#### Wechsel zurück zum dunklen Desktop
+
+Ein weiterer Replay startete vor dem Szenenwechsel im
+zweiten Block, nach 1.198 exakt rekonstruierten Fenstern.
+Die nächsten 200 Originalbilder und Aktionskopien blieben
+in beiden Armen gleich. Die Basisauslese reproduzierte
+sämtliche archivierten Entscheidungen. Der Neustart nach
+100 angepassten Fenstern führte zum gleichen finalen
+CPU-Modell wie die ununterbrochene Ausführung.
+
+| Fenster im zweiten Block, ab null | Zustand | Aktive Fenster bisher | Aktive Fenster mit Anpassung | Richtungsfenster bisher → angepasst |
+| --- | --- | ---: | ---: | ---: |
+| 1.198–1.315 | Wechsel von Firefox, anschließend Desktop mit Fenstern | 14 | 61 | 1 → 9 |
+| 1.316–1.397 | Dunkler Xfce-Desktop ohne überdeckende Fenster | 0 | 1 | 0 → 0 |
+
+Der mittlere RGB-Kanalwert fiel von etwa 243 im
+hellen Firefox-Bild auf etwa 63 im Xfce-Desktop.
+In der dunklen Folge blieben die Richtungsbefehle
+in beiden Armen aus. Der Versuch begrenzt den beobachteten Nutzen
+auf den Übergang in diesem Modellzustand.
+Das private Archiv liegt unter
+`nerva-action-timing-IBUNpeiY/visual-exposure-desktop-return`.
+Der angepasste Endcheckpoint hat SHA-256
+`8a4a40b3ad5f0ad580d61ed2d1e274967a39a07ec208a6fd737668aa0798db91`.
+
+#### Vollständig schwarzes Kamerabild im Leerlauf
+
+Bei 280,1 Modellsekunden zeigte das dritte Fortsetzungssegment
+erstmals ein vollständig schwarzes Bild. Seit der ersten
+Aufnahme dieses Blocks waren 124,37 Hostsekunden vergangen.
+Vorher enthielten die ruhenden Desktopbilder knapp 4.900
+Spikes insgesamt je Beobachtung. Mit dem schwarzen Bild
+fiel deren Anzahl auf null. Die PNG-Aufnahme bestätigte
+überall RGB null.
+
+Auf Grundlage des isolierten Baby-1-Gasts gibt es nun das
+reguläre Debian-Bootprofil `--keep-display-awake`. Es setzt
+die X11-Leerlaufzeiten auf null und deaktiviert die
+automatischen Starts von Light Locker und Xfce Power Manager
+im privaten Gast. Das Profil wird vor der Übergabe an das
+Modell festgelegt und per Prüfsumme an die gemeinsame
+Checkpoint-Kette gebunden. Die Wirkung wird in einem
+frischen regulären Gast ohne Eingaben über die bekannte
+Leerlaufgrenze geprüft. [Gastprofil](observatory/README.md#reproduktion)

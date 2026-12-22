@@ -23,7 +23,7 @@ def checkpoint(folder):
 
 def continuation(folder, parent, previous, windows):
     current = checkpoint(folder)
-    inherited = ("config", "protocol", "mode", "iso", "library")
+    inherited = ("config", "protocol", "mode", "iso", "library", "display_awake")
     if (any(current.get(key) != previous.get(key) for key in inherited)
             or current["parent"] != str(parent)
             or current["parent_hash"] != journal.fingerprint(parent / "meta.json")

@@ -12,6 +12,19 @@ from . import continuous, journal
 
 
 class ContinuousTests(unittest.TestCase):
+    def test_refuses_a_child_with_a_different_display_profile(self):
+        with tempfile.TemporaryDirectory() as work:
+            parent = Path(work)
+            journal.store(parent / "meta.json", {})
+            previous = dict(native=dict(offset=512), display_awake="first image")
+            current = dict(
+                native=dict(offset=632), display_awake="changed image", observations=120,
+                parent=str(parent), parent_hash=journal.fingerprint(parent / "meta.json"),
+            )
+            with patch.object(continuous, "checkpoint", return_value=current):
+                with self.assertRaisesRegex(ValueError, "expected continuation"):
+                    continuous.continuation(parent / "child", parent, previous, 120)
+
     def test_blocks_follow_the_last_verified_checkpoint(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)

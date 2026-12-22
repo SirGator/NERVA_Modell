@@ -134,7 +134,7 @@ def audit(folder, through=None):
             raise ValueError("changed model source")
         old = journal.validated(parent)
         if continued:
-            inherited = ("config", "protocol", "mode", "iso", "library")
+            inherited = ("config", "protocol", "mode", "iso", "library", "display_awake")
             if (not old.get("native") or old.get("pointer") is None
                     or any(meta.get(key) != old.get(key) for key in inherited)):
                 raise ValueError("different desktop or missing continuation state")

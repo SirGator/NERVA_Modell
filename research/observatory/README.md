@@ -83,6 +83,21 @@ kontrollieren. Erst nach vollständigem Start des Desktops den
 Ausgangszustand einmalig anlegen. Ein vorhandener Snapshot wird bei
 neuen Läufen wiederverwendet.
 
+Für eine lange freie Erkundung kann ein neues reguläres Labor mit
+`--keep-display-awake` starten. Das Gastprofil deaktiviert
+Bildschirmschoner, Energiesparabschaltung und Light Locker in der
+isolierten Sitzung. Das vollständige Debian-Desktopangebot bleibt
+verfügbar. Der Beobachter speichert die Prüfsumme des Gastprofils in
+der Checkpoint-Kette. Dieses Profil lässt sich mit dem
+schreibgeschützten Quellenmedium kombinieren.
+
+```bash
+bash observatory/guest.sh "$ISO" "$STATE" --keep-display-awake
+```
+
+Für ein Labor mit Quellenmedium steht `--keep-display-awake`
+hinter `--library "$LIBRARY_IMAGE"`.
+
 Für lokale Lernquellen kann ein neues Labor zusätzlich ein
 schreibgeschütztes Dateisystem erhalten. Lege begutachtete Dateien
 in `$LIBRARY_FILES` ab. Verwende für `$STATE` ein neues Labor.
