@@ -4068,3 +4068,22 @@ Journale stimmten vollständig mit
 der jeweiligen Kontrollinstanz
 überein. Die abschließenden
 Snapshot-Audits standen noch aus.
+
+Der dritte adaptive Checkpoint ist
+bei 946,4 Modellsekunden versiegelt.
+Der Geräte-Audit bestätigte alle
+1.200 Fenster gegen die parallele
+Kontrollinstanz, darunter 1.198
+Aktionsfenster, 581 Positionswechsel
+und 51 blockierte Bewegungen.
+Der vierte adaptive Block startete
+aus dem geprüften Checkpoint.
+
+Die Reihenfolgeanalyse des vollständigen
+dritten Blocks bestätigte, dass nur
+der erste von sechs 200-Fenster-Abschnitten
+mit seinen Rückkehrserien über dem
+95. Perzentil der jeweiligen
+Permutationsreferenz lag.
+Der vollständige Bericht steht unter
+`adaptive-extended-third-block-motion-full.json`.
