@@ -2987,3 +2987,21 @@ Im separaten Vergleich der Fensterbreiten blieb der
 Cursor in beiden Armen zwischen Schritt 30.001 und
 32.500 unbewegt. Beide Fensterarme hatten keinen
 sichtbaren Aufruf und keine exakte Zieltextbildung.
+
+### Zweite Modellminute des nativen Richtungsfilters
+
+Von Schritt 2.501 bis 5.000 löste keiner der gepaarten
+Arme einen sichtbaren Funktionsaufruf aus. Der
+Hemmungsarm änderte 1.324-mal die Position und
+verzeichnete 1.176 blockierte Bewegungen. Der
+Richtungsfilterarm bewegte sich in keinem Schritt und
+wechselte zwischen je 1.250 blockierten Abwärts- und
+Rechtsaktionen.
+
+Der Filter war in allen 2.500 Entscheidungen aktiv
+und änderte die mögliche Kandidatengruppe 1.250-mal.
+Keines der 2.500 Klick-Quoren gelangte in das effektive
+Auswahlfenster. Beide Arme blieben ohne exakte
+Zieltextbildung. Die Beobachtung zeigt, dass das Auslassen
+einer einzelnen Richtung den Wechsel zwischen zwei
+blockierten Richtungen in diesem Intervall zuließ.
