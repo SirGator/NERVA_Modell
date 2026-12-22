@@ -38,10 +38,10 @@ def wait_for_checkpoints(folders, step, seconds):
 
 def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptation=False,
                         include_controls=False, cycle_control=False, motor_duration=False,
-                        motor_threshold=False, quorum_window=False, quorum_feedback=False,
+                        motor_threshold=False, quorum_window=False, quorum_feedback=False, quorum_controls=False,
                         from_step=None, wait_seconds=None):
     require(sum((motor_feedback, motor_adaptation, cycle_control, motor_duration,
-                 motor_threshold, quorum_window, quorum_feedback)) <= 1,
+                 motor_threshold, quorum_window, quorum_feedback, quorum_controls)) <= 1,
             "choose one motor intervention")
     require(not include_controls or motor_adaptation, "controls require motor adaptation")
     summaries = []
@@ -67,7 +67,8 @@ def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptat
         if include_controls:
             arms.extend((root / arm, arm, False) for arm in ARMS[1:])
     else:
-        arms = [(root / f"{seed}-{arm}", arm, False) for arm in ARMS]
+        controls = (QUORUM_WINDOW_ARM, *ARMS[1:]) if quorum_controls else ARMS
+        arms = [(root / f"{seed}-{arm}", arm, False) for arm in controls]
     if wait_seconds is not None:
         wait_for_checkpoints((folder for folder, _, _ in arms), step, wait_seconds)
     for folder, arm, feedback in arms:
@@ -79,7 +80,7 @@ def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptat
         require(summary["seed"] == seed and summary["arm"] == arm, "unexpected seed or arm")
         require(cfg.get("motor_feedback", False) is feedback,
                 "unexpected motor feedback configuration")
-        if motor_duration or motor_threshold or quorum_window or motor_feedback or quorum_feedback:
+        if motor_duration or motor_threshold or quorum_window or motor_feedback or quorum_feedback or quorum_controls:
             require(not cfg.get("reachable_quorum") and not cfg.get("avoid_position_cycle"),
                     "motor comparison requires native actions")
         excluded = {"arm", "motor_feedback"}
@@ -136,6 +137,8 @@ def main():
                         help="compare exact ties with the native 15-microsecond quorum window")
     motors.add_argument("--quorum-feedback", action="store_true",
                         help="compare the native quorum window with and without blocked-motion feedback")
+    motors.add_argument("--quorum-controls", action="store_true",
+                        help="compare the native quorum window to frozen and random controls")
     parser.add_argument("--include-controls", action="store_true",
                         help="also audit frozen and random runs alongside motor adaptation")
     args = parser.parse_args()
@@ -147,7 +150,7 @@ def main():
         cycle_control=args.cycle_control, motor_duration=args.motor_duration,
         motor_threshold=args.motor_threshold,
         quorum_window=args.quorum_window,
-        quorum_feedback=args.quorum_feedback,
+        quorum_feedback=args.quorum_feedback, quorum_controls=args.quorum_controls,
         from_step=args.from_step, wait_seconds=args.wait_seconds
     ), indent=2))
 

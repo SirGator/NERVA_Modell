@@ -289,6 +289,7 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
     summary = None
     requested_step = snapshot["step"] if at_step is None else at_step
     interval_start = None
+    interval_target_start = (0, 0)
     interval_uses = Counter()
     interval_blocked_actions = Counter()
     interval_blocked_with_alternative = 0
@@ -443,6 +444,7 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                 check_points.append(row)
                 if step == from_step:
                     interval_start = (successful, blocked_moves, actions.copy(), row["us"])
+                    interval_target_start = (workflow.target_posts, workflow.target_restored_posts)
                 if step == requested_step:
                     summary = dict(
                         seed=cfg["seed"], arm=cfg["arm"], steps=step,
@@ -491,6 +493,12 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                     if instruction is not None:
                         summary.update(note_target=note_target, target_posts=workflow.target_posts,
                                        target_restored_posts=workflow.target_restored_posts)
+                        if from_step is not None:
+                            target_posts, restored_posts = interval_target_start
+                            summary["interval"].update(
+                                target_posts=workflow.target_posts - target_posts,
+                                target_restored_posts=workflow.target_restored_posts - restored_posts,
+                            )
                     if note_symbols:
                         summary["note_symbols"] = True
                     if cfg.get("reachable_quorum"):

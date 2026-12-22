@@ -2297,3 +2297,34 @@ verzeichnete 535 blockierte Bewegungen und
 1.241 Wiedereintritte in Positionszyklen.
 Der Unterschied der ersten Minute setzte
 sich bei unveränderter Ausgangsposition fort.
+
+## Einstündige Zieltextaufgabe im Gast ohne Systemzeiger
+
+Drei gepaarte VM-Läufe mit Seed 90602 prüfen die
+Aufgabe „Speichern, lesen und senden: ab“ über
+150.000 Schritte. Der plastische Arm verwendet
+das native 15-µs-Quorumsfenster. Ihm stehen ein
+ab dem Start eingefrorener Arm und ein Zufallsarm
+gegenüber. Alle drei sehen dieselbe Aufgabe mit
+denselben Zeichenfeldern. Der Systemzeiger ist
+ausgeblendet, und die gemalte Cursorposition
+wird in Folgebildern geprüft.
+
+Der gemeinsame Audit prüft die Aufgabe im Manifest,
+die identische anfängliche Anzeige und das gleiche
+Graphinventar. Die Messpunkte liegen bei 2.500,
+25.000 und 150.000 Schritten. Der Stundenbericht
+zählt Zielsendungen und Zielsendungen nach
+erfolgreicher Wiederherstellung zusätzlich im
+Intervall nach dem Explorationscheckpoint. Damit
+bleiben frühe Zufallstreffer von der späteren
+Aufgabenausführung unterscheidbar.
+
+Die laufenden Gäste und ihre Startbefehle liegen
+lokal unter `baby1-painted-task-hour.fpz5rhmo`.
+Ergebnisse dieses Vergleichs stehen noch aus.
+
+```sh
+python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
+  --seed 90602 --at-step 150000 --from-step 25000 --quorum-controls
+```

@@ -127,6 +127,31 @@ class ReachableQuorum(unittest.TestCase):
 
 
 class CheckpointReport(unittest.TestCase):
+    def test_quorum_controls_match_the_instruction_and_guest(self):
+        with TemporaryDirectory() as work:
+            root = Path(work)
+            for arm in ("joint-quorum-window", "frozen", "random"):
+                folder = root / f"90602-{arm}"
+                folder.mkdir()
+                (folder / "manifest.json").write_text(json.dumps({
+                    "seed": 90602, "arm": arm, "note_target": "ab", "painted_cursor_only": True,
+                }))
+                rows = [{"kind": "start"}, {"kind": "note_instruction"},
+                        {"kind": "position", "after": "same"},
+                        {"kind": "live", "result": {"cells": 1, "edges": 2, "topology": 3}}]
+                (folder / "journal.jsonl").write_text("\n".join(map(json.dumps, rows)))
+
+            def audited(folder, *, at_step):
+                return dict(json.loads((folder / "manifest.json").read_text()), steps=at_step)
+
+            with patch("baby1_workbench.checkpoint_report.audit", side_effect=audited):
+                reports = compare_checkpoints(root, 90602, 2500, quorum_controls=True)
+                self.assertEqual([row["arm"] for row in reports], ["joint-quorum-window", "frozen", "random"])
+                path = root / "90602-random/manifest.json"
+                path.write_text(path.read_text().replace('"ab"', '"ba"'))
+                with self.assertRaisesRegex(ValueError, "configuration differs"):
+                    compare_checkpoints(root, 90602, 2500, quorum_controls=True)
+
     def test_native_replay_dispatches_to_audit_without_starting_a_guest(self):
         argv = ["study", "existing-run", "--replay-native"]
         with patch("sys.argv", argv), patch("builtins.print"), \
