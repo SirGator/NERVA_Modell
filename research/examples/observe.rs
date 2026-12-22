@@ -216,6 +216,7 @@ struct Checkpoints {
     enable_visual_exposure: bool,
     motor_homeostasis_input_rate: Option<f32>,
     motor_homeostasis_learning: bool,
+    motor_homeostasis_metaplasticity: bool,
     resume_motor_homeostasis: bool,
 }
 
@@ -223,6 +224,7 @@ struct Checkpoints {
 struct MotorHomeostasisTrial {
     input_rate: f32,
     learning: bool,
+    metaplasticity: bool,
     resume: bool,
 }
 
@@ -257,12 +259,18 @@ impl Checkpoints {
                     paths.motor_homeostasis_learning = true;
                     continue;
                 }
+                Some("--motor-homeostasis-metaplasticity")
+                    if !paths.motor_homeostasis_metaplasticity =>
+                {
+                    paths.motor_homeostasis_metaplasticity = true;
+                    continue;
+                }
                 Some("--resume-motor-homeostasis") if !paths.resume_motor_homeostasis => {
                     paths.resume_motor_homeostasis = true;
                     continue;
                 }
                 _ => {
-                    return Err("usage: observe [--load-model PATH] [--save-model NEW_PATH] [--enable-visual-exposure] [--motor-homeostasis-input-rate RATE [--motor-homeostasis-learning] [--resume-motor-homeostasis]]".into());
+                    return Err("usage: observe [--load-model PATH] [--save-model NEW_PATH] [--enable-visual-exposure] [--motor-homeostasis-input-rate RATE [--motor-homeostasis-learning] [--motor-homeostasis-metaplasticity] [--resume-motor-homeostasis]]".into());
                 }
             };
             let path = args.next().ok_or("missing checkpoint path")?;
@@ -275,6 +283,7 @@ impl Checkpoints {
                             | "--enable-visual-exposure"
                             | "--motor-homeostasis-input-rate"
                             | "--motor-homeostasis-learning"
+                            | "--motor-homeostasis-metaplasticity"
                             | "--resume-motor-homeostasis"
                     )
                 )
@@ -293,6 +302,9 @@ impl Checkpoints {
         {
             return Err("motor homeostasis learning and resume flags require an input rate".into());
         }
+        if paths.motor_homeostasis_metaplasticity && !paths.motor_homeostasis_learning {
+            return Err("motor homeostasis metaplasticity requires ongoing learning".into());
+        }
         Ok(paths)
     }
 
@@ -301,6 +313,7 @@ impl Checkpoints {
             .map(|input_rate| MotorHomeostasisTrial {
                 input_rate,
                 learning: self.motor_homeostasis_learning,
+                metaplasticity: self.motor_homeostasis_metaplasticity,
                 resume: self.resume_motor_homeostasis,
             })
     }
@@ -315,7 +328,7 @@ fn check_settings(model: &Model, settings: &Settings) -> Result<()> {
 fn check_restored_settings(
     model: &Model,
     settings: &Settings,
-    motor_learning: Option<bool>,
+    motor_trial: Option<MotorHomeostasisTrial>,
 ) -> Result<()> {
     let sensor = SensorConfig {
         resolution: settings.resolution,
@@ -361,8 +374,8 @@ fn check_restored_settings(
         },
         ..defaults
     };
-    if let Some(learning) = motor_learning {
-        expected.learning = learning;
+    if let Some(trial) = motor_trial {
+        expected.learning = trial.learning;
         expected.development = false;
         expected.homeostasis = true;
         expected.homeostasis_scope = HomeostasisScope::Motor;
@@ -377,6 +390,7 @@ fn check_restored_settings(
         }
     });
     let rule = model.diagnostic_learning_rule();
+    let metaplasticity = settings.motor_metaplasticity || motor_trial.is_some_and(|p| p.metaplasticity);
     if model.config() != &expected
         || model.sensor_config() != sensor
         || model.desktop_direction_regulation_enabled() != settings.desktop_direction_regulation
@@ -384,10 +398,7 @@ fn check_restored_settings(
         || model.visual_exposure_enabled() != settings.visual_exposure
         || rule.three_factor_config() != three_factor
         || rule.contribution_filter() != contribution
-        || rule.metaplasticity_config()
-            != settings
-                .motor_metaplasticity
-                .then(motor_metaplasticity_config)
+        || rule.metaplasticity_config() != metaplasticity.then(motor_metaplasticity_config)
         || rule.rate_correction_tau_us()
             != settings.rate_correction.then_some(protocol::RATE_TAU_US)
         || rule.weight_update_mode() != WeightUpdateMode::DirectF32
@@ -426,7 +437,7 @@ fn start(
         }
         match motor_trial {
             Some(profile) if profile.resume => {
-                check_restored_settings(&restored, settings, Some(profile.learning))?;
+                check_restored_settings(&restored, settings, Some(profile))?;
                 if !restored.matches_motor_homeostasis(profile.input_rate)? {
                     return Err(
                         "checkpoint motor homeostasis rule differs from the requested rule".into(),
@@ -436,6 +447,9 @@ fn start(
             Some(profile) => {
                 check_settings(&restored, settings)?;
                 restored.start_motor_homeostasis_trial(profile.input_rate, profile.learning)?;
+                if profile.metaplasticity {
+                    restored.enable_motor_metaplasticity()?;
+                }
             }
             None => check_settings(&restored, settings)?,
         }
@@ -497,6 +511,9 @@ fn main() -> Result<()> {
     if let Some(profile) = paths.motor_trial() {
         header["motor_homeostasis_input_rate"] = json!(profile.input_rate);
         header["motor_homeostasis_learning"] = json!(profile.learning);
+        if profile.metaplasticity {
+            header["motor_homeostasis_metaplasticity"] = json!(true);
+        }
     }
     output(&header)?;
     for (i, line) in lines.enumerate() {
@@ -744,6 +761,7 @@ mod tests {
         let profile = MotorHomeostasisTrial {
             input_rate: 35.0,
             learning: false,
+            metaplasticity: false,
             resume: false,
         };
         let restored = start(&params, Some(&path), false, Some(profile));
@@ -774,6 +792,7 @@ mod tests {
         let mut profile = MotorHomeostasisTrial {
             input_rate: 35.0,
             learning: true,
+            metaplasticity: true,
             resume: false,
         };
         let restored = start(&params, Some(&path), false, Some(profile));
@@ -781,9 +800,19 @@ mod tests {
         let (mut model, _, offset) = restored?;
         assert_eq!(offset, 5);
         assert_eq!(
-            model.diagnostic_learning_rule(),
-            original.diagnostic_learning_rule(),
+            model
+                .diagnostic_learning_rule()
+                .clone()
+                .with_contribution_filter(WeightContribution::All),
+            *original.diagnostic_learning_rule(),
         );
+        assert_eq!(
+            model.diagnostic_learning_rule().metaplasticity_config(),
+            Some(motor_metaplasticity_config()),
+        );
+        let unchanged = model.diagnostic_fork()?;
+        assert!(model.enable_motor_metaplasticity().is_err());
+        assert!(model.same_replay_state(&unchanged));
         assert!(model.plasticity().learning);
         assert!(!model.plasticity().development);
         for _ in 0..5 {

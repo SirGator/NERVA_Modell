@@ -96,13 +96,15 @@ def audit(folder, through=None):
     motor_rate = meta.get("motor_homeostasis_input_rate")
     recorded_rate = header.get("motor_homeostasis_input_rate")
     motor_learning = meta.get("motor_homeostasis_learning", False)
+    motor_metaplasticity = meta.get("motor_homeostasis_metaplasticity", False)
     if motor_rate is not None:
         if (not (carried or continued) or meta.get("enabled_visual_exposure") or not independent
                 or not isinstance(recorded_rate, (int, float))
                 or not math.isclose(motor_rate, recorded_rate, rel_tol=1e-6)
-                or header.get("motor_homeostasis_learning", False) != motor_learning):
+                or header.get("motor_homeostasis_learning", False) != motor_learning
+                or header.get("motor_homeostasis_metaplasticity", False) != motor_metaplasticity):
             raise ValueError("unexpected motor homeostasis trial configuration")
-    elif recorded_rate is not None or motor_learning:
+    elif recorded_rate is not None or motor_learning or motor_metaplasticity:
         raise ValueError("unreported motor homeostasis trial")
     handover, = [i for i, a in enumerate(actions) if a["type"] == "handover"]
     first = actions[0]
@@ -158,7 +160,8 @@ def audit(folder, through=None):
         journal.validate_transfer(meta, old)
         if continued:
             inherited = ("config", "protocol", "mode", "iso", "library", "display_awake",
-                         "motor_homeostasis_input_rate", "motor_homeostasis_learning", "stop_markers")
+                         "motor_homeostasis_input_rate", "motor_homeostasis_learning",
+                         "motor_homeostasis_metaplasticity", "stop_markers")
             if (not old.get("native") or old.get("pointer") is None
                     or any(meta.get(key) != old.get(key) for key in inherited)):
                 raise ValueError("different desktop or missing continuation state")

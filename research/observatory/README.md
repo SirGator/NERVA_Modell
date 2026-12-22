@@ -272,6 +272,14 @@ Checkpoint. Für einen Replay mit zusätzlichem Neustart kann
 `observatory.mirror` innerhalb des Journals über `--split N`
 eine weitere Checkpoint-Grenze setzen.
 
+`--motor-homeostasis-metaplasticity` ergänzt im aktiven
+Lernarm die vorhandene lokale Anpassung der motorischen
+LTP- und LTD-Faktoren. Die bisherigen STDP- und Ratenspuren
+bleiben beim Zuschalten erhalten. Das Journal speichert die
+Bedingung. Fortsetzung und Replay prüfen den gespeicherten
+Regelzustand. Für einen gepaarten Vergleich starten beide
+Arme aus demselben Quellcheckpoint und Gast-Snapshot.
+
 `--start-snapshot NAME` wählt für einen neuen unabhängigen
 Lauf einen vorbereiteten Anwendungssnapshot. `--stop-marker`
 akzeptiert Label, Referenzjournal, Fensternummer und die vier

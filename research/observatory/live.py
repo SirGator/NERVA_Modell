@@ -194,9 +194,12 @@ def run(args):
     enable_exposure = False
     motor_homeostasis_input_rate = args.motor_homeostasis_input_rate
     motor_homeostasis_learning = args.motor_homeostasis_learning
+    motor_homeostasis_metaplasticity = args.motor_homeostasis_metaplasticity
     resume_motor_homeostasis = False
     if motor_homeostasis_learning and motor_homeostasis_input_rate is None:
         raise ValueError("a new motor homeostasis learning trial needs an input rate")
+    if motor_homeostasis_metaplasticity and not motor_homeostasis_learning:
+        raise ValueError("motor homeostasis metaplasticity requires ongoing learning")
     if parent and motor_homeostasis_input_rate is not None:
         raise ValueError("resume inherits the motor homeostasis trial from its checkpoint")
     if source:
@@ -209,6 +212,7 @@ def run(args):
                 raise ValueError("continue a motor homeostasis trial with its paired guest checkpoint")
             motor_homeostasis_input_rate = previous_rate
             motor_homeostasis_learning = old.get("motor_homeostasis_learning", False)
+            motor_homeostasis_metaplasticity = old.get("motor_homeostasis_metaplasticity", False)
             resume_motor_homeostasis = True
         if old.get("native"):
             load_model = journal.native_input(source, old, observer=args.carry_observer)
@@ -376,6 +380,8 @@ def run(args):
         meta["motor_homeostasis_input_rate"] = motor_homeostasis_input_rate
     if motor_homeostasis_learning:
         meta["motor_homeostasis_learning"] = True
+    if motor_homeostasis_metaplasticity:
+        meta["motor_homeostasis_metaplasticity"] = True
     if args.match_start:
         meta["start_reference"] = journal.fingerprint(args.match_start)
     if args.match_panel:
@@ -386,6 +392,7 @@ def run(args):
                          enable_visual_exposure=enable_exposure,
                          motor_homeostasis_input_rate=motor_homeostasis_input_rate,
                          motor_homeostasis_learning=motor_homeostasis_learning,
+                         motor_homeostasis_metaplasticity=motor_homeostasis_metaplasticity,
                          resume_motor_homeostasis=resume_motor_homeostasis) as (header, query, pid), \
             tempfile.TemporaryDirectory() as temp:
         if load_model:
@@ -533,6 +540,8 @@ def main():
                         help="run motor-only homeostasis on a carried native checkpoint with frozen weights")
     parser.add_argument("--motor-homeostasis-learning", action="store_true",
                         help="retain local synaptic learning during the motor homeostasis trial")
+    parser.add_argument("--motor-homeostasis-metaplasticity", action="store_true",
+                        help="enable adaptive gains on the active pair learning rule in this trial")
     parser.add_argument("--distributed", action="store_true", help="cover all core cells and balance motor pool sizes")
     parser.add_argument("--motor-scale", type=float, help="multiplier on initial motor projection weights")
     parser.add_argument("--coding", choices=["poisson", "on_off", "deterministic"], default="poisson")

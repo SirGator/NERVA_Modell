@@ -60,7 +60,7 @@ def restore_frame(folder, key, destination):
 @contextmanager
 def process(config, *, load_model=None, save_model=None, enable_visual_exposure=False,
             motor_homeostasis_input_rate=None, motor_homeostasis_learning=False,
-            resume_motor_homeostasis=False):
+            motor_homeostasis_metaplasticity=False, resume_motor_homeostasis=False):
     command = [BINARY]
     if load_model is not None:
         command.extend(["--load-model", load_model])
@@ -72,6 +72,8 @@ def process(config, *, load_model=None, save_model=None, enable_visual_exposure=
         command.extend(["--motor-homeostasis-input-rate", str(motor_homeostasis_input_rate)])
     if motor_homeostasis_learning:
         command.append("--motor-homeostasis-learning")
+    if motor_homeostasis_metaplasticity:
+        command.append("--motor-homeostasis-metaplasticity")
     if resume_motor_homeostasis:
         command.append("--resume-motor-homeostasis")
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as proc:

@@ -22,6 +22,7 @@ def reconstruct(source, branch, output, windows):
             or current["config"] != old["config"] or current["mode"] != old["mode"]
             or current.get("motor_homeostasis_input_rate") != old.get("motor_homeostasis_input_rate")
             or current.get("motor_homeostasis_learning") != old.get("motor_homeostasis_learning")
+            or current.get("motor_homeostasis_metaplasticity") != old.get("motor_homeostasis_metaplasticity")
             or current.get("display_awake") != old.get("display_awake")):
         raise ValueError("expected an unchanged continuation of the source checkpoint")
     start = journal.native_input(source, old)
@@ -32,10 +33,12 @@ def reconstruct(source, branch, output, windows):
     blocked = old["native"].get("last_blocked_motion")
     motor_rate = old.get("motor_homeostasis_input_rate")
     motor_learning = old.get("motor_homeostasis_learning", False)
+    motor_metaplasticity = old.get("motor_homeostasis_metaplasticity", False)
     count = 0
     prefix = sha256()
     with journal.process(config, load_model=start, save_model=end, motor_homeostasis_input_rate=motor_rate,
                          motor_homeostasis_learning=motor_learning,
+                         motor_homeostasis_metaplasticity=motor_metaplasticity,
                          resume_motor_homeostasis=motor_rate is not None) as (header, query, _):
         executed = journal.native_feedback(old, header)
         for row, _ in journal.replay(branch, query, limit=windows):
@@ -55,7 +58,8 @@ def reconstruct(source, branch, output, windows):
         model=journal.fingerprint(end),
     )
     if motor_rate is not None:
-        report.update(motor_homeostasis_input_rate=motor_rate, motor_homeostasis_learning=motor_learning)
+        report.update(motor_homeostasis_input_rate=motor_rate, motor_homeostasis_learning=motor_learning,
+                      motor_homeostasis_metaplasticity=motor_metaplasticity)
     journal.store(output / "report.json", report)
 
 

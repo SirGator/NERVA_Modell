@@ -1218,6 +1218,16 @@ impl Model {
         self.simulation.plasticity_rule()
     }
 
+    /// Begin adapting motor learning gains while keeping the active pair rule's history.
+    pub fn enable_motor_metaplasticity(&mut self) -> Result<()> {
+        if !self.config.learning {
+            return Err("motor metaplasticity requires ongoing synaptic learning".into());
+        }
+        self.simulation
+            .enable_pair_metaplasticity(motor_metaplasticity_config())?;
+        Ok(())
+    }
+
     /// Capture fixed recurrent competition pools at an explicitly frozen,
     /// developed checkpoint. Cellular homeostasis may then run on the fixed graph.
     pub fn install_checkpoint_competition(&mut self) -> Result<()> {

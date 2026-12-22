@@ -25,7 +25,8 @@ def checkpoint(folder):
 def continuation(folder, parent, previous, windows):
     current = checkpoint(folder)
     inherited = ("config", "protocol", "mode", "iso", "library", "display_awake",
-                 "motor_homeostasis_input_rate", "motor_homeostasis_learning", "stop_markers")
+                 "motor_homeostasis_input_rate", "motor_homeostasis_learning",
+                 "motor_homeostasis_metaplasticity", "stop_markers")
     observed_windows = current["observations"]
     if (any(current.get(key) != previous.get(key) for key in inherited)
             or current["parent"] != str(parent)

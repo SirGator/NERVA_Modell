@@ -1312,3 +1312,34 @@ Neustart bei Fenster 80 identisch mit dem durchgehenden Replay.
 Die Endzustände und Rohdaten sind unter
 `nerva-action-timing-IBUNpeiY/motor-homeostasis-learning.C432tVDH`
 gesichert.
+
+Im ersten physischen Arm mit adaptiver Motorplastizität und
+Seed 54 ergaben sich nach einer Modellminute 435
+Handlungsmuster bei einer Motorgewichtssumme von 141,590.
+Der feste LTD-Arm hatte 280 Muster und eine Summe von
+130,004. Der Basisarm hatte 547 Muster und eine Summe von
+90,544. Es handelt sich hier um den separaten Versuch zur
+Metaplastizität. Der kombinierte Versuch schaltet die
+adaptiven Faktoren am vorhandenen CPU-Checkpoint zu und
+hält die bisherige Pair-STDP-Regel samt Lernspuren aktiv.
+
+Im ersten Vierfachvergleich erhielten alle Arme dasselbe
+gehaltene Bild aus einer offenen Mousepad-Sitzung, denselben
+Checkpoint nach 638,4 Modellsekunden und keine neuen
+Aktionskopien. Die synaptische Lernregel war aktiv, die
+Topologie fest. Die Ausgaben wurden nur aufgezeichnet.
+
+| Eingangs-Sollwert | Motorische Metaplastizität | Fenster mit Modellbefehl | Motorische Spikes |
+| ---: | --- | ---: | ---: |
+| 35 | aus | 158 / 160 | 6.308 |
+| 35 | an | 159 / 160 | 6.918 |
+| 50 | aus | 48 / 160 | 68 |
+| 50 | an | 62 / 160 | 83 |
+
+Die Kombination mit Sollwert 35 reproduzierte nach einem
+Neustart bei Fenster 80 alle Messreihen und einen bytegleichen
+Endcheckpoint. Der Vergleich misst Reaktionen auf ein statisches
+Anwendungsbild. Die Prüfung mit echten Rückwirkungen im Gast
+folgt aus demselben Mousepad-Startsnapshot. Rohdaten, Versionen
+und Checkpoint-Fingerabdrücke liegen unter
+`nerva-action-timing-IBUNpeiY/motor-rule-interaction.8Fw5kB1N`.
