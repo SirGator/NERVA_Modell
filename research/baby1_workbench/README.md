@@ -205,3 +205,59 @@ Wiederverwendung über mehrere Seeds und längere Zeit bleibt offen.
 Der gepaarte 30.000-Schritte-Lauf prüft die längere Fortsetzung.
 Messwerte und Befehle liegen unter
 `nerva-action-timing-IBUNpeiY/baby1-matched-probe`.
+
+### Erste Modellminute nach dem Layoutwechsel
+
+Im weiterhin laufenden Seed 90601 verlor Baby-1 am ersten
+Layoutwechsel die Vielfalt seiner Motorausgabe. Die letzte
+Modellminute vor dem Wechsel enthielt 1.665 Ortsänderungen
+und 417 sichtbare Funktionsaufrufe. In der ersten vollen
+Modellminute danach gab das Netz in allen 2.500 Fenstern
+`b` aus. Die vier Richtungen, der Klickkanal und `a`
+erreichten in keinem Fenster ein Quorum. Es gab keine
+Ortsänderung und keinen Funktionsaufruf. Der Gast hatte
+an der Grenze sowohl das Layout als auch die Zeigerposition
+geändert. Ihre einzelnen Beiträge bleiben offen.
+
+Der Latenzregler verschiebt die Zeiten vorhandener Quoren.
+Bei einem einzelnen Quorum bleibt derselbe Kanal bei jeder
+Zeitstrafe im relativen Auswahlfenster.
+Der Rust-Test prüft den beobachteten Einzelkanal einmal ohne
+und einmal mit der maximalen Zeitstrafe für `b`.
+[Lean-Beweis für das relative Quorumfenster](https://github.com/SirGator/NERVA_Math/commit/9892d15)
+
+In einer getrennten Gastprobe wurde der Gast für jede
+Anordnung und das Modell für jede Beobachtung aus dem
+Checkpoint bei Schritt 25.000 geladen. Die Modellantwort
+wurde protokolliert.
+Die Versuchsleitung änderte nur die Anordnung der Felder oder
+die Zeigerposition. Die ausgegebene Modelltaste wurde im
+Prüfgast dabei nicht ausgeführt.
+
+| Felder | Zeigerposition | Erreichte Motorquoren | Ausgabe |
+| --- | --- | ---: | --- |
+| Verschoben | (340, 194) | 1 | `b` |
+| Verschoben | (1036, 554) | 1 | `b` |
+| Ursprünglich | (340, 194) | 7 | `a` |
+| Ursprünglich | (1036, 554) | 7 | `a` |
+
+Der Zeigerwechsel allein brachte die fehlenden Quoren an
+diesem Checkpoint nicht zurück. Die ursprüngliche Anordnung
+stellte ihre Verfügbarkeit an beiden Positionen wieder her.
+Die Probe betrifft einen Modellzustand und ein Fenster pro
+Bedingung. Welche Eigenschaften der Ansicht den Effekt
+verursachen und welche Anpassung ihn im laufenden Modell
+beheben könnte, bleibt offen.
+
+```bash
+python3 -B -m baby1_workbench.quorum_context "$SAVED_PAIR" "$OUT/quorum-context" \
+  --current-layout 1 --previous-layout 0 --previous-position 1036 554
+```
+
+Der private Prüfcheckpoint enthält `pair.json`, das
+Laufmanifest und die drei darin gehashten Dateien.
+Verwendet wird der ursprüngliche native Build über
+`BABY0_BINARY`. Die beiden geprüften Intervalle liegen in
+`baby1-last-minute-before-layout.json` und `baby1-27500.json`
+unter `nerva-action-timing-IBUNpeiY`. Dort finden sich auch
+die Gastproben und der gesicherte Checkpoint.

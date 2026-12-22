@@ -875,6 +875,19 @@ mod tests {
     }
 
     #[test]
+    fn latency_regulation_cannot_recruit_a_missing_quorum() -> Result<()> {
+        let mut agent = Agent::new(90601, Mode::JointMotorRegulation, Competition::Baseline)?;
+        let b = ACTIONS.iter().position(|&action| action == "b").unwrap();
+        let mut quorums = [None; EFFECTORS];
+        quorums[b] = Some(3_562);
+        assert_eq!(agent.regulated_action(quorums, 15, [0; EFFECTORS]), b);
+        let mut penalty = [0; EFFECTORS];
+        penalty[b] = REGULATION_LIMIT_US;
+        assert_eq!(agent.regulated_action(quorums, 15, penalty), b);
+        Ok(())
+    }
+
+    #[test]
     fn motor_homeostasis_uses_the_local_rule_and_resumes_with_its_clocks() -> Result<()> {
         let mut agent = Agent::new(90602, Mode::JointMotorHomeostasis, Competition::Baseline)?;
         let mut control = Agent::new(90602, Mode::JointMotorRegulation, Competition::Baseline)?;
