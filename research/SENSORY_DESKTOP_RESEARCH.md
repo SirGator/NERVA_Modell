@@ -1627,3 +1627,22 @@ derselben Zielzelle. Die Zahl der Motorspikes sank von
 durch wegfallende exakt gleichzeitige Ankünfte erklären.
 Zeitliche Summation über mehrere Mikrosekunden bleibt
 eine offene Erklärung.
+
+Die zielzellgenaue Diagnose wurde auf überlappende
+Zeitfenster erweitert. Bei jeder Ankunft wurde die
+Amplitude aller Ankünfte derselben Zielzelle im
+zurückliegenden Intervall einschließlich der aktuellen
+Ankunft summiert. Das 95. Perzentil dieser Eingangssumme
+betrug in den Fenstern 1–40 und 321–360 für 1 ms und
+5 ms jeweils 0,23049 und 0,22410, für 20 ms 0,92190
+und 0,89639. Die 1- und 5-ms-Messwerte enthielten
+jeweils nur die aktuelle Ankunft. Die Summen messen
+keine Membranantwort mit Leck und Reset.
+Das Protokoll liegt unter
+`nerva-action-timing-IBUNpeiY/action-reuse.kMi1thsi/continuation-motor-input-windows.json`.
+
+Der Geräte-Audit bestätigte in den ersten 1.000 Fenstern
+des längeren Gastlaufs 266 aktive Fenster. Die fünf
+200-Fenster-Abschnitte enthielten 158, 56, 22, 16 und
+14 aktive Fenster. Damit hielt der Rückgang in diesem
+Präfix an.
