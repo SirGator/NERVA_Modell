@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from baby0.state import MAX_BYTES, MAX_RECORD_BYTES
+from baby0.vm import HEIGHT, WIDTH, ROOM_CURSOR, Surface, rendered_cursor_matches
 from neural_scaling import runner
 
 from .checkpoint_report import ARMS as CHECKPOINT_ARMS, compare_checkpoints
@@ -45,6 +46,26 @@ class ClickReceipts(unittest.TestCase):
         ):
             with self.subTest(event=event), self.assertRaises(ValueError):
                 validate_click(event)
+
+
+class RenderedCursor(unittest.TestCase):
+    @staticmethod
+    def frame(x, y):
+        screen = bytearray(3 * WIDTH * HEIGHT)
+        for px, py in ((x - 14, y), (x, y - 14)):
+            start = 3 * (py * WIDTH + px)
+            screen[start:start + 3] = ROOM_CURSOR
+        return bytes(screen)
+
+    def test_equal_stale_frames_do_not_satisfy_optical_cursor_check(self):
+        stale, fresh = self.frame(340, 194), self.frame(340, 226)
+        self.assertTrue(rendered_cursor_matches(stale, (340, 194)))
+        self.assertFalse(rendered_cursor_matches(stale, (340, 226)))
+        surface = Surface(Path("/tmp"), None, None, (340, 226))
+        surface.verify_rendered_cursor = True
+        with patch.object(surface, "read", side_effect=[stale, stale, fresh, fresh]), \
+                patch("baby0.vm.time.sleep"):
+            self.assertEqual(surface.settled_frame(), (fresh, 4))
 
 
 class ReachableQuorum(unittest.TestCase):

@@ -20,6 +20,21 @@ QEMU = LAB.parents[1] / "VM/debian13/tools/usr/bin/qemu-system-x86_64"
 FUNCTIONS = ("color", "count", "shape", "pattern", "light", "draw", "book", "erase",
              "write", "read", "post", "page")
 HEADER = b"P6\n1280 800\n255\n"
+ROOM_CURSOR = bytes((245, 248, 250))
+
+
+def rendered_cursor_matches(screen, xy):
+    """Check the painted cursor edges above and left of the tablet pointer."""
+    x, y = xy
+    if not (15 <= x < WIDTH and 15 <= y < HEIGHT):
+        return False
+
+    def marked(x, y):
+        start = 3 * (y * WIDTH + x)
+        return screen[start:start + 3] == ROOM_CURSOR
+
+    return (marked(x - 14, y) and not marked(x - 15, y)
+            and marked(x, y - 14) and not marked(x, y - 15))
 
 
 def require(condition, detail):
@@ -49,6 +64,7 @@ class Surface:
         self.pending = b""
         self.device = rig.Device(stream, lambda _: None)
         self.xy = tuple(xy)
+        self.verify_rendered_cursor = False
 
     def request(self, cmd, **args):
         return rig.request(self.stream, cmd, **args)
@@ -91,10 +107,11 @@ class Surface:
 
     def settled_frame(self):
         screen = self.read()
-        for reads in range(2, 10):
+        for reads in range(2, 26 if self.verify_rendered_cursor else 10):
             time.sleep(0.020)
             sample = self.read()
-            if sample == screen:
+            if sample == screen and (not self.verify_rendered_cursor
+                                     or rendered_cursor_matches(sample, self.xy)):
                 return screen, reads
             screen = sample
         raise RuntimeError("no stable response frame")

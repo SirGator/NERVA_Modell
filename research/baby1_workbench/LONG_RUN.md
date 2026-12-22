@@ -2086,3 +2086,38 @@ kurzen Lauf unter Hintergrundlast. Sie verändert
 weder die Bildprüfung noch die VM-Eingaben.
 Der lokale Rohbericht liegt unter
 `baby1-vm-timing.ubbt9lc5/timing.json`.
+
+## Optische Positionsprüfung für Folgebilder
+
+Zwei Läufe mit identischem Seed, Build und
+Gastmanifest unterschieden sich erstmals bei
+Schritt 35 im Folgebild. Eingangsbild, native
+Abwärtsaktion und protokollierte Zielposition
+stimmten an diesem Schritt überein. In einem Lauf
+galten zwei gelesene Bilder als stabil, im anderen
+waren vier Abfragen nötig. Über 128 Schritte
+unterschieden sich 90 Folgebilder, 47 Funktions-
+oder Tastenquittungen und 27 Cursorpositionen.
+
+Mit `--verify-rendered-cursor` akzeptiert der
+VM-Treiber ein Folgebild erst nach zwei gleichen
+Abfragen, wenn auch die gezeichnete Cursorposition
+im Bild der erwarteten Position entspricht. Der
+Modus wird im Manifest erfasst und prüft beim
+Audit die Cursorposition im gespeicherten
+Checkpoint. Bestehende Läufe verwenden ihre
+ursprüngliche Abfragebedingung.
+
+Zwei weitere 128-Schritte-Läufe mit der optischen
+Prüfung erreichten den gemeinsamen Endpunkt.
+Alle Aktionen im Hinblick auf Cursorposition und
+Gastquittung stimmten überein. Vier Folgebilder
+wichen ab, und native Modellresultate blieben in
+76 Schritten verschieden. Beide Läufe zählten
+29 sichtbare Funktionsaufrufe. Die Prüfung
+verhindert die Akzeptanz eines stabilen Bilds
+mit alter Cursorposition. Vollständige
+Reproduzierbarkeit der Bilder und der
+Modellcheckpoint-Bytes wurde noch nicht erreicht.
+Die lokalen Journale liegen unter
+`baby1-optical-cursor.zo3vw9ms`.

@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 
 from baby0.guest import NOTE_INSTRUCTION_PREFIX, NOTE_SYMBOL_SUFFIX
 from baby0.state import Journal, atomic, checkpoint, environment, load, locked, organism, verify
-from baby0.vm import ACTIONS, FUNCTIONS, guest, motion, require
+from baby0.vm import ACTIONS, FUNCTIONS, guest, motion, rendered_cursor_matches, require
 from context_desktop_loop import study as desktop
 from ndm_desktop.model import digest, exchange
 from neural_scaling import runner
@@ -121,7 +121,7 @@ def queue_motor_feedback(model, action):
 
 def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
         reachable_quorum=False, avoid_position_cycle=False, motor_feedback=False, *,
-        note_target=None, note_symbols=False):
+        note_target=None, note_symbols=False, verify_rendered_cursor=False):
     require(not note_symbols or note_target is not None, "note symbols require a note target")
     instruction = (note_instruction(note_target, symbols=note_symbols)
                    if note_target is not None else None)
@@ -145,6 +145,8 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
             cfg["note_target"] = note_target
         if note_symbols:
             cfg["note_symbols"] = True
+        if verify_rendered_cursor:
+            cfg["verify_rendered_cursor"] = True
         if resume:
             directory, saved = verify(folder)
             require(cfg == load(folder / "manifest.json"), "run configuration differs")
@@ -162,6 +164,7 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
         with ((folder / "journal.jsonl").open("r+b" if resume else "x+b") as stream,
               guest(folder, directory / "vm.bin" if directory else None, state["xy"]) as vm,
               organism(folder, cfg, directory / "model.ndm" if directory else None) as model):
+            vm.verify_rendered_cursor = verify_rendered_cursor
             log = Journal(folder, stream, saved, max_bytes=MAX_JOURNAL_BYTES)
             screen, _ = vm.settled_frame()
             key = digest(screen)
@@ -248,8 +251,11 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
     slot, snapshot = verify(folder)
     require(0 < snapshot["offset"] <= MAX_JOURNAL_BYTES, "journal bounds")
     cfg = load(folder / "manifest.json")
-    require(digest(gzip.decompress((slot / "screen.rgb.gz").read_bytes())) == snapshot["after"],
-            "checkpoint frame differs")
+    frame = gzip.decompress((slot / "screen.rgb.gz").read_bytes())
+    require(digest(frame) == snapshot["after"], "checkpoint frame differs")
+    if cfg.get("verify_rendered_cursor"):
+        require(rendered_cursor_matches(frame, snapshot["xy"]),
+                "checkpoint rendered cursor differs")
     rows = []
     step, xy, key = 0, desktop.ORIGIN, None
     discovered = set()
@@ -522,6 +528,7 @@ def main():
     parser.add_argument("--reachable-quorum", action="store_true")
     parser.add_argument("--avoid-position-cycle", action="store_true")
     parser.add_argument("--motor-feedback", action="store_true")
+    parser.add_argument("--verify-rendered-cursor", action="store_true")
     parser.add_argument("--note-target", help="show a save, restore and send task in the guest")
     parser.add_argument("--note-symbols", action="store_true",
                         help="also display two large colored symbols for a two-letter target")
@@ -540,7 +547,7 @@ def main():
         run(args.folder.resolve(), args.seed, args.arm, args.block_steps, args.steps,
             args.every, args.resume, args.keep_frames, args.reachable_quorum,
             args.avoid_position_cycle, args.motor_feedback, note_target=args.note_target,
-            note_symbols=args.note_symbols)
+            note_symbols=args.note_symbols, verify_rendered_cursor=args.verify_rendered_cursor)
 
 
 if __name__ == "__main__":
