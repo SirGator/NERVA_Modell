@@ -101,8 +101,8 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
             "motor feedback requires native joint-tie-break decisions")
     require(not avoid_position_cycle or reachable_quorum,
             "position cycle control requires reachable quorum")
-    require(not reachable_quorum or arm == "joint-tie-break",
-            "reachable quorum control requires joint-tie-break")
+    require(not reachable_quorum or arm in TIE_BREAK_ARMS,
+            "reachable quorum control requires a native tie-breaking arm")
     require(block_steps > 0 and target > 0 and every > 0, "positive step counts required")
     with locked(folder, resume):
         cfg = dict(seed=seed, sensor=desktop.SENSOR, arm=arm, block_steps=block_steps,

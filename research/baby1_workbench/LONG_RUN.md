@@ -1284,3 +1284,25 @@ Aufwärts- oder Abwärtsquorum allein. Eine andere Losregel
 für Gleichstände könnte diese Entscheidungen daher
 nicht ändern. Die Auswertung prüft verfügbare Aktionen,
 keine Folgezustände nach einer Ausweichbewegung.
+
+## Kontrolllauf zur Motoranpassung
+
+Die vorhandene Erreichbarkeits- und Pendelregel ist jetzt
+auch mit Motoranpassung ausführbar. Der neue Kontrollarm
+läuft in derselben VM-Umgebung mit Seed 90602 und denselben
+Startpositionen und Checkpoint-Intervallen bis Modellminute
+zehn. Die Vergleichsgruppe ist der vorhandene Arm mit
+Motoranpassung ohne Hoststeuerung.
+
+Der native Motorvorschlag löst weiterhin die interne
+Anpassung aus. Die Hostregel kann die tatsächlich an
+die VM gesendete Aktion ändern. Beide Aktionen werden
+im Journal erfasst. Dieser Vergleich misst die kombinierte
+Wirkung der Erreichbarkeits- und Pendelregel. Eine Verbesserung
+der autonomen Aktionswahl lässt sich daraus allein
+nicht ableiten.
+
+```sh
+python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
+  --seed 90602 --at-step 25000 --cycle-control
+```

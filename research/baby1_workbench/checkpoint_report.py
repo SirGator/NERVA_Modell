@@ -14,12 +14,16 @@ ARMS = ("joint-tie-break", "frozen", "random")
 
 
 def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptation=False,
-                        include_controls=False, from_step=None):
-    require(not (motor_feedback and motor_adaptation), "choose one motor intervention")
+                        include_controls=False, cycle_control=False, from_step=None):
+    require(sum((motor_feedback, motor_adaptation, cycle_control)) <= 1,
+            "choose one motor intervention")
     require(not include_controls or motor_adaptation, "controls require motor adaptation")
     summaries = []
     design = initial_image = inventory = None
-    if motor_feedback:
+    if cycle_control:
+        arms = [(root / folder, "joint-motor-adaptation", False)
+                for folder in ("adaptation", "cycle-control")]
+    elif motor_feedback:
         arms = [(root / "native", "joint-tie-break", False),
                 (root / "feedback", "joint-tie-break", True)]
     elif motor_adaptation:
@@ -38,7 +42,13 @@ def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptat
         require(summary["seed"] == seed and summary["arm"] == arm, "unexpected seed or arm")
         require(cfg.get("motor_feedback", False) is feedback,
                 "unexpected motor feedback configuration")
-        shared = {key: value for key, value in cfg.items() if key not in ("arm", "motor_feedback")}
+        excluded = {"arm", "motor_feedback"}
+        if cycle_control:
+            guarded = folder.name == "cycle-control"
+            for flag in ("reachable_quorum", "avoid_position_cycle"):
+                require(cfg.get(flag, False) is guarded, f"unexpected {flag} setting")
+                excluded.add(flag)
+        shared = {key: value for key, value in cfg.items() if key not in excluded}
         if design is None:
             design = shared
         require(shared == design, "paired run configuration differs")
@@ -74,6 +84,8 @@ def main():
                         help="compare plastic runs in the native and feedback subdirectories")
     motors.add_argument("--motor-adaptation", action="store_true",
                         help="compare plastic runs in the native and adaptation subdirectories")
+    motors.add_argument("--cycle-control", action="store_true",
+                        help="compare motor adaptation with and without host cycle control")
     parser.add_argument("--include-controls", action="store_true",
                         help="also audit frozen and random runs alongside motor adaptation")
     args = parser.parse_args()
@@ -82,6 +94,7 @@ def main():
     print(json.dumps(compare_checkpoints(
         args.guests, args.seed, args.at_step, motor_feedback=args.motor_feedback,
         motor_adaptation=args.motor_adaptation, include_controls=args.include_controls,
+        cycle_control=args.cycle_control,
         from_step=args.from_step
     ), indent=2))
 

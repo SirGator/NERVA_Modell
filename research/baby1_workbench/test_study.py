@@ -66,6 +66,31 @@ class ReachableQuorum(unittest.TestCase):
 
 
 class CheckpointReport(unittest.TestCase):
+    def test_cycle_control_pair_requires_both_flags_for_the_treated_arm(self):
+        with TemporaryDirectory() as work:
+            root = Path(work)
+            arm = "joint-motor-adaptation"
+            baseline = {"seed": 90602, "arm": arm, "block_steps": 8333}
+            treated = dict(baseline, reachable_quorum=True, avoid_position_cycle=True)
+            rows = [
+                {"kind": "start"},
+                {"kind": "position", "after": "same"},
+                {"kind": "live", "result": {"cells": 1, "edges": 2, "topology": 3}},
+            ]
+            for name, config in (("adaptation", baseline), ("cycle-control", treated)):
+                folder = root / name
+                folder.mkdir()
+                (folder / "manifest.json").write_text(json.dumps(config))
+                (folder / "journal.jsonl").write_text("\n".join(map(json.dumps, rows)))
+
+            with patch("baby1_workbench.checkpoint_report.audit",
+                       return_value={"arm": arm, "seed": 90602, "steps": 2500}):
+                self.assertEqual(len(compare_checkpoints(root, 90602, 2500, cycle_control=True)), 2)
+                treated.pop("avoid_position_cycle")
+                (root / "cycle-control" / "manifest.json").write_text(json.dumps(treated))
+                with self.assertRaisesRegex(ValueError, "unexpected avoid_position_cycle"):
+                    compare_checkpoints(root, 90602, 2500, cycle_control=True)
+
     def test_comparison_requires_matched_initial_observations(self):
         with TemporaryDirectory() as work:
             root = Path(work)
