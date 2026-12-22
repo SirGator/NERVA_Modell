@@ -1543,3 +1543,14 @@ am Ende der Blöcke 3 und 4 alle 105. Der unveränderte
 Gastlauf zeigt damit einen motorischen Zustand, in dem
 der Strukturtrieb weiter anstieg und der Eigenstrom
 über die gemessenen Blockgrenzen gleich blieb.
+
+Im ersten längeren Mousepad-Abschnitt nach dem Neustart
+sanken die Motorspikes über sechs aufeinanderfolgende
+40-Fenster-Intervalle von 1.248 über 598, 260, 127 und 76
+auf 51. Die Zahl aktiver Fenster betrug dabei 38, 39,
+36, 25, 20 und 16. Ab dem nullbasierten Fenster 190
+erschien im geprüften Präfix der Speicherdialog des
+Screenshot-Programms. Der Rückgang der Motorspikes hatte
+bereits vorher eingesetzt. Die ersten 240 Fenster zeigen
+somit erhöhte Aktivität nach dem Neustart mit anschließendem
+Abfall und einem Wechsel des sichtbaren Anwendungskontexts.
