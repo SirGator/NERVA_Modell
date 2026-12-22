@@ -3154,3 +3154,48 @@ Die vollständige Sicherung dieses
 Blocks steht noch aus. Das Protokoll
 steht als `first-100-audit.json` im
 Ordner `adaptive-ten-minute-campaign`.
+
+Die frühere Homöostase-Abschaltung
+nach den 160 Startfenstern ergab
+unter beiden Eingabefolgen eine
+höhere Motoraktivität. Bei
+laufender Homöostase wurde der
+Eigenstrom negativer. Nach
+Abschalten blieb sein Median
+bei −3,215. Alle vier Arme
+blieben über 400 Fenster
+motorisch aktiv.
+
+| Eingabefolge | Letzte 100 Fenster mit Homöostase | Ohne Homöostase |
+| --- | ---: | ---: |
+| Adaptiver Desktoparm | 4.508 Spikes | 5.200 Spikes |
+| Kontroll-Desktoparm | 4.471 Spikes | 5.408 Spikes |
+
+Der unveränderte Arm mit der
+adaptiven Eingabefolge
+reproduzierte alle 400 Fenster
+exakt. Der frühere Eingriff hatte
+damit die umgekehrte Wirkung
+auf die Spike-Zahl wie das
+Abschalten nach der ersten
+Modellminute. Die später
+aufgezeichnete adaptive
+Eingabefolge allein erklärt
+den Richtungswechsel nicht:
+Die frühe Abschaltung erhöhte
+die Aktivität unter beiden
+Eingabefolgen. Ein Vergleich
+derselben Eingaben an beiden
+Ausgangscheckpointzeiten
+steht noch aus.
+Die Rohdaten stehen als
+`adaptive-first-homeostasis-ablation-400.json`
+im Ordner der Regelvergleiche.
+
+Der erste fortgesetzte Basisblock
+nach der Wiederherstellung ist
+bei 1.358,4 kumulierten
+Modellsekunden gesichert. Der
+Geräte-Audit bestätigte alle
+2.400 Fenster ohne gesendete
+Aktion. Die Fortsetzung läuft.
