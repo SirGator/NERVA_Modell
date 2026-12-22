@@ -1205,3 +1205,26 @@ Vergleich blieb die Zufallskontrolle bei derselben
 Modellzeit deutlich aktiver. Der Stundenlauf mit
 Motoranpassung und passenden Kontrollen ist ein
 separater Versuch.
+
+## Erste zwei Modellminuten nach der Wiederaufnahme
+
+Alle vier Arme des Motoranpassungsvergleichs
+bestanden das Audit bei Schritt 30.000. Jedes
+Journal bestätigte genau einen Neustart bei Schritt
+25.000. Die Tabelle enthält ausschließlich die
+5.000 Aktionen nach der Wiederaufnahme.
+
+| Arm | Sichtbare Aufrufe | Zuvor beobachtete Funktionen erneut aufgerufen | Blockierte Bewegungen |
+| --- | ---: | ---: | ---: |
+| Losregel | 0 | 0 | 711 |
+| Motoranpassung | 11 | 3 | 9 |
+| Eingefroren | 0 | 0 | 2.481 |
+| Zufall | 587 | 12 | 108 |
+
+Die Motoranpassung rief Farbe dreimal, Zählen
+sechsmal und Licht zweimal auf. Damit sind Aufrufe
+zuvor beobachteter Funktionen nach der Wiederaufnahme
+belegt. Die Zufallskontrolle erreichte im selben
+Intervall mehr Aufrufe und eine größere Vielfalt.
+Die Aufrufe allein belegen weiterhin keine
+zielgerichtete Wiederverwendung.
