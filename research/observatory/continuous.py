@@ -15,7 +15,8 @@ def checkpoint(folder):
     meta = journal.validated(folder)
     if (meta.get("protocol") != "independent-desktop" or meta["mode"] not in ("desktop", "desktop-peak")
             or meta.get("pointer") is None
-            or not meta.get("snapshot") or not meta.get("native") or meta.get("apps") != ["continue"]):
+            or (not meta.get("snapshot") and not meta.get("stop"))
+            or not meta.get("native") or meta.get("apps") != ["continue"]):
         raise ValueError(f"{folder} needs a complete independent desktop checkpoint")
     journal.native_input(folder, meta)
     return meta
@@ -24,12 +25,14 @@ def checkpoint(folder):
 def continuation(folder, parent, previous, windows):
     current = checkpoint(folder)
     inherited = ("config", "protocol", "mode", "iso", "library", "display_awake",
-                 "motor_homeostasis_input_rate", "motor_homeostasis_learning")
+                 "motor_homeostasis_input_rate", "motor_homeostasis_learning", "stop_markers")
+    observed_windows = current["observations"]
     if (any(current.get(key) != previous.get(key) for key in inherited)
             or current["parent"] != str(parent)
             or current["parent_hash"] != journal.fingerprint(parent / "meta.json")
-            or current["native"]["offset"] != previous["native"]["offset"] + windows
-            or current["observations"] != windows):
+            or current["native"]["offset"] != previous["native"]["offset"] + observed_windows
+            or (current.get("stop") is None and observed_windows != windows)
+            or (current.get("stop") is not None and current["steps"] != windows)):
         raise ValueError(f"{folder} is not the expected continuation")
     return current
 
@@ -55,6 +58,8 @@ def extend(state, source, output, *, blocks, windows, delay, resume=False):
         raise ValueError("use positive block counts, window counts and delay")
     state, parent, output = (path.resolve() for path in (state, source, output))
     previous = checkpoint(parent)
+    if previous.get("stop") is not None:
+        raise ValueError("a stopped campaign requires a fresh guest environment")
     if not resume:
         output.mkdir(mode=0o700, parents=True)
     manifest = output / "campaign.json"
@@ -82,6 +87,8 @@ def extend(state, source, output, *, blocks, windows, delay, resume=False):
             previous = continuation(child, parent, previous, windows)
             parent = child
             print(f"{child} {previous['native']['offset'] * 0.05:.2f} model seconds", flush=True)
+            if previous.get("stop") is not None:
+                break
 
 
 if __name__ == "__main__":

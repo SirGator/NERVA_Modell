@@ -1267,7 +1267,20 @@ in 187, 199, 200, 200, 199 und 199 Fenstern auf. Über die
 ganze Minute wurden 582 Handlungsmuster, 499 wirksame
 Zeigerbewegungen und 262 Klicks erfasst. Der Geräte-Audit
 bestätigte alle Fenster. Der gepaarte Arm mit Sollwert 50
-läuft vom selben Gast- und Modellstand.
+gab in 1.200 Fenstern einen Gerätebefehl aus.
+
+Eine nachträgliche Prüfung mit einem stabilen Bildmerkmal
+ordnete die beiden Trajektorien bei 35 der Debian-Anmeldung
+zu. Im Acht-Sekunden-Arm war sie ab Fenster 12 bis zum Ende
+sichtbar, darunter in 145 der 146 aktiven Fenster. Im
+Minutenarm entfielen 1.182 der 1.184 aktiven Fenster auf
+die Anmeldung. Die Ausgabestatistik misst damit nahezu
+vollständig motorische Aktivität außerhalb der laufenden
+Desktop-Anwendungen. Der erneute Versuch startet aus einer
+geöffneten Mousepad-Sitzung. Eine Kameragrenze für Abmeldung
+und Anmeldung beendet die Sitzung vor der nächsten Ausgabe.
+Ein physischer Vorversuch hielt bereits am Abmeldedialog
+vor dem ersten Modellfenster an.
 
 #### Motorische Homöostase mit aktivem lokalem Lernen
 
@@ -1288,9 +1301,10 @@ Die Gewichtszähler erfassen Aktualisierungen einschließlich
 mehrfacher Änderungen derselben Synapse. Bei 35 blieb die
 Motorausgabe mit und ohne Lernen über gleich viele Fenster
 aktiv. Die Befehlslisten unterschieden sich in 137 Fenstern.
-Der Replay verwendet dieselbe archivierte
-Rückkopplung in allen Armen. Ein Vorteil beim Erwerb oder
-Abruf von Fähigkeiten erfordert einen neuen Gastversuch.
+Der Replay verwendet dieselbe archivierte Rückkopplung in
+allen Armen. Diese wechselt nach dem Abmeldedialog zur
+Anmeldung. Ein Vorteil beim Erwerb oder Abruf von Fähigkeiten
+erfordert einen neuen Gastversuch in einer Anwendung.
 
 Im Lernarm mit Sollwert 35 waren Befehle, Motorvektoren,
 gemessene Lern- und Wartungswerte und Endcheckpoint nach einem

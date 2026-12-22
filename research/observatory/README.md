@@ -272,6 +272,26 @@ Checkpoint. Für einen Replay mit zusätzlichem Neustart kann
 `observatory.mirror` innerhalb des Journals über `--split N`
 eine weitere Checkpoint-Grenze setzen.
 
+`--start-snapshot NAME` wählt für einen neuen unabhängigen
+Lauf einen vorbereiteten Anwendungssnapshot. `--stop-marker`
+akzeptiert Label, Referenzjournal, Fensternummer und die vier
+Koordinaten eines exakten RGB-Ausschnitts. Bei einem Treffer
+wird das Kamerabild separat archiviert. Das Modell verarbeitet
+dieses Bild nicht und der Host sendet keine weitere Aktion.
+Der Geräte-Audit prüft den Ausschnitt und die zeitliche Grenze.
+Eine fortgesetzte Sitzung übernimmt die Marker ihres Vorgängers.
+
+Mit `observatory.visual_events --transition KONTEXT EFFEKT`
+und `--action` lassen sich wiederholte Beobachtungen eines
+konkreten Effekts aus ausgewählten RGB-Markern zählen. Als
+Gelegenheit gilt ein Fenster mit sichtbarem Kontext, in dem
+der Effekt noch fehlt. Der Effekt muss ab dem nächsten Bild
+für `--min-windows` Fenster sichtbar bleiben. Die Auswertung
+zählt die vollständige gesendete Aktion, andere Aktionen und
+inaktive Fenster getrennt. `--min-separation` steuert den
+Mindestabstand zur ersten Beobachtung. Die Metrik beschreibt
+beobachtete Wiederholungen unter demselben sichtbaren Kontext.
+
 Für eine Offline-Probe kann ein Modellzustand aus einem noch
 nicht abgeschlossenen Journal rekonstruiert werden. Der
 Treiber lädt den gemeinsamen Vorgängercheckpoint, prüft die

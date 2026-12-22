@@ -201,6 +201,8 @@ def run(args):
         raise ValueError("resume inherits the motor homeostasis trial from its checkpoint")
     if source:
         old = journal.validated(source)
+        if old.get("stop") is not None and not carry:
+            raise ValueError("a stopped session requires a fresh guest environment")
         previous_rate = old.get("motor_homeostasis_input_rate")
         if previous_rate is not None:
             if not parent:
@@ -257,6 +259,24 @@ def run(args):
         args.checkpoint = True
     task, args.apps = schedule(args, old if parent else None)
     independent = args.independent_desktop or bool(parent and old.get("protocol") == "independent-desktop")
+    if args.start_snapshot and (parent or args.start_current or not independent
+                                or not args.start_snapshot.isidentifier()):
+        raise ValueError("select a named start snapshot for a new independent desktop session")
+    stop_references = old.get("stop_markers", {}) if parent else {}
+    if args.stop_marker and (parent or not independent or education or args.glyph_session):
+        raise ValueError("set visual stop markers when starting an independent desktop session")
+    if args.stop_marker or stop_references:
+        from . import visual_events
+
+        for label, reference, index, *box in args.stop_marker:
+            if label in stop_references:
+                raise ValueError("visual stop marker labels must be distinct")
+            path = Path(reference).resolve()
+            sample = visual_events.marker(label, path, int(index), tuple(map(int, box)))
+            stop_references[label] = dict(sample.reference, directory=str(path))
+        stop_samples = visual_events.load_markers(stop_references)
+    else:
+        stop_samples = []
     if args.start_current and (parent or not independent):
         raise ValueError("the current guest can only start a new independent desktop session")
     if independent and (state / "explore.sha256").exists():
@@ -331,6 +351,10 @@ def run(args):
         meta["protocol"] = "independent-desktop"
     if args.start_current:
         meta["start_current"] = True
+    if args.start_snapshot:
+        meta["start_snapshot"] = args.start_snapshot
+    if stop_references:
+        meta["stop_markers"] = stop_references
     if library is not None:
         meta["library"] = library
     if display_awake is not None:
@@ -381,7 +405,7 @@ def run(args):
                 if len(blocks) != 1 or not blocks[0].get("ro"):
                     raise ValueError("the local library disk must be attached read-only")
             if not args.start_current:
-                snapshot(stream, name=old["snapshot"] if parent else "desktop")
+                snapshot(stream, name=old["snapshot"] if parent else args.start_snapshot or "desktop")
             with (folder / "actions.jsonl").open("x") as actions, (folder / "journal.jsonl").open("x") as log:
                 def action(item):
                     print(journal.compact(item), file=actions, flush=True)
@@ -424,6 +448,13 @@ def run(args):
                                     recorder.check()
                                 request(stream, "screendump", filename=str(camera))
                                 t = now()
+                                if stop_samples:
+                                    with Image.open(camera) as frame:
+                                        boundary = visual_events.first_visible(frame, stop_samples)
+                                    if boundary is not None:
+                                        image = journal.save_frame(folder, camera)
+                                        meta["stop"] = dict(marker=boundary, frame=image, index=index, t=t)
+                                        break
                                 result = query(journal.observation(camera, executed, blocked))
                                 decided = now()
                                 keys = transmitted(args.mode, header["keys"], result, index, args.act_every)
@@ -449,6 +480,8 @@ def run(args):
                                 index += 1
                                 time.sleep(max(0, args.delay - (now() - t) / 1e6))
                             device.release()
+                            if "stop" in meta:
+                                break
                         time.sleep(3 if room else 1)
                         if args.glyph_session:
                             glyph_session.event(device, "checkpoint")
@@ -457,7 +490,7 @@ def run(args):
                     finally:
                         device.release()
                 meta["pointer"] = device.pointer
-            if args.checkpoint and not args.glyph_session:
+            if args.checkpoint and not args.glyph_session and "stop" not in meta:
                 snapshot(stream, True, meta["snapshot"])
             elif not args.checkpoint:
                 meta["snapshot"] = None
@@ -549,6 +582,10 @@ def main():
     parser.add_argument("--carry-observer", type=Path, help="original observer program for an explicit native transfer")
     parser.add_argument("--start-current", action="store_true",
                         help="start a new independent session from the prepared running guest")
+    parser.add_argument("--start-snapshot", help="named guest snapshot for a new independent desktop session")
+    parser.add_argument("--stop-marker", nargs=7, action="append", default=[],
+                        metavar=("LABEL", "REFERENCE", "INDEX", "LEFT", "TOP", "RIGHT", "BOTTOM"),
+                        help="archive the first matching camera frame and stop before sending an action")
     run(parser.parse_args())
 
 

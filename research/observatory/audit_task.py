@@ -127,11 +127,20 @@ def audit(folder, through=None):
     if times != sorted(times):
         raise ValueError("unordered device log")
     events = actions[handover+1:]
-    if (not rows or (through is None and len(rows) != meta["observations"])
-            or rows[0]["t"] < times[handover]):
+    stop = meta.get("stop") if through is None else None
+    if ((not rows and stop is None) or (through is None and len(rows) != meta["observations"])
+            or (rows and rows[0]["t"] < times[handover])):
         raise ValueError("invalid task boundary")
+    if stop is not None:
+        from . import rate_audit, visual_events
+
+        sample, = visual_events.load_markers({stop["marker"]: meta["stop_markers"][stop["marker"]]})
+        frame = rate_audit.frame(folder, stop["frame"])
+        if (visual_events.first_visible(frame, [sample]) is None
+                or stop["t"] <= (rows[-1]["decided"] if rows else times[handover])):
+            raise ValueError("invalid visual stop boundary")
     period = meta.get("act_every", 1)
-    planned_windows = len(rows) if through is None else meta["steps"] * len(meta["apps"])
+    planned_windows = len(rows) if through is None and stop is None else meta["steps"] * len(meta["apps"])
     if (type(period) is not int or not 1 <= period <= planned_windows
             or (period > 1 and (meta["mode"] != "tap"
                 or not meta.get("document", {}).get("preopened")))):
@@ -149,7 +158,7 @@ def audit(folder, through=None):
         journal.validate_transfer(meta, old)
         if continued:
             inherited = ("config", "protocol", "mode", "iso", "library", "display_awake",
-                         "motor_homeostasis_input_rate", "motor_homeostasis_learning")
+                         "motor_homeostasis_input_rate", "motor_homeostasis_learning", "stop_markers")
             if (not old.get("native") or old.get("pointer") is None
                     or any(meta.get(key) != old.get(key) for key in inherited)):
                 raise ValueError("different desktop or missing continuation state")
@@ -178,7 +187,7 @@ def audit(folder, through=None):
         if sent != row.get("sent", row["keys"]):
             raise ValueError(f"transmitted channels differ at step {i}")
         previous = sent
-        until = rows[i+1]["t"] if i+1 < len(rows) else float("inf")
+        until = rows[i+1]["t"] if i+1 < len(rows) else (stop["t"] if stop else float("inf"))
         actual = []
         while cursor < len(events) and events[cursor]["t"] < until:
             item = events[cursor]
@@ -226,8 +235,11 @@ def audit(folder, through=None):
         raise ValueError("unaccounted device events")
     if through is None and meta.get("pointer") is not None and meta["pointer"] != pointer:
         raise ValueError("saved pointer differs from the device events")
-    return dict(task=task, handover_seconds=(times[handover]-meta["clock"])/1e6,
-                windows=len(rows), **counts, **({"prefix": True} if through is not None else {}))
+    result = dict(task=task, handover_seconds=(times[handover]-meta["clock"])/1e6,
+                  windows=len(rows), **counts, **({"prefix": True} if through is not None else {}))
+    if stop is not None:
+        result["stop_marker"] = stop["marker"]
+    return result
 
 
 if __name__ == "__main__":

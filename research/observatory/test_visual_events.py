@@ -7,12 +7,14 @@ from PIL import Image
 from . import journal, visual_events
 
 
-def run(folder, positions):
+def run(folder, positions, *, actions=None, context=False):
     folder.mkdir()
     (folder / "frames").mkdir()
     rows = []
     for i, position in enumerate(positions):
         frame = Image.new("RGB", (10, 10), (230, 230, 230))
+        if context:
+            frame.putpixel((0, 0), (12, 210, 54))
         if position is not None:
             x, y = position
             frame.putpixel((x, y), (4, 17, 74))
@@ -21,7 +23,7 @@ def run(folder, positions):
         frame.save(ppm)
         image = journal.save_frame(folder, ppm)
         rows.append(dict(i=i, start=50_000*i+1, end=50_000*(i+1),
-                         sent=["f7"] if i == 1 else [], image=image))
+                         sent=actions[i] if actions is not None else (["f7"] if i == 1 else []), image=image))
     log = folder / "journal.jsonl"
     log.write_text("".join(journal.compact(row) + "\n" for row in rows))
     journal.store(folder / "meta.json", dict(
@@ -32,6 +34,41 @@ def run(folder, positions):
 
 
 class VisualEventsTests(unittest.TestCase):
+    def test_action_recurrence_counts_matched_other_actions_and_idle_outcomes(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "run"
+            positions = [(3, 3) if i in (2, 3, 5, 6, 8, 9, 11, 12) else None for i in range(14)]
+            actions = [["f7"] if i in (1, 10, 13) else ["a"] if i == 7 else [] for i in range(14)]
+            run(folder, positions, actions=actions, context=True)
+            context = visual_events.marker("before", folder, 0, (0, 0, 2, 2))
+            outcome = visual_events.marker("after", folder, 2, (3, 3, 5, 5))
+            result = visual_events.recurrence(folder, context, outcome, ["f7"], min_separation=3)
+            self.assertEqual(result["first_action_index"], 1)
+            self.assertEqual(result["repeated_action_indices"], [10])
+            self.assertEqual(result["totals"], dict(action=dict(opportunities=2, outcomes=2),
+                                                   idle=dict(opportunities=2, outcomes=1),
+                                                   other=dict(opportunities=1, outcomes=1)))
+
+    def test_stop_frame_is_a_separate_observation_and_marker_is_pinned(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "run"
+            rows = run(folder, [None, (2, 2)])
+            sample = visual_events.marker("stop", folder, 1, (2, 2, 4, 4))
+            reference = dict(sample.reference, directory=str(folder))
+            meta = journal.validated(folder)
+            meta.update(steps=5, stop_markers={"stop": reference},
+                        stop=dict(marker="stop", frame=rows[1]["image"], index=2, t=1_000_000))
+            journal.store(folder / "meta.json", meta)
+            self.assertEqual(journal.validated(folder)["observations"], 2)
+            self.assertEqual(visual_events.load_markers(meta["stop_markers"]), [sample])
+            reference["rgb_sha256"] = "changed"
+            with self.assertRaisesRegex(ValueError, "marker stop changed"):
+                visual_events.load_markers(meta["stop_markers"])
+            meta["stop"]["index"] = 1
+            journal.store(folder / "meta.json", meta)
+            with self.assertRaisesRegex(ValueError, "invalid visual stop evidence"):
+                journal.validated(folder)
+
     def test_persistent_episode_can_move_and_reports_the_preceding_action(self):
         with TemporaryDirectory() as tmp:
             folder = Path(tmp) / "run"

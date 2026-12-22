@@ -68,6 +68,41 @@ def locate(rgb, size, sample):
     return None
 
 
+def load_markers(references):
+    samples = []
+    for label, saved in references.items():
+        reference = saved.copy()
+        directory = reference.pop("directory")
+        reference["box"] = tuple(reference["box"])
+        sample = marker(label, directory, reference["index"], reference["box"])
+        if sample.reference != reference:
+            raise ValueError(f"visual marker {label} changed")
+        samples.append(sample)
+    return samples
+
+
+def first_visible(frame, markers):
+    rgb = frame.tobytes()
+    return next((sample.label for sample in markers if locate(rgb, frame.size, sample) is not None), None)
+
+
+def marked_observations(folder, markers, windows):
+    previous = None
+    count = 0
+    for row in journal.entries(folder):
+        if row["start"] > row["end"] or (previous and row["start"] != previous["end"] + 1):
+            raise ValueError("desktop observation clock is not continuous")
+        if previous is None or row["image"] != previous["image"]:
+            frame = rate_audit.frame(folder, row["image"])
+            pixels = frame.tobytes()
+            locations = {sample.label: locate(pixels, frame.size, sample) for sample in markers}
+        yield row, locations
+        count += 1
+        previous = row
+    if count != windows:
+        raise ValueError("desktop journal has the wrong number of observations")
+
+
 class Occurrences:
     def __init__(self, min_windows):
         self.min_windows = min_windows
@@ -105,19 +140,10 @@ def audit(folder, markers, min_windows=2):
         raise ValueError("provide distinct markers and a positive persistence window")
     meta = journal.validated(folder)
     previous = None
-    for row in journal.entries(folder):
-        if row["start"] > row["end"] or (previous and row["start"] != previous["end"] + 1):
-            raise ValueError("desktop observation clock is not continuous")
-        if previous is None or row["image"] != previous["image"]:
-            frame = rate_audit.frame(folder, row["image"])
-            pixels = frame.tobytes()
-            locations = {sample.label: locate(pixels, frame.size, sample)
-                         for sample in markers}
+    for row, locations in marked_observations(folder, markers, meta["observations"]):
         for label, series in events.items():
             series.observe(row, locations[label], previous)
         previous = row
-    if previous is None or previous["i"] + 1 != meta["observations"]:
-        raise ValueError("desktop journal has the wrong number of observations")
     for series in events.values():
         series.finish(at_end=True)
     return dict(
@@ -128,20 +154,68 @@ def audit(folder, markers, min_windows=2):
     )
 
 
+def recurrence(folder, context, outcome, action, min_windows=2, min_separation=10):
+    """Measure repeated next-frame outcomes in a visible context using sent actions."""
+    action = tuple(action)
+    if context.label == outcome.label or not action or min_windows < 1 or min_separation < 1:
+        raise ValueError("recurrence needs two distinct markers, an action and positive windows")
+    meta = journal.validated(folder)
+    rows = [(tuple(row["sent"]), locations[context.label] is not None, locations[outcome.label] is not None)
+            for row, locations in marked_observations(folder, [context, outcome], meta["observations"])]
+    categories = ("action", "other", "idle")
+    total = {label: dict(opportunities=0, outcomes=0) for label in categories}
+    later = {label: dict(opportunities=0, outcomes=0) for label in categories}
+    first = None
+    repeats = []
+    for i, (sent, in_context, has_outcome) in enumerate(rows):
+        if not in_context or has_outcome or i + min_windows >= len(rows):
+            continue
+        observed = all(after[2] for after in rows[i + 1:i + 1 + min_windows])
+        category = "action" if sent == action else "other" if sent else "idle"
+        total[category]["opportunities"] += 1
+        total[category]["outcomes"] += observed
+        if first is not None and i - first >= min_separation:
+            later[category]["opportunities"] += 1
+            later[category]["outcomes"] += observed
+            if category == "action" and observed:
+                repeats.append(i)
+        if observed and category == "action" and first is None:
+            first = i
+    return dict(directory=str(Path(folder).resolve()), observations=meta["observations"],
+                context=context.label, outcome=outcome.label, action=action, min_windows=min_windows,
+                min_separation=min_separation, journal=meta["journal_sha256"],
+                first_action_index=first, repeated_action_indices=repeats, totals=total, later=later)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folders", type=Path, nargs="+")
     parser.add_argument("--marker", action="append", required=True, nargs=7,
                         metavar=("LABEL", "REFERENCE", "INDEX", "LEFT", "TOP", "RIGHT", "BOTTOM"))
     parser.add_argument("--min-windows", type=int, default=2)
+    parser.add_argument("--transition", nargs=2, metavar=("CONTEXT", "OUTCOME"))
+    parser.add_argument("--action", nargs="+", help="complete sent action in journal order")
+    parser.add_argument("--min-separation", type=int, default=10,
+                        help="minimum observation windows since the first observed outcome")
     args = parser.parse_args()
     markers = [marker(label, reference, int(index), tuple(map(int, box)))
                for label, reference, index, *box in args.marker]
-    print(json.dumps(dict(
+    report = dict(
         min_windows=args.min_windows,
         markers={sample.label: sample.reference for sample in markers},
-        runs=[audit(folder, markers, args.min_windows) for folder in args.folders],
-    ), indent=2))
+    )
+    if args.transition:
+        by_label = {sample.label: sample for sample in markers}
+        if not args.action or any(label not in by_label for label in args.transition):
+            parser.error("a transition requires two defined marker labels and an action")
+        context, outcome = (by_label[label] for label in args.transition)
+        report["recurrence"] = [recurrence(folder, context, outcome, args.action, args.min_windows,
+                                           args.min_separation) for folder in args.folders]
+    else:
+        if args.action:
+            parser.error("an action requires a transition")
+        report["runs"] = [audit(folder, markers, args.min_windows) for folder in args.folders]
+    print(json.dumps(report, indent=2))
 
 
 if __name__ == "__main__":

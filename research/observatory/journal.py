@@ -111,7 +111,16 @@ def validated(folder):
     data = json.loads((folder / "meta.json").read_text())
     if not data.get("completed") or data.get("journal_sha256") != fingerprint(folder / "journal.jsonl"):
         raise ValueError("incomplete or changed journal")
-    if data["steps"] * len(data["apps"]) != data["observations"]:
+    planned = data["steps"] * len(data["apps"])
+    observed = data["observations"]
+    stop = data.get("stop")
+    if stop is not None:
+        if (not 0 <= observed < planned or stop["index"] != observed
+                or stop["marker"] not in data.get("stop_markers", {})
+                or not re.fullmatch(r"[a-f0-9]{64}", stop["frame"])
+                or not (folder / "frames" / (stop["frame"] + ".png")).is_file()):
+            raise ValueError("invalid visual stop evidence")
+    elif planned != observed:
         raise ValueError("incomplete experiment")
     return data
 
