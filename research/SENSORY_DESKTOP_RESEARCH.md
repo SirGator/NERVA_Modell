@@ -2476,3 +2476,35 @@ Verlauf im geschlossenen Desktop. Ein
 weiterer Vergleich ab Anschlussfenster 321
 wird durch reproduzierte Zwischencheckpoints
 vorbereitet.
+
+Der verlängerte Gewichtstausch wurde aus zwei
+reproduzierten Modellzuständen nach 320
+Anschlussfenstern durchgeführt. Beide
+Rekonstruktionen prüften alle 320 Befehle,
+Motorvektoren und Zeitgrenzen gegen ihr
+jeweiliges Desktopjournal. Jeder eingefrorene
+Modellzustand erhielt anschließend beide
+aufgezeichneten Eingabefolgen der Fenster
+321–360 einschließlich der jeweiligen
+Aktionskopien.
+
+| Gegebene Eingabefolge | Kontrollzustand, eigene Gewichte | Kontrollzustand, adaptive Gewichte | Adaptiver Zustand, eigene Gewichte | Adaptiver Zustand, Kontrollgewichte |
+| --- | ---: | ---: | ---: | ---: |
+| Kontrolllauf, motorische Spikes | 25 | 3.467 | 1.883 | 1 |
+| Adaptiver Lauf, motorische Spikes | 19 | 3.431 | 1.778 | 1 |
+
+Mit adaptiven Gewichten war die Motorik in
+allen 40 Fenstern beider Eingabefolgen
+aktiv. Beim Austausch der Gewichte im
+adaptiven Zustand blieb jeweils nur ein
+motorischer Spike. Das Ergebnis bestätigt
+den direkten Einfluss der Afferenzgewichte
+auch nach dem Aktivitätsrückgang des
+Kontrollarms. Die unterschiedliche Höhe
+der Spike-Zahlen bei denselben adaptiven
+Gewichten zeigt zugleich, dass der
+Empfängerzustand die Antwort mitbestimmt.
+Die Regeln waren eingefroren und der Gast
+lief während dieser Probe nicht. Die Daten
+stehen als `motor-swap-320-report.json`
+im Ordner der Regelvergleiche.
