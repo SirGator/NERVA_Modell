@@ -260,21 +260,27 @@ Für jede Messung wurden die verglichenen Zustände eingefroren
 und dieselben zwei Archivbilder aus der vorigen Gegenprobe
 für je vier Modellfenster präsentiert.
 
-| Vorgeschichte (Modellzeit) | Gemeinsame Zeit nach der Verschiebung | Abweichende Mausausgaben mit Plastizität | Abweichende Mausausgaben bei eingefrorenem Netz |
-| ---: | ---: | ---: | ---: |
-| 0 s | 0 s | 0/8 | 0/8 |
-| 6,4 s | 0 s | 6/8 | 7/8 |
-| 19,2 s | 12,8 s | 5/8 | 5/8 |
-| 25,6 s | 19,2 s | 7/8 | 8/8 |
+| Seed | Vorgeschichte (Modellzeit) | Gemeinsame Zeit nach der Verschiebung | Abweichende Mausausgaben mit Plastizität | Abweichende Mausausgaben bei eingefrorenem Netz |
+| ---: | ---: | ---: | ---: | ---: |
+| 54 | 0 s | 0 s | 0/8 | 0/8 |
+| 54 | 6,4 s | 0 s | 6/8 | 7/8 |
+| 54 | 19,2 s | 12,8 s | 5/8 | 5/8 |
+| 54 | 25,6 s | 19,2 s | 7/8 | 8/8 |
+| 55 | 0 s | 0 s | 0/8 | 0/8 |
+| 55 | 3,2 s | 0 s | 7/8 | 6/8 |
+| 55 | 6,4 s | 3,2 s | 5/8 | 7/8 |
+| 55 | 9,6 s | 6,4 s | 4/8 | 8/8 |
 
-Die korrekt ausgerichtete plastische Wiederholung reproduzierte
-alle 512 archivierten Entscheidungen und Motorzählungen. Der
-veränderte Verlauf blieb nach 19,2 Sekunden gemeinsamer
-Eingaben auch im eingefrorenen Netz sichtbar. Eine anhaltende
-Abweichung der Ausgabe allein reicht daher als Maß für
-eine gelernte Handlung-Wirkungs-Zuordnung nicht aus. Diese
-Gegenprobe umfasst einen Seed, zwei Bilder und eine
-Verschiebung. Für einen Wirkungstest braucht es vergleichbare
+Die Replikation mit Seed 55 verwendete die 192 Fenster
+des pixelgleich gestarteten Basisarms der Randprobe. Die
+Verschiebung endete nach 64 Fenstern und änderte 61 Kopien.
+Die korrekt ausgerichteten plastischen Wiederholungen
+reproduzierten alle 704 archivierten Entscheidungen und
+Motorzählungen. Der veränderte Verlauf blieb in beiden
+Aufnahmen auch bei eingefrorenem Netz über die gesamte
+gemeinsame Folge sichtbar. Damit muss eine gemessene
+Handlung-Wirkungs-Zuordnung über die beobachtete Abweichung
+der Ausgabe hinausgehen. Für einen Wirkungstest braucht es vergleichbare
 Starts mit gezielt variierten Aktionen und beobachtetem
 Wiederabruf. Bei derselben Beobachtungsfolge können tatsächliche
 Wirkungen und gemeinsame Ursachen dieselben Paare erzeugen.
@@ -283,10 +289,13 @@ Wirkungen und gemeinsame Ursachen dieselben Paare erzeugen.
 ```bash
 python3 -B -m observatory.action_timing "$RUN" "$OUT/action-timing" \
   --exposure 128 --shift 17 --checkpoints 0 128 384 512 --stimuli 3 128
+python3 -B -m observatory.action_timing "$MATCHED_BASELINE" "$OUT/action-timing-55" \
+  --exposure 64 --shift 17 --checkpoints 0 64 128 192 --stimuli 3 128
 ```
 
-Die vier nativen Replays und der Bericht mit den
-Motorzählungen liegen unter `nerva-action-timing-IBUNpeiY/study`.
+Die nativen Replays und Berichte mit den Motorzählungen
+liegen in `study` und `replication` unter
+`nerva-action-timing-IBUNpeiY`.
 
 ## Fortlaufende freie Erkundung
 
