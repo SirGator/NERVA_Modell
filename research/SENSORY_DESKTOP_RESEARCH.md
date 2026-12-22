@@ -1822,3 +1822,28 @@ prüfte die ersten 1.199 Fenster und bestätigte 33 aktive
 Fenster, drei Zeigerbewegungen, zwei Scrollaktionen und
 einen Linksklick. Der gemeinsame Gast- und
 Modellcheckpoint wurde noch geschrieben.
+
+Der verlängerte Replay-Vergleich führt beide Arme
+nach den ersten 160 Fenstern über die ersten 600
+Fenster des gesicherten Anschlussblocks fort. Bei
+Grenze 0 stimmen Befehle, Motorvektoren und Zeitgrenzen
+in allen 760 Fenstern mit dem Gastjournal überein.
+
+| Fenster des Anschlussblocks | Motoraktiv bei Grenze 0 | Motoraktiv bei Grenze 1 |
+| --- | ---: | ---: |
+| 1–100 | 100 | 100 |
+| 101–200 | 78 | 94 |
+| 201–300 | 44 | 54 |
+| 301–400 | 33 | 38 |
+| 401–500 | 18 | 19 |
+| 501–600 | 14 | 14 |
+
+Bei Grenze 1 bleibt die Motoraktivität in den mittleren
+Abschnitten häufiger erhalten. Im letzten Abschnitt
+erreichen beide Arme dieselbe Zahl motoraktiver Fenster
+und dieselbe Summe der Motorvektorwerte von 26. Die
+höhere Obergrenze verzögert den Rückgang in diesem
+Replay. Ein nachhaltiger Nutzen und die Wechselwirkung
+mit Metaplastizität bleiben offen.
+Die Rohdaten stehen als `extended-0.json` und
+`extended-1.json` neben den Berichten des kurzen Replays.
