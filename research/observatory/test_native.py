@@ -7,7 +7,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from . import audit_task, journal, live, mirror
+from . import audit_task, journal, live, mirror, reconstruct
 
 
 class NativeTests(unittest.TestCase):
@@ -134,6 +134,49 @@ class NativeTests(unittest.TestCase):
             save()
             with self.assertRaisesRegex(ValueError, "feedback differs"):
                 audit_task.audit(child)
+
+    @unittest.skipUnless(journal.BINARY.exists(), "build --release --example observe")
+    def test_partial_journal_can_reconstruct_the_same_native_state(self):
+        config = dict(seed=61, cells=32, resolution=8, rgb=False, coding="poisson",
+                      keyboard="ad", plastic=True, feedback=True, fanout=4, architecture="cortical",
+                      distributed=True, motor_scale=.1, verify=True, rate_correction=True)
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            parent, branch = root / "source", root / "branch"
+            frame = root / "frame.ppm"
+            frame.write_bytes(b"P6\n8 8\n255\n" + bytes([148, 100, 99])*64)
+
+            def record(folder, count, previous, load=None):
+                (folder / "frames").mkdir(parents=True)
+                image = journal.save_frame(folder, frame)
+                with (journal.process(config, load_model=load, save_model=folder / "model.nvm")
+                      as (_, query, _), (folder / "journal.jsonl").open("x") as log):
+                    for i in range(count):
+                        data = query(journal.observation(frame, previous, None))
+                        row = {k: data[k] for k in ("keys", "motor", "start", "end")}
+                        print(journal.compact(dict(row, i=i, image=image, executed=previous,
+                                                   sent=data["keys"])), file=log)
+                        previous = data["keys"]
+                return previous
+
+            previous = record(parent, 2, [])
+            common = dict(config=config, mode="tap", binary=journal.fingerprint())
+            journal.store(parent / "meta.json", dict(
+                common, completed=True, observations=2, steps=2, apps=["continue"],
+                native=dict(offset=2, last_sent=previous, sha256=journal.fingerprint(parent / "model.nvm")),
+                journal_sha256=journal.fingerprint(parent / "journal.jsonl"),
+            ))
+            record(branch, 3, previous, parent / "model.nvm")
+            journal.store(branch / "meta.json", dict(
+                common, parent=str(parent), parent_hash=journal.fingerprint(parent / "meta.json"),
+            ))
+            out = root / "reconstructed"
+            reconstruct.reconstruct(parent, branch, out, 3)
+            self.assertEqual((out / "model.nvm").read_bytes(), (branch / "model.nvm").read_bytes())
+            missing = root / "too-long"
+            with self.assertRaisesRegex(ValueError, "not recorded"):
+                reconstruct.reconstruct(parent, branch, missing, 4)
+            self.assertFalse((missing / "model.nvm").exists())
 
     @unittest.skipUnless(journal.BINARY.exists(), "build --release --example observe")
     def test_no_partial_on_cancel_and_restart_at_last_action(self):

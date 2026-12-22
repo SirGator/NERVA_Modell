@@ -217,6 +217,22 @@ der noch ausstehenden Aktionsrückmeldung.
 python3 -m observatory.audit_task "$START_CHECKPOINT" "$CAMPAIGN/block-01"
 ```
 
+Für eine Offline-Probe kann ein Modellzustand aus einem noch
+nicht abgeschlossenen Journal rekonstruiert werden. Der
+Treiber lädt den gemeinsamen Vorgängercheckpoint, prüft die
+Abstammung und reproduziert Motorausgaben, Spikezählungen und
+Modellzeit bis zum gewählten Fenster. Die tatsächlichen
+Aktionskopien bleiben erhalten. Bei einem fehlenden oder
+abweichenden Fenster entsteht kein neuer Modellcheckpoint.
+Die Rekonstruktion liefert ein CPU-Modell für kontrollierte
+Proben. Der separate Gastzustand stammt weiterhin aus einem
+gemeinsamen Checkpoint.
+
+```bash
+python3 -m observatory.reconstruct "$START_CHECKPOINT" "$INCOMPLETE_BLOCK" \
+  "$OUT/model-probe" --windows 1152
+```
+
 Für einen neuen Gast mit demselben Netz genügt `--save-model`. Der
 Folgelauf verwendet `--carry-model` und eine neue Aufgabe. Das Netz
 übernimmt auch die ausstehende Kopie der letzten tatsächlich gesendeten
