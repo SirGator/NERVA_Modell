@@ -2624,3 +2624,14 @@ sichtbare Funktion aus. Die Zufallskontrolle erreichte
 329 sichtbare Aufrufe und eine exakte Zielsendung in
 diesem Intervall. Der Stundenlauf prüft weiter, ob ein Arm
 die vollständige Zielsequenz nach der Exploration ausführt.
+
+Am zweiten gemeinsamen Checkpoint bei Schritt 5.000
+hatten beide Arme seit Schritt 2.500 jeweils 2.500
+blockierte Bewegungen und keinen Positionswechsel.
+Jeder Arm bildete 2.500 Klick-Quoren, davon je 1.250
+mit 154 µs und 167 µs Abstand zum ersten Quorum.
+Keines fiel in das jeweilige Auswahlfenster.
+Beide Arme blieben in dieser Modellminute ohne
+sichtbaren Funktionsaufruf und ohne exakte Zielsendung.
+Die zuvor in der Dreiarm-Aufgabe beobachteten Abstände
+traten damit auch im laufenden Fenstervergleich auf.
