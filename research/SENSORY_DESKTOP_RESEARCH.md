@@ -1374,3 +1374,12 @@ Mousepad-Dokument. Die Beispiele wurden nachträglich aus
 den archivierten Bildern bestimmt. Sie zeigen eine
 wiederholbare Wirkung des Tastendrucks. Ob das Modell die
 Wirkung gelernt hat, bleibt mit diesen Beobachtungen offen.
+
+Ein unabhängiger Replay des Sollwert-50-Arms reproduzierte
+alle 160 Fenster und nach einem Neustart bei Fenster 80 den
+CPU-Endcheckpoint bytegenau. Im Sollwert-35-Arm waren 158
+der ersten 159 durch das Gerätejournal bestätigten Fenster
+aktiv. Die beiden Läufe begannen pixelgleich. Der
+abschließende gemeinsame Gast- und Modellcheckpoint des
+zweiten Arms wurde zum Zeitpunkt dieser Auswertung noch
+geschrieben.
