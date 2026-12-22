@@ -29,10 +29,10 @@ mod sensory {
 mod receptors;
 
 use nerva::{
-    config::{LearningConfig, NeuronConfig, RuntimeConfig},
+    config::{HomeostasisConfig, LearningConfig, NeuronConfig, RuntimeConfig},
     core::{Network, Neuron, NeuronId, Polarity, SimTime, Synapse, SynapseId},
     framework::GraphBuilder,
-    learning::PairStdp,
+    learning::{LocalHomeostasis, PairStdp},
     math::Position3D,
     primitives::Weight,
     runtime::{ObservationEvent, Simulation},
@@ -83,6 +83,8 @@ enum Mode {
     JointBlockedQuorumRecoveryTwoStep,
     #[serde(rename = "joint-motor-regulation")]
     JointMotorRegulation,
+    #[serde(rename = "joint-motor-homeostasis")]
+    JointMotorHomeostasis,
 }
 
 impl Mode {
@@ -97,7 +99,8 @@ impl Mode {
     fn quorum_window_us(self) -> Option<u64> {
         match self {
             Self::JointQuorumWindow | Self::JointBlockedQuorumRecovery
-            | Self::JointBlockedQuorumRecoveryTwoStep | Self::JointMotorRegulation => Some(15),
+            | Self::JointBlockedQuorumRecoveryTwoStep | Self::JointMotorRegulation
+            | Self::JointMotorHomeostasis => Some(15),
             Self::JointQuorumWindow22 => Some(22),
             _ => None,
         }
@@ -114,6 +117,10 @@ impl Mode {
     fn adapts_motor(self) -> bool {
         matches!(self, Self::JointMotorAdaptation
             | Self::JointMotorAdaptationTwoStep | Self::JointMotorSlowThreshold)
+    }
+
+    fn regulates_motor(self) -> bool {
+        matches!(self, Self::JointMotorRegulation | Self::JointMotorHomeostasis)
     }
 
     fn motor_threshold_adaptation(self) -> (f32, f32) {
@@ -307,7 +314,25 @@ fn build(seed: u64, mode: Mode, competition: Competition) -> Result<Tissue> {
     )
     .build()?;
     engine.set_learning_enabled(mode.learns());
+    if mode == Mode::JointMotorHomeostasis {
+        engine = configure_motor_homeostasis(engine)?;
+    }
     Ok(engine)
+}
+
+fn configure_motor_homeostasis(mut tissue: Tissue) -> Result<Tissue> {
+    let config = HomeostasisConfig {
+        enabled: true,
+        update_interval_us: 120_000,
+        target_rate_hz: 25.0,
+        intrinsic_adjustment_rate: 0.12,
+        min_intrinsic_current: -8.0,
+        max_intrinsic_current: 8.0,
+        structural_adjustment_rate: 0.0,
+        ..HomeostasisConfig::default()
+    };
+    tissue.set_homeostasis_population(Some((MOTOR..COMPETITORS).map(nid).collect()))?;
+    Ok(tissue.with_homeostasis(LocalHomeostasis::new(&config))?)
 }
 
 fn hash_value(h: u64, v: u64) -> u64 {
@@ -411,6 +436,7 @@ impl Agent {
         let mut h = [0xcbf29ce484222325; 6];
         let mut changes = 0;
         let mut motor_counts = [0_u8; EFFECTORS];
+        let mut homeostasis_changes = [0_u8; EFFECTORS];
         let mut motor_quorum = [None; EFFECTORS];
         let mut first_motor = [None; EFFECTORS];
         let mut first_inhibitor = [None; EFFECTORS];
@@ -448,6 +474,13 @@ impl Agent {
                     }
                 }
                 ObservationEvent::WeightChanged { .. } => changes += 1,
+                ObservationEvent::HomeostasisChanged { neuron_id, .. } => {
+                    let id = neuron_id.0 as usize;
+                    if !(MOTOR..COMPETITORS).contains(&id) {
+                        return Err("homeostasis outside the motor population".into());
+                    }
+                    homeostasis_changes[(id - MOTOR) / PER_ACTION] += 1;
+                }
                 _ => {}
             }
         }
@@ -460,15 +493,15 @@ impl Agent {
             .peekable();
         let leading = early.next();
         let native = leading.filter(|_| early.peek().is_none()).unwrap_or(EFFECTORS);
-        let regulation = (self.mode == Mode::JointMotorRegulation)
+        let regulation = self.mode.regulates_motor()
             .then(|| self.motor_regulation_us.map(|value| value.saturating_sub(REGULATION_DECAY_US)));
-        let selected = match (self.mode, self.mode.quorum_window_us()) {
-            (Mode::JointMotorRegulation, Some(window_us)) => {
-                self.regulated_action(motor_quorum, window_us, regulation.unwrap())
+        let selected = match (self.mode, self.mode.quorum_window_us(), regulation) {
+            (_, Some(window_us), Some(regulation)) => {
+                self.regulated_action(motor_quorum, window_us, regulation)
             }
-            (Mode::Random, _) => self.draw_action(ACTIONS.len()),
-            (_, Some(window_us)) => self.window_action(motor_quorum, window_us),
-            (mode, _) if mode.breaks_ties() && native == EFFECTORS && leading.is_some() =>
+            (Mode::Random, _, _) => self.draw_action(ACTIONS.len()),
+            (_, Some(window_us), None) => self.window_action(motor_quorum, window_us),
+            (mode, _, _) if mode.breaks_ties() && native == EFFECTORS && leading.is_some() =>
             {
                 let tied: Vec<_> = leading.into_iter().chain(early).collect();
                 tied[self.draw_action(tied.len())]
@@ -486,6 +519,9 @@ impl Agent {
         });
         if let Some(regulation) = regulation {
             answer["motor_regulation_us"] = json!(regulation);
+        }
+        if self.mode == Mode::JointMotorHomeostasis {
+            answer["motor_homeostasis_changes"] = json!(homeostasis_changes);
         }
         if adaptation {
             answer["motor_adaptation"] = json!(ACTIONS[selected]);
@@ -541,14 +577,15 @@ impl Agent {
 
     fn blocked_motion(&mut self, direction: &str) -> Result<()> {
         let recovery = self.mode.blocked_quorum_recovery_steps() > 0;
-        if (!recovery && !matches!(self.mode, Mode::JointTieBreak | Mode::JointQuorumWindow | Mode::JointMotorRegulation))
+        if (!recovery && !self.mode.regulates_motor()
+            && !matches!(self.mode, Mode::JointTieBreak | Mode::JointQuorumWindow))
             || self.clock == 0
         {
             return Err("blocked-motion feedback requires an active quorum-selection agent".into());
         }
         let group = ACTIONS[..4].iter().position(|&action| action == direction)
             .ok_or("blocked-motion feedback requires a movement direction")?;
-        if self.mode == Mode::JointMotorRegulation {
+        if self.mode.regulates_motor() {
             self.add_motor_regulation(group, REGULATION_BLOCKED_US);
         }
         if recovery {
@@ -592,9 +629,10 @@ impl Agent {
         if self.clock.checked_mul(STEP_US) != Some(self.tissue.current_time().0)
             || self.tissue.network().neuron_count() != CELLS
             || self.tissue.learning_enabled() != self.mode.learns()
+            || self.tissue.homeostasis_enabled() != (self.mode == Mode::JointMotorHomeostasis)
             || self.motor_regulation_us.iter().any(|&value| {
                 value > REGULATION_LIMIT_US
-                    || (value > 0 && (self.mode != Mode::JointMotorRegulation || self.clock == 0))
+                    || (value > 0 && (!self.mode.regulates_motor() || self.clock == 0))
             })
             || self.blocked_groups.iter().enumerate().any(|(age, group)| {
                 group.is_some_and(|group| {
@@ -614,7 +652,7 @@ impl Agent {
         for group in &self.blocked_groups[..self.mode.blocked_quorum_recovery_steps()] {
             data.extend(postcard::to_stdvec(group)?);
         }
-        if self.mode == Mode::JointMotorRegulation {
+        if self.mode.regulates_motor() {
             data.extend(postcard::to_stdvec(&self.motor_regulation_us)?);
         }
         let mut file = OpenOptions::new().create_new(true).write(true).open(path)?;
@@ -638,7 +676,7 @@ impl Agent {
         for group in &mut state.blocked_groups[..state.mode.blocked_quorum_recovery_steps()] {
             (*group, rest) = postcard::take_from_bytes(rest)?;
         }
-        if state.mode == Mode::JointMotorRegulation {
+        if state.mode.regulates_motor() {
             (state.motor_regulation_us, rest) = postcard::take_from_bytes(rest)?;
         }
         if !rest.is_empty() {
@@ -784,6 +822,42 @@ mod tests {
         let regulation = agent.motor_regulation_us.map(|value| value.saturating_sub(REGULATION_DECAY_US));
         assert_eq!(restored.regulated_action(quorums, 15, regulation),
                    agent.regulated_action(quorums, 15, regulation));
+        Ok(())
+    }
+
+    #[test]
+    fn motor_homeostasis_uses_the_local_rule_and_resumes_with_its_clocks() -> Result<()> {
+        let mut agent = Agent::new(90602, Mode::JointMotorHomeostasis, Competition::Baseline)?;
+        let mut control = Agent::new(90602, Mode::JointMotorRegulation, Competition::Baseline)?;
+        assert_eq!(layout(&agent.tissue), layout(&control.tissue));
+        assert!(agent.tissue.homeostasis_enabled());
+        assert!(!control.tissue.homeostasis_enabled());
+        let frame = std::array::from_fn::<_, 192, _>(|index| (123 + index * 87) as u8);
+        let mut changed = 0;
+        for _ in 0..12 {
+            let reply = agent.observe(&frame, 8, 8, false)?;
+            changed += reply["motor_homeostasis_changes"].as_array().unwrap().iter()
+                .map(|count| count.as_u64().unwrap()).sum::<u64>();
+        }
+        assert!(changed > 0);
+        let reply = control.observe(&frame, 8, 8, false)?;
+        assert!(reply.get("motor_homeostasis_changes").is_none());
+        for neuron in agent.tissue.network().neurons() {
+            let current = neuron.homeostatic_state().intrinsic_current;
+            if (MOTOR..COMPETITORS).contains(&(neuron.id().0 as usize)) {
+                assert!((-8.0..=8.0).contains(&current));
+            } else {
+                assert_eq!(current, 0.0);
+            }
+        }
+        let path = std::env::temp_dir().join(format!("baby1-homeostasis-{}.ndm", std::process::id()));
+        agent.save(&path)?;
+        let result = Agent::resume(&path);
+        std::fs::remove_file(path)?;
+        let mut restored = result?;
+        for _ in 0..8 {
+            assert_eq!(restored.observe(&frame, 8, 8, false)?, agent.observe(&frame, 8, 8, false)?);
+        }
         Ok(())
     }
 

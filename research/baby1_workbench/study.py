@@ -29,6 +29,8 @@ ARMS = ("joint", "frozen", "random")
 FOLLOWUP_ARMS = ("joint", "joint-tie-break", "random")
 QUORUM_WINDOW_ARM = "joint-quorum-window"
 MOTOR_REGULATION_ARM = "joint-motor-regulation"
+MOTOR_HOMEOSTASIS_ARM = "joint-motor-homeostasis"
+MOTOR_REGULATION_ARMS = (MOTOR_REGULATION_ARM, MOTOR_HOMEOSTASIS_ARM)
 MOTOR_REGULATION_DECAY_US, MOTOR_REGULATION_USE_US = 8, 48
 MOTOR_REGULATION_BLOCKED_US, MOTOR_REGULATION_LIMIT_US = 96, 512
 BLOCKED_QUORUM_RECOVERY_ARM = "joint-blocked-quorum-recovery"
@@ -36,8 +38,8 @@ BLOCKED_QUORUM_RECOVERY_STEPS = {
     BLOCKED_QUORUM_RECOVERY_ARM: 1, "joint-blocked-quorum-recovery-two-step": 2,
 }
 QUORUM_WINDOWS_US = {
-    QUORUM_WINDOW_ARM: 15, "joint-quorum-window-22": 22, MOTOR_REGULATION_ARM: 15,
-    **dict.fromkeys(BLOCKED_QUORUM_RECOVERY_STEPS, 15),
+    QUORUM_WINDOW_ARM: 15, "joint-quorum-window-22": 22,
+    **dict.fromkeys((*BLOCKED_QUORUM_RECOVERY_STEPS, *MOTOR_REGULATION_ARMS), 15),
 }
 MOTOR_ACTIONS = ("left", "right", "up", "down", "click", "a", "b")
 MOTOR_ADAPTATION_ARMS = (
@@ -138,11 +140,11 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
     require(not note_symbols or note_target is not None, "note symbols require a note target")
     instruction = (note_instruction(note_target, symbols=note_symbols)
                    if note_target is not None else None)
-    require(not motor_feedback or (arm in ("joint-tie-break", QUORUM_WINDOW_ARM, MOTOR_REGULATION_ARM, *BLOCKED_QUORUM_RECOVERY_STEPS)
+    require(not motor_feedback or (arm in ("joint-tie-break", QUORUM_WINDOW_ARM, *MOTOR_REGULATION_ARMS, *BLOCKED_QUORUM_RECOVERY_STEPS)
                                     and not reachable_quorum),
             "motor feedback requires native quorum selection")
-    require(arm not in (*BLOCKED_QUORUM_RECOVERY_STEPS, MOTOR_REGULATION_ARM) or motor_feedback,
-            "blocked quorum recovery requires motor feedback")
+    require(arm not in (*BLOCKED_QUORUM_RECOVERY_STEPS, *MOTOR_REGULATION_ARMS) or motor_feedback,
+            "selected motor arm requires blocked-motion feedback")
     require(not avoid_position_cycle or reachable_quorum,
             "position cycle control requires reachable quorum")
     require(not reachable_quorum or arm in TIE_BREAK_ARMS,
@@ -310,6 +312,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
     interval_blocked_movement_delays = []
     interval_cycle_reentries = interval_cycle_exit_options = 0
     interval_position_changes = 0
+    interval_quorums = Counter(dict.fromkeys(MOTOR_ACTIONS, 0))
+    interval_homeostasis_changes = Counter(dict.fromkeys(MOTOR_ACTIONS, 0))
     interval_click_delays = Counter()
     interval_eligible_click_quorums = 0
     interval_recovery_decisions = interval_recovery_changed_candidates = 0
@@ -320,7 +324,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
     require(not recovery_steps or cfg.get("motor_feedback"),
             "blocked quorum recovery requires motor feedback")
     previous_blocked = deque(maxlen=recovery_steps)
-    regulates_motor = cfg["arm"] == MOTOR_REGULATION_ARM
+    regulates_motor = cfg["arm"] in MOTOR_REGULATION_ARMS
+    maintains_motor = cfg["arm"] == MOTOR_HOMEOSTASIS_ARM
     motor_regulation = [0] * len(MOTOR_ACTIONS)
     require(not regulates_motor or cfg.get("motor_feedback"), "motor regulation requires blocked-motion feedback")
     stationary_actions = deque(maxlen=2)
@@ -391,6 +396,13 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                 else:
                     require("motor_regulation_us" not in result, "unexpected motor regulation")
                     choice_result = result
+                if maintains_motor:
+                    maintained = result.get("motor_homeostasis_changes")
+                    require(isinstance(maintained, list) and len(maintained) == len(MOTOR_ACTIONS)
+                            and all(type(value) is int and 0 <= value <= 4 for value in maintained),
+                            "invalid motor homeostasis telemetry")
+                else:
+                    require("motor_homeostasis_changes" not in result, "unexpected motor homeostasis")
                 if quorum_window:
                     candidates = earliest_group(choice_result, window_us=quorum_window, excluded=excluded)
                     require(action in (candidates or ("wait",)), "action escaped the quorum window")
@@ -446,6 +458,10 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                             candidates != earliest_group(result, window_us=quorum_window)
                         )
                     quorums = result["quorum_us"]
+                    interval_quorums.update(channel for channel, time in zip(MOTOR_ACTIONS, quorums, strict=True)
+                                            if time is not None)
+                    if maintains_motor:
+                        interval_homeostasis_changes.update(dict(zip(MOTOR_ACTIONS, maintained, strict=True)))
                     click_quorum = quorums[click_index]
                     if click_quorum is not None:
                         first_quorum = min(value for value in quorums if value is not None)
@@ -553,6 +569,7 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                                 maximum=max(interval_blocked_movement_delays, default=None),
                             ),
                             position_changes=interval_position_changes,
+                            motor_quorums=dict(interval_quorums),
                             click_quorums=sum(interval_click_delays.values()),
                             eligible_click_quorums=interval_eligible_click_quorums,
                             click_quorum_delays_us=dict(sorted(interval_click_delays.items())),
@@ -566,6 +583,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                                 regulation_changed_candidates=interval_regulation_changes,
                                 regulation_enabled_click_quorums=interval_regulation_enabled_clicks,
                             )
+                        if maintains_motor:
+                            summary["interval"]["motor_homeostasis_changes"] = dict(interval_homeostasis_changes)
                         if recovery_steps:
                             summary["interval"].update(
                                 recovery_decisions=interval_recovery_decisions,

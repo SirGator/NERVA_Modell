@@ -298,6 +298,34 @@ class CheckpointReport(unittest.TestCase):
                 self.assertEqual([row["name"] for row in report], ["native", "feedback"])
 
 
+    def test_motor_homeostasis_pair_requires_the_same_regulation_and_native_actions(self):
+        with TemporaryDirectory() as work:
+            root = Path(work)
+            cfg = {"seed": 90602, "block_steps": 8333, "motor_feedback": True}
+            rows = [
+                {"kind": "start"},
+                {"kind": "position", "after": "same"},
+                {"kind": "live", "result": {"cells": 1, "edges": 2, "topology": 3}},
+            ]
+            for name in ("regulation", "homeostasis"):
+                folder = root / name
+                folder.mkdir()
+                manifest = dict(cfg, arm=f"joint-motor-{name}")
+                (folder / "manifest.json").write_text(json.dumps(manifest))
+                (folder / "journal.jsonl").write_text("\n".join(map(json.dumps, rows)))
+
+            def audited(folder, *, at_step):
+                return {"seed": 90602, "arm": f"joint-motor-{folder.name}", "steps": at_step}
+
+            with patch("baby1_workbench.checkpoint_report.audit", side_effect=audited):
+                report = compare_checkpoints(root, 90602, 2500, motor_homeostasis=True)
+                self.assertEqual([item["arm"] for item in report],
+                                 ["joint-motor-regulation", "joint-motor-homeostasis"])
+                manifest = root / "homeostasis" / "manifest.json"
+                manifest.write_text(json.dumps(dict(cfg, arm="joint-motor-homeostasis", reachable_quorum=True)))
+                with self.assertRaisesRegex(ValueError, "requires native actions"):
+                    compare_checkpoints(root, 90602, 2500, motor_homeostasis=True)
+
     def test_motor_adaptation_keeps_the_same_start_and_seed(self):
         with TemporaryDirectory() as work:
             root = Path(work)

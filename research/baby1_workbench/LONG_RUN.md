@@ -3288,3 +3288,49 @@ Die motorische Konkurrenz lässt Klicks zu und reduziert die
 Positionszyklen. Bei der Auswahl der angeklickten Funktionen
 dominiert weiterhin eine einzelne Wirkung. Der gepaarte
 Stundenlauf prüft, ob die Konzentration bestehen bleibt.
+
+#### Motorquoren und Funktionswahl in den Modellminuten drei und vier
+
+Der gepaarte Bericht `paired-minutes-three-four.json` umfasst
+Schritt 5.001 bis 10.000. Die lokale Regulation führte zu
+832 sichtbaren Aufrufen. 813 entfielen auf `erase`, zehn auf
+`draw` und neun auf `book`. Der Hemmungsarm erreichte 73 Aufrufe,
+allesamt `pattern`. Die Zieltextprüfung blieb in beiden Armen
+ohne erfolgreiche Zusammensetzung oder Sendung.
+
+Im regulierten Arm erzeugte die Links-Population in 282 der
+5.000 Schritte ein Quorum. Oben, unten und Klick erzeugten
+jeweils 5.000. Die Latenzregel kann ein vorhandenes Quorum
+im Auswahlfenster neu gewichten. Der zusätzliche Versuch setzt
+bereits bei der Aktivität der Motorneuronen an.
+
+### Lokale zelluläre Homöostase an den Motorneuronen
+
+`joint-motor-homeostasis` verwendet dieselbe Quorum-Auswahl,
+Latenzregulation und Blockaderückmeldung wie
+`joint-motor-regulation`. Zusätzlich pflegt NERVAs vorhandene
+`LocalHomeostasis` die 28 Motorneuronen. Jedes dieser Neuronen
+verwendet seine eigenen Feuerraten- und Eingangsspuren. Bei
+ausreichendem Eingang erhöht ein Aktivitätsdefizit den
+intrinsischen Strom. Überaktivität senkt ihn.
+
+Die Startkonfiguration verwendet 25 Hz als lokale Sollrate,
+120 ms Modellzeit je Wartungsintervall und 0,12 als Verstärkung
+der Stromanpassung. Der Zusatzstrom liegt innerhalb von ±8
+Potentialeinheiten pro Sekunde. Die Strukturregel hat in diesem
+Arm Verstärkung null. Checkpoints enthalten die lokalen
+Wartungsereignisse, den Zustand der Zellen und die getrennte
+Latenzregulation. Die VM liefert Frames und Blockaderückmeldung.
+Der native neuronale Ausgang bestimmt die ausgeführte Aktion.
+
+Der gepaarte Test verwendet Seed 90602 und dieselbe
+Notizaufgabe mit Ziel `ab`. Die Umgebung setzt den Cursor
+an den vorgegebenen Blockgrenzen im Abstand von 8.333 Schritten.
+Der Zehn-Minuten-Messpunkt liegt bei Schritt 25.000, der Endpunkt
+bei Schritt 150.000. Die Prüfung umfasst vorhandene
+Quoren pro Aktion, Positionszyklen, die Verteilung der sichtbaren
+Funktionsaufrufe und die Zieltextfolge. `--motor-homeostasis`
+gleicht die Versuchsbedingungen am selben Checkpoint ab und
+prüft die aufgezeichnete native Auswahl. Der Rust-Test prüft
+zusätzlich, dass die Zellregel auf Motorneuronen begrenzt ist
+und nach dem Wiederherstellen dieselben Antworten erzeugt.
