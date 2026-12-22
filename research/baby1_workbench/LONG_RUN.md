@@ -2019,7 +2019,7 @@ und verzeichnete 1.057 Blockierungen.
 
 Die bestehende lokale Motorrückmeldung kann
 jetzt mit dem nativen Quorumsfenster kombiniert
-werden. Nur eine vom Gast bestätigte blockierte
+werden. Nur eine in der VM als blockiert erfasste
 Bewegung löst den Hemmimpuls für die betroffene
 Motorgruppe im Folgeschritt aus. Die Auswahl der
 Aktion bleibt beim Modell. Der gepaarte Versuch
