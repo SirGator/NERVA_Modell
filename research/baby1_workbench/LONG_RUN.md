@@ -1452,3 +1452,18 @@ Die Aktionswahl bleibt in beiden Armen beim Modell.
 python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
   --seed 90602 --at-step 25000 --motor-duration
 ```
+
+### Erste Modellminute mit zweistufiger Motoranpassung
+
+Beide nativen Arme bestanden bei Schritt 2.500 das
+gemeinsame Audit mit gleichem Startbild und gleicher
+Netzwerktopologie. Die einstufige Anpassung rief 1.036-mal
+eine von vier Funktionen auf. Die zweistufige Anpassung
+rief dreimal Zählen auf. Die längste gemessene
+Positionsalternation betrug fünf beziehungsweise drei
+Schritte. Der zweistufige Arm führte 815 Links- und 810
+Rechtsaktionen aus, der einstufige Arm 16 und sieben.
+Die stärkere und längere Hemmung veränderte damit bereits
+die Verteilung der Aktionen. An diesem Messpunkt ging
+die kürzere Alternation mit weniger Funktionsvielfalt
+einher. Der Vergleich läuft bis Schritt 25.000 weiter.
