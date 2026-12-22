@@ -3264,3 +3264,27 @@ Ob diese Handlungen später gezielt wiederverwendet werden,
 prüft der laufende Stundenvergleich. Der gemeinsame
 Intervallbericht liegt als `paired-first-minute.json`
 beim Versuch `baby1-motor-regulation.5jquEG`.
+
+#### Zweite Modellminute mit lokaler Handlungsregulation
+
+Der Bericht `paired-minute-two.json` prüft die Schritte 2.501
+bis 5.000 mit denselben Paar- und Zustandsprüfungen. Beide Arme
+erzeugten in diesem Abschnitt 2.500 Klickquoren.
+
+| Messgröße | Motorhemmung | Mit lokaler Regulation |
+| --- | ---: | ---: |
+| Klickquoren im wirksamen Fenster | 0 | 617 |
+| Blockierte Bewegungen | 1.176 | 416 |
+| Positionswechsel | 1.324 | 834 |
+| Wiedereintritte in Positionszweierzyklen | 1.009 | 318 |
+| Sichtbare Funktionsaufrufe | 0 | 417 |
+
+Die Wiedereintritte entsprechen 76,2 beziehungsweise 38,1 Prozent
+der Positionswechsel. Alle 417 sichtbaren Aufrufe im regulierten
+Arm waren `erase`. Die vorab festgelegte Prüfung erkannte bei
+beiden Armen weder Wiederverwendung einer Funktion noch gezielte
+Textbildung oder Sendung. Der Befund grenzt das Problem ein.
+Die motorische Konkurrenz lässt Klicks zu und reduziert die
+Positionszyklen. Bei der Auswahl der angeklickten Funktionen
+dominiert weiterhin eine einzelne Wirkung. Der gepaarte
+Stundenlauf prüft, ob die Konzentration bestehen bleibt.
