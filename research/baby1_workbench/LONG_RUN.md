@@ -3362,3 +3362,19 @@ blieben in beiden Armen überwiegend auf `erase` konzentriert.
 Ein einzelnes Vorkommen von `ab` erlaubt bei den häufigen
 Tasteneingaben keinen Schluss auf zielgerichtetes Lernen.
 Die nächste gepaarte Prüfung erfolgt bei Schritt 25.000.
+
+#### Zweite Modellminute mit zellulärer Homöostase
+
+`paired-minute-two.json` prüft die Schritte 2.501 bis 5.000
+im selben Versuch. Es gab 318 Wiedereintritte in Positionszweierzyklen
+im regulierten Arm und 129 mit zusätzlicher Homöostase, bei 834
+beziehungsweise 833 Positionswechseln. Die blockierten Bewegungen
+sanken von 416 auf 260. Das linke Motorquorum entstand in beiden
+Armen in keinem der 2.500 Schritte dieses Abschnitts.
+
+Die Regler erhielten 617 beziehungsweise 772 wirksame Klickquoren.
+Alle sichtbaren Funktionsaufrufe der zweiten Minute waren `erase`
+(416 beziehungsweise 417 Fälle). Der Zieltext `ab` wurde in diesem
+Abschnitt in keinem Arm zusammengesetzt oder gesendet. Die Wirkung
+auf Bewegungszyklen blieb sichtbar. Die Wahl der Funktionen war
+weiterhin auf einen Aufruf konzentriert.
