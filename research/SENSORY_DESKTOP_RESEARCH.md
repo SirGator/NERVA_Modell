@@ -1872,3 +1872,41 @@ und die Prüfung von Handlungsvielfalt und
 Schleifenbildung.
 Die Einzelberichte stehen als `extended-meta-0.json`
 und `extended-meta-1.json` neben den übrigen Replay-Daten.
+
+Der zweite längere Mousepad-Block ohne Metaplastizität
+ist vollständig gesichert. Der Geräte-Audit bestätigte
+33 aktive Fenster von 1.200. Der Modellcheckpoint liegt
+bei 766,4 kumulierten Modellsekunden. Bei den drei
+wirksamen Zeigerbewegungen kehrte der Zeiger jeweils
+zum Ursprung der vorherigen wirksamen Bewegung
+zurück. Die Zählung übernimmt den Bewegungsverlauf aus
+dem ersten Block. Dort waren es 13 Rückkehrbewegungen
+bei 63 Positionswechseln.
+
+Der kurze geschlossene Desktopvergleich bei Sollwert 35
+startete in beiden Armen aus demselben Modellcheckpoint
+und mit identischen Startpixeln. Der Geräte-Audit
+bestätigte alle Aktionskopien.
+
+| Metrik in 160 Fenstern | Ohne Metaplastizität | Mit Metaplastizität |
+| --- | ---: | ---: |
+| Fenster mit gesendeter Aktion | 159 | 159 |
+| Verschiedene gesendete Tastenkombinationen | 145 | 138 |
+| Effektive Anzahl der Tastenkombinationen | 130,99 | 125,78 |
+| Wirksame Zeigerbewegungen | 77 | 77 |
+| Rückkehr zur vorherigen Zeigerposition | 27 | 18 |
+| Klicks | 41 | 34 |
+| Scrollaktionen | 31 | 39 |
+
+Die Metaplastizität veränderte damit bereits im kurzen
+Abschnitt die Zusammensetzung der Handlungen. Die
+geringere Zahl der Rückkehrbewegungen geht in diesem
+Paar mit etwas geringerer Tastenvielfalt einher. Es
+handelt sich um einen einzelnen Modellstart und je
+acht Modellsekunden. Der Versuch misst ausgeführte
+Handlungen, ohne deren Wirkung als erlernt zu
+klassifizieren.
+Die Einzelberichte stehen als
+`application-learning-campaign/exploration-report.json`
+im Mousepad-Versuchsordner und
+`paired-35-exploration.json` im Ordner der Regelvergleiche.
