@@ -3139,3 +3139,18 @@ dem Kontrollarm. Dies prüft, ob
 die Wirkung des Abschaltens
 bereits vor Ablauf der ersten
 Modellminute sichtbar ist.
+
+Der erste Block der verlängerten
+Kampagne setzt am Checkpoint bei
+766,4 kumulierten Modellsekunden
+fort. Der Geräte-Audit bestätigte
+bis Modellsekunde 771,4 alle 100
+geprüften Fenster mit gesendeter
+Aktion. In diesem Abschnitt wurden
+4.440 motorische Spikes, 40
+wirksame und sechs blockierte
+Zeigerbewegungen registriert.
+Die vollständige Sicherung dieses
+Blocks steht noch aus. Das Protokoll
+steht als `first-100-audit.json` im
+Ordner `adaptive-ten-minute-campaign`.
