@@ -1567,3 +1567,18 @@ durch einen Einbruch der gesamten Kernaktivität noch
 durch ausgefallene motorische Wartungsaktualisierungen
 erklären. Die Messung lässt offen, wie sich die Eingänge
 einzelner Motorzellen und ihre Eigenströme verändert haben.
+
+Die Zell- und Routenmessungen des laufenden Blocks zeigen,
+dass der negative Eigenstrom während des erneuten
+Aktivitätsrückgangs weiter abgebaut wurde. In den ersten 40
+Fenstern lagen 2.267 von 4.200 Motorzellmesswerten bei null,
+in den Fenstern 321 bis 360 waren es 4.167. Der niedrigste
+Eigenstrom stieg dabei von −1,843 auf −0,490. Die Zahl der
+synaptischen Ankünfte an den Motorzellen blieb mit 40.228
+und 40.218 ähnlich. Ihre aufsummierte positive Amplitude
+sank von 9.177 auf 8.997. Ankünfte mit negativer Amplitude
+wurden auf diesen Routen nicht registriert. Die Aggregate
+zeigen weiter abnehmende Hemmung und eine schwächere
+positive Eingangssumme. Sie geben noch keinen Aufschluss
+darüber, wie die Ankünfte zeitlich auf einzelne Motorzellen
+verteilt waren.
