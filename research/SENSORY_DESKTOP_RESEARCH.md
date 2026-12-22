@@ -1530,3 +1530,16 @@ aber keine Strukturänderungen registriert. Die Zähler
 umfassen wiederholte Änderungen derselben Synapsen.
 Das Prüfprotokoll liegt unter
 `nerva-action-timing-IBUNpeiY/action-reuse.kMi1thsi/continuation-prefix-replay.json`.
+
+Die Motorzustände an den gesicherten Blockgrenzen 1, 3 und 4
+zeigen einen Stillstand des Eigenstroms. Für jede der 105
+Motorzellen war ihr jeweiliger Wert an allen drei Grenzen
+bitgenau gleich. Der Median betrug −5,072. Auch die Summe
+der geprüften Motorgewichte blieb je Zelle gleich. Die
+lokalen Eingangsraten variierten und lagen durchgehend
+unter Sollwert 50. Am Ende des ersten Blocks hatten 5
+Motorzellen die Obergrenze des Strukturtriebs erreicht,
+am Ende der Blöcke 3 und 4 alle 105. Der unveränderte
+Gastlauf zeigt damit einen motorischen Zustand, in dem
+der Strukturtrieb weiter anstieg und der Eigenstrom
+über die gemessenen Blockgrenzen gleich blieb.
