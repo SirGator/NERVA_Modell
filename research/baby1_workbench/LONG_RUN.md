@@ -2481,3 +2481,19 @@ und neun blieb der Cursor erneut in beiden Armen stehen.
 Der Kontrollarm rief 1.253-mal Radieren auf. Der Arm mit
 Motorrückmeldung drückte zum zweiten Mal in Folge an allen
 2.500 Schritten B und erzielte keinen sichtbaren Aufruf.
+
+Die Audit-Ausgabe unterscheidet ein beliebiges Klick-Quorum
+von einem Klick-Quorum innerhalb des Auswahlfensters. Zwischen
+Schritt 200.001 und 225.000 bildete der plastische Arm 8.325
+Klick-Quoren. In jedem dieser Schritte war ein anderes Quorum
+früher. Damit lag kein Klick-Quorum in der exakten frühesten
+Gruppe. Im eingefrorenen Arm entstand kein Klick-Quorum.
+Die Zufallskontrolle verwendet eine unabhängige Aktionsauswahl.
+
+Zwischen Schritt 20.001 und 22.500 lag Klick bei der
+Quorumsfenster-Kontrolle in allen 2.500 Schritten im
+15-Mikrosekunden-Fenster und wurde 1.276-mal gewählt.
+Mit Motorrückmeldung entstand in diesem Intervall kein
+Klick-Quorum. Die Messung unterscheidet das zeitliche
+Verdrängen eines vorhandenen Quorums vom Ausbleiben des
+Quorums selbst.
