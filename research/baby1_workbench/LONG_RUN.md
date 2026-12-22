@@ -2328,3 +2328,25 @@ Ergebnisse dieses Vergleichs stehen noch aus.
 python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
   --seed 90602 --at-step 150000 --from-step 25000 --quorum-controls
 ```
+
+### Vierarmvergleich bis Minute 52
+
+Das nächste gemeinsame Intervall des separaten
+Motoranpassungsversuchs umfasst Schritte
+100.001 bis 130.000. Die Aufrufe wurden vom
+vorherigen Audit abgegrenzt.
+
+| Arm | Sichtbare Aufrufe | Genutzte Funktionen | Blockierte Bewegungen | Eintritte in Positionszyklen |
+| --- | ---: | --- | ---: | ---: |
+| Plastisch mit Losregel | 0 | – | 18.566 | 6.654 |
+| Native Motoranpassung | 2 | Licht | 0 | 29.988 |
+| Eingefroren | 1 | Zeichnen | 0 | 2 |
+| Zufall | 3.589 | alle zwölf | 496 | 1.788 |
+
+Der plastische Arm mit Motoranpassung benutzte
+Licht erneut. Er verbrachte nahezu das ganze
+Intervall in Positionszyklen, obwohl keine
+Bewegung blockiert wurde. Der eingefrorene Arm
+nutzte Zeichnen in diesem Lauf erstmals.
+Der Stundenendpunkt wird weiterhin für alle
+vier Arme gemeinsam geprüft.
