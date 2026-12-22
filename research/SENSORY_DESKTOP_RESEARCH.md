@@ -4006,3 +4006,35 @@ Einzelausgaben liegen als
 `action-copy-learning-contrast-request.json`
 und `action-copy-learning-contrast-results.json.gz`
 im Ordner der Regelvergleiche.
+
+Alle acht abweichenden Synapsen der
+Lernkontrolle verbinden Kernzellen
+mit acht verschiedenen Motorzellen.
+Eine isolierte Gewichtsprobe setzte
+ausschließlich diese acht Kontakte
+auf die jeweils gelernten Werte.
+Beide Kopien starteten aus demselben
+eingefrorenen Checkpoint bei 886,4
+Modellsekunden und erhielten die
+32 Probeaufnahmen ohne Aktionskopien.
+
+Von 256 Messungen des
+Membranpotenzials am Fensterende
+wichen 220 zwischen den Kopien ab.
+Die größte absolute Differenz lag
+bei rund `2,64 × 10⁻⁵`. Die
+Kernspikes, Motorvektoren und
+Tastenausgaben stimmten in sämtlichen
+32 Fenstern überein. Damit ist eine
+kleine Änderung der motorischen
+Membranpotenziale durch die
+Gewichtsspur isoliert gemessen.
+Eine Änderung der Handlungsausgabe
+ergab sich in dieser Probe nicht.
+Das Rust-Beispiel heißt
+`action_copy_weight_transplant`.
+Die archivierten Eingaben und
+Ausgaben stehen unter
+`action-copy-learning-weight-transplant-*`
+und die Kontaktzuordnung unter
+`action-copy-learning-differing-edges.jsonl`.
