@@ -3531,3 +3531,29 @@ Replay-Treiber verwendet dafür
 Die Probe isoliert den Effekt der
 Motorregel auf diese Bildfolge bei
 konstanten Gewichten.
+
+Der wiederholte eingefrorene Vergleich
+zählte zusätzlich ausgegebene Tasten.
+Mit Homöostase überschritt die
+Motorauslese in 118 von 120 Fenstern
+die Ausgabeschwelle, ohne in 36.
+Das Fenster mit Motorspikes ohne
+Tastenausgabe im Homöostase-Arm
+erklärt den Unterschied zwischen
+119 motorisch aktiven Fenstern und
+118 Tastenausgaben. Die Ausgabe
+wurde im Replay berechnet und
+nicht im Gast ausgeführt.
+Der Bericht steht als
+`baseline-1478-changing-desktop-frozen-ablation-keys.json`
+im Ordner der Regelvergleiche.
+
+Der Geräte-Audit der ersten 1.000
+Fenster der laufenden Blöcke
+bestätigte 999 Aktionsfenster und
+470 Positionswechsel im adaptiven
+Arm. Im Basisarm blieb die
+Ausgabe in allen 1.000 Fenstern
+leer. Beide Abschnitte stimmten
+vollständig mit ihren jeweiligen
+parallelen Kontrollinstanzen überein.

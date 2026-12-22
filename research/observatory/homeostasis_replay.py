@@ -55,6 +55,7 @@ def replay(source, stimulus, binary, output, windows, *, scratch=None, frozen_in
             summary[arm].append({
                 "windows": len(chunk),
                 "motor_active": sum(any(row["motor"]) for row in chunk),
+                "key_output_windows": sum(bool(row["keys"]) for row in chunk),
                 "motor_spikes": sum(sum(row["motor"]) for row in chunk),
                 "final_mean_current": mean(chunk[-1]["current"]),
                 "final_median_current": median(chunk[-1]["current"]),
