@@ -2612,3 +2612,29 @@ Geräte- und Verhaltensvergleich des ersten
 Blocks steht als
 `adaptive-long-paired-complete-1200.json`
 im Ordner der Regelvergleiche.
+
+Der achte Basisblock wurde aus seinem
+Gast-Snapshot und dem Modellreplay
+wiederhergestellt. Alle 2.400 Fenster
+reproduzierten die Motorvektoren, Befehle
+und Zeitgrenzen. Der Geräte-Audit bestätigte
+2.400 Fenster ohne gesendete Aktion. Damit
+ist der Basislauf bei 1.238,4 kumulierten
+Modellsekunden gesichert und läuft vom
+wiederhergestellten Zustand weiter.
+
+Im gepaarten Vergleich der ersten 100
+Fenster des zweiten Anschlussblocks
+sendete der Arm mit Metaplastizität in
+allen 100 Fenstern eine Aktion. Im
+Kontrollarm waren es drei. Der adaptive
+Arm zeigte 87 verschiedene
+Tastenkombinationen und 49 wirksame
+Zeigerbewegungen, davon 13
+Rückkehrbewegungen. Im Kontrollarm wurde
+keine Positionsänderung beobachtet.
+Der Vergleich deckt fünf Modellsekunden
+nach dem zweiten Checkpoint ab. Der
+adaptive Block läuft weiter. Die Rohdaten
+stehen als `adaptive-second-paired-prefix-100.json`
+im Ordner der Regelvergleiche.
