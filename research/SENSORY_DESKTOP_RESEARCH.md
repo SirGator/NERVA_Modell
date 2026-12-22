@@ -2752,3 +2752,29 @@ einen Zufallsagenten im Desktop.
 Die Rohdaten stehen als
 `adaptive-second-motion-order-comparison.json`
 im Ordner der Regelvergleiche.
+
+In den Fenstern 401–600 des zweiten
+Anschlussblocks blieb der adaptive Arm
+in allen 200 Fenstern handlungsaktiv.
+Der Kontrollarm sendete in sieben
+Fenstern Aktionen. Mit Metaplastizität
+stieg die Zahl unterschiedlicher
+Kombinationen von 165 auf 174 und
+die Zahl wirksamer Zeigerbewegungen
+von 83 auf 90.
+
+Zugleich sank die Zahl der
+Rückkehrbewegungen von 30 auf 21.
+In Serien mit mindestens zwei
+Rückkehrbewegungen lagen acht
+Bewegungen, zuvor 22. Die längste
+Serie fiel von acht auf zwei
+Rückkehrbewegungen. Die zeitweilig
+längeren Schleifen setzten sich in
+diesem 200-Fenster-Abschnitt also
+nicht fort. Die Motoraktivität blieb
+vergleichbar. Der Vergleich stammt
+weiterhin aus einem Modellstart.
+Das Protokoll steht als
+`adaptive-second-paired-prefix-600.json`
+im Ordner der Regelvergleiche.
