@@ -3305,3 +3305,22 @@ sowie die Ergebnisse in Abschnitten von 100
 Fenstern. Standardmäßig werden die Frames neben
 dem Bericht entpackt. Mit `--scratch` kann ein
 anderer Datenträger angegeben werden.
+
+Der erste Block der verlängerten Kampagne
+hat das Beobachtungsfenster von 766,4 bis
+826,4 Modellsekunden aufgezeichnet. Das
+vollständige Journal enthält 1.199
+Aktionsfenster von 1.200, 281 Klicks und
+484 Positionswechsel. Darunter sind 144
+Rückkehrbewegungen gemäß der Definition
+in `observatory.exploration`. In den
+sechs Abschnitten von 200 Fenstern
+traten insgesamt 43 Tastenkombinationen
+zum ersten Mal in der bisherigen
+Anschlussserie auf. Die Aufteilung und
+der Journalhash stehen in
+`adaptive-extended-first-block-exploration.json`.
+Die Auswertung beschreibt das Verhalten
+im aufgezeichneten Block. Die
+Checkpoint-Prüfung lief zum Zeitpunkt
+dieser Auswertung noch.
