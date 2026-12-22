@@ -2605,3 +2605,22 @@ Rund 95 Prozent ihrer Positionswechsel waren Wiedereintritte
 in Zweierzyklen. Wiederverwendung ist hier über erneut
 beobachtete Funktionsaufrufe operationalisiert. Gezielte
 Auswahl und ein Vorteil gegenüber Zufall bleiben offen.
+
+### Ende der Exploration im Dreiarm-Zieltextlauf
+
+Der gemeinsame Checkpoint bei Schritt 25.000 fasst die
+ersten zehn Modellminuten der Zieltextaufgabe zusammen.
+
+| Arm | Sichtbare Aufrufe | Entdeckte Funktionen | Exakte Zielsendungen | Wiederhergestellte Zielsendungen |
+| --- | ---: | ---: | ---: | ---: |
+| Lokale Plastizität und Quorumsfenster | 5 | 1 | 0 | 0 |
+| Eingefroren | 0 | 0 | 0 | 0 |
+| Zufall | 2.963 | 12 | 5 | 0 |
+
+In der letzten Minute bildete der plastische Arm weiter
+2.500 Klick-Quoren, je zur Hälfte mit 154 und 167 µs
+Verzögerung. Er bewegte den Cursor einmal und löste keine
+sichtbare Funktion aus. Die Zufallskontrolle erreichte
+329 sichtbare Aufrufe und eine exakte Zielsendung in
+diesem Intervall. Der Stundenlauf prüft weiter, ob ein Arm
+die vollständige Zielsequenz nach der Exploration ausführt.
