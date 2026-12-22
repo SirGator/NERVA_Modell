@@ -3138,3 +3138,18 @@ bildete, speicherte oder sendete keiner der beiden Arme den
 exakten Zieltext. Die Wiederverwendungsphase läuft weiter.
 Der verifizierte Bericht liegt unter
 `checkpoint-25000-quorum-recovery.json`.
+
+### Zieltext bei 31 Modellminuten
+
+Zwischen Schritt 70.001 und 77.500 riefen der plastische und
+der eingefrorene Arm keine Funktion auf. Der plastische Arm
+änderte 43-mal die Position und wählte 7.457 blockierte
+Bewegungen. Der eingefrorene Arm änderte 7.488-mal die Position
+ohne blockierte Bewegung. In beiden Armen lag kein Klick-Quorum
+im wirksamen Fenster.
+
+Die Zufallskontrolle erreichte 865 sichtbare Aufrufe. Sie
+bildete den Zieltext viermal und sendete ihn dreimal. In
+diesem Intervall wurde der Zieltext in keinem Arm gespeichert
+oder restauriert. Der gemeinsame Stand ist in
+`checkpoint-77500-quorum-controls.json` verifiziert.
