@@ -1507,3 +1507,36 @@ und 1.666 stationäre Wiedereintritte. Die
 zweistufige Hemmung veränderte damit die Form
 der wiederholten Aktionen. Sie zeigte in diesem
 Intervall keinen Gewinn bei der Funktionsnutzung.
+
+## Phase C ab dem geprüften Stundencheckpoint
+
+Die drei Arme des ursprünglichen Vergleichs mit Seed 90602
+wurden bei Schritt 150.000 wiederaufgenommen. Der jeweilige
+VM- und Modellcheckpoint sowie der Journalstand wurden vor
+der Wiederaufnahme lokal gesichert und gegen das Original
+geprüft. Der Lauf verwendet denselben nativen Host-Build,
+dieselben Gastkomponenten und dieselbe Positionsfolge
+wie der Stundenvergleich. Alle drei Arme haben nach der
+Wiederaufnahme weitere Modellschritte ausgeführt.
+
+Das Ziel sind 900.000 Schritte beziehungsweise sechs
+Stunden gesamte Modellzeit. Für diese Phase wird jeder
+25.000. Schritt gesichert. Nach einem ersten Audit an
+Schritt 175.000 folgen gepaarte Berichte bei zwei, drei,
+vier, fünf und sechs Modellstunden. Der Berichtszeitraum
+beginnt bei Schritt 150.000. Der einstündige Vergleich
+hatte beim plastischen Arm nach der Exploration keine
+erneute Funktionsnutzung gezeigt. Die Fortsetzung prüft
+daher, ob sich das Verhalten später ändert. Eine
+Gedächtniserhaltungsleistung ist bisher nicht belegt.
+
+```sh
+for arm in joint-tie-break frozen random; do
+  python3 -B -m baby1_workbench.study "$WORK/90602-$arm" \
+    --seed 90602 --arm "$arm" --block-steps 8333 \
+    --steps 900000 --every 25000 --resume >"$WORK/$arm-six-hour.log" 2>&1 &
+done
+wait
+python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
+  --seed 90602 --from-step 150000 --at-step 900000
+```
