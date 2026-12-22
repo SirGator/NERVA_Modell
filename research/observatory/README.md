@@ -515,3 +515,9 @@ abgrenzen kann.
 python3 -m observatory.paired_exploration "$control" "$adaptive" "$report" \
   --through 400 --chunk 200
 ```
+
+Der Vergleich kann auch auf spätere Anschlussblöcke
+angewandt werden. Die Auswertung verfolgt dafür die
+versiegelten Vorgängerjournale bis zum gemeinsamen
+Modellursprung und prüft die geerbte Regelkonfiguration
+und Modellzeit entlang der Kette.

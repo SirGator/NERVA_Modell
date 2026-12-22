@@ -7,16 +7,35 @@ from pathlib import Path
 from . import audit_task, exploration, journal
 
 
+MATCHED = ("config", "protocol", "mode", "iso", "library", "display_awake",
+           "motor_homeostasis_input_rate", "motor_homeostasis_current_limit",
+           "motor_homeostasis_learning")
+INHERITED = (*MATCHED, "motor_homeostasis_metaplasticity")
+
+
 def source(folder):
     meta = json.loads((folder / "meta.json").read_text())
-    parent_path = Path(meta["parent"])
-    parent = journal.validated(parent_path)
-    if (meta.get("new_environment") or not parent.get("new_environment")
-            or meta["parent_hash"] != journal.fingerprint(parent_path / "meta.json")
-            or not parent.get("carried_model")):
-        raise ValueError("expected a direct continuation of a model transfer")
-    first = next(journal.entries(parent_path))
-    return meta, (parent["carried_model"], first["image"], parent["native"]["offset"])
+    current = meta
+    next_offset = None
+    while not current.get("new_environment"):
+        if not current.get("parent"):
+            break
+        parent_path = Path(current["parent"])
+        manifest_hash = journal.fingerprint(parent_path / "meta.json")
+        parent = journal.validated(parent_path)
+        offset = parent["native"]["offset"]
+        if (current["parent_hash"] != manifest_hash or parent.get("stop")
+                or any(current.get(key) != parent.get(key) for key in INHERITED)
+                or (next_offset is not None and offset + current["observations"] != next_offset)):
+            raise ValueError("invalid desktop checkpoint ancestry")
+        if parent.get("new_environment") and parent.get("carried_model"):
+            first = next(journal.entries(parent_path))
+            return meta, (parent["carried_model"], first["image"], offset)
+        if not parent["observations"]:
+            break
+        current = parent
+        next_offset = offset
+    raise ValueError("expected a continuation of a model transfer")
 
 
 def measure(folder, through, chunk):
@@ -41,10 +60,7 @@ def compare(control, adaptive, through, chunk):
         raise ValueError("choose a positive prefix containing whole analysis intervals")
     base, base_origin = source(control)
     trial, trial_origin = source(adaptive)
-    matched = ("config", "mode", "iso", "library", "display_awake",
-               "motor_homeostasis_input_rate", "motor_homeostasis_current_limit",
-               "motor_homeostasis_learning")
-    if (base_origin != trial_origin or any(base.get(k) != trial.get(k) for k in matched)
+    if (base_origin != trial_origin or any(base.get(k) != trial.get(k) for k in MATCHED)
             or base.get("motor_homeostasis_metaplasticity")
             or not trial.get("motor_homeostasis_metaplasticity")):
         raise ValueError("expected paired desktop arms differing in metaplasticity")
