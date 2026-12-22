@@ -372,3 +372,33 @@ gelernte Handlung-Wirkungs-Zuordnung bleibt offen.
 python3 -B -m observatory.exploration "$LIBRARY/acquisition" \
   "$RECOVERED/block-01" --block-windows 512
 ```
+
+### Wiederkehrender Firefox-Dialog
+
+Eine nachträgliche Auswertung suchte in den verifizierten
+Kamerabildern nach der Überschrift und dem Text des Firefox-Dialogs
+zur Tastaturnavigation. Der Marker musste mindestens zwei
+Beobachtungsfenster lang exakt sichtbar sein. Seine Position
+durfte sich ändern. Bild und Text wurden ausschließlich zur
+Auswertung verwendet.
+
+Im 512-Fenster-Bibliothekslauf war das Muster nie sichtbar.
+Im folgenden Abschnitt gab es 13 zusammenhängende Trefferfolgen.
+Zwölf begannen ein oder zwei Fenster nach einer tatsächlich
+gesendeten F7-Taste. Insgesamt sendete das Modell in diesem
+Abschnitt 25-mal F7. Beim Beginn der übrigen Trefferfolge
+war der Dialog bereits geöffnet und zuvor teilweise verdeckt.
+Die erste F7-bezogene Folge begann bei 35,35 Modellsekunden,
+die letzte bei 136,75 Modellsekunden. In einem der zwölf Fälle
+wurde zugleich die rechte Meta-Taste gesendet. Mausereignisse
+begleiteten die F7-Ausgaben. Die Wiederholungen zeigen eine
+wiederholt beobachtete Wirkung während der Exploration. Eine
+gelernte Auswahl lässt sich erst mit einer passenden Kontrolle
+des neuronalen Zustands und der Handlungsmöglichkeiten prüfen.
+[Zeitpunkte und Prüfsummen](observatory/desktop-firefox-caret.csv)
+
+```bash
+python3 -B -m observatory.visual_events \
+  "$LIBRARY/acquisition" "$RECOVERED/block-01" \
+  --marker firefox-caret "$RECOVERED/block-01" 480 455 125 816 234
+```

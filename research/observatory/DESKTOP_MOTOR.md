@@ -238,3 +238,23 @@ spiegeln sich Reihenfolge und Referenzbild. Die unveränderten
 Aufrufe und Replays liegen im privaten Archiv
 `nerva-action-timing-IBUNpeiY/desktop-direction-pair`.
 [Lean-Schranke für die relative Bewertung](https://github.com/SirGator/NERVA_Math/commit/beb5429)
+
+### Sichtbare Xfce-Dialoge
+
+Zwei Bildausschnitte wurden nachträglich über die vier kurzen
+Gastläufe verfolgt. Bei Seed 55 war `Create New Folder`
+im Basisarm 13 und im regulierten Arm 56 aufeinanderfolgende
+Fenster sichtbar. Der regulierte Arm enthielt außerdem zwei
+Trefferfolgen für `Create Link`, die zwei und 14 Fenster
+dauerten. Eine Unterbrechung kann durch Verdeckung oder
+wechselnde Darstellung entstehen. Entsprechend werden
+sichtbare Folgen gemessen. Die Stichprobe erfasst zwei
+ausgewählte Dialoge und ermöglicht keine Aussage zur
+gesamten Anzahl verschiedener Interaktionen.
+
+```bash
+python3 -B -m observatory.visual_events \
+  "$PAIR/54-base" "$PAIR/54-regulated" "$PAIR/55-base" "$PAIR/55-regulated" \
+  --marker folder "$PAIR/55-base" 32 560 365 695 393 \
+  --marker link "$PAIR/55-regulated" 96 479 230 553 339
+```
