@@ -2086,3 +2086,22 @@ solche Reize reagieren.
 Das Protokoll steht als
 `adaptive-35-caret-learning-ablation.json` im
 Ordner der Regelvergleiche.
+
+Der siebte Block des unveränderten Basislaufs ist
+bei 1.118,4 kumulierten Modellsekunden gesichert.
+Der Geräte-Audit bestätigte alle 2.400 Fenster
+ohne gesendete motorische Aktion. Der Modell-
+checkpoint und sein Vorgängermanifest stimmen
+mit den aufgezeichneten Hashes überein.
+
+In den Blöcken 6 und 7 blieb auch die motorische
+Spike-Zahl bei null. Die visuelle Population
+emittierte in beiden Blöcken jeweils rund 9,26 Mio.
+Spikes. Im siebten Block zählte das Modell zugleich
+140.876.711 Potenzierungen und 66.613.654
+Abschwächungen im Gesamtnetz. Der Befund grenzt
+die anhaltende Inaktivität auf die motorische
+Population ein und belegt fortgesetzte neuronale
+Aktivität und lokale Gewichtsänderungen im selben
+Lauf. Welche Änderungen die Motorik langfristig
+wieder aktivieren könnten, bleibt offen.
