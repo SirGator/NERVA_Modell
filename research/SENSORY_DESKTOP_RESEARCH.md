@@ -1602,3 +1602,16 @@ gehaltenen Abmeldedialogs erzeugte Sollwert 35 in 60 von
 Kopie und Sollwert 50 blieben stumm. Das schwarze
 Kontrollbild erzeugte bei beiden Sollwerten keine
 Motorspikes.
+
+Die Spannungsmessungen an den Fensterenden zeigen einen
+Unterschied zwischen mittlerer Schwellennähe und den
+Messwerten unmittelbar unter der Schwelle. In den ersten
+80 Fenstern lagen 1.156 von 8.400 Motorzellmesswerten
+weniger als 0,01 unter der jeweiligen Feuerschwelle.
+In den Fenstern 321 bis 400 waren es 510. Der Median
+des Schwellenabstands war im späteren Abschnitt dennoch
+kleiner, 0,02541 gegenüber 0,03044. Gleichzeitig sanken
+die Motorspikes pro Abschnitt von 1.846 auf 50. Diese
+Endmessungen zeigen, dass der Median allein den Rückgang
+der Motorausgabe nicht abbildet. Sie erfassen keine
+kurzzeitigen Spannungsspitzen innerhalb eines Fensters.
