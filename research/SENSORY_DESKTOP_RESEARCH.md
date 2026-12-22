@@ -4038,3 +4038,33 @@ Ausgaben stehen unter
 `action-copy-learning-weight-transplant-*`
 und die Kontaktzuordnung unter
 `action-copy-learning-differing-edges.jsonl`.
+
+Die Journale der ersten drei adaptiven
+Verlängerungsblöcke erlauben einen
+Vergleich bei gleichen Fensterzahlen.
+Je 1.200 Fenster erschienen 43, 19
+und zuletzt drei zuvor in der
+Anschlussserie unbeobachtete
+Tastenkombinationen. Die Zahl
+verschiedener Kombinationen pro
+200-Fenster-Abschnitt lag weiterhin
+bei 163–177, 158–177 und 165–172.
+Die Neuheitszählung verwendet eine
+stetig wachsende Referenz.
+Der Rückgang bei Erstbeobachtungen
+zeigt daher keine entsprechende
+Abnahme der Vielfalt pro Abschnitt.
+Der Bericht liegt als
+`adaptive-first-three-extended-blocks-exploration.json` vor.
+
+Das vollständige dritte adaptive
+Journal enthält 1.198 Aktionsfenster
+und 1.200 Motorfenster. Im vierten
+Basisblock waren alle 2.400 Fenster
+ohne Motorspikes. Die mediane
+Gesamtaktivität im Basisblock betrug
+6.058 Spikes pro Fenster. Beide
+Journale stimmten vollständig mit
+der jeweiligen Kontrollinstanz
+überein. Die abschließenden
+Snapshot-Audits standen noch aus.
