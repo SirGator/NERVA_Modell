@@ -2811,3 +2811,20 @@ nach dem Explorationscheckpoint. Ein Eingriff kam von
 der Pendelregel. Die Ergebnisse beziehen sich auf die
 erste Minute des Wiederverwendungsintervalls und
 Seed 90602. Der vollständige Stundenvergleich läuft.
+
+### Zweiter Seed für den einstündigen Zieltextvergleich
+
+Seed 90603 wiederholt die Zieltextaufgabe mit den gleichen
+drei Armen, demselben Ziel `ab`, denselben Startpositionen
+und 150.000 Schritten pro Arm. Der Lauf verwendet den
+festgehaltenen Quellstand `e3dac39`. Modellbinary, VM,
+Gastquelle und Startskript wurden gegen das Manifest
+von Seed 90602 geprüft und stimmen überein.
+
+Die Wiederholung startet automatisch, sobald alle drei
+Prozesse aus Seed 90602 ihren Stundencheckpoint
+veröffentlicht und den Lauf beendet haben. Der
+Endpunktbericht vergleicht die 50 Modellminuten nach
+der Exploration und prüft Zieltextbildung, Speicherung,
+Wiederherstellung und Sendung. Die Laufbefehle liegen in
+`baby1-painted-task-seed90603.8FNwxZSf`.
