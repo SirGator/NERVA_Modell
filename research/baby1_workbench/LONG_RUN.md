@@ -3005,3 +3005,23 @@ Auswahlfenster. Beide Arme blieben ohne exakte
 Zieltextbildung. Die Beobachtung zeigt, dass das Auslassen
 einer einzelnen Richtung den Wechsel zwischen zwei
 blockierten Richtungen in diesem Intervall zuließ.
+
+### Richtungsfilter mit zwei Schritten Rückmeldung
+
+Auf den aufgezeichneten 2.500 Schritten der beobachteten
+Blockade hätte das Auslassen beider letzten blockierten
+Richtungen bei unveränderten Quoren in jedem Schritt ein
+bewegendes Aufwärtsquorum einbezogen. In 1.250 Schritten
+wäre auch B im Auswahlfenster gewesen. Klick hätte
+weiterhin außerhalb des Fensters gelegen.
+
+Der neue Modus behält die blockierten Richtungen der
+letzten zwei Entscheidungen. Jede Meldung verfällt nach
+zwei neuen Entscheidungen. Der Filter benutzt dieselben
+Motorquoren und dieselbe lokale Rückmeldung wie der
+Ein-Schritt-Modus. Der gepaarte Stundenversuch mit beiden
+Filtertiefen ist unter `baby1-recovery-depths.NITnvZ1b`
+vorbereitet. Er startet nach dem laufenden Vergleich
+zwischen Motorhemmung und Ein-Schritt-Filter. Die
+Auswertung mit `--recovery-depths` prüft die
+Wiederverwendungsphase bei identischer Zieltextaufgabe.
