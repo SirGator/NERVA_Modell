@@ -2905,3 +2905,18 @@ verspätetes Klick-Quorum. Die Zufallskontrolle erreichte
 497 sichtbare Aufrufe und erzeugte den exakten Zieltext
 zweimal. In diesem Intervall wurde er in keinem Arm
 gespeichert, wiederhergestellt oder gesendet.
+
+Die Audit-Zählung für den Richtungsfilter verwendet jetzt
+das Auswahlfenster nach dem Ausschluss. Der Klickabstand
+wird weiterhin relativ zum ersten ungefilterten Quorum
+protokolliert. Der Bericht zählt zusätzlich Entscheidungen
+mit aktivem Richtungsfilter und Entscheidungen, bei denen
+sich dadurch die Kandidatengruppe ändert.
+
+In den ersten 1.974 aufgezeichneten Schritten des neuen
+Arms war der Filter 1.722-mal aktiv. In 794 dieser
+Schritte änderte sich die Kandidatengruppe. Der
+Klick lag fünfmal in der Gruppe, sowohl mit als auch
+ohne den Filter in der Rechnung auf denselben Quoren.
+Das ist eine Auswertung des laufenden Protokolls vor
+dem ersten gemeinsamen Checkpoint.

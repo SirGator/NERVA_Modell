@@ -304,6 +304,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
     interval_cycle_reentries = interval_cycle_exit_options = 0
     interval_position_changes = 0
     interval_click_delays = Counter()
+    interval_eligible_click_quorums = 0
+    interval_recovery_decisions = interval_recovery_changed_candidates = 0
     click_index = MOTOR_ACTIONS.index("click")
     quorum_window = QUORUM_WINDOWS_US.get(cfg["arm"], 0)
     recovers_blocked_quorum = cfg["arm"] == BLOCKED_QUORUM_RECOVERY_ARM
@@ -363,8 +365,9 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                 eligible = earliest_group(result)
                 strict = eligible[0] if len(eligible) == 1 else "wait"
                 require(result["native"] == strict, "native quorum readout differs")
+                candidates = eligible
+                excluded = previous_blocked if recovers_blocked_quorum else None
                 if quorum_window:
-                    excluded = previous_blocked if recovers_blocked_quorum else None
                     candidates = earliest_group(result, window_us=quorum_window, excluded=excluded)
                     require(action in (candidates or ("wait",)), "action escaped the quorum window")
                 elif cfg["arm"] in TIE_BREAK_ARMS and len(eligible) > 1:
@@ -408,6 +411,12 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                     alternating_steps = 0
                 position_tail = [*position_tail[-3:], xy]
                 if from_step is not None and from_step <= step < requested_step:
+                    interval_eligible_click_quorums += "click" in candidates
+                    if excluded is not None:
+                        interval_recovery_decisions += 1
+                        interval_recovery_changed_candidates += (
+                            candidates != earliest_group(result, window_us=quorum_window)
+                        )
                     quorums = result["quorum_us"]
                     click_quorum = quorums[click_index]
                     if click_quorum is not None:
@@ -511,16 +520,18 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                             ),
                             position_changes=interval_position_changes,
                             click_quorums=sum(interval_click_delays.values()),
-                            eligible_click_quorums=sum(
-                                count for delay, count in interval_click_delays.items()
-                                if delay <= quorum_window
-                            ),
+                            eligible_click_quorums=interval_eligible_click_quorums,
                             click_quorum_delays_us=dict(sorted(interval_click_delays.items())),
                             position_cycle_reentries=interval_cycle_reentries,
                             position_cycle_exit_options=interval_cycle_exit_options,
                             stationary_action_reentries=stationary_reentries,
                             longest_stationary_action_alternation=longest_stationary_alternation,
                         )
+                        if recovers_blocked_quorum:
+                            summary["interval"].update(
+                                recovery_decisions=interval_recovery_decisions,
+                                recovery_changed_candidates=interval_recovery_changed_candidates,
+                            )
                     if instruction is not None:
                         target_counts = workflow.target_counts()
                         summary.update(note_target=note_target, **target_counts)
