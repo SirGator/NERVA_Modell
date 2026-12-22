@@ -2968,3 +2968,22 @@ Im separaten Fenstervergleich erreichten beide Arme
 Schritt 30.000. Seit Schritt 25.000 bewegten beide
 ihren Cursor je 42-mal. Keiner der beiden Arme führte
 einen sichtbaren Aufruf aus oder erzeugte den Zieltext.
+
+### Funktionsabruf nach einem weiteren Positionswechsel
+
+Zwischen Schritt 32.501 und 35.000 rief der Host-Kontrollarm
+dreimal eine sichtbare Funktion auf. Nach dem Positionswechsel
+bei Schritt 33.332 löste er zweimal Licht und einmal Farbe
+aus. In zwei Fällen ersetzte die Erreichbarkeitsregel den
+nativen Links-Vorschlag durch Klick. Die aufgezeichneten
+Klick-Quoren folgten dem ersten Quorum um 18 beziehungsweise
+4 µs. Beim dritten Aufruf fiel Klick von selbst in die
+früheste Gruppe und wurde ohne Hosteingriff ausgeführt.
+
+Der Kontrollarm verzeichnete drei Wiedereintritte in
+Positionszyklen. Der native Vergleich verzeichnete
+2.473 und rief in diesem Intervall keine Funktion auf.
+Im separaten Vergleich der Fensterbreiten blieb der
+Cursor in beiden Armen zwischen Schritt 30.001 und
+32.500 unbewegt. Beide Fensterarme hatten keinen
+sichtbaren Aufruf und keine exakte Zieltextbildung.
