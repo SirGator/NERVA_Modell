@@ -2828,3 +2828,22 @@ Endpunktbericht vergleicht die 50 Modellminuten nach
 der Exploration und prüft Zieltextbildung, Speicherung,
 Wiederherstellung und Sendung. Die Laufbefehle liegen in
 `baby1-painted-task-seed90603.8FNwxZSf`.
+
+### Abschluss der Exploration im Vergleich der Fensterbreiten
+
+Die beiden Arme erreichten Schritt 25.000. Das
+15-µs-Fenster erzielte fünf sichtbare Aufrufe, das
+22-µs-Fenster sechs. Beide entdeckten ausschließlich
+Muster. Seit dem ersten Checkpoint bei Schritt 2.500
+kam in keinem Arm ein sichtbarer Aufruf hinzu.
+Die Summen der blockierten Bewegungen lagen bei
+24.708 beziehungsweise 24.703.
+
+Beide Arme blieben am Explorationsende bei null exakten
+Textbildungen, Speicherungen, Wiederherstellungen und
+Sendungen. In der letzten Modellminute bewegte sich der
+Cursor einmal pro Arm. Alle 2.500 Klick-Quoren fielen
+erneut außerhalb des jeweiligen Fensters. Beide Läufe
+setzen bis zur Modellstunde fort. Die gepaarte
+Endpunktauswertung ist für das Intervall nach der
+Exploration eingerichtet.
