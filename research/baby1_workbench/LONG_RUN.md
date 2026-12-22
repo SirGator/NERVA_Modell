@@ -3202,3 +3202,37 @@ Beide blieben ohne wirksames Klick-Quorum und ohne
 Funktionsaufruf. Die verifizierten Berichte heißen
 `checkpoint-85000-quorum-controls.json` und
 `checkpoint-35000-quorum-recovery.json`.
+
+### Lokale Handlungsregulation im nativen Motorpfad
+
+Der Modus `joint-motor-regulation` ergänzt das 15-µs-Quorum
+um einen eigenen hemmenden Zustand pro Aktuator. Jede
+ausgewählte Handlung erhöht die lokale Hemmung ihres Kanals.
+Eine physisch blockierte Bewegung erhöht sie zusätzlich und
+behält die bisherige lokale Hemmungsrückmeldung an die
+Motorneuronen bei. Alle Kanäle bauen ihre Hemmung bei der
+nächsten Beobachtung wieder ab. Das Modell addiert die aktuelle
+Hemmung zur Quorumszeit des jeweiligen Kanals, bevor es den
+Aktuator auswählt. Fehlende Quoren bleiben fehlend. Die Werte
+8, 48, 96 und höchstens 512 µs dienen als Startparameter.
+
+Die Auswahl verwendet weder Cursorpositionen zur Suche nach
+Ersatzhandlungen noch Kenntnis des Zieltexts. Der Host
+liefert nur die beobachtete Blockade der ausgeführten
+Bewegung. Das Journal enthält die Rohquoren und die
+angewandten Hemmungswerte. Die Audit-Auswertung rekonstruiert
+die Hemmung aus den aufeinanderfolgenden Entscheidungen und
+Rückmeldungen. Ein serialisierter Test zeigt, dass bei
+wiederholt blockierten Richtungen ein vorhandenes spätes
+Klickquorum in der Auswahl berücksichtigt werden kann.
+Das belegt die Mechanik für dieses Eingangsmuster.
+
+Der gepaarte 150.000-Schritte-Lauf liegt unter
+`baby1-motor-regulation.5jquEG`. Beide Arme verwenden
+Seed 90602, denselben Graphen, dieselbe Zieltextaufgabe,
+dieselben lokalen Lernregeln und dieselbe physische
+Hemmungsrückmeldung. Der Versuchsarm ergänzt ausschließlich
+die kanalweise Regulation. Gemessen werden blockierte
+Bewegungen, Positionszyklen, wirksame Klickquoren, sichtbare
+Funktionsaufrufe und Wiederverwendung nach der Exploration.
+Beide VM-Arme haben ihre ersten Modellschritte aufgezeichnet.

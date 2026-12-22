@@ -98,6 +98,7 @@ impl Projection {
             clock: parent.clock,
             random: parent.random,
             blocked_groups: [None; 2],
+            motor_regulation_us: Default::default(),
             tissue,
         })
     }

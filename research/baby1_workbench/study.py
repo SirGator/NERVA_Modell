@@ -28,12 +28,15 @@ ORIGINS = ((340, 194), (340, 394), (940, 394))
 ARMS = ("joint", "frozen", "random")
 FOLLOWUP_ARMS = ("joint", "joint-tie-break", "random")
 QUORUM_WINDOW_ARM = "joint-quorum-window"
+MOTOR_REGULATION_ARM = "joint-motor-regulation"
+MOTOR_REGULATION_DECAY_US, MOTOR_REGULATION_USE_US = 8, 48
+MOTOR_REGULATION_BLOCKED_US, MOTOR_REGULATION_LIMIT_US = 96, 512
 BLOCKED_QUORUM_RECOVERY_ARM = "joint-blocked-quorum-recovery"
 BLOCKED_QUORUM_RECOVERY_STEPS = {
     BLOCKED_QUORUM_RECOVERY_ARM: 1, "joint-blocked-quorum-recovery-two-step": 2,
 }
 QUORUM_WINDOWS_US = {
-    QUORUM_WINDOW_ARM: 15, "joint-quorum-window-22": 22,
+    QUORUM_WINDOW_ARM: 15, "joint-quorum-window-22": 22, MOTOR_REGULATION_ARM: 15,
     **dict.fromkeys(BLOCKED_QUORUM_RECOVERY_STEPS, 15),
 }
 MOTOR_ACTIONS = ("left", "right", "up", "down", "click", "a", "b")
@@ -135,10 +138,10 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
     require(not note_symbols or note_target is not None, "note symbols require a note target")
     instruction = (note_instruction(note_target, symbols=note_symbols)
                    if note_target is not None else None)
-    require(not motor_feedback or (arm in ("joint-tie-break", QUORUM_WINDOW_ARM, *BLOCKED_QUORUM_RECOVERY_STEPS)
+    require(not motor_feedback or (arm in ("joint-tie-break", QUORUM_WINDOW_ARM, MOTOR_REGULATION_ARM, *BLOCKED_QUORUM_RECOVERY_STEPS)
                                     and not reachable_quorum),
             "motor feedback requires native quorum selection")
-    require(arm not in BLOCKED_QUORUM_RECOVERY_STEPS or motor_feedback,
+    require(arm not in (*BLOCKED_QUORUM_RECOVERY_STEPS, MOTOR_REGULATION_ARM) or motor_feedback,
             "blocked quorum recovery requires motor feedback")
     require(not avoid_position_cycle or reachable_quorum,
             "position cycle control requires reachable quorum")
@@ -310,12 +313,16 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
     interval_click_delays = Counter()
     interval_eligible_click_quorums = 0
     interval_recovery_decisions = interval_recovery_changed_candidates = 0
+    interval_regulation_changes = interval_regulation_enabled_clicks = 0
     click_index = MOTOR_ACTIONS.index("click")
     quorum_window = QUORUM_WINDOWS_US.get(cfg["arm"], 0)
     recovery_steps = BLOCKED_QUORUM_RECOVERY_STEPS.get(cfg["arm"], 0)
     require(not recovery_steps or cfg.get("motor_feedback"),
             "blocked quorum recovery requires motor feedback")
     previous_blocked = deque(maxlen=recovery_steps)
+    regulates_motor = cfg["arm"] == MOTOR_REGULATION_ARM
+    motor_regulation = [0] * len(MOTOR_ACTIONS)
+    require(not regulates_motor or cfg.get("motor_feedback"), "motor regulation requires blocked-motion feedback")
     stationary_actions = deque(maxlen=2)
     stationary_steps = longest_stationary_alternation = 0
     stationary_reentries = 0
@@ -371,8 +378,18 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                 require(result["native"] == strict, "native quorum readout differs")
                 candidates = eligible
                 excluded = tuple(direction for direction in previous_blocked if direction is not None)
+                if regulates_motor:
+                    motor_regulation = [max(0, value - MOTOR_REGULATION_DECAY_US) for value in motor_regulation]
+                    require(result.get("motor_regulation_us") == motor_regulation, "motor regulation differs")
+                    choice_result = {"quorum_us": [
+                        None if time is None else time + penalty
+                        for time, penalty in zip(result["quorum_us"], motor_regulation, strict=True)
+                    ]}
+                else:
+                    require("motor_regulation_us" not in result, "unexpected motor regulation")
+                    choice_result = result
                 if quorum_window:
-                    candidates = earliest_group(result, window_us=quorum_window, excluded=excluded)
+                    candidates = earliest_group(choice_result, window_us=quorum_window, excluded=excluded)
                     require(action in (candidates or ("wait",)), "action escaped the quorum window")
                 elif cfg["arm"] in TIE_BREAK_ARMS and len(eligible) > 1:
                     require(action in eligible, "tie resolution escaped the earliest group")
@@ -416,6 +433,10 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                 position_tail = [*position_tail[-3:], xy]
                 if from_step is not None and from_step <= step < requested_step:
                     interval_eligible_click_quorums += "click" in candidates
+                    if regulates_motor:
+                        raw_candidates = earliest_group(result, window_us=quorum_window)
+                        interval_regulation_changes += candidates != raw_candidates
+                        interval_regulation_enabled_clicks += "click" in candidates and "click" not in raw_candidates
                     if excluded:
                         interval_recovery_decisions += 1
                         interval_recovery_changed_candidates += (
@@ -453,6 +474,12 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                 else:
                     previous_blocked.append(None)
                     require("feedback" not in row, "unexpected motor feedback")
+                if regulates_motor and action in MOTOR_ACTIONS:
+                    channel = MOTOR_ACTIONS.index(action)
+                    movement_penalty = MOTOR_REGULATION_BLOCKED_US if blocked else 0
+                    motor_regulation[channel] = min(
+                        MOTOR_REGULATION_LIMIT_US, motor_regulation[channel] + MOTOR_REGULATION_USE_US + movement_penalty,
+                    )
                 actions[action] += 1
                 blocked_moves += blocked
                 event = row["event"]
@@ -531,6 +558,11 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                             stationary_action_reentries=stationary_reentries,
                             longest_stationary_action_alternation=longest_stationary_alternation,
                         )
+                        if regulates_motor:
+                            summary["interval"].update(
+                                regulation_changed_candidates=interval_regulation_changes,
+                                regulation_enabled_click_quorums=interval_regulation_enabled_clicks,
+                            )
                         if recovery_steps:
                             summary["interval"].update(
                                 recovery_decisions=interval_recovery_decisions,

@@ -81,6 +81,8 @@ enum Mode {
     JointBlockedQuorumRecovery,
     #[serde(rename = "joint-blocked-quorum-recovery-two-step")]
     JointBlockedQuorumRecoveryTwoStep,
+    #[serde(rename = "joint-motor-regulation")]
+    JointMotorRegulation,
 }
 
 impl Mode {
@@ -95,7 +97,7 @@ impl Mode {
     fn quorum_window_us(self) -> Option<u64> {
         match self {
             Self::JointQuorumWindow | Self::JointBlockedQuorumRecovery
-            | Self::JointBlockedQuorumRecoveryTwoStep => Some(15),
+            | Self::JointBlockedQuorumRecoveryTwoStep | Self::JointMotorRegulation => Some(15),
             Self::JointQuorumWindow22 => Some(22),
             _ => None,
         }
@@ -353,6 +355,11 @@ fn transduce(rgb: &[u8], width: usize, height: usize) -> Result<Vec<(u64, usize)
     Ok(pulses)
 }
 
+const REGULATION_DECAY_US: u16 = 8;
+const REGULATION_USE_US: u16 = 48;
+const REGULATION_BLOCKED_US: u16 = 96;
+const REGULATION_LIMIT_US: u16 = 512;
+
 #[derive(Serialize, Deserialize)]
 struct Agent {
     mode: Mode,
@@ -361,6 +368,8 @@ struct Agent {
     tissue: Tissue,
     #[serde(skip)]
     blocked_groups: [Option<usize>; 2],
+    #[serde(skip)]
+    motor_regulation_us: [u16; EFFECTORS],
 }
 
 impl Agent {
@@ -371,6 +380,7 @@ impl Agent {
             random: seed ^ 0xade215,
             tissue: build(seed, mode, competition)?,
             blocked_groups: [None; 2],
+            motor_regulation_us: [0; EFFECTORS],
         })
     }
 
@@ -450,7 +460,12 @@ impl Agent {
             .peekable();
         let leading = early.next();
         let native = leading.filter(|_| early.peek().is_none()).unwrap_or(EFFECTORS);
+        let regulation = (self.mode == Mode::JointMotorRegulation)
+            .then(|| self.motor_regulation_us.map(|value| value.saturating_sub(REGULATION_DECAY_US)));
         let selected = match (self.mode, self.mode.quorum_window_us()) {
+            (Mode::JointMotorRegulation, Some(window_us)) => {
+                self.regulated_action(motor_quorum, window_us, regulation.unwrap())
+            }
             (Mode::Random, _) => self.draw_action(ACTIONS.len()),
             (_, Some(window_us)) => self.window_action(motor_quorum, window_us),
             (mode, _) if mode.breaks_ties() && native == EFFECTORS && leading.is_some() =>
@@ -469,6 +484,9 @@ impl Agent {
             "spikes": count, "hashes": h, "changes": changes,
             "motor": motor_counts, "quorum_us": motor_quorum, "receptor_pulses": pulses.len()
         });
+        if let Some(regulation) = regulation {
+            answer["motor_regulation_us"] = json!(regulation);
+        }
         if adaptation {
             answer["motor_adaptation"] = json!(ACTIONS[selected]);
         }
@@ -499,15 +517,40 @@ impl Agent {
         }
     }
 
+    fn regulated_action(
+        &mut self,
+        quorums: [Option<u64>; EFFECTORS],
+        window_us: u64,
+        regulation: [u16; EFFECTORS],
+    ) -> usize {
+        let effective = std::array::from_fn(|index| {
+            quorums[index].map(|time| time + u64::from(regulation[index]))
+        });
+        self.motor_regulation_us = regulation;
+        let action = self.window_action(effective, window_us);
+        if action < EFFECTORS {
+            self.add_motor_regulation(action, REGULATION_USE_US);
+        }
+        action
+    }
+
+    fn add_motor_regulation(&mut self, group: usize, amount: u16) {
+        self.motor_regulation_us[group] =
+            (self.motor_regulation_us[group] + amount).min(REGULATION_LIMIT_US);
+    }
+
     fn blocked_motion(&mut self, direction: &str) -> Result<()> {
         let recovery = self.mode.blocked_quorum_recovery_steps() > 0;
-        if (!recovery && !matches!(self.mode, Mode::JointTieBreak | Mode::JointQuorumWindow))
+        if (!recovery && !matches!(self.mode, Mode::JointTieBreak | Mode::JointQuorumWindow | Mode::JointMotorRegulation))
             || self.clock == 0
         {
             return Err("blocked-motion feedback requires an active quorum-selection agent".into());
         }
         let group = ACTIONS[..4].iter().position(|&action| action == direction)
             .ok_or("blocked-motion feedback requires a movement direction")?;
+        if self.mode == Mode::JointMotorRegulation {
+            self.add_motor_regulation(group, REGULATION_BLOCKED_US);
+        }
         if recovery {
             self.blocked_groups[0] = Some(group);
             Ok(())
@@ -549,6 +592,10 @@ impl Agent {
         if self.clock.checked_mul(STEP_US) != Some(self.tissue.current_time().0)
             || self.tissue.network().neuron_count() != CELLS
             || self.tissue.learning_enabled() != self.mode.learns()
+            || self.motor_regulation_us.iter().any(|&value| {
+                value > REGULATION_LIMIT_US
+                    || (value > 0 && (self.mode != Mode::JointMotorRegulation || self.clock == 0))
+            })
             || self.blocked_groups.iter().enumerate().any(|(age, group)| {
                 group.is_some_and(|group| {
                     age >= self.mode.blocked_quorum_recovery_steps() || self.clock == 0 || group >= 4
@@ -566,6 +613,9 @@ impl Agent {
         // The extra state belongs to this mode; earlier checkpoint layouts stay readable.
         for group in &self.blocked_groups[..self.mode.blocked_quorum_recovery_steps()] {
             data.extend(postcard::to_stdvec(group)?);
+        }
+        if self.mode == Mode::JointMotorRegulation {
+            data.extend(postcard::to_stdvec(&self.motor_regulation_us)?);
         }
         let mut file = OpenOptions::new().create_new(true).write(true).open(path)?;
         file.write_all(MAGIC)?;
@@ -587,6 +637,9 @@ impl Agent {
         let (mut state, mut rest) = postcard::take_from_bytes::<Self>(payload)?;
         for group in &mut state.blocked_groups[..state.mode.blocked_quorum_recovery_steps()] {
             (*group, rest) = postcard::take_from_bytes(rest)?;
+        }
+        if state.mode == Mode::JointMotorRegulation {
+            (state.motor_regulation_us, rest) = postcard::take_from_bytes(rest)?;
         }
         if !rest.is_empty() {
             return Err("checkpoint trailing bytes".into());
@@ -696,6 +749,42 @@ mod tests {
         assert_eq!(b["changes"], 0);
         live.validate()?;
         frozen.validate()
+    }
+
+    #[test]
+    fn local_regulation_breaks_two_blocked_directions_and_survives_restore() -> Result<()> {
+        let mut agent = Agent::new(90601, Mode::JointMotorRegulation, Competition::Baseline)?;
+        agent.observe(&[0; 192], 8, 8, false)?;
+        agent.motor_regulation_us = [0; EFFECTORS];
+        let quorums = [None, Some(2), None, Some(3), Some(156), None, None];
+        let click = ACTIONS.iter().position(|&action| action == "click").unwrap();
+        let mut reached_click = false;
+        for _ in 0..12 {
+            let regulation = agent.motor_regulation_us.map(|value| value.saturating_sub(REGULATION_DECAY_US));
+            let action = agent.regulated_action(quorums, 15, regulation);
+            if action == click {
+                reached_click = true;
+                break;
+            }
+            assert!(matches!(ACTIONS[action], "right" | "down"));
+            let before = agent.motor_regulation_us;
+            agent.blocked_motion(ACTIONS[action])?;
+            assert_eq!(agent.motor_regulation_us[action],
+                       (before[action] + REGULATION_BLOCKED_US).min(REGULATION_LIMIT_US));
+            assert!((0..EFFECTORS).filter(|&channel| channel != action)
+                .all(|channel| agent.motor_regulation_us[channel] == before[channel]));
+        }
+        assert!(reached_click);
+        let path = std::env::temp_dir().join(format!("baby1-regulation-{}.ndm", std::process::id()));
+        agent.save(&path)?;
+        let result = Agent::resume(&path);
+        std::fs::remove_file(path)?;
+        let mut restored = result?;
+        assert_eq!(restored.motor_regulation_us, agent.motor_regulation_us);
+        let regulation = agent.motor_regulation_us.map(|value| value.saturating_sub(REGULATION_DECAY_US));
+        assert_eq!(restored.regulated_action(quorums, 15, regulation),
+                   agent.regulated_action(quorums, 15, regulation));
+        Ok(())
     }
 
     #[test]

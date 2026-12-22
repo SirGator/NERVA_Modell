@@ -111,6 +111,7 @@ impl AcknowledgedAgent {
             clock: baseline.clock,
             random: baseline.random,
             blocked_groups: [None; 2],
+            motor_regulation_us: Default::default(),
             tissue,
         };
         Ok(Self {
