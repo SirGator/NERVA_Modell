@@ -1720,3 +1720,24 @@ Die Daten grenzen den Engpass in diesen Intervallen
 auf die Aktionswahl beziehungsweise die Verfügbarkeit
 von Quoren ein. Die Auswertung verändert die
 Aktionswahl und die lokalen Lernregeln nicht.
+
+### Funktionsaufrufe nach dem ersten Positionswechsel
+
+Das Intervall von Schritt 7.500 bis 10.000 enthält
+den ersten regulären Positionswechsel bei Schritt
+8.333. Der Standardarm kam auf 462 Funktionsaufrufe
+(Farbe 459, Licht 2, Zeichnen 1). Der langsamere
+Arm kam auf 39 (Farbe 37, Licht 1, Zeichnen 1).
+Farbe und Licht waren für diesen Arm neu. Zeichnen
+war die einzige zuvor beobachtete Funktion, die er
+in diesem Intervall erneut aufrief.
+
+Bei allen blockierten Bewegungen beider Arme lag
+weiterhin ein Quorum für eine andere Position vor
+(109 von 109 im Standardarm, 272 von 272 im
+langsameren Arm). Die langsamere Variante zeigte
+acht Wiedereintritte in Positionszyklen gegenüber
+1.044 im Standardarm. Die beobachteten Aufrufe
+belegen einzelne Wiederholungen und die Nutzung
+weiterer Funktionen. Das Intervall enthält keine
+Aufgabenprobe für situationsgerechte Auswahl.
