@@ -3324,3 +3324,21 @@ Die Auswertung beschreibt das Verhalten
 im aufgezeichneten Block. Die
 Checkpoint-Prüfung lief zum Zeitpunkt
 dieser Auswertung noch.
+
+Der Treiber hat den vollständigen
+gekreuzten Lauf vom frühen Checkpoint
+über 400 Fenster reproduziert. Die Zahl
+der Motorspikes und die Zahl motorisch
+aktiver Fenster stimmen in allen acht
+Abschnitten exakt mit dem früheren Lauf
+überein. Der mittlere Motorstrom am Ende
+jedes Abschnitts stimmt innerhalb einer
+relativen Toleranz von (10^{-7}) überein.
+Der Bericht
+`adaptive-homeostasis-crossed-early-reproduced.json`
+verknüpft das Ergebnis mit den
+Prüfsummen des nativen Checkpoints,
+des versiegelten Eingabejournals und
+des Ablationsbinaries. Beide Läufe
+verwenden dieselbe Aufzeichnung und
+denselben Modellzustand.
