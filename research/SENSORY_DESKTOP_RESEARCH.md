@@ -1554,3 +1554,16 @@ Screenshot-Programms. Der Rückgang der Motorspikes hatte
 bereits vorher eingesetzt. Die ersten 240 Fenster zeigen
 somit erhöhte Aktivität nach dem Neustart mit anschließendem
 Abfall und einem Wechsel des sichtbaren Anwendungskontexts.
+
+Im auditierten Präfix von 280 Fenstern ging die Motorausgabe
+weiter zurück. In den letzten 40 Fenstern wurden 29
+Motorspikes gezählt, gegenüber 1.248 in den ersten 40.
+Die Kernpopulationen erzeugten in jedem der sieben
+Abschnitte zwischen 98.032 und 98.116 Spikes. In jedem
+Abschnitt wurden 2.100 motorische Wartungsänderungen
+registriert, und die STDP-Gewichtszähler blieben aktiv.
+Damit lässt sich der Rückgang in diesem Präfix weder
+durch einen Einbruch der gesamten Kernaktivität noch
+durch ausgefallene motorische Wartungsaktualisierungen
+erklären. Die Messung lässt offen, wie sich die Eingänge
+einzelner Motorzellen und ihre Eigenströme verändert haben.
