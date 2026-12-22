@@ -622,6 +622,15 @@ Spikes insgesamt je Beobachtung. Mit dem schwarzen Bild
 fiel deren Anzahl auf null. Die PNG-Aufnahme bestätigte
 überall RGB null.
 
+Der dritte Kontrollblock wurde bis 385,6 Modellsekunden
+gesichert. In seinen 2.400 Fenstern gab es keine
+Geräteaktion. Der reguläre Erkundungslauf setzt in dem
+vorbereiteten neuen Gast vom letzten sichtbaren
+gemeinsamen Kontrollcheckpoint fort. Der Kontrollblock
+mit der schwarzen Bildfolge bleibt separat erhalten. Sein
+finales CPU-Modell hat SHA-256
+`759ef7957d07fbe5a80c991e012aedd5110b35e2b251e6f844b0c4629ca17a8d`.
+
 Auf Grundlage des isolierten Baby-1-Gasts gibt es nun das
 reguläre Debian-Bootprofil `--keep-display-awake`. Es setzt
 die X11-Leerlaufzeiten auf null und deaktiviert die
@@ -661,6 +670,15 @@ lieferte denselben finalen CPU-Checkpoint bytegenau. Der neue
 gemeinsame Gast- und Modellcheckpoint liegt bei Fenster
 5.568 beziehungsweise 278,4 Modellsekunden. Von dort
 läuft die freie Erkundung mit dem Anzeigeprofil weiter.
+
+Das Modell sandte viermal die Drucktaste, erstmals bei
+Journalindex 148. Ab Index 150 war der
+Bildschirmfoto-Dialog in 22 aufeinanderfolgenden
+Beobachtungen sichtbar. Der spätere Speicherdialog
+zeigte ab Index 230 einen neuen PNG-Eintrag mit einer
+angezeigten Größe von 78,8 kB. Die Sichtprüfung erfasst
+das Ergebnis im Gastdateidialog. Dateiinhalte und
+zielgerichtete Wiederholung bleiben eigene Prüfungen.
 
 Die Wiederaufnahme kombinierte eine hellere sichtbare
 Szene und die Helligkeitsanpassung. Die physisch

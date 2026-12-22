@@ -345,3 +345,40 @@ bestand die pixelgenaue Prüfung vor der Übergabe.
 | 54 eingefroren | `dae8ecae19183bf01604fb0587b0fa340046b3a3e5eaa0eb20b37995ddc312a8` |
 | 55 eingefroren | `871d15eb684f693f29c1938d2ada8b0370edc1d7c64f7fb4b1ad8e8bebc4ed47` |
 | 55 plastisch | `82a9fa2857b40c0004ce9cc01cbe1d0352440eee55af085c886e76db54e7de1d` |
+
+### Helligkeitsanpassung in freier Erkundung
+
+Zwei weitere physische Paare starteten auf pixelgleichem
+Debian-Desktop und verwendeten dieselbe getrennte
+Richtungswahl. Pro Arm wurden 256 Fenster beziehungsweise
+12,8 Modellsekunden aufgezeichnet. Seed 54 begann mit der
+Standardkodierung, Seed 55 mit aktiver Helligkeitsanpassung.
+Der Geräte-Audit bestätigte alle 1.024 Fenster. Jede
+Entscheidung stimmte im Live-Vergleich mit dem zweiten
+Modellprozess überein.
+
+| Seed | Helligkeitsanpassung | Ortsänderungen | Blockierte Bewegungen | Rückkehr zur vorletzten Position | Neue Handlungsmuster | Klicks |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 54 | Aus | 226 | 30 | 74 | 136 | 29 |
+| 54 | Aktiv | 250 | 6 | 78 | 131 | 15 |
+| 55 | Aus | 222 | 34 | 74 | 168 | 125 |
+| 55 | Aktiv | 185 | 71 | 57 | 163 | 130 |
+
+Die Anpassung ging bei Seed 54 mit mehr und bei Seed 55 mit
+weniger wirksamen Bewegungen einher. In beiden Seeds
+entstanden etwas weniger verschiedene Handlungsmuster.
+Die freien Gastverläufe enthalten unterschiedliche
+Folgebilder und Aktionskopien. Der Vorteil bei einer
+konkreten Abdunkelung wurde separat in
+[Replays mit festen Eingaben](../SENSORY_DESKTOP_RESEARCH.md#lokale-helligkeitsanpassung-im-wahrnehmungspfad)
+gemessen. Die Option bleibt experimentell.
+
+Alle vier Originalaufrufe und Journale sind unter
+`nerva-action-timing-IBUNpeiY/visual-exposure-live-pair` archiviert.
+
+| Arm | SHA-256 des Journals |
+| --- | --- |
+| 54 Basis | `17660114682f99cfee280fd205dd970244935fb893b07112777d47cc8a7d6abc` |
+| 54 mit Anpassung | `8f0e856531a506152a495a0750a0a2385c4dce2e2e3124cbc91ed0de0528ad9a` |
+| 55 Basis | `596960c24d7584865c1a3e08de13fa5ef39f05be12a38a2de6645d513eb9b10c` |
+| 55 mit Anpassung | `9c841ce254a80555338b102fcc3337d2d9229cc4d32483398489b580991eba74` |
