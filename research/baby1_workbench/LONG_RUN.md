@@ -1794,3 +1794,32 @@ Build und beide Kommandozeilen.
 python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
   --seed 90602 --at-step 25000 --from-step 22500 --quorum-window
 ```
+
+## Vierarmvergleich mit Motoranpassung bis Minute 40
+
+Der separate Vierarmvergleich mit Seed 90602 wurde
+für Schritte 25.001 bis 100.000 gemeinsam geprüft.
+Alle Arme hatten genau einen Neustart am
+Explorationscheckpoint.
+
+| Arm | Sichtbare Aufrufe | Zuvor benutzte Funktionen | Neue Funktionen | Blockierte Bewegungen | Eintritte in Positionszyklen |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Plastisch mit Losregel | 0 | 0 | 0 | 53.532 | 12.545 |
+| Native Motoranpassung | 31 | 3 | 1 | 5.446 | 63.294 |
+| Eingefroren | 0 | 0 | 0 | 19.675 | 3.134 |
+| Zufall | 8.962 | 12 | 0 | 1.403 | 4.529 |
+
+Der Motoranpassungsarm rief Farbe, Zählen und Licht
+erneut auf und nutzte Schreiben erstmals. Die
+geringere Zahl blockierter Bewegungen ging mit
+häufigeren Positionszyklen einher. Sichtbare
+Funktionsaufrufe und Funktionsvielfalt blieben
+deutlich unter der Zufallskontrolle. Eine
+situationsgerechte Wiederverwendung ist an diesem
+Zwischenstand nicht belegt.
+
+```sh
+python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
+  --seed 90602 --at-step 100000 --from-step 25000 \
+  --motor-adaptation --include-controls
+```
