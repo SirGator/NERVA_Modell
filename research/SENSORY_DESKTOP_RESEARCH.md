@@ -3636,3 +3636,26 @@ Die Befehle wurden im Gast nicht
 ausgeführt. Der vollständige Bericht
 liegt als `adaptive-826-crossed-homeostasis.json`
 im Ordner der Regelvergleiche.
+
+Der dritte Basisblock endete bei
+1.598,4 Modellsekunden. Sein Journal
+enthält 2.400 Fenster ohne Motorspikes
+und ohne gesendete Tasten. Jedes
+Fenster stimmt mit der parallelen
+Kontrollinstanz überein. Über die
+drei Anschlussblöcke sind damit
+360 Modellsekunden ohne motorische
+Ausgabe aufgezeichnet.
+
+Der Median der Gesamtaktivität blieb
+bei 6.057, 6.060 und 6.059 Spikes pro
+Fenster. In allen drei Blöcken waren
+im Median 2.523 Zellen pro Fenster
+aktiv. Die Zahl der protokollierten
+Verstärkungs- und Abschwächungsereignisse
+lag im dritten Block im Median bei
+58.697 und 27.752 pro Fenster.
+Die frühzeitige native Sicherung
+liegt vor. Der QEMU-Snapshot und
+die abschließende Geräteprüfung
+des dritten Blocks stehen noch aus.
