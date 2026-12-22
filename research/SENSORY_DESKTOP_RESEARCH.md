@@ -2117,3 +2117,30 @@ Modell- und Gastzustand gestartet. In seinen ersten
 40 geprüften Fenstern wurden 40 Aktionen gesendet.
 Der Vergleich über den späteren Aktivitätsrückgang
 des Kontrollarms steht noch aus.
+
+Der Geräte-Audit der ersten 200 Anschlussfenster
+verglich dieselben zehn Modellsekunden in beiden
+Desktoparmen bei Sollwert 35.
+
+| Metrik | Ohne Metaplastizität | Mit Metaplastizität |
+| --- | ---: | ---: |
+| Fenster mit gesendeter Aktion | 158 | 200 |
+| Fenster mit motorischen Spikes | 178 | 200 |
+| Motorische Spikes | 2.309 | 9.134 |
+| Verschiedene gesendete Tastenkombinationen | 116 | 171 |
+| Wirksame Zeigerbewegungen | 56 | 92 |
+| Rückkehr zur vorherigen Zeigerposition | 11 | 21 |
+| Blockierte Bewegungen | 0 | 4 |
+
+Alle 400 Aktionskopien stimmten mit den
+Geräteereignissen überein. Mit Metaplastizität waren
+mehr Fenster motorisch aktiv und es wurden mehr
+unterschiedliche Kombinationen gesendet. Zugleich
+stieg der Anteil der Rückkehrbewegungen von 19,6 %
+auf 22,8 % der wirksamen Positionswechsel. Beide Arme
+stammen aus demselben Modellstart. Ihre Gastbilder
+entwickelten sich während der Interaktion auseinander.
+Das Ergebnis ist ein Präfixvergleich. Der gemeinsame
+Checkpoint des vollständigen Anschlussblocks steht
+noch aus. Das Protokoll liegt als
+`adaptive-long-prefix-200.json` im Ordner der Regelvergleiche.
