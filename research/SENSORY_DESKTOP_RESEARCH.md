@@ -3841,3 +3841,32 @@ der Geräte-Audit 799 Aktionsfenster,
 409 Positionswechsel und vollständige
 Übereinstimmung mit der parallelen
 Kontrollinstanz.
+
+Die fehlende Spikeantwort auf
+Aktionskopien ließ sich in der
+Replayprobe nicht durch Nullgewichte
+erklären. In den geprüften adaptiven
+Checkpoints bei 646,4, 826,4 und
+886,4 Modellsekunden und im
+Basischeckpoint bei 1.598,4 Sekunden
+hatten alle 315 Verbindungen von
+Aktionskopiezellen zum Kern ihr
+konfiguriertes Gewicht von 0,9
+innerhalb der FP32-Darstellung.
+Die Topologiekonstruktion legt diese
+Kontakte ohne Gewichtsplastizität an.
+
+Eine zusätzliche Rohereignisprobe
+verwendete das erste Bild und
+die ersten aufgezeichneten Tasten
+der gekreuzten Folge am Checkpoint
+bei 886,4 Modellsekunden. Sie
+bestätigte sechs Aktionskopie-Ankünfte
+mit strikt positiver Amplitude
+zwischen 0,79395 und 0,81501.
+Damit ist für dieses Fenster ein
+tatsächlich übertragenes Signal
+belegt. Die Einzelwerte stehen
+unter `action-copy-amplitude-first-window.json`,
+die Gewichte unter
+`action-copy-weight-checkpoints.jsonl`.
