@@ -3418,3 +3418,18 @@ Motoraktivität wieder auftreten können.
 Der Bericht steht als
 `adaptive-extended-second-block-motion-400.json`
 im Ordner der Regelvergleiche.
+
+Die Basiskampagne hat den zweiten Block
+bei 1.478,4 Modellsekunden versiegelt.
+Der Geräte-Audit bestätigte alle 2.400
+Fenster gegen die parallele Kontrollinstanz
+und keine motorische Ausgabe. Über beide
+versiegelten Anschlussblöcke lag der Median
+der gesamten Spikezahl bei 6.057 bzw. 6.060
+pro Fenster. Die Motorvektoren blieben
+in beiden Blöcken durchgehend null.
+Damit lässt sich der beobachtete
+Motorausfall von einem Verstummen
+des gesamten Netzes unterscheiden.
+Der dritte Basisblock wurde aus dem
+geprüften Checkpoint gestartet.
