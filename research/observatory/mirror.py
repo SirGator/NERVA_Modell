@@ -78,7 +78,8 @@ def check(source, dest, timeout, split=None, carry_observer=None):
                 raise ValueError("unobserved replay changed")
 
     mid, end = dest/"split.nvm", dest/"end.nvm"
-    save_initial = mid if split else end if motor_rate is not None else None
+    verify_checkpoint = motor_rate is not None or (metadata.get("stop") and metadata.get("native"))
+    save_initial = mid if split else end if verify_checkpoint else None
     with tempfile.TemporaryDirectory() as temp:
         frame = Path(temp) / "mirror.ppm"
         with journal.process(settings, load_model=initial_model, save_model=save_initial,
@@ -116,7 +117,7 @@ def check(source, dest, timeout, split=None, carry_observer=None):
             raise ValueError("source changed")
     report = dict(checked=len(results), elapsed=time.monotonic()-started,
                   journal=final["journal_sha256"], binary=final["binary"], settings=settings)
-    if split or motor_rate is not None:
+    if split or verify_checkpoint:
         original = journal.native_input(source, final)
         final_model = mid if split and not restarted else end
         if journal.fingerprint(final_model) != journal.fingerprint(original):

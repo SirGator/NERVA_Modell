@@ -1323,6 +1323,19 @@ Metaplastizität. Der kombinierte Versuch schaltet die
 adaptiven Faktoren am vorhandenen CPU-Checkpoint zu und
 hält die bisherige Pair-STDP-Regel samt Lernspuren aktiv.
 
+Im Basisarm, bei fester LTD und bei adaptiver Plastizität
+war bei Seed 54 über jeweils 1.200 Fenster kein anhaltender
+Treffer des Bildmerkmals der Debian-Anmeldung sichtbar.
+Die Gegenprüfung verwendete denselben RGB-Ausschnitt, der
+im vorherigen Minutenarm den Sitzungswechsel erkannte.
+Die drei Prüfberichte liegen unter
+`nerva-action-timing-IBUNpeiY/action-reuse.kMi1thsi/metaplastic-greeter-audit.json`.
+
+Die separate Mousepad-Probe lädt ihren eigenen Gast-Snapshot.
+Ihr Vorversuch stoppte am Abmeldedialog ohne Modellfenster
+und ohne Gerätebefehl. Beim Replay ergab der so gespeicherte
+CPU-Zustand bytegenau denselben Checkpoint wie die Quelle.
+
 Im ersten Vierfachvergleich erhielten alle Arme dasselbe
 gehaltene Bild aus einer offenen Mousepad-Sitzung, denselben
 Checkpoint nach 638,4 Modellsekunden und keine neuen

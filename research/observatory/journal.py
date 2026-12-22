@@ -136,6 +136,22 @@ def native_input(folder, meta, *, observer=None):
     last = None
     for last in entries(folder):
         pass
+    if last is None and meta.get("stop", {}).get("index") == meta["observations"] == 0:
+        native = meta["native"]
+        with gzip.open(folder / "header.json.gz") as stream:
+            header = json.load(stream)
+        origin = {}
+        if meta.get("parent"):
+            parent = Path(meta["parent"])
+            if fingerprint(parent / "meta.json") != meta["parent_hash"]:
+                raise ValueError("stopped checkpoint source changed")
+            origin = validated(parent)["native"]
+        if (native["offset"] != header.get("offset", 0)
+                or native["offset"] != origin.get("offset", 0)
+                or native["last_sent"] != origin.get("last_sent", [])
+                or native.get("last_blocked_motion") != origin.get("last_blocked_motion")):
+            raise ValueError("stopped checkpoint advanced before its first observation")
+        return model
     if (last is None or last["i"]+1 != meta["observations"] or last["sent"] != meta["native"]["last_sent"]
             or last.get("blocked_motion") != meta["native"].get("last_blocked_motion")
             or last["end"] != meta["native"]["offset"] * 50_000):
