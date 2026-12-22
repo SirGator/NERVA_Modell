@@ -1322,3 +1322,24 @@ Die Pendelregel löste noch keinen Eingriff aus. Die beobachtete
 Abnahme der Funktionsaufrufe fällt damit bereits vor dem ersten
 expliziten Ausweichen aus einem Positionszyklus an. Der
 Kontrolllauf läuft bis zur gemeinsamen Explorationsgrenze weiter.
+
+## Erste zehn Modellminuten nach der Wiederaufnahme
+
+Der Motoranpassungsvergleich wurde für alle vier Arme von
+Schritt 25.001 bis 50.000 auditiert. Damit ist das erste
+Intervall nach dem Neustart genauso lang wie die Exploration.
+
+| Arm | Sichtbare Aufrufe | Zuvor beobachtete Funktionen erneut aufgerufen | Zykluseintritte | Verfügbare Ausweichbewegungen |
+| --- | ---: | ---: | ---: | ---: |
+| Losregel | 0 | 0 | 4.171 | 1.486 |
+| Motoranpassung | 13 | 3 | 24.859 | 21.307 |
+| Eingefroren | 0 | 0 | 367 | 0 |
+| Zufall | 2.954 | 12 | 1.524 | 11 |
+
+Die 13 Aufrufe mit Motoranpassung traten bis Schritt 45.000
+auf. Danach kamen bis Schritt 50.000 keine hinzu. Fast alle
+Aktionen des Arms führten im gesamten geprüften Intervall
+erneut in einen Zweierzyklus. Die Zufallskontrolle blieb bei
+erneut aufgerufenen Funktionen vorne. Eine Wirkung der
+verfügbaren Ausweichbewegungen auf spätere Aufrufe wird im
+separaten Kontrollarm untersucht.
