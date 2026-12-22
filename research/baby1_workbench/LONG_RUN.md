@@ -1272,3 +1272,15 @@ nutzte alle zwölf zuvor beobachteten Funktionen erneut.
 Der Zweierzyklus zeigt einen konkreten Engpass für die
 Weiterentwicklung der Motoranpassung. Die Anzahl blockierter
 Bewegungen allein erfasst keine Exploration.
+
+Der Intervallbericht zählt jetzt erneute Eintritte in einen
+Positionszyklus und die darunter verfügbaren Ausweichbewegungen
+nach der bestehenden Pendelregel. Dazu verwendet er die
+bereits protokollierten Motorquoren. Beim erneuten Audit
+der Schritte 45.001 bis 47.500 hatte die Motoranpassung
+für alle 2.500 Wiedereintritte ein Linksquorum, das aus
+dem Zyklus geführt hätte. In jedem Schritt gewann das
+Aufwärts- oder Abwärtsquorum allein. Eine andere Losregel
+für Gleichstände könnte diese Entscheidungen daher
+nicht ändern. Die Auswertung prüft verfügbare Aktionen,
+keine Folgezustände nach einer Ausweichbewegung.

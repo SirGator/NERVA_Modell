@@ -248,6 +248,7 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
     requested_step = snapshot["step"] if at_step is None else at_step
     interval_start = None
     interval_uses = Counter()
+    interval_cycle_reentries = interval_cycle_exit_options = 0
 
     with (folder / "journal.jsonl").open("rb") as stream:
         checkpoint_hash = hashlib.sha256()
@@ -319,6 +320,7 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                     interventions += action != result["action"]
                 else:
                     require("applied" not in row, "unexpected host action")
+                previous_xy = xy
                 xy, clipped, blocked = motion(xy, action)
                 require((list(xy), clipped, blocked) ==
                         (row["xy"], row["clipped"], row["blocked"]), "motion differs")
@@ -326,6 +328,12 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                 if len(position_tail) >= 2 and xy == position_tail[-2] and xy != position_tail[-1]:
                     alternating_steps = max(3, alternating_steps + 1)
                     longest_alternation = max(longest_alternation, alternating_steps)
+                    if from_step is not None and from_step <= step < requested_step:
+                        interval_cycle_reentries += 1
+                        alternative = cycle_exit_action(result, previous_xy, position_tail)
+                        interval_cycle_exit_options += motion(previous_xy, alternative)[0] not in (
+                            position_tail[-2], position_tail[-1]
+                        )
                 else:
                     alternating_steps = 0
                 position_tail = [*position_tail[-3:], xy]
@@ -392,6 +400,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                             ),
                             action_counts=dict(sorted((actions - start_actions).items())),
                             blocked_moves=blocked_moves - start_blocked,
+                            position_cycle_reentries=interval_cycle_reentries,
+                            position_cycle_exit_options=interval_cycle_exit_options,
                         )
                     if instruction is not None:
                         summary.update(note_target=note_target, target_posts=workflow.target_posts,
