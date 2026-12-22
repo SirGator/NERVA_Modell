@@ -2860,3 +2860,35 @@ gemeinsamen kurzen Vorgeschichte prüfen.
 Er bildet den wesentlich längeren
 Desktopvorlauf des ursprünglichen
 Seed-54-Checkpoints nicht nach.
+
+Der gepaarte Replay aus dem früheren
+Seed-55-Checkpoint ist abgeschlossen.
+Beide Arme blieben in allen 560
+Fenstern motorisch aktiv. In den
+ersten 160 Fenstern stieg die Summe
+der Motorvektorwerte mit
+Metaplastizität von 57.379 auf 58.988.
+In den folgenden 400 Fenstern stieg
+sie von 131.720 auf 152.668, also
+um 15,9 %.
+
+Der zweite Checkpoint zeigt damit
+unter denselben vorgegebenen
+Beobachtungen einen quantitativen
+Aktivitätsunterschied. Das
+Verstummen des Kontrollarms aus
+dem Lauf mit Seed 54 trat hier
+schon ohne Metaplastizität nicht auf.
+Der Ausgangscheckpoint war jünger und
+hatte zusätzliche Richtungsregulation.
+Diese Probe prüft daher die
+Übertragbarkeit auf einen anderen
+vorhandenen Zustand. Der separat
+gestartete Vergleich mit identischer
+Vorgeschichte und Konfiguration
+prüft den Unterschied zwischen
+den Seeds unter engeren Kontrollen.
+Die Berichte stehen als
+`seed55-replay-plain.json` und
+`seed55-replay-adaptive.json`
+im Ordner der Regelvergleiche.
