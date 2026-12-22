@@ -272,6 +272,16 @@ Checkpoint. Für einen Replay mit zusätzlichem Neustart kann
 `observatory.mirror` innerhalb des Journals über `--split N`
 eine weitere Checkpoint-Grenze setzen.
 
+Für eine Offline-Diagnose kann `journal.process` mit
+`motor_arrival_audit=True` gestartet werden. Das native
+Beobachterprogramm zeichnet dann pro Fenster synaptische
+Ankünfte an Motorzellen auf, gruppiert nach Zielzelle und
+exaktem Modellzeitpunkt. Jede Zeile enthält Ziel-ID,
+Zeitpunkt in Mikrosekunden, Anzahl der Ankünfte und ihre
+summierte vorzeichenbehaftete Amplitude. Die Option
+nutzt die aufgezeichneten Beobachtungsereignisse und
+ist standardmäßig aus.
+
 `--motor-homeostasis-metaplasticity` ergänzt im aktiven
 Lernarm die vorhandene lokale Anpassung der motorischen
 LTP- und LTD-Faktoren. Die bisherigen STDP- und Ratenspuren

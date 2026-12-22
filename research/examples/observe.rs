@@ -18,6 +18,7 @@ use nerva_vm::model::{
 mod protocol;
 use protocol::{Input, Settings, octant};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -38,6 +39,7 @@ struct Measurement {
     sampled: Vec<bool>,
     window: RegionWindow,
     events: Vec<(u64, u64)>,
+    motor_arrivals: Option<BTreeMap<(u64, u64), (u32, f64)>>,
 }
 
 impl Measurement {
@@ -82,6 +84,7 @@ impl Measurement {
             sampled,
             window,
             events: Vec::new(),
+            motor_arrivals: None,
         })
     }
 
@@ -136,10 +139,23 @@ impl Measurement {
     fn begin(&mut self, start: u64) {
         self.window.begin(start);
         self.events.clear();
+        if let Some(arrivals) = &mut self.motor_arrivals {
+            arrivals.clear();
+        }
     }
 
     fn observe(&mut self, event: &ObservationEvent) {
         self.window.observe(event);
+        if let Some(arrivals) = &mut self.motor_arrivals
+            && let ObservationEvent::SynapticArrival {
+                time, target, amplitude, ..
+            } = event
+            && self.groups[target.0 as usize] == 9
+        {
+            let batch = arrivals.entry((target.0, time.0)).or_default();
+            batch.0 += 1;
+            batch.1 += f64::from(*amplitude);
+        }
         if let ObservationEvent::SpikeEmitted(spike) = event
             && self.events.len() < EVENT_CAP
             && self.sampled[spike.neuron_id.0 as usize]
@@ -188,7 +204,7 @@ impl Measurement {
         let structure = (step.end_us / WINDOW_US)
             .is_multiple_of(if self.groups.len() > 10000 { 200 } else { 20 })
             .then(|| self.structure(model));
-        Ok(json!({
+        let mut report = json!({
             "regions":regions,"traffic":routes,"spikes":spikes,"active":w.active().len(),
             "inhibitory":inhibited, "events":self.events, "omitted": spikes-self.events.len() as u64,
             "state":readings, "structure":structure,
@@ -197,7 +213,15 @@ impl Measurement {
             "increase":w.stronger, "decrease":w.weaker,"movement":w.movement,
             "homeostasis":w.regions().iter().map(|r|r.homeostasis).sum::<u64>(),
             "copies":step.action_copy_arrivals,"feedback":step.feedback_arrivals,
-        }))
+        });
+        if let Some(arrivals) = &self.motor_arrivals {
+            let batches: Vec<_> = arrivals
+                .iter()
+                .map(|(&(cell, time), &(count, sum))| (cell, time, count, sum))
+                .collect();
+            report["motor_arrival_batches"] = json!(batches);
+        }
+        Ok(report)
     }
 }
 
@@ -218,6 +242,7 @@ struct Checkpoints {
     motor_homeostasis_learning: bool,
     motor_homeostasis_metaplasticity: bool,
     resume_motor_homeostasis: bool,
+    motor_arrival_audit: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -269,8 +294,12 @@ impl Checkpoints {
                     paths.resume_motor_homeostasis = true;
                     continue;
                 }
+                Some("--motor-arrival-audit") if !paths.motor_arrival_audit => {
+                    paths.motor_arrival_audit = true;
+                    continue;
+                }
                 _ => {
-                    return Err("usage: observe [--load-model PATH] [--save-model NEW_PATH] [--enable-visual-exposure] [--motor-homeostasis-input-rate RATE [--motor-homeostasis-learning] [--motor-homeostasis-metaplasticity] [--resume-motor-homeostasis]]".into());
+                    return Err("usage: observe [--load-model PATH] [--save-model NEW_PATH] [--enable-visual-exposure] [--motor-arrival-audit] [--motor-homeostasis-input-rate RATE [--motor-homeostasis-learning] [--motor-homeostasis-metaplasticity] [--resume-motor-homeostasis]]".into());
                 }
             };
             let path = args.next().ok_or("missing checkpoint path")?;
@@ -285,6 +314,7 @@ impl Checkpoints {
                             | "--motor-homeostasis-learning"
                             | "--motor-homeostasis-metaplasticity"
                             | "--resume-motor-homeostasis"
+                            | "--motor-arrival-audit"
                     )
                 )
             {
@@ -495,10 +525,17 @@ fn main() -> Result<()> {
         paths.enable_visual_exposure,
         paths.motor_trial(),
     )?;
+    if config.bare && paths.motor_arrival_audit {
+        return Err("motor arrival audit requires measured execution".into());
+    }
     let mut measurement = if config.bare {
         None
     } else {
-        Some(Measurement::new(&model)?)
+        let mut measurements = Measurement::new(&model)?;
+        if paths.motor_arrival_audit {
+            measurements.motor_arrivals = Some(BTreeMap::new());
+        }
+        Some(measurements)
     };
     let mut header = measurement
         .as_ref()

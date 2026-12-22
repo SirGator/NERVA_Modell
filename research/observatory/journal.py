@@ -60,8 +60,11 @@ def restore_frame(folder, key, destination):
 @contextmanager
 def process(config, *, load_model=None, save_model=None, enable_visual_exposure=False,
             motor_homeostasis_input_rate=None, motor_homeostasis_learning=False,
-            motor_homeostasis_metaplasticity=False, resume_motor_homeostasis=False):
+            motor_homeostasis_metaplasticity=False, resume_motor_homeostasis=False,
+            motor_arrival_audit=False):
     command = [BINARY]
+    if motor_arrival_audit:
+        command.append("--motor-arrival-audit")
     if load_model is not None:
         command.extend(["--load-model", load_model])
     if save_model is not None:
