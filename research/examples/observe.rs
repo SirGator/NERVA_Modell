@@ -1,7 +1,7 @@
-//! A persistent visual model. Accepts only pixel frame paths and executed key feedback
-//! after construction. The host can replay precisely the same sensory history.
+//! A persistent visual model. Receives pixel frames, executed channels and optional
+//! pointer-limit feedback. The host can replay the same sensory history.
 //! Optional host-only --load-model PATH and --save-model NEW_PATH restore at startup
-//! and save at clean EOF. The next frame still needs the last applied key feedback.
+//! and save at clean EOF. The next frame still needs the last applied feedback.
 use nerva::{
     core::{NeuronId, Polarity},
     debug::Observer,
@@ -16,7 +16,7 @@ use nerva_vm::model::{
 };
 #[path = "observe/protocol.rs"]
 mod protocol;
-use protocol::{Input, Settings, feedback, octant};
+use protocol::{Input, Settings, octant};
 use serde_json::{Value, json};
 use std::ffi::OsString;
 use std::io::{self, BufRead, Write};
@@ -333,6 +333,11 @@ fn main() -> Result<()> {
     if config.split_desktop_motor && config.keyboard != "full" {
         return Err("split desktop motor output requires the full keyboard".into());
     }
+    if config.blocked_motion_inhibition.is_some_and(|strength| {
+        !config.split_desktop_motor || !strength.is_finite() || strength <= 0.0
+    }) {
+        return Err("blocked motion requires split desktop motor and positive finite inhibition".into());
+    }
     let (mut model, mut baseline, offset) = start(&config, paths.load.as_deref())?;
     let mut measurement = if config.bare {
         None
@@ -351,9 +356,8 @@ fn main() -> Result<()> {
     for (i, line) in lines.enumerate() {
         let record: Input = serde_json::from_str(&line?)?;
         let frame = Frame::read_ppm(&record.frame)?;
-        let executed = feedback(&record.feedback)?;
         let now = Instant::now();
-        model.record_executed_keys(&executed)?;
+        record.apply_feedback(&mut model, config.blocked_motion_inhibition)?;
         let step = if let Some(m) = &mut measurement {
             m.begin(model.next_observation_us());
             model.step_observed(&frame, WINDOW_US, |e| m.observe(e))?
@@ -390,7 +394,7 @@ fn main() -> Result<()> {
         row["start"] = json!(step.start_us);
         row["end"] = json!(step.end_us);
         if let Some(original) = &mut baseline {
-            original.record_executed_keys(&executed)?;
+            record.apply_feedback(original, config.blocked_motion_inhibition)?;
             let other = original.step(&frame)?;
             if step.keys != other.keys
                 || (config.split_desktop_motor && selected != &original.desktop_keys())
@@ -572,6 +576,38 @@ mod tests {
     }
 
     #[test]
+    fn blocked_motion_sends_a_single_local_inhibitory_pulse() -> Result<()> {
+        use nerva::core::NeuronRole;
+
+        let mut settings: Settings = serde_json::from_value(settings())?;
+        settings.keyboard = "full".into();
+        settings.cells = 256;
+        let mut model = settings.build()?;
+        assert!(model.record_blocked_desktop_motion(Key::Numpad2, 0.5).is_err());
+        model.record_executed_keys(&[Key::Numpad2, Key::A])?;
+        assert!(model.record_blocked_desktop_motion(Key::A, 0.5).is_err());
+        assert!(model.record_blocked_desktop_motion(Key::Numpad2, f32::NAN).is_err());
+        let motor = model.network().neurons()
+            .filter(|cell| cell.role() == Some(NeuronRole::Motor))
+            .nth(Key::Numpad2.channel() as usize)
+            .unwrap()
+            .id();
+        let expected = model.next_observation_us() + 249;
+        model.record_blocked_desktop_motion(Key::Numpad2, 0.5)?;
+        let frame = Frame::new(8, 8, [16, 8, 128].repeat(64))?;
+        let mut events = Vec::new();
+        model.step_observed(&frame, WINDOW_US, |event| {
+            if let ObservationEvent::ExternalInput { target, time, amplitude } = event
+                && *amplitude == -0.5
+            {
+                events.push((*target, time.0));
+            }
+        })?;
+        assert_eq!(events, [(motor, expected)]);
+        Ok(())
+    }
+
+    #[test]
     fn passive_diagnostics_and_journal_restart_match_the_full_model() -> Result<()> {
         for seed in [42, 43] {
             let params = Settings {
@@ -592,6 +628,7 @@ mod tests {
                 motor_scale: None,
                 verify: false,
                 split_desktop_motor: false,
+                blocked_motion_inhibition: None,
                 bare: false,
             };
             let mut plain = params.build()?;

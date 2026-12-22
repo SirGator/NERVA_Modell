@@ -71,7 +71,8 @@ def prepare(root, folder, novel):
             journal.restore_frame(source, record["image"], dest)
         return str(dest)
 
-    history = [dict(frame=frame(folder, r), feedback=r["executed"]) for r in rows]
+    history = [journal.observation(frame(folder, r), r["executed"], r.get("blocked_feedback"))
+               for r in rows]
     request = dict(history=history, checkpoints=list(range(0, len(rows)+1, meta["steps"])),
                    horizon=4, stimuli=[frame(source, row) for source, row in probes])
     return request, rows, meta

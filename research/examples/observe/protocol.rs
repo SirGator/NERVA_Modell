@@ -1,5 +1,5 @@
-//! Only the construction settings, full frames and motor copies are shared
-//! with the live model. No intervention is accepted on that channel.
+//! The live model receives construction settings, full frames, motor copies
+//! and optional physical pointer-limit feedback.
 use nerva::math::Position3D;
 use nerva_qemu::{Result, keyboard::Key};
 use nerva_vm::model::{
@@ -43,6 +43,8 @@ pub struct Settings {
     pub verify: bool,
     #[serde(default)]
     pub split_desktop_motor: bool,
+    #[serde(default)]
+    pub blocked_motion_inhibition: Option<f32>,
     #[serde(default)]
     pub bare: bool,
 }
@@ -113,6 +115,26 @@ impl Settings {
 pub struct Input {
     pub frame: PathBuf,
     pub feedback: Vec<String>,
+    #[serde(default)]
+    pub blocked_motion: Option<String>,
+}
+
+impl Input {
+    pub fn apply_feedback(&self, model: &mut Model, inhibition: Option<f32>) -> Result<()> {
+        let executed = feedback(&self.feedback)?;
+        let blocked = if let Some(code) = &self.blocked_motion {
+            let strength = inhibition.ok_or("blocked motion input is unavailable in this run")?;
+            let key = feedback(std::slice::from_ref(code))?[0];
+            Some((key, strength))
+        } else {
+            None
+        };
+        model.record_executed_keys(&executed)?;
+        if let Some((key, strength)) = blocked {
+            model.record_blocked_desktop_motion(key, strength)?;
+        }
+        Ok(())
+    }
 }
 
 pub fn feedback(codes: &[String]) -> Result<Vec<Key>> {

@@ -72,8 +72,15 @@ impl Edges {
     }
 }
 
-fn read(model: &Model, step: &Step) -> Value {
-    let keys: Vec<_> = step.keys.iter().map(|k| k.qcode()).collect();
+fn read(model: &Model, step: &Step, split_desktop: bool) -> Value {
+    let desktop_keys;
+    let selected = if split_desktop {
+        desktop_keys = model.desktop_keys();
+        &desktop_keys
+    } else {
+        &step.keys
+    };
+    let keys: Vec<_> = selected.iter().map(|k| k.qcode()).collect();
     let motor: Vec<_> = model
         .config()
         .keyboard
@@ -90,6 +97,7 @@ fn probe(
     horizon: usize,
     block: Option<&[SynapseId]>,
     pending: &[Key],
+    split_desktop: bool,
 ) -> Result<Value> {
     let mut branch = state.diagnostic_fork()?;
     let cancelled = match block {
@@ -103,7 +111,7 @@ fn probe(
         for i in 0..horizon {
             fork.record_executed_keys(if i == 0 { pending } else { &[] })?;
             let step = fork.step(frame)?;
-            sequence.push(read(&fork, &step));
+            sequence.push(read(&fork, &step, split_desktop));
         }
         responses.push(sequence);
     }
@@ -117,6 +125,7 @@ fn panel(
     horizon: usize,
     regions: bool,
     pending: &[Key],
+    split_desktop: bool,
 ) -> Result<Value> {
     let mut state = model.diagnostic_fork()?;
     state.freeze()?;
@@ -124,9 +133,9 @@ fn panel(
     let mut out = json!({
         "initial_time":state.next_observation_us(),
         "synapses":state.network().synapse_count(),
-        "intact":probe(&state,stimuli,horizon,None,pending)?,
-        "sham":probe(&state,stimuli,horizon,Some(&[]),pending)?,
-        "no_vision":probe(&state,stimuli,horizon,Some(&edges.visual),pending)?,
+        "intact":probe(&state,stimuli,horizon,None,pending,split_desktop)?,
+        "sham":probe(&state,stimuli,horizon,Some(&[]),pending,split_desktop)?,
+        "no_vision":probe(&state,stimuli,horizon,Some(&edges.visual),pending,split_desktop)?,
     });
     if out["intact"] != out["sham"] {
         return Err("sham diverged".into());
@@ -135,9 +144,9 @@ fn panel(
         for group in 1..=8 {
             let [full, paired, other] = edges.blocks(group);
             out[format!("group{group}")] = json!({
-                "full":probe(&state,stimuli,horizon,Some(&full),pending)?,
-                "paired":probe(&state,stimuli,horizon,Some(&paired),pending)?,
-                "other":probe(&state,stimuli,horizon,Some(&other),pending)?,
+                "full":probe(&state,stimuli,horizon,Some(&full),pending,split_desktop)?,
+                "paired":probe(&state,stimuli,horizon,Some(&paired),pending,split_desktop)?,
+                "other":probe(&state,stimuli,horizon,Some(&other),pending,split_desktop)?,
             });
         }
     }
@@ -157,6 +166,7 @@ fn main() -> Result<()> {
             .is_some_and(|p| p.len() != plan.checkpoints.len())
         || plan.settings.verify
         || plan.settings.bare
+        || (plan.settings.split_desktop_motor && plan.settings.keyboard != "full")
     {
         return Err("invalid offline trial".into());
     }
@@ -177,7 +187,8 @@ fn main() -> Result<()> {
     let mut out = io::stdout().lock();
     for (n, item) in plan.history.iter().map(Some).chain([None]).enumerate() {
         if let Ok(index) = plan.checkpoints.binary_search(&n) {
-            let result = panel(&model, &stimuli, plan.horizon, plan.regions, &[])?;
+            let result = panel(&model, &stimuli, plan.horizon, plan.regions, &[],
+                               settings.split_desktop_motor)?;
             let mut item = json!({"n":n,"panel":result,"prefix":trajectory});
             if let Some(copies) = &plan.pending {
                 let keys = feedback(&copies[index])?;
@@ -185,7 +196,8 @@ fn main() -> Result<()> {
                 item["with_copy"] = if keys.is_empty() {
                     item["panel"].clone()
                 } else {
-                    panel(&model, &stimuli, plan.horizon, plan.regions, &keys)?
+                    panel(&model, &stimuli, plan.horizon, plan.regions, &keys,
+                          settings.split_desktop_motor)?
                 };
             }
             serde_json::to_writer(&mut out, &item)?;
@@ -194,9 +206,9 @@ fn main() -> Result<()> {
             trajectory.clear();
         }
         let Some(input) = item else { break };
-        model.record_executed_keys(&feedback(&input.feedback)?)?;
+        input.apply_feedback(&mut model, settings.blocked_motion_inhibition)?;
         let step = model.step(&Frame::read_ppm(&input.frame)?)?;
-        trajectory.push(read(&model, &step));
+        trajectory.push(read(&model, &step, settings.split_desktop_motor));
     }
     Ok(())
 }
@@ -233,20 +245,20 @@ mod tests {
             }
         }
         assert!(paired > 0);
-        let report = panel(&model, &[a.clone(), b], 2, true, &[])?;
+        let report = panel(&model, &[a.clone(), b], 2, true, &[], false)?;
         assert_eq!(
             report["no_vision"]["responses"][0],
             report["no_vision"]["responses"][1]
         );
         assert!(model.same_replay_state(&before));
         let keys = [Key::Left];
-        let copied = panel(&model, std::slice::from_ref(&a), 3, false, &keys)?;
+        let copied = panel(&model, std::slice::from_ref(&a), 3, false, &keys, false)?;
         let mut reference = model.diagnostic_fork()?;
         reference.freeze()?;
         for i in 0..3 {
             reference.record_executed_keys(if i == 0 { &keys } else { &[] })?;
             let step = reference.step(&a)?;
-            assert_eq!(copied["intact"]["responses"][0][i], read(&reference, &step));
+            assert_eq!(copied["intact"]["responses"][0][i], read(&reference, &step, false));
         }
         assert!(model.same_replay_state(&before));
         Ok(())

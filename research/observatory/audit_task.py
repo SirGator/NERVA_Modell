@@ -92,16 +92,22 @@ def audit(folder):
                 or not meta.get("document", {}).get("preopened")))):
         raise ValueError("invalid release clock")
     cursor, previous = 0, []
+    blocked_feedback = None
+    inhibition = meta["config"].get("blocked_motion_inhibition")
     if fresh_file:
         parent = Path(meta["parent"])
         if journal.fingerprint(parent / "meta.json") != meta["parent_hash"]:
             raise ValueError("changed model source")
-        previous = journal.native_feedback(journal.validated(parent), header)
+        old = journal.validated(parent)
+        previous = journal.native_feedback(old, header)
+        blocked_feedback = old["native"].get("last_blocked_motion")
     counts = Counter()
     pointer = [16384, 16384]
     for i, row in enumerate(rows):
         if row["executed"] != previous:
             raise ValueError(f"action copy differs at step {i}")
+        if row.get("blocked_feedback") != blocked_feedback:
+            raise ValueError(f"blocked motion feedback differs at step {i}")
         sent = physical_channels(meta["mode"], layout, row)
         if (i + 1) % period:
             sent = []
@@ -119,6 +125,7 @@ def audit(folder):
                 raise ValueError("device event preceded the neural decision")
             actual.append((item["type"], item["values"]))
             cursor += 1
+        blocked_motion = None
         if meta["mode"] == "tap":
             expected = [("keys", sent)]
             if sent:
@@ -130,7 +137,12 @@ def audit(folder):
                 if key in DESKTOP_MOVES:
                     target = [min(32767, max(0, p+1024*step))
                               for p, step in zip(pointer, DESKTOP_MOVES[key])]
-                    counts["blocked_moves" if target == pointer else "position_changes"] += 1
+                    if target == pointer:
+                        counts["blocked_moves"] += 1
+                        if inhibition is not None:
+                            blocked_motion = key
+                    else:
+                        counts["position_changes"] += 1
                     pointer = target
                     expected.append(("abs", pointer))
                     counts["moves"] += 1
@@ -144,6 +156,9 @@ def audit(folder):
             raise ValueError("unsupported physical device profile")
         if actual != expected:
             raise ValueError(f"device events differ at step {i}")
+        if row.get("blocked_motion") != blocked_motion:
+            raise ValueError(f"recorded travel limit differs at step {i}")
+        blocked_feedback = blocked_motion
         counts["active_outputs"] += bool(sent)
         counts["twin_matches"] += row["identical"] is True
     if cursor != len(events):

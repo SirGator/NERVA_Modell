@@ -36,13 +36,19 @@ def check(source, dest, timeout, split=None):
                 raise ValueError("gap in journal")
             if split is not None and row["executed"] != (results[-1]["sent"] if i else []):
                 raise ValueError("feedback is not the last physical action")
+            blocked = row.get("blocked_feedback")
+            if split is not None and blocked != (results[-1].get("blocked_motion") if i else None):
+                raise ValueError("feedback is not the last physical travel limit")
             if previous != row["image"]:
                 journal.restore_frame(source, row["image"], frame)
                 previous = row["image"]
-            observed = query(dict(frame=str(frame), feedback=row["executed"]))
+            observed = query(journal.observation(frame, row["executed"], blocked))
             mismatch = [field for field in ("keys", "motor", "start", "end") if observed[field] != row[field]]
-            results.append(dict(i=i, input=row["image"], executed=row["executed"], sent=row.get("sent"),
-                                mismatch=mismatch, observed=observed))
+            check = dict(i=i, input=row["image"], executed=row["executed"], sent=row.get("sent"),
+                         mismatch=mismatch, observed=observed)
+            if metadata["config"].get("blocked_motion_inhibition") is not None:
+                check.update(blocked_feedback=blocked, blocked_motion=row.get("blocked_motion"))
+            results.append(check)
             journal.store(dest / "checks.json.gz", results)
             print(i, observed["model_us"], mismatch, flush=True)
             if mismatch:
@@ -67,6 +73,8 @@ def check(source, dest, timeout, split=None):
     for row, check in zip(journal.entries(source), results, strict=True):
         if (row["image"] != check["input"] or row["executed"] != check["executed"]
                 or row.get("sent") != check["sent"]
+                or row.get("blocked_feedback") != check.get("blocked_feedback")
+                or row.get("blocked_motion") != check.get("blocked_motion")
                 or any(row[k] != check["observed"][k] for k in ("keys", "motor", "start", "end"))):
             raise ValueError("source changed")
     report = dict(checked=n, elapsed=time.monotonic()-started,

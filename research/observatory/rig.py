@@ -49,11 +49,14 @@ class Device:
     def direction(self, dx, dy, origin):
         if self.pointer is None:
             self.move(30*dx, 30*dy, origin)
-        else:
-            # One step is 1/32 of the screen extent on either axis.
-            self.pointer = [min(32767, max(0, p + 1024*d))
-                            for p, d in zip(self.pointer, (dx, dy))]
-            self.move(*self.pointer, origin, absolute=True)
+            return False
+        # One step is 1/32 of the screen extent on either axis.
+        target = [min(32767, max(0, p + 1024*d))
+                  for p, d in zip(self.pointer, (dx, dy))]
+        self.move(*target, origin, absolute=True)
+        blocked = target == self.pointer
+        self.pointer = target
+        return blocked
 
     def send(self, events):
         if events:

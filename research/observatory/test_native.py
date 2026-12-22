@@ -75,6 +75,26 @@ class NativeTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     journal.native_feedback(m, head | changed)
 
+    def test_native_checkpoint_requires_the_recorded_pending_blocked_motion(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            model = folder / "model.nvm"
+            model.write_bytes(b"checkpoint")
+            (folder / "journal.jsonl").write_text(
+                '{"i":0,"end":50000,"sent":["kp_2"],"blocked_motion":"kp_2"}\n'
+            )
+            digest = journal.fingerprint(model)
+            meta = dict(binary=digest, observations=1, native=dict(
+                offset=1, sha256=digest, last_sent=["kp_2"], last_blocked_motion="kp_2",
+            ))
+            real = journal.fingerprint
+            with patch.object(journal, "fingerprint", side_effect=lambda file=None: real(file) if file else digest):
+                self.assertEqual(journal.native_input(folder, meta), model)
+                for wrong in (None, "kp_4"):
+                    changed = meta | {"native": meta["native"] | {"last_blocked_motion": wrong}}
+                    with self.assertRaises(ValueError):
+                        journal.native_input(folder, changed)
+
     @unittest.skipUnless(journal.BINARY.exists(), "build --release --example observe")
     def test_no_partial_on_cancel_and_restart_at_last_action(self):
         settings = dict(seed=51,cells=32,resolution=8,rgb=False,coding="poisson",

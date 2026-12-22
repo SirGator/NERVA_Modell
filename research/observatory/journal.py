@@ -113,6 +113,7 @@ def native_input(folder, meta):
     for last in entries(folder):
         pass
     if (last is None or last["i"]+1 != meta["observations"] or last["sent"] != meta["native"]["last_sent"]
+            or last.get("blocked_motion") != meta["native"].get("last_blocked_motion")
             or last["end"] != meta["native"]["offset"] * 50_000):
         raise ValueError("saved time or action copy differs from the recorded trajectory")
     return model
@@ -139,7 +140,14 @@ def replay(folder, query, *, limit=None, substitute=False):
             if previous != row["image"]:
                 restore_frame(folder, row["image"], path)
                 previous = row["image"]
-            observed = query(dict(frame=str(path), feedback=row["executed"]))
+            observed = query(observation(path, row["executed"], row.get("blocked_feedback")))
             if not substitute and any(observed[key] != row[key] for key in ("keys", "motor", "start", "end")):
                 raise RuntimeError(f"replay diverged at {row['i']}")
             yield row, observed
+
+
+def observation(frame, executed, blocked):
+    request = dict(frame=str(frame), feedback=executed)
+    if blocked is not None:
+        request["blocked_motion"] = blocked
+    return request

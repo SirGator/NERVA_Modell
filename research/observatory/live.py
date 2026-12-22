@@ -2,6 +2,7 @@
 import argparse
 from contextlib import nullcontext
 from hashlib import sha256
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -26,7 +27,9 @@ def model_settings(args):
                 fanout=args.fanout, architecture=args.architecture, verify=args.verify,
                 pair_stdp=args.pair_stdp, distributed=args.distributed, motor_scale=args.motor_scale,
                 **({"rate_correction": True} if args.rate_correction else {}),
-                **({"split_desktop_motor": True} if args.split_desktop_motor else {}))
+                **({"split_desktop_motor": True} if args.split_desktop_motor else {}),
+                **({"blocked_motion_inhibition": args.blocked_motion_inhibition}
+                   if args.blocked_motion_inhibition is not None else {}))
 
 
 MODIFIERS = frozenset("shift shift_r ctrl ctrl_r alt alt_r meta_l meta_r".split())
@@ -60,6 +63,7 @@ def transmitted(mode, layout, result, index, period):
 
 
 def apply(device, codes, origin, mode, delay):
+    blocked = None
     if mode in ("desktop", "desktop-peak"):
         # A numeric keypad used as mouse keys. No targets or app shortcuts.
         keyboard = [k for k in codes if k not in DESKTOP_POINTER]
@@ -67,7 +71,8 @@ def apply(device, codes, origin, mode, delay):
         try:
             for code in codes:
                 if code in DESKTOP_MOVES:
-                    device.direction(*DESKTOP_MOVES[code], origin)
+                    if device.direction(*DESKTOP_MOVES[code], origin):
+                        blocked = code
                 elif code in DESKTOP_BUTTONS:
                     device.click(DESKTOP_BUTTONS[code], origin)
             if keyboard:
@@ -91,6 +96,7 @@ def apply(device, codes, origin, mode, delay):
         device.tap(codes, origin, min(0.06, delay / 2))
     else:
         device.set_keys([], origin)
+    return blocked
 
 
 def restore_model(parent, query, header, config):
@@ -178,6 +184,9 @@ def run(args):
             raise ValueError("cannot add rate correction to an existing checkpoint")
         if args.split_desktop_motor and not old["config"].get("split_desktop_motor"):
             raise ValueError("cannot change the motor groups of an existing checkpoint")
+        if (args.blocked_motion_inhibition is not None
+                and args.blocked_motion_inhibition != old["config"].get("blocked_motion_inhibition")):
+            raise ValueError("cannot change blocked motion feedback on an existing checkpoint")
     if parent:
         config = old["config"]
         if not old.get("snapshot") or "completed" not in old:
@@ -214,6 +223,11 @@ def run(args):
         raise ValueError("desktop mouse keys require the full keyboard")
     if config.get("split_desktop_motor") and args.mode not in ("desktop", "desktop-peak"):
         raise ValueError("split desktop motor output requires desktop mouse keys")
+    inhibition = config.get("blocked_motion_inhibition")
+    if inhibition is not None and (
+        not config.get("split_desktop_motor") or not math.isfinite(inhibition) or inhibition <= 0
+    ):
+        raise ValueError("blocked motion requires split desktop motor and positive finite inhibition")
     iso = (state / "iso.sha256").read_text().split()[0]
     if parent and iso != old["iso"]:
         raise ValueError("checkpoint belongs to another guest image")
@@ -271,6 +285,7 @@ def run(args):
             executed = journal.native_feedback(old, header)
         else:
             executed = restore_model(parent, query, header, config) if parent else []
+        blocked = old["native"].get("last_blocked_motion") if load_model else None
         samples = Resources(pid)
         camera = Path(temp) / "camera.ppm"
         journal.store(folder / "header.json.gz", header)
@@ -290,6 +305,8 @@ def run(args):
                 device = Device(stream, action)
                 if args.mode in ("pointer", "desktop", "desktop-peak"):
                     device.configure_pointer(old.get("pointer") if parent else None)
+                if inhibition is not None and device.pointer is None:
+                    raise ValueError("blocked motion feedback requires an absolute pointer")
                 recorder = None if args.decision_frames_only else Recorder(state, folder)
                 capture = nullcontext() if recorder is None else recorder.capture()
                 index = 0
@@ -317,10 +334,10 @@ def run(args):
                                     recorder.check()
                                 request(stream, "screendump", filename=str(camera))
                                 t = now()
-                                result = query(dict(frame=str(camera), feedback=executed))
+                                result = query(journal.observation(camera, executed, blocked))
                                 decided = now()
                                 keys = transmitted(args.mode, header["keys"], result, index, args.act_every)
-                                apply(device, keys, "neuronal", args.mode, args.delay)
+                                blocked_motion = apply(device, keys, "neuronal", args.mode, args.delay)
                                 image = journal.save_frame(folder, camera)
                                 row = dict(i=index, t=t, decided=decided, phase=phase, app=app,
                                            image=image, executed=executed, sent=keys, system=samples.read())
@@ -331,6 +348,9 @@ def run(args):
                                 row.update(formed=len(result["growth"]), removed=len(result["pruned"]),
                                            structure=result["structure"] is not None,
                                            identical=result.pop("identical", None))
+                                if inhibition is not None:
+                                    row.update(blocked_feedback=blocked, blocked_motion=blocked_motion)
+                                    blocked = blocked_motion
                                 journal.store(folder / "windows" / f"{index}.json.gz", result)
                                 print(journal.compact(row), file=log, flush=True)
                                 executed = keys
@@ -356,6 +376,8 @@ def run(args):
     if save_model:
         meta["native"] = dict(sha256=journal.fingerprint(save_model),
                               offset=header.get("offset", 0) + index, last_sent=executed)
+        if blocked is not None:
+            meta["native"]["last_blocked_motion"] = blocked
     meta.update(completed=time.time(), observations=index,
                 journal_sha256=journal.fingerprint(folder / "journal.jsonl"))
     journal.store(folder / "meta.json", meta)
@@ -394,6 +416,8 @@ def main():
                         help="leave application choice to the model throughout the session")
     parser.add_argument("--split-desktop-motor", action="store_true",
                         help="read one mouse channel and one ordinary key independently")
+    parser.add_argument("--blocked-motion-inhibition", type=float,
+                        help="local inhibitory pulse after a desktop direction hits the travel limit")
     parser.add_argument("--social", choices=tuple(classroom.KEYS),
                         help="external classroom condition for task-free exploration")
     parser.add_argument("--partner-port", type=int, default=11434)

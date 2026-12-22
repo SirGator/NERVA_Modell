@@ -1010,6 +1010,13 @@ impl Model {
                 "isolated motor stimulus requires frozen rules and disabled feedback".into(),
             );
         }
+        if offset_us >= WINDOW_US - 1 || !amplitude.is_finite() || amplitude <= 0.0 {
+            return Err("invalid isolated motor stimulus".into());
+        }
+        self.schedule_motor_input(key, offset_us, amplitude)
+    }
+
+    fn schedule_motor_input(&mut self, key: Key, offset_us: u64, amplitude: f32) -> Result<()> {
         let index = self
             .config
             .keyboard
@@ -1017,9 +1024,6 @@ impl Model {
             .iter()
             .position(|candidate| *candidate == key)
             .ok_or("motor key is outside the configured layout")?;
-        if offset_us >= WINDOW_US - 1 || !amplitude.is_finite() || amplitude <= 0.0 {
-            return Err("invalid isolated motor stimulus".into());
-        }
         self.simulation.schedule_external_input(
             SimTime(
                 self.next_start
@@ -1105,6 +1109,22 @@ impl Model {
         self.executed_keys.sort();
         self.executed_keys.dedup();
         Ok(())
+    }
+
+    /// Return a local inhibitory input to the motor neuron whose executed
+    /// desktop direction met the physical travel limit. Other channels still
+    /// compete through the ordinary spike readout.
+    pub fn record_blocked_desktop_motion(&mut self, key: Key, inhibition: f32) -> Result<()> {
+        if !matches!(key, Key::Numpad2 | Key::Numpad4 | Key::Numpad6 | Key::Numpad8)
+            || !self.executed_keys.contains(&key)
+        {
+            return Err("blocked motion requires an executed desktop direction".into());
+        }
+        if !inhibition.is_finite() || inhibition <= 0.0 {
+            return Err("blocked motion inhibition must be positive and finite".into());
+        }
+        // Use the same short proprioceptive feedback delay as Baby-1.
+        self.schedule_motor_input(key, 249, -inhibition)
     }
 
     fn is_core(&self, id: NeuronId) -> bool {

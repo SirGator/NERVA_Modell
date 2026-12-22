@@ -75,3 +75,56 @@ python3 -m observatory.motor_audit "$OUT"/{baseline,split,split-frozen}
 Private Eingabebilder, Link- und Rechtsklickprotokolle,
 Replay und genaue Aufrufe liegen unter
 `nerva-split-desktop-FzujLAlp`.
+
+## Lokale Rückmeldung am Bildschirmrand
+
+Bei aktivem `--blocked-motion-inhibition 0.5` meldet das
+absolute Gerät einen tatsächlich gesendeten Richtungsbefehl
+ohne Ortsänderung zurück. Der betroffene Motorkanal erhält
+im Modell einen negativen Eingangsimpuls 250 µs nach dem
+vorherigen Fensterende. Teilbewegungen bis zum Rand gelten
+als wirksam. Die reguläre Aktionskopie bleibt erhalten.
+Das Journal speichert beobachteten Stillstand und zugestellte
+Rückmeldung getrennt. Beim Fortsetzen gehört auch ein
+noch ausstehender Impuls zum gemeinsamen Checkpoint.
+
+Im Archivtest blieben die ersten 256 Kamerabilder und
+ausgeführten Aktionen des Bibliothekslaufs fest. In den
+96 Fenstern nach blockierten Bewegungen wiederholte die
+Basis denselben Richtungskanal 49-mal. Mit Stärke 0,5
+waren es 43 Wiederholungen und mit Stärke 2,0 waren es 35.
+Beide Varianten erzeugten in diesen Fenstern null alternative
+Richtungen und null Klicks. Eine geringere Wiederholung
+einer Richtung kann daher auch durch Radaktionen oder
+Stille im Mauskanal entstehen.
+
+Im geschlossenen Regelkreis liefen pro Arm 192 Fenster
+auf dem vollständigen Debian-Desktop mit der getrennten
+Geräteauswahl. Je Seed waren die verglichenen Startbilder
+pixelgleich. Bei Seed 55 musste der Kontrollarm wiederholt
+werden, da das ursprüngliche Startbild im oberen Panel
+abwich. Das Geräteaudit prüfte für jeden Arm die Reihenfolge
+der realen Ausgaben und die zugehörigen Rückmeldungen.
+
+| Seed | Rückmeldung | Blockierte Bewegungen | Ortsänderungen | Klicks | Verschiedene Handlungsmuster |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 54 | Aus | 36 | 42 | 9 | 94 |
+| 54 | Stärke 0,5 | 45 | 35 | 7 | 92 |
+| 55 | Aus | 58 | 36 | 51 | 101 |
+| 55 | Stärke 0,5 | 46 | 38 | 56 | 110 |
+
+Der Effekt auf die Exploration hatte bei den beiden Seeds
+unterschiedliche Vorzeichen. Der Versuch liefert daher
+keinen reproduzierbaren Vorteil für diesen Impuls. Die
+Rückmeldung bleibt standardmäßig deaktiviert. Die Armreihenfolge
+des zweiten Seeds änderte sich durch die Wiederholung.
+Frühe spontane Handlungen und Effekte werden separat von
+späterem Wiederabruf und Zielerfolg ausgewertet.
+[Zähler und Fingerabdrücke](desktop-blocked-motion.csv)
+
+Zur Wiederholung eignen sich die Aufrufe aus dem physischen
+Vergleich mit `--steps 192 --split-desktop-motor --decision-frames-only`.
+Der zweite Arm erhält zusätzlich
+`--blocked-motion-inhibition 0.5 --match-start "$OUT/baseline/start.png"`.
+Originalbefehle, Archivvarianten und Audit der Wiederholung liegen
+privat unter `nerva-blocked-desktop-FunkJbJR`.

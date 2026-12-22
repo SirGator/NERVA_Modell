@@ -166,8 +166,13 @@ class ObservationTests(unittest.TestCase):
         self.assertEqual([len(c.kwargs["events"]) for c in request.call_args_list], [2, 1, 1])
         request.return_value = [dict(absolute=True, current=True)]
         device.configure_pointer([100, 32000])
-        device.direction(-1, 1, "neuronal")
+        self.assertFalse(device.direction(-1, 1, "neuronal"))
         self.assertEqual(device.pointer, [0, 32767])
+        self.assertTrue(device.direction(0, 1, "neuronal"))
+        self.assertEqual(live.apply(device, ["kp_2"], "neuronal", "desktop", 0.2), "kp_2")
+        self.assertIsNone(live.apply(device, ["kp_8"], "neuronal", "desktop", 0.2))
+        self.assertEqual(journal.observation("frame.ppm", ["kp_2"], "kp_2"),
+                         dict(frame="frame.ppm", feedback=["kp_2"], blocked_motion="kp_2"))
         live.apply(device, ["ret"], "neuronal", "pointer", 0.2)
         self.assertEqual([x["values"] for x in messages[-2:]], [["left", True], ["left", False]])
         self.assertFalse(device.buttons)
