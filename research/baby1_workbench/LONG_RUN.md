@@ -2583,3 +2583,25 @@ unterschiedliche Aktionen bei identischem Bild und identischen
 Quorumszeiten. Am Ende der ersten Modellminute lag die Zahl
 der blockierten Bewegungen in beiden Armen über 90 Prozent
 aller Schritte. Der Stundenvergleich läuft weiter.
+
+### Vollständiges Wiederverwendungsintervall im Vierarm-Lauf
+
+Alle vier Arme erreichten den Stundencheckpoint bei Schritt
+150.000. Die folgende gepaarte Auswertung umfasst die
+50 Modellminuten nach der Exploration, von Schritt 25.001
+bis 150.000, mit Seed 90602.
+
+| Arm | Sichtbare Aufrufe | Aus der Exploration erneut genutzte Funktionen | Positionswechsel | Wiedereintritte in Positionszyklen |
+| --- | ---: | ---: | ---: | ---: |
+| Native Losregel | 0 | 0 | 35.771 | 20.843 |
+| Lokale Motoranpassung | 33 | 3 | 119.477 | 113.276 |
+| Eingefroren | 1 | 0 | 24.395 | 3.136 |
+| Zufall | 14.962 | 12 | 60.377 | 7.512 |
+
+Die Motoranpassung ermöglichte in diesem Seed einzelne
+erneute Funktionsaufrufe. Gemessen an Aufrufen und abgedeckten
+Funktionen blieb sie deutlich hinter der Zufallskontrolle.
+Rund 95 Prozent ihrer Positionswechsel waren Wiedereintritte
+in Zweierzyklen. Wiederverwendung ist hier über erneut
+beobachtete Funktionsaufrufe operationalisiert. Gezielte
+Auswahl und ein Vorteil gegenüber Zufall bleiben offen.
