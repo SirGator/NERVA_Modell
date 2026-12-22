@@ -2247,3 +2247,23 @@ Der Vergleich prüft, ob die Funktionsnutzung und
 Wiederverwendung bei fortgesetztem lokalen Lernen
 über längere Zeiträume auftreten. Die 24-Stunden-
 Auswertung hat noch nicht begonnen.
+
+### Wiederaufnahme ohne Systemzeiger bis Schritt 2.500
+
+Beide optisch kontrollierten Läufe wurden bei
+Schritt 128 aus den jeweiligen Modell- und
+VM-Checkpoints wiederaufgenommen. Der Audit
+bestätigte in beiden Läufen genau diesen
+Neustart und den Endpunkt bei Schritt 2.500.
+
+Über alle 2.500 Schritte stimmten Eingangs- und
+Folgebild-Hashes, native Modellresultate,
+Aktionsquittungen und Cursorpositionen exakt
+überein. Die abschließenden Modellcheckpoint-
+Dateien hatten denselben Hash. Beide Läufe
+erzielten genau einen sichtbaren Aufruf
+(Schreiben) und 794 blockierte Bewegungen.
+Damit ist die Reproduzierbarkeit über eine
+Modellminute mit einer Wiederaufnahme für
+diesen Seed und diesen Gast-Build bestätigt.
+Ein Lernerfolg geht daraus nicht hervor.
