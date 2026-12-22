@@ -2638,3 +2638,28 @@ nach dem zweiten Checkpoint ab. Der
 adaptive Block läuft weiter. Die Rohdaten
 stehen als `adaptive-second-paired-prefix-100.json`
 im Ordner der Regelvergleiche.
+
+In den ersten 200 Fenstern des zweiten
+Anschlussblocks sendete der adaptive Arm
+durchgehend Aktionen. Der Kontrollarm
+sendete in neun Fenstern. Über die
+Checkpoint-Grenze hinweg wiederholte der
+adaptive Arm 127 der im ersten Block
+beobachteten Tastenkombinationen und
+zeigte 37 erstmals beobachtete
+Kombinationen. Im Kontrollarm waren acht
+Kombinationen wiederkehrend und eine neu.
+
+Unter den 91 wirksamen Zeigerbewegungen
+des adaptiven Arms wurden 26
+Rückkehrbewegungen gezählt. Eine davon
+kehrte zur vorletzten Position aus dem
+vorherigen Block zurück und ist nur
+bei fortgeführter Zählung sichtbar.
+Die Wiederkehr derselben Tastenkombination
+misst eine Verhaltensähnlichkeit. Sie
+prüft weder den Erhalt einer bestimmten
+Assoziation noch deren zielgerichteten
+Abruf. Das Protokoll steht als
+`adaptive-second-paired-prefix-200.json`
+im Ordner der Regelvergleiche.
