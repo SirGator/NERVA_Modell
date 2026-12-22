@@ -3372,3 +3372,22 @@ außerdem 1.199 Aktionsfenster,
 blockierte Bewegungen. Die
 Kampagne hat den Folgeblock
 aus diesem Checkpoint gestartet.
+
+Die Wiederholung des gekreuzten
+400-Fenster-Laufs vom späteren Checkpoint
+bestätigte die Motorspikes und die Zahl
+aktiver Fenster in allen acht Abschnitten
+exakt. Ohne Homöostase entspricht der
+früher protokollierte Stromwert
+−3,886842 dem Median am Abschnittsende.
+Der Mittelwert derselben Motorzellen
+beträgt −3,906730. Mit Homöostase weichen
+die früher ausgegebenen Werte sowohl
+vom Mittelwert als auch vom Median am
+Abschnittsende ab. Die frühere Aggregation
+ist dafür nicht eindeutig rekonstruierbar.
+Die Aussagen zur Motoraktivität beruhen
+auf den übereinstimmenden Zählungen.
+Der Bericht
+`adaptive-homeostasis-crossed-late-current-statistics.json`
+weist beide Stromkennzahlen explizit aus.
