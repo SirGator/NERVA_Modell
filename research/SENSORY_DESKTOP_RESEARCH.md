@@ -1409,3 +1409,15 @@ Ausschnitts und prüft bei verdeckter Leiste nicht, welche
 Anwendung fokussiert war. Die Bildprüfung ist in
 `nerva-action-timing-IBUNpeiY/action-reuse.kMi1thsi/application-visibility.json`
 gesichert.
+
+Der zweite physische Netzstart der separaten Plastizitätsprobe
+ergab nach je einer Modellminute 583 Handlungsmuster im
+Basisarm, 342 mit halbierter LTD und 395 mit adaptiver
+Metaplastizität. Die Motorgewichtssumme betrug im festen Arm
+133,019 und im adaptiven Arm 144,095. Der Geräte-Audit
+bestätigte je Arm alle 1.200 Fenster. Die Kameraprüfung
+fand in keinem der drei Journale von Seed 55 einen
+anhaltenden Treffer des Anmeldemerkmals. Das Muster aus
+Seed 54 wiederholte sich damit im zweiten Netzstart. Der
+adaptive Arm lag bei der Handlungsvielfalt zwischen
+festem LTD-Eingriff und Basisarm.
