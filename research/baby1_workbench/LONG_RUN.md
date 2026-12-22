@@ -2058,3 +2058,31 @@ Fensterarm fiel die Alternative in diesem Intervall
 außerhalb der 15-µs-Auswahl. Der Befund ergänzt
 den geplanten Vergleich mit Rückmeldung aus der
 Umgebung. Er belegt keine Wirkung dieser Rückmeldung.
+
+## Laufzeitprofil der geschlossenen VM-Schleife
+
+Ein eigener Durchlauf mit dem bereits verwendeten
+nativen Quorumsfenster-Build und Seed 90602 erfasste
+128 Modellschritte. Der Checkpoint wurde mit dem
+regulären Journal-Audit geprüft. Die Zeiten sind
+inklusiv je Phase gemessen. Boot und Checkpoint-
+Speicherung sind aus der Schleifenzeit ausgeschlossen.
+
+| Phase | Hostzeit für 128 Schritte | Anteil an der Schleifenzeit |
+| --- | ---: | ---: |
+| Modellschritt einschließlich Übergabe des Bilds | 4,789 s | 32,8 % |
+| Aktionsausführung einschließlich frischer Bildprüfung | 1,397 s | 9,6 % |
+| Prüfung auf stabiles Folgebild | 8,412 s | 57,6 % |
+| Gesamte gemessene Schleife | 14,599 s | 100 % |
+
+Die Folgebildprüfung las 434 Bilder, im Mittel 3,39
+pro Modellschritt. Die vorgesehenen Warteintervalle
+zwischen diesen Abfragen summierten sich auf
+6,120 s. Bei 24 ms Modellzeit pro Schritt
+entsprach die gemessene Schleife 3,072 s Modellzeit.
+Die größte gemessene Phase war damit die
+Folgebildprüfung. Die Messung gilt für diesen
+kurzen Lauf unter Hintergrundlast. Sie verändert
+weder die Bildprüfung noch die VM-Eingaben.
+Der lokale Rohbericht liegt unter
+`baby1-vm-timing.ubbt9lc5/timing.json`.
