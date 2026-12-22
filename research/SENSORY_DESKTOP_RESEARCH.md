@@ -3068,3 +3068,41 @@ Desktopversuchs ohne die
 Regel. Die Daten stehen als
 `adaptive-second-homeostasis-ablation-400.json`
 im Ordner der Regelvergleiche.
+
+Der Vergleich mit längerer gemeinsamer
+Vorgeschichte ist abgeschlossen. Beide
+Netze erhielten insgesamt 1.360
+Startbeobachtungen unter derselben
+Ausgangsregel. Pro Seed starteten beide
+Lernarme aus demselben gespeicherten
+Modellstand und erhielten dieselben
+400 Prüfbeobachtungen.
+
+| Seed | Summe der Motorvektorwerte ohne Metaplastizität | Mit Metaplastizität | Änderung |
+| --- | ---: | ---: | ---: |
+| 54 | 101.081 | 112.877 | +11,67 % |
+| 55 | 104.781 | 115.068 | +9,82 % |
+
+Alle vier Arme blieben in allen 400
+Fenstern motorisch aktiv. In den
+Kontrollarmen sank die Summe vom
+ersten zum letzten 100-Fenster-
+Abschnitt. Mit Metaplastizität blieb
+sie über die Abschnitte nahe am
+Startwert oder stieg leicht. Der
+qualitative Einbruch des älteren
+Desktop-Kontrollarms ließ sich auch
+nach dieser längeren Replay-
+Vorgeschichte nicht reproduzieren.
+Damit ist der quantitative Effekt
+auf die Motorstärke für zwei Seeds
+unter dieser konkreten Replay-
+Bedingung beobachtet. Ein
+allgemeiner Schutz vor motorischem
+Verstummen in geschlossenen
+Desktopläufen ist daraus nicht
+abzuleiten.
+Die Berichte stehen als
+`matched-seed-54-aged-report.json`
+und `matched-seed-55-aged-report.json`
+im Ordner der Regelvergleiche.
