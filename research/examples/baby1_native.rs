@@ -27,6 +27,8 @@ mod sensory {
 #[allow(dead_code)]
 #[path = "../sensor_adaptation/receptors.rs"]
 mod receptors;
+#[path = "baby1_native/receptor_probe.rs"]
+mod receptor_probe;
 
 use nerva::{
     config::{HomeostasisConfig, LearningConfig, NeuronConfig, RuntimeConfig},
@@ -445,14 +447,23 @@ impl Agent {
         width: usize,
         height: usize,
         timing: bool,
-        mut handles: impl FnMut(&ObservationEvent) -> bool,
+        handles: impl FnMut(&ObservationEvent) -> bool,
     ) -> Result<Value> {
-        let origin = self.clock.checked_mul(STEP_US).ok_or("frame clock")?;
         let pulses = match &mut self.adapting_receptors {
             Some(receptors) => receptor_pulses(receptors, rgb, width, height, SENSORY_RESIDUAL_GAIN)?,
             None => transduce(rgb, width, height)?,
         };
-        for &(t, a) in &pulses {
+        self.run_pulses(&pulses, timing, handles)
+    }
+
+    fn run_pulses(
+        &mut self,
+        pulses: &[(u64, usize)],
+        timing: bool,
+        mut handles: impl FnMut(&ObservationEvent) -> bool,
+    ) -> Result<Value> {
+        let origin = self.clock.checked_mul(STEP_US).ok_or("frame clock")?;
+        for &(t, a) in pulses {
             self.tissue
                 .schedule_external_input(SimTime(origin + t), nid(a), 1.125)?;
         }
@@ -768,6 +779,9 @@ enum Request {
 
 fn main() -> Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if args.as_slice() == ["--probe-receptors"] {
+        return receptor_probe::run(std::io::stdin().lock(), std::io::stdout().lock());
+    }
     let mut agent = match args.as_slice() {
         [kind, seed, _, mode, options @ ..] if kind == "--stream" => {
             let competition = match options {
@@ -784,7 +798,8 @@ fn main() -> Result<()> {
         [kind, path] if kind == "--resume" => Agent::resume(Path::new(path))?,
         _ => {
             return Err(
-                "use --stream SEED FAMILY MODE [--competition SETTING] or --resume FILE".into(),
+                "use --stream SEED FAMILY MODE [--competition SETTING], --resume FILE or --probe-receptors"
+                    .into(),
             );
         }
     };

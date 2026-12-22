@@ -261,3 +261,44 @@ Verwendet wird der ursprüngliche native Build über
 `baby1-last-minute-before-layout.json` und `baby1-27500.json`
 unter `nerva-action-timing-IBUNpeiY`. Dort finden sich auch
 die Gastproben und der gesicherte Checkpoint.
+
+### Rezeptorspur nach dem Layoutwechsel
+
+Ein Offline-Vergleich wiederholte das verschobene Bild an
+jeder der beiden Zeigerpositionen für 128 Modellfenster.
+Alle Arme begannen am selben Modellcheckpoint. Die vorhandene
+Rezeptoradaption verwendet den räumlich zentrierten Unterschied
+zur lokalen Rezeptorspur mit Verstärkung vier. Als Vorgeschichte
+diente das Bild des ursprünglichen Layouts an derselben Position.
+Die Initialisierung der Rezeptorspur schritt die neuronale Uhr
+nicht voran. Die Kontrolle mit dem verschobenen Bild als
+Rezeptorvorgeschichte war über alle 128 Fenster mit dem
+unveränderten Kontrastencoder identisch.
+
+| Zeigerposition | Encoder | Fenster mit mindestens zwei Quoren | Bewegungsbefehle | Klickbefehle |
+| --- | --- | ---: | ---: | ---: |
+| (340, 194) | Kontrast | 0/128 | 0 | 0 |
+| (340, 194) | Rezeptorspur des ursprünglichen Layouts | 128/128 | 86 | 21 |
+| (1036, 554) | Kontrast | 0/128 | 0 | 0 |
+| (1036, 554) | Rezeptorspur des ursprünglichen Layouts | 126/128 | 103 | 0 |
+
+Der Kontrastencoder wählte in jeder Probe ausschließlich `b`.
+Mit der anderen Rezeptorvorgeschichte standen weitere
+Motorkanäle zur Verfügung. Der unveränderte Stundenlauf
+beendete inzwischen die zweite Minute nach dem Layoutwechsel.
+Auch die 2.500 Fenster nach Wiederaufnahme am Checkpoint
+enthielten ausschließlich `b` und keine Ortsänderung.
+
+Die Rezeptorprobe umfasst einen Modellzustand und je ein
+festes Bild pro Position. Die Befehle wurden im Offline-Versuch
+protokolliert. Eine Änderung des realen Gastverhaltens erfordert
+eine Probe mit Rückwirkung jeder Handlung auf das Folgebild.
+
+```bash
+python3 -B -m baby1_workbench.receptor_context "$SAVED_PAIR/model.ndm" \
+  "$OUT/quorum-context" "$OUT/receptor-context" \
+  --binary "$PROBE_BUILD" --windows 128
+```
+
+Die sechs Replays und die geprüfte Fortsetzung bei Schritt
+30.000 liegen unter `nerva-action-timing-IBUNpeiY`.
