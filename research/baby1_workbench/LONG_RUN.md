@@ -1664,3 +1664,25 @@ aus, die alle blockiert waren. Der Rückgang der
 stationären Alternation ging in diesem Intervall
 mit weniger Funktionsaufrufen einher. Der Vergleich
 läuft bis Schritt 25.000 weiter.
+
+## Erster gemeinsamer Messpunkt der Sechs-Stunden-Fortsetzung
+
+Das Checkpoint-Audit bestätigte für Seed 90602 bei
+Schritt 175.000 genau einen Neustart je Arm am
+Stunden-Snapshot. Die folgende Tabelle umfasst die
+zehn Modellminuten nach der Wiederaufnahme.
+
+| Arm | Sichtbare Aufrufe | Zuvor benutzte Funktionen | Blockierte Bewegungen | Eintritte in Positionszyklen |
+| --- | ---: | ---: | ---: | ---: |
+| Plastisch mit Losregel | 0 | 0 | 17.815 | 4.250 |
+| Eingefroren | 0 | 0 | 4.154 | 1 |
+| Zufall | 2.986 | 12 | 483 | 1.505 |
+
+Der plastische Arm wählte 21.416-mal Aufwärtsbewegung
+und 3.583-mal Abwärtsbewegung. Bei 1.557 Eintritten
+in Positionszyklen meldete das Journal eine
+Ausweichoption. Der eingefrorene Arm erreichte
+8.308 stationäre Aktionswechsel am Stück. Der
+Stunden-Snapshot setzte damit beide beobachteten
+Verhaltensmuster fort. Ein Vorteil bei der
+Wiederverwendung bleibt an diesem Messpunkt aus.
