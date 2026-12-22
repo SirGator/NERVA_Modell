@@ -1760,3 +1760,37 @@ erlernte Handlungseffekte noch, welche lokalen Updates
 den Motorikzustand verursachten.
 Die Rohzählung liegt unter
 `nerva-action-timing-IBUNpeiY/action-reuse.kMi1thsi/continuation-command-attrition.json`.
+
+Im sechsten Block des unveränderten Basislaufs ist der
+gemeinsame Checkpoint jetzt bei 998,4 kumulierten
+Modellsekunden gesichert. Der Geräte-Audit bestätigte
+2.400 Fenster ohne motorische Ausgabe.
+
+Im Mousepad-Arm mit Sollwert 35 wurden die lokalen
+Zustände aller 105 Motorneuronen im versiegelten ersten
+Block erneut ausgelesen. Das Replay reproduzierte
+Motorvektoren, Befehle und Zeitgrenzen bis Fenster 360.
+
+| Fensterende | Motorneuronen am Eigenstromlimit von 0 | Median Eigenstrom | Median lokaler Strukturtrieb |
+| --- | ---: | ---: | ---: |
+| 1 | 41 | −0,1362 | 2,8305 |
+| 40 | 76 | 0 | 2,7960 |
+| 100 | 96 | 0 | 2,7473 |
+| 200 | 103 | 0 | 2,6682 |
+| 320 | 103 | 0 | 2,5740 |
+| 360 | 102 | 0 | 2,5421 |
+
+In den ersten 200 Fenstern des ersten Blocks und den
+ersten 500 Fenstern des zweiten Blocks änderte der
+Homöostaseregler im Mittel beide Male 52,5 lokale
+Zustände je Fenster. Die mittlere Zahl motorischer
+Spikes fiel von 11,545 auf 0,092 je Fenster. Die
+Änderungsereignisse erfassen Eigenstrom und Strukturtrieb.
+Mit festgehaltener Topologie kann der Strukturtrieb in
+diesem Versuch keine neuen Pfade bilden. Das Erreichen
+der Eigenstromobergrenze belegt die begrenzte
+Regelreserve in diesem Arm. Die Wirkung einer anderen
+Obergrenze muss im geschlossenen Regelkreis gemessen
+werden.
+Das Replay-Protokoll liegt unter
+`nerva-action-timing-IBUNpeiY/action-reuse.kMi1thsi/continuation-motor-local-homeostasis-states.json`.
