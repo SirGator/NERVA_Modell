@@ -2928,3 +2928,39 @@ acht Modellsekunden erreicht.
 Der Präfixvergleich steht als
 `adaptive-second-paired-prefix-1199.json`
 im Ordner der Regelvergleiche.
+
+Der Vergleich mit gleicher kurzer
+Vorgeschichte ist abgeschlossen.
+Die Netze mit Seed 54 und Seed 55
+verwendeten dieselbe Konfiguration,
+denselben Observer und dieselben
+160 Startbeobachtungen vor dem
+Einschalten motorischer Homöostase.
+Je Seed starteten beide Lernarme
+aus demselben gespeicherten
+Modellstand. Beide Lernarme waren
+bei beiden Seeds in allen 400
+Anschlussfenstern motorisch aktiv.
+
+| Seed | Summe der Motorvektorwerte ohne Metaplastizität | Mit Metaplastizität | Änderung |
+| --- | ---: | ---: | ---: |
+| 54 | 138.159 | 149.060 | +7,89 % |
+| 55 | 140.822 | 154.252 | +9,54 % |
+
+Auch das neu initialisierte Netz mit
+Seed 54 zeigte in dieser kurzen
+Vorgeschichte keinen Ausfall der
+Motorik. Der Unterschied zum älteren
+Seed-54-Desktopcheckpoint lässt
+sich somit nicht allein durch den
+Seed erklären. Beide Seeds erhalten
+in einem weiteren Vergleich 1.200
+zusätzliche Beobachtungsfenster mit
+derselben Ausgangsregel vor dem
+gepaarten Eingriff. Das prüft längere
+gemeinsame Vorgeschichte in einer
+weiterhin kontrollierten Replay-
+Bedingung. Die bisherigen Berichte
+stehen als `matched-seed-54-report.json`
+und `matched-seed-55-report.json`
+im Ordner der Regelvergleiche.
