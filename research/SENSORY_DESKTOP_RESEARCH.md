@@ -2440,3 +2440,39 @@ Die Protokolle stehen als
 `paired-native-integration-plain.json` und
 `paired-native-integration-adaptive.json`
 im Ordner der Regelvergleiche.
+
+Eine isolierte Gewichtsintervention tauscht
+die Werte der motorischen Afferenzen zwischen
+Kopien zweier nativer Checkpoints. Vor der
+Intervention werden Lernen, Entwicklung und
+Homöostase auf beiden Kopien eingefroren.
+Der Test prüft Synapsen-ID, Endpunkte und
+Verzögerung. Eine Kontrollkopie schreibt
+die eigenen Gewichte erneut und muss mit
+dem Zustand vor der Kontrollintervention
+replay-äquivalent bleiben. Bereits unterwegs
+befindliche Signale behalten ihre Amplitude.
+
+Der erste Test verwendete die Checkpoints
+nach den 160 Startfenstern und dieselben
+acht Bilder und Aktionskopien aus dem
+Kontrollanschluss. Pro Kopie wurden 105
+Eingangssynapsen bearbeitet.
+
+| Ausgangszustand | Eigene Gewichte, motorische Spikes | Getauschte Gewichte, motorische Spikes |
+| --- | ---: | ---: |
+| Ohne Metaplastizität | 282 | 660 |
+| Mit Metaplastizität | 351 | 0 |
+
+In dieser Probe beeinflussten die motorischen
+Gewichte die Spikes in beiden Zuständen.
+Die adaptiven Gewichte steigerten die Aktivität
+im Kontrollzustand, während die Kontrollgewichte
+die Aktivität im adaptiven Zustand innerhalb
+der acht Fenster unterbanden. Die kurze Probe
+mit eingefrorenen Regeln und vorgegebenen
+Aktionskopien misst keinen langfristigen
+Verlauf im geschlossenen Desktop. Ein
+weiterer Vergleich ab Anschlussfenster 321
+wird durch reproduzierte Zwischencheckpoints
+vorbereitet.
