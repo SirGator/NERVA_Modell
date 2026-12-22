@@ -3304,6 +3304,33 @@ jeweils 5.000. Die Latenzregel kann ein vorhandenes Quorum
 im Auswahlfenster neu gewichten. Der zusätzliche Versuch setzt
 bereits bei der Aktivität der Motorneuronen an.
 
+#### Gemeinsamer Zehn-Minuten-Checkpoint
+
+Der Audit `paired-exploration-detail.json` in
+`baby1-motor-regulation.5jquEG` prüft die ersten 25.000
+Schritte für Seed 90602. Beide Arme begannen mit demselben
+Netzwerk und gerenderten Ausgangsbild. Die VM führte die
+jeweilige native Handlungsauswahl aus.
+
+| Messgröße | Motorhemmung | Mit lokaler Latenzregulation |
+| --- | ---: | ---: |
+| Vorhandene Klickquoren | 24.947 | 24.997 |
+| Klickquoren im wirksamen Fenster | 73 | 7.534 |
+| Blockierte Bewegungen | 12.114 | 2.198 |
+| Positionswechsel | 4.601 | 10.280 |
+| Wiedereintritte in Positionszweierzyklen | 3.342 (72,6 %) | 2.480 (24,1 %) |
+| Sichtbare Funktionsaufrufe | 73 | 4.171 |
+
+Alle Aufrufe im Hemmungsarm betrafen `pattern`. Der regulierte
+Arm rief `erase` 4.129-mal, `book` 18-mal, `draw` 14-mal und
+`count` zehnmal auf. Damit entfielen 99,0 Prozent seiner
+sichtbaren Aufrufe auf `erase`. In beiden Armen blieben
+Zusammensetzung und Sendung des Zieltexts `ab` aus. Die
+Latenzregulation beeinflusst die motorische Konkurrenz und
+die Schleifenhäufigkeit über den gesamten gemessenen
+Abschnitt. Die vielfältige und gezielte Wiederverwendung
+von Funktionen bleibt im Stundenlauf zu prüfen.
+
 ### Lokale zelluläre Homöostase an den Motorneuronen
 
 `joint-motor-homeostasis` verwendet dieselbe Quorum-Auswahl,
