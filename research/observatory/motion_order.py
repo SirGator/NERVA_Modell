@@ -16,16 +16,17 @@ def reversals(vectors):
 
 
 def analyze(folder, through, chunk, permutations, seed):
-    if chunk < 1 or through < chunk or through % chunk or permutations < 2:
-        raise ValueError("use whole positive intervals and at least two permutations")
     meta, rows, actions = audit_task.recorded_inputs(folder, through)
+    windows = len(rows)
+    if chunk < 1 or windows < chunk or windows % chunk or permutations < 2:
+        raise ValueError("use whole positive intervals and at least two permutations")
     audited = audit_task.audit(folder, through=through)
     if not meta.get("parent") or meta.get("new_environment"):
         raise ValueError("use a continued desktop block with a saved initial pointer")
     parent = journal.validated(Path(meta["parent"]))
     position = tuple(parent["pointer"])
     times = [row["t"] for row in rows]
-    intervals = [[] for _ in range(through // chunk)]
+    intervals = [[] for _ in range(windows // chunk)]
     for action in actions:
         if action["origin"] != "neuronal" or action["type"] != "abs":
             continue
@@ -52,14 +53,14 @@ def analyze(folder, through, chunk, permutations, seed):
             metrics[name] = dict(observed=value, median=median(sample), p05=bounds[0], p95=bounds[-1],
                                  greater_or_equal=sum(item >= value for item in sample))
         reports.append(dict(moves=len(moves), metrics=metrics))
-    return dict(seed=seed, permutations=permutations, windows=through, chunk=chunk, intervals=reports)
+    return dict(seed=seed, permutations=permutations, windows=windows, chunk=chunk, intervals=reports)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--through", type=int, required=True)
+    parser.add_argument("--through", type=int, help="audit a prefix instead of the full sealed recording")
     parser.add_argument("--chunk", type=int, default=200)
     parser.add_argument("--permutations", type=int, default=5000)
     parser.add_argument("--seed", type=int, default=54)

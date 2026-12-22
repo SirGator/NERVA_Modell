@@ -3579,3 +3579,30 @@ Fenster stimmten mit der parallelen
 Kontrollinstanz überein. Das letzte
 Fenster kommt mit der Prüfung des
 versiegelten Blocks hinzu.
+
+Die Reihenfolgeanalyse kann nun
+versiegelte Journale einschließlich
+des letzten Fensters auswerten.
+Ohne `--through` verwendet
+`observatory.motion_order` den
+vollständigen Geräte-Audit. Bei
+einem laufenden Journal benötigt
+ein Präfix weiterhin die folgende
+Beobachtung als Ereignisgrenze.
+
+Die Probe am ersten versiegelten
+adaptiven Verlängerungsblock erfasste
+alle 1.200 Fenster und dieselben
+484 Positionswechsel wie der Audit.
+Sie zählte 143 unmittelbare
+Rückkehrbewegungen innerhalb der
+sechs getrennt ausgewerteten
+Abschnitte. Der durchgehende Zähler
+der Exploration erfasst zusätzlich
+eine Rückkehr am Abschnittsübergang.
+Im zweiten, noch nicht versiegelten
+Block blieb der erhöhte Serienwert
+ein lokales Ereignis. In vier der
+ersten fünf vollständigen Abschnitte
+lagen die Serien innerhalb der
+jeweiligen Permutationsreferenz.
