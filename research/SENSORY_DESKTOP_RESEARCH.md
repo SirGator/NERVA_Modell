@@ -1489,3 +1489,16 @@ Sollwert auch am späteren Checkpoint der größere
 Einflussfaktor für die Anzahl aktiver Fenster.
 Die Rohdaten liegen im Unterverzeichnis `block04` von
 `nerva-action-timing-IBUNpeiY/motor-rule-interaction.8Fw5kB1N`.
+
+Im STDP-Vergleich mit den 160 aufgezeichneten Bildern und
+Aktionskopien des 35er-Gastarms blieb die Homöostase in
+beiden Varianten aktiv. Mit und ohne Gewichtslernen
+entstanden je 159 aktive Fenster und 8.400 motorische
+Wartungsänderungen. Die Variante mit STDP erzeugte 6.351
+Motorspikes, die Variante mit eingefrorenen Gewichten
+6.861. Die Befehlslisten unterschieden sich in 153 Fenstern,
+erstmals im sechsten Fenster. Die lernende Variante
+reproduzierte den Gastlauf. Beide Replay-Arme erhielten
+fest aufgezeichnete Aktionskopien. Die Probe erfasst den
+Einfluss der eingeschalteten synaptischen Regel auf die
+Motorausgabe bei gleicher Eingabe.
