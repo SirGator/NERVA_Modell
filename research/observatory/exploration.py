@@ -128,7 +128,8 @@ def report(folders, block_windows, live=False):
     rows = (row for index, (path, _) in enumerate(parts)
             for row in observations(path, live and index == len(parts) - 1))
     return dict(block_windows=block_windows, includes_live_journal=live,
-                seed=first["config"]["seed"], plastic=first["config"]["plastic"],
+                seed=first["config"]["seed"],
+                plastic=first["config"]["plastic"] and first.get("motor_homeostasis_input_rate") is None,
                 directories=[str(path) for path in paths],
                 intervals=list(intervals(rows, pointer, block_windows)))
 

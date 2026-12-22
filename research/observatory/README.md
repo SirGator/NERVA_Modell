@@ -237,6 +237,31 @@ python3 -m observatory.audit_task "$START_CHECKPOINT" "$CAMPAIGN/block-01"
 python3 -m observatory.audit_task "$CAMPAIGN/block-02" --through 1152
 ```
 
+Ein gepaarter Versuch mit motorischer Homöostase lädt für
+jeden Arm denselben nativen Modellcheckpoint und denselben
+Startsnapshot eines separaten Gasts. Der Eingangs-Sollwert ist
+der variierte Parameter. Das Beobachterprogramm aktiviert nur
+die motorischen Wartungsuhren. Gewichtslernen und strukturelle
+Entwicklung sind während der Probe deaktiviert. Der Audit
+prüft Regelbereich, Topologieänderungen und Geräteereignisse.
+
+```bash
+for rate in 50 35; do
+  python3 -m observatory.live "$STATE" "$OUT/rate-$rate" \
+    --carry-model "$START_CHECKPOINT" --carry-observer "$SOURCE_OBSERVER" \
+    --independent-desktop --mode desktop-peak --decision-frames-only \
+    --steps 160 --delay 0.4 --motor-homeostasis-input-rate "$rate"
+  python3 -m observatory.audit_task "$OUT/rate-$rate"
+  python3 -m observatory.mirror "$OUT/rate-$rate" "$OUT/mirror-$rate" \
+    --carry-observer "$SOURCE_OBSERVER"
+done
+```
+
+`STATE` enthält den mit `savevm desktop` angelegten Startsnapshot.
+Für die Prüfung beider Arme lassen sich die Bildfingerabdrücke
+im jeweiligen ersten Journaleintrag vergleichen. `mirror` spielt
+die Kamerafolgen ab und vergleicht den finalen CPU-Checkpoint.
+
 Für eine Offline-Probe kann ein Modellzustand aus einem noch
 nicht abgeschlossenen Journal rekonstruiert werden. Der
 Treiber lädt den gemeinsamen Vorgängercheckpoint, prüft die

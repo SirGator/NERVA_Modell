@@ -58,7 +58,8 @@ def restore_frame(folder, key, destination):
 
 
 @contextmanager
-def process(config, *, load_model=None, save_model=None, enable_visual_exposure=False):
+def process(config, *, load_model=None, save_model=None, enable_visual_exposure=False,
+            motor_homeostasis_input_rate=None):
     command = [BINARY]
     if load_model is not None:
         command.extend(["--load-model", load_model])
@@ -66,6 +67,8 @@ def process(config, *, load_model=None, save_model=None, enable_visual_exposure=
         command.extend(["--save-model", save_model])
     if enable_visual_exposure:
         command.append("--enable-visual-exposure")
+    if motor_homeostasis_input_rate is not None:
+        command.extend(["--motor-homeostasis-input-rate", str(motor_homeostasis_input_rate)])
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as proc:
         def query(data):
             print(compact(data), file=proc.stdin, flush=True)

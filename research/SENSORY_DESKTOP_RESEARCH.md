@@ -1200,3 +1200,61 @@ JSON-Anfragen für die Gewichts- und Stromprobe direkt an
 `cargo run --locked --release --example motor_mass` im
 Verzeichnis `research` übergeben. Die Pfade in den Anfragen
 zeigen auf die erhaltenen lokalen Checkpoints und Bilder.
+
+#### Feste motorische LTD im ersten gepaarten Gastlauf
+
+Bei Seed 54 begannen beide Arme mit identischen Startpixeln.
+Der Geräte-Audit bestätigte in jedem Arm alle 1.200 Fenster.
+Die Variante halbierte LTD an Afferenzen zu Motorzellen.
+Die lokale LTP-Skala betrug eins.
+
+| Maß | Basis | Halbierte motorische LTD |
+| --- | ---: | ---: |
+| Motorgewichtssumme am Ende | 90,544 | 130,004 |
+| Verschiedene Handlungsmuster | 547 | 280 |
+| Linke und rechte Klicks | 380 | 106 |
+| Abwärtsrollen | 644 | 1.039 |
+| Wirksame Zeigerbewegungen | 1.185 | 990 |
+| Blockierte Bewegungen | 15 | 210 |
+
+In diesem Netzstart erhielt der Eingriff mehr Motorgewicht
+und verringerte die beobachtete Handlungsvielfalt. Der
+zweite physische Seed und der direkte Vergleich mit der
+adaptiven Regel liefern weitere Evidenz. Journale und
+CPU-Fingerabdrücke liegen unter
+`nerva-action-timing-IBUNpeiY/motor-metaplasticity.h2uuy7MO/physical`.
+
+#### Motorische Homöostase mit realer Desktop-Rückkopplung
+
+Ein separater Offline-Gast startete in beiden Armen aus
+demselben Xfce-Abmeldedialog mit Firefox im Hintergrund.
+Der erste Bildfingerabdruck war identisch. Das CPU-Modell
+stammte aus dem ununterbrochenen Lauf nach 638,4
+Modellsekunden. Die Arme liefen über je 160 Fenster oder
+acht Modellsekunden. Mit dem Beispiel im Observatorium
+lässt sich das Protokoll wiederholen.
+
+| Maß | Sollwert 50 | Sollwert 35 |
+| --- | ---: | ---: |
+| Fenster mit gesendetem Befehl | 1 | 146 |
+| Verschiedene Handlungsmuster | 1 | 123 |
+| Wirksame Zeigerbewegungen | 0 | 73 |
+| Linke und rechte Klicks | 0 | 29 |
+| Motorische Wartungsaktualisierungen | 0 | 8.380 |
+
+Bei 35 wurde zuerst im siebten Fenster die Eingabetaste
+gesendet. Im folgenden Kamerabild war der Dialog verschwunden.
+Damit änderte eine Motorausgabe bereits früh die folgenden
+Eingaben. In beiden Armen bestätigte der Geräte-Audit
+jedes Fenster. Ein unabhängiger Replay aus den archivierten
+Kamerabildern und Aktionskopien ergab für beide Arme einen
+bytegleichen finalen CPU-Checkpoint. Die Wartungsaktualisierungen
+betrafen nur Motorzellen. Der Audit registrierte keine
+Änderungen an Gewichten oder Topologie. Der Vergleich
+misst kurzfristige motorische Reaktivierung in einem Gast
+mit einem Netzstart. Er prüft keinen Lernerfolg über Stunden.
+
+Die Startszene war eine neue Gastkopie mit einem anderen
+Firefox-Bild als in der archivierten Dialogfolge. Journale,
+Startbild, Originalbefehle und Fingerabdrücke liegen unter
+`nerva-action-timing-IBUNpeiY/motor-homeostasis-physical.uI1UoUNR`.

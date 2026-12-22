@@ -27,7 +27,10 @@ def check(source, dest, timeout, split=None, carry_observer=None):
         initial_model = journal.native_input(parent, old, observer=carry_observer)
         initial_action = old["native"]["last_sent"]
         initial_limit = old["native"].get("last_blocked_motion")
-    settings = dict(metadata["config"], bare=True, verify=False)
+    motor_rate = metadata.get("motor_homeostasis_input_rate")
+    if motor_rate is not None and (initial_model is None or split is not None):
+        raise ValueError("replay the motor homeostasis trial directly from its carried checkpoint")
+    settings = dict(metadata["config"], bare=motor_rate is None, verify=False)
     n = metadata["steps"] * len(metadata["apps"])
     if split is not None and not 0 < split < n:
         raise ValueError("the restart must occur inside the recording")
@@ -68,10 +71,12 @@ def check(source, dest, timeout, split=None, carry_observer=None):
                 raise ValueError("unobserved replay changed")
 
     mid, end = dest/"split.nvm", dest/"end.nvm"
+    save_initial = mid if split else end if motor_rate is not None else None
     with tempfile.TemporaryDirectory() as temp:
         frame = Path(temp) / "mirror.ppm"
-        with journal.process(settings, load_model=initial_model, save_model=mid if split else None,
-                             enable_visual_exposure=metadata.get("enabled_visual_exposure", False)) as (_, query, _):
+        with journal.process(settings, load_model=initial_model, save_model=save_initial,
+                             enable_visual_exposure=metadata.get("enabled_visual_exposure", False),
+                             motor_homeostasis_input_rate=motor_rate) as (_, query, _):
             replay(query, frame, 0, split or n)
         if split:
             with journal.process(settings, load_model=mid, save_model=end) as (_, query, _):
@@ -83,7 +88,7 @@ def check(source, dest, timeout, split=None, carry_observer=None):
         time.sleep(0.25)
     final = journal.validated(source)
     ancestry = ("config", "binary", "parent", "parent_hash", "new_environment",
-                "carried_model", "enabled_visual_exposure")
+                "carried_model", "enabled_visual_exposure", "motor_homeostasis_input_rate")
     if any(final.get(key) != metadata.get(key) for key in ancestry):
         raise ValueError("source changed")
     for row, check in zip(journal.entries(source), results, strict=True):
@@ -95,11 +100,13 @@ def check(source, dest, timeout, split=None, carry_observer=None):
             raise ValueError("source changed")
     report = dict(checked=n, elapsed=time.monotonic()-started,
                   journal=final["journal_sha256"], binary=final["binary"], settings=settings)
-    if split:
+    if split or motor_rate is not None:
         original = journal.native_input(source, final)
         if journal.fingerprint(end) != journal.fingerprint(original):
-            raise ValueError("the restarted mirror and the live save differ")
-        report.update(split=split, intermediate=journal.fingerprint(mid), final=journal.fingerprint(end))
+            raise ValueError("the mirror and the live save differ")
+        report["final"] = journal.fingerprint(end)
+    if split:
+        report.update(split=split, intermediate=journal.fingerprint(mid))
     journal.store(dest / "report.json", report)
 
 

@@ -5,6 +5,7 @@ import gzip
 from hashlib import sha256
 from itertools import islice
 import json
+import math
 from pathlib import Path
 
 from . import instruction, journal
@@ -92,6 +93,15 @@ def audit(folder, through=None):
     with gzip.open(folder / "header.json.gz") as stream:
         header = json.load(stream)
         layout = header["keys"]
+    motor_rate = meta.get("motor_homeostasis_input_rate")
+    recorded_rate = header.get("motor_homeostasis_input_rate")
+    if motor_rate is not None:
+        if (not carried or meta.get("enabled_visual_exposure") or not independent
+                or not isinstance(recorded_rate, (int, float))
+                or not math.isclose(motor_rate, recorded_rate, rel_tol=1e-6)):
+            raise ValueError("unexpected motor homeostasis trial configuration")
+    elif recorded_rate is not None:
+        raise ValueError("unreported motor homeostasis trial")
     handover, = [i for i, a in enumerate(actions) if a["type"] == "handover"]
     first = actions[0]
     if continued or (independent and not (meta.get("document") or meta.get("task"))):
@@ -145,6 +155,10 @@ def audit(folder, through=None):
         blocked_feedback = old["native"].get("last_blocked_motion")
     counts = Counter()
     for i, row in enumerate(rows):
+        if motor_rate is not None and (
+                any(row[key] for key in ("increase", "decrease", "formed", "removed"))
+                or len(row["regions"]) != 11 or row["homeostasis"] != row["regions"][9][3]):
+            raise ValueError(f"plasticity outside the motor maintenance trial at step {i}")
         if row["executed"] != previous:
             raise ValueError(f"action copy differs at step {i}")
         if row.get("blocked_feedback") != blocked_feedback:

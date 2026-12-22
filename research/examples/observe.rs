@@ -214,6 +214,7 @@ struct Checkpoints {
     load: Option<PathBuf>,
     save: Option<PathBuf>,
     enable_visual_exposure: bool,
+    motor_homeostasis_input_rate: Option<f32>,
 }
 
 impl Checkpoints {
@@ -227,8 +228,24 @@ impl Checkpoints {
                     paths.enable_visual_exposure = true;
                     continue;
                 }
+                Some("--motor-homeostasis-input-rate")
+                    if paths.motor_homeostasis_input_rate.is_none() =>
+                {
+                    let rate: f32 = args
+                        .next()
+                        .and_then(|value| value.into_string().ok())
+                        .ok_or("missing motor homeostasis input rate")?
+                        .parse()?;
+                    if !rate.is_finite() || rate < 0.0 {
+                        return Err(
+                            "motor homeostasis input rate must be finite and nonnegative".into(),
+                        );
+                    }
+                    paths.motor_homeostasis_input_rate = Some(rate);
+                    continue;
+                }
                 _ => {
-                    return Err("usage: observe [--load-model PATH] [--save-model NEW_PATH] [--enable-visual-exposure]".into());
+                    return Err("usage: observe [--load-model PATH] [--save-model NEW_PATH] [--enable-visual-exposure] [--motor-homeostasis-input-rate RATE]".into());
                 }
             };
             let path = args.next().ok_or("missing checkpoint path")?;
@@ -236,6 +253,7 @@ impl Checkpoints {
                 || path == "--load-model"
                 || path == "--save-model"
                 || path == "--enable-visual-exposure"
+                || path == "--motor-homeostasis-input-rate"
             {
                 return Err("missing checkpoint path".into());
             }
@@ -331,10 +349,19 @@ fn start(
     settings: &Settings,
     load: Option<&Path>,
     enable_visual_exposure: bool,
+    motor_homeostasis_input_rate: Option<f32>,
 ) -> Result<(Model, Option<Model>, u64)> {
     if enable_visual_exposure && (load.is_none() || !settings.visual_exposure) {
         return Err(
             "enabling exposure on restore requires a checkpoint and exposure settings".into(),
+        );
+    }
+    if motor_homeostasis_input_rate.is_some()
+        && (load.is_none() || enable_visual_exposure || settings.bare)
+    {
+        return Err(
+            "motor homeostasis needs a measured checkpoint trial with unchanged visual exposure"
+                .into(),
         );
     }
     let model = if let Some(path) = load {
@@ -346,6 +373,10 @@ fn start(
             restored.enable_visual_exposure()?;
         }
         check_settings(&restored, settings)?;
+        if let Some(rate) = motor_homeostasis_input_rate {
+            restored.freeze()?;
+            restored.diagnostic_motor_homeostasis(rate)?;
+        }
         restored
     } else {
         settings.build()?
@@ -382,8 +413,12 @@ fn main() -> Result<()> {
     }) {
         return Err("blocked motion requires split desktop motor and positive finite inhibition".into());
     }
-    let (mut model, mut baseline, offset) =
-        start(&config, paths.load.as_deref(), paths.enable_visual_exposure)?;
+    let (mut model, mut baseline, offset) = start(
+        &config,
+        paths.load.as_deref(),
+        paths.enable_visual_exposure,
+        paths.motor_homeostasis_input_rate,
+    )?;
     let mut measurement = if config.bare {
         None
     } else {
@@ -396,6 +431,9 @@ fn main() -> Result<()> {
     if paths.load.is_some() && measurement.is_some() {
         header["offset"] = json!(offset);
         header["structure_at"] = json!(offset);
+    }
+    if let Some(rate) = paths.motor_homeostasis_input_rate {
+        header["motor_homeostasis_input_rate"] = json!(rate);
     }
     output(&header)?;
     for (i, line) in lines.enumerate() {
@@ -517,6 +555,13 @@ mod tests {
         assert_eq!(paths.load.as_deref(), Some(Path::new("old state")));
         assert!(parse(&["--unknown"]).is_err());
         assert!(parse(&["--save-model"]).is_err());
+        assert_eq!(
+            parse(&["--motor-homeostasis-input-rate", "35"])?.motor_homeostasis_input_rate,
+            Some(35.0),
+        );
+        for invalid in ["NaN", "inf", "-1"] {
+            assert!(parse(&["--motor-homeostasis-input-rate", invalid]).is_err());
+        }
         assert!(parse(&["--load-model", "--save-model"]).is_err());
         assert!(parse(&["--load-model", "x", "--load-model", "y"]).is_err());
         Ok(())
@@ -573,9 +618,9 @@ mod tests {
         }
         let path = std::env::temp_dir().join(format!("nerva-rate-{}.state", std::process::id()));
         original.save_checkpoint(&path)?;
-        let (mut restored, _, _) = start(&params, Some(&path), false)?;
+        let (mut restored, _, _) = start(&params, Some(&path), false, None)?;
         params.rate_correction = false;
-        let incompatible = start(&params, Some(&path), false);
+        let incompatible = start(&params, Some(&path), false, None);
         std::fs::remove_file(path)?;
         assert!(incompatible.is_err());
         original.step(&frame)?;
@@ -595,7 +640,7 @@ mod tests {
         }
         let path = std::env::temp_dir().join(format!("nerva-obs-{}.state", std::process::id()));
         original.save_checkpoint(&path)?;
-        let (mut restored, twin, offset) = start(&params, Some(&path), false)?;
+        let (mut restored, twin, offset) = start(&params, Some(&path), false, None)?;
         std::fs::remove_file(&path)?;
         let mut twin = twin.unwrap();
         assert_eq!(offset, 19);
@@ -615,8 +660,30 @@ mod tests {
         assert!(original.same_replay_state(&twin));
         original.step_for(&frame, 1)?;
         original.save_checkpoint(&path)?;
-        assert!(start(&params, Some(&path), false).is_err());
+        assert!(start(&params, Some(&path), false, None).is_err());
         std::fs::remove_file(path)?;
+        Ok(())
+    }
+
+    #[test]
+    fn motor_maintenance_trial_freezes_weights_and_preserves_checkpoint_timing() -> Result<()> {
+        let params: Settings = serde_json::from_value(settings())?;
+        let mut original = params.build()?;
+        let frame = Frame::new(8, 8, [16, 8, 128].repeat(64))?;
+        original.step(&frame)?;
+        let path =
+            std::env::temp_dir().join(format!("nerva-motor-trial-{}.nvm", std::process::id()));
+        original.save_checkpoint(&path)?;
+        let restored = start(&params, Some(&path), false, Some(35.0));
+        std::fs::remove_file(path)?;
+        let (mut model, twin, offset) = restored?;
+        assert_eq!(offset, 1);
+        assert!(model.same_replay_state(&twin.unwrap()));
+        assert!(model.plasticity().homeostasis);
+        assert!(!model.plasticity().learning);
+        assert!(!model.plasticity().development);
+        assert_eq!(model.step(&frame)?.weight_changes, 0);
+        assert!(start(&params, None, false, Some(35.0)).is_err());
         Ok(())
     }
 
@@ -814,8 +881,8 @@ mod tests {
         let old_path = root.join(format!("nerva-exposure-source-{}.nvm", std::process::id()));
         original.save_checkpoint(&old_path)?;
         settings.visual_exposure = true;
-        let wrong_mode = start(&settings, Some(&old_path), false);
-        let result = start(&settings, Some(&old_path), true);
+        let wrong_mode = start(&settings, Some(&old_path), false, None);
+        let result = start(&settings, Some(&old_path), true, None);
         std::fs::remove_file(old_path)?;
         assert!(wrong_mode.is_err());
         let (mut exposed, twin, offset) = result?;
@@ -826,8 +893,8 @@ mod tests {
         feedback.apply_feedback(&mut exposed, None)?;
         let new_path = root.join(format!("nerva-exposure-{}.nvm", std::process::id()));
         exposed.save_checkpoint(&new_path)?;
-        let add_twice = start(&settings, Some(&new_path), true);
-        let result = start(&settings, Some(&new_path), false);
+        let add_twice = start(&settings, Some(&new_path), true, None);
+        let result = start(&settings, Some(&new_path), false, None);
         std::fs::remove_file(new_path)?;
         assert!(add_twice.is_err());
         let (mut restored, _, offset) = result?;
