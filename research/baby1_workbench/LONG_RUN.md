@@ -966,6 +966,19 @@ Wiederholung bestätigt damit die beobachteten
 Explorationseffekte am ersten Messpunkt, während sich
 die Lernverläufe im Detail unterschieden.
 
+Das Audit bei Schritt 5.000 bestätigte auch im
+frischen Gast dieselben sichtbaren Aufrufe und
+Blockaden wie beim früheren gemeinsamen Messpunkt.
+Die Losregel erreichte 1 sichtbaren Aufruf und
+4.951 blockierte Bewegungen. Die Motoranpassung
+erreichte 2.286 Aufrufe und 5 Blockaden. Beide
+Arme kamen ohne Neustart und protokollierten
+keine gezielte Wiederverwendung. Die Losregel
+lieferte bei Schritt 7.250 nach 637,759 Sekunden
+protokollierter Laufzeit noch ein gültiges Bild
+und überschritt damit beide früheren Ausfallzeiten
+auch im laufenden Modellversuch.
+
 ### Leerlaufprobe wiederholen
 
 Aus `research` mit vorbereitetem Offline-Gast ausführen.
