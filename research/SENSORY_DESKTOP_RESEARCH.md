@@ -779,3 +779,64 @@ Die prüfbare Rekonstruktion hat SHA-256
 `ef8a484be8ea9c2dbe5224aab631a2a70439ec1c442c271a6ce6b5b109779b9d`.
 Der Modellstand, die Transformationen und die Einzelantworten
 liegen im privaten Archiv unter `logout-dialog-586`.
+
+#### Motorprojektion in zwei gesicherten Zuständen
+
+Die Gegenprobe hält den neuronalen Zustand fest und
+vergleicht jedes Gewicht der Projektion vom Kern zu einer
+Motorzelle mit demselben Kontakt im untrainierten Netz.
+Der Gast nutzt 105 Motorzellen mit je einem erregenden
+Kontakt aus dem Kern. Der Scheineingriff schreibt dieselben
+Gewichte zurück und reproduziert alle Ausgaben der
+unveränderten eingefrorenen Kopie. Die vier Bildproben
+stammen aus derselben Gastfolge. Jede wird für acht Fenster
+einzeln vom jeweiligen Checkpoint abgespielt. Alle Arme
+erhalten dieselbe leere Geräterückmeldung.
+
+| Modellzeit | Summe der Motorgewichte | Anfangssumme | Motorzellen unter dem lokalen Eingangs-Sollwert 50 |
+| ---: | ---: | ---: | ---: |
+| 278,4 s | 29,70 | 125,76 | 103 von 105 |
+| 307,7 s | 29,55 | 125,76 | 103 von 105 |
+
+Alle 105 Kontakte lagen an beiden Prüfpunkten unter
+ihrem Anfangsgewicht. Damit war die Projektion bereits
+vor dem Abmeldedialog stark abgeschwächt. Die lokale
+Homöostase behandelt Zellen unter dem Eingangs-Sollwert
+als schwach versorgt. Bei geringer eigener Aktivität
+erhöht sie dort den Strukturtrieb und lässt die Erhöhung
+des intrinsischen Stroms aus.
+
+| Bild | Aktive Fenster bei 278,4 s | Aktive Fenster bei 307,7 s | Nach vollständiger Wiederherstellung |
+| --- | ---: | ---: | ---: |
+| Thunar und Speicherdialog | 6 | 1 | 8 von 8 |
+| Helle Firefox-Startseite | 5 | 6 | 8 von 8 |
+| Firefox-Tastaturnavigationsdialog | 4 | 2 | 8 von 8 |
+| XFCE-Abmeldedialog | 0 | 1 | 8 von 8 |
+
+Beim Abmeldedialog am zweiten Prüfpunkt führte die volle
+Wiederherstellung von einem auf 3.329 Motorspikes über
+acht Fenster. Die Überaktivierung spricht gegen die
+Übernahme des vollständigen Zurücksetzens in den Gastlauf.
+Die proportionalen und die gleichmäßigen
+Eingriffe ergeben mit einem Kontakt pro Zelle dieselben
+Gewichte wie das Rücksetzen der Einzelkontakte. Die
+Gegenprobe belegt, dass die Projektion die Ausgaben auf
+diesen Bildern begrenzt. Sie belegt keine gelernte
+Zuordnung einer Handlung zu einer Wirkung.
+
+Das [Diagnoseprogramm](examples/motor_mass.rs) verwendet
+die gleiche gerätespezifische Auslese wie der
+aufgezeichnete Beobachter. Die vier Bildindizes sind
+`0`, `470`, `585` und `586` aus dem ersten Block nach
+278,4 Modellsekunden. Die Eingaben, CPU-Fingerabdrücke
+und Einzelantworten liegen unter
+`nerva-action-timing-IBUNpeiY/motor-projection.PIrXMuId`.
+
+In einer separaten physischen Gegenprobe wird die vorhandene
+lokale STDP-Ratenkorrektur ab dem Netzstart eingeschaltet.
+Die Netzstarts 54 und 55 erhalten je 1.200 Fenster. Als
+Referenzen dienen die gesicherten plastischen Minutenläufe
+mit derselben Programmdatei, identischer Ausgangsansicht
+und derselben Motorrichtungsauswahl. Neben den ausgeführten
+Handlungen werden die Motorgewichte am Blockende gemessen.
+Der fortlaufende Bibliotheksgast bleibt ein eigener Lauf.
