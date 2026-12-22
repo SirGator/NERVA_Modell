@@ -31,9 +31,11 @@ def fingerprint(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def environment(*, painted_cursor_only=False):
-    guest_hash = (hashlib.sha256(painted_cursor_guest_source()).hexdigest() if painted_cursor_only
-                  else fingerprint(HERE / "guest.py"))
+def environment(*, painted_cursor_only=False, guest_source=None):
+    if guest_source is None and painted_cursor_only:
+        guest_source = painted_cursor_guest_source()
+    guest_hash = (fingerprint(HERE / "guest.py") if guest_source is None
+                  else hashlib.sha256(guest_source).hexdigest())
     return {
         "binary": fingerprint(binary()), "qemu": fingerprint(QEMU), "iso": ISO,
         "guest": guest_hash, "boot": fingerprint(HERE / "boot.sh"),
@@ -169,8 +171,8 @@ class Journal:
         return record
 
 
-def checkpoint(folder, log, vm, model, state, screen, cfg):
-    require(environment(painted_cursor_only=cfg.get("painted_cursor_only", False))
+def checkpoint(folder, log, vm, model, state, screen, cfg, *, guest_source=None):
+    require(environment(painted_cursor_only=cfg.get("painted_cursor_only", False), guest_source=guest_source)
             == cfg["environment"], "binary or guest changed")
     slot = "a" if state.get("slot") != "a" else "b"
     directory = folder / slot

@@ -13,13 +13,14 @@ from tempfile import TemporaryDirectory
 from baby0.guest import NOTE_INSTRUCTION_PREFIX, NOTE_SYMBOL_SUFFIX
 from baby0.state import Journal, atomic, checkpoint, environment, load, locked, organism, verify
 from baby0.vm import (
-    ACTIONS, FUNCTIONS, guest, motion, painted_cursor_guest_source, rendered_cursor_matches, require,
+    ACTIONS, FUNCTIONS, guest, motion, rendered_cursor_matches, require,
 )
 from context_desktop_loop import study as desktop
 from ndm_desktop.model import digest, exchange
 from neural_scaling import runner
 from sensor_adaptation.capture import place
 
+from . import layout
 from .workflow import NoteWorkflow
 
 STEP_US = 24_000
@@ -137,7 +138,8 @@ def queue_motor_feedback(model, action):
 
 def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
         reachable_quorum=False, avoid_position_cycle=False, motor_feedback=False, *,
-        note_target=None, note_symbols=False, verify_rendered_cursor=False, painted_cursor_only=False):
+        note_target=None, note_symbols=False, verify_rendered_cursor=False, painted_cursor_only=False,
+        relocated_layout=False):
     require(not note_symbols or note_target is not None, "note symbols require a note target")
     instruction = (note_instruction(note_target, symbols=note_symbols)
                    if note_target is not None else None)
@@ -151,10 +153,11 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
     require(not reachable_quorum or arm in TIE_BREAK_ARMS,
             "reachable quorum control requires a native tie-breaking arm")
     require(block_steps > 0 and target > 0 and every > 0, "positive step counts required")
-    guest_source = painted_cursor_guest_source() if painted_cursor_only else None
+    guest_source = layout.guest_source(painted_cursor_only, relocated_layout)
     with locked(folder, resume):
         cfg = dict(seed=seed, sensor=desktop.SENSOR, arm=arm, block_steps=block_steps,
-                   step_us=STEP_US, environment=environment(painted_cursor_only=painted_cursor_only),
+                   step_us=STEP_US, environment=environment(painted_cursor_only=painted_cursor_only,
+                                                           guest_source=guest_source),
                    keep_frames=keep_frames)
         if reachable_quorum:
             cfg["reachable_quorum"] = True
@@ -170,6 +173,8 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
             cfg["verify_rendered_cursor"] = True
         if painted_cursor_only:
             cfg["painted_cursor_only"] = True
+        if relocated_layout:
+            cfg["relocated_layout"] = True
         if resume:
             directory, saved = verify(folder)
             require(cfg == load(folder / "manifest.json"), "run configuration differs")
@@ -209,6 +214,17 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
                 if state["step"] % block_steps == 0:
                     block = state["step"] // block_steps
                     origin = ORIGINS[block % len(ORIGINS)]
+                    if relocated_layout and block >= len(ORIGINS) and block % len(ORIGINS) == 0:
+                        layout_index = layout.layout_for_block(block, len(ORIGINS))
+                        layout.move_layout(vm, layout_index)
+                        screen, _ = vm.settled_frame()
+                        after = digest(screen)
+                        require(after != key, "relocated workbench frame did not change")
+                        log.append("layout", step=state["step"], block=block, layout=layout_index,
+                                   rgb=key, after=after)
+                        key = after
+                        if keep_frames:
+                            desktop.keep_rgb(frames, screen)
                     place(vm, origin)
                     history.clear()
                     screen, _ = vm.settled_frame()
@@ -243,7 +259,8 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
                 if keep_frames:
                     desktop.keep_rgb(frames, screen)
                 if state["step"] % every == 0 or state["step"] == target:
-                    screen = checkpoint(folder, log, vm, model, state, screen, cfg)
+                    screen = checkpoint(folder, log, vm, model, state, screen, cfg,
+                                        guest_source=guest_source)
                     key = digest(screen)
                     if keep_frames:
                         desktop.keep_rgb(frames, screen)
@@ -251,7 +268,9 @@ def run(folder, seed, arm, block_steps, target, every, resume, keep_frames,
 
 
 def replay(folder, cfg, rows):
-    require(cfg["keep_frames"] and environment(painted_cursor_only=cfg.get("painted_cursor_only", False))
+    painted = cfg.get("painted_cursor_only", False)
+    source = layout.guest_source(painted, cfg.get("relocated_layout", False))
+    require(cfg["keep_frames"] and environment(painted_cursor_only=painted, guest_source=source)
             == cfg["environment"], "different replay inputs")
     with TemporaryDirectory() as work:
         root = Path(work)
@@ -332,6 +351,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
     stationary_actions = deque(maxlen=2)
     stationary_steps = longest_stationary_alternation = 0
     stationary_reentries = 0
+    layout_index = 0
+    layout_changes = []
 
     with (folder / "journal.jsonl").open("rb") as stream:
         checkpoint_hash = hashlib.sha256()
@@ -360,12 +381,26 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                         "note instruction differs")
                 instructed = True
                 key = row["after"]
+            elif kind == "layout":
+                block, remainder = divmod(step, cfg["block_steps"])
+                next_layout = layout.layout_for_block(block, len(ORIGINS))
+                require(cfg.get("relocated_layout") and remainder == 0
+                        and block == row["block"] == positioned_blocks
+                        and block >= len(ORIGINS) and block % len(ORIGINS) == 0
+                        and row["layout"] == next_layout != layout_index
+                        and row["rgb"] == key and row["after"] != key, "unexpected layout transition")
+                layout_index = next_layout
+                layout_changes.append(step)
+                key = row["after"]
             elif kind in ("position", "settled"):
                 require(row["rgb"] == key, "unlinked environment transition")
                 if kind == "position":
                     block, remainder = divmod(step, cfg["block_steps"])
                     require(remainder == 0 and row["block"] == block == positioned_blocks,
                             "position outside block boundary")
+                    if cfg.get("relocated_layout"):
+                        require(layout_index == layout.layout_for_block(block, len(ORIGINS)),
+                                "missing layout transition")
                     positioned_blocks += 1
                     position_tail.clear()
                     alternating_steps = 0
@@ -505,6 +540,9 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                 event = row["event"]
                 if action == "click":
                     validate_click(event)
+                    if cfg.get("relocated_layout"):
+                        require(event["click"] == layout.function_at(xy, layout_index),
+                                "click receipt differs from relocated panel")
                     if event["used"] and row["after"] != key:
                         function = event["click"]
                         successful += 1
@@ -605,6 +643,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                         summary["reachable_quorum"] = True
                     if cfg.get("avoid_position_cycle"):
                         summary["cycle_exits"] = cycle_exits
+                    if cfg.get("relocated_layout"):
+                        summary["layout_changes"] = layout_changes.copy()
                     if cfg.get("motor_feedback"):
                         summary["motor_feedback"] = feedback_count
             else:
@@ -647,6 +687,8 @@ def main():
     parser.add_argument("--verify-rendered-cursor", action="store_true")
     parser.add_argument("--painted-cursor-only", action="store_true",
                         help="hide the system pointer and retain the guest's painted cursor")
+    parser.add_argument("--relocated-layout", action="store_true",
+                        help="move the panels after each phase while preserving their state")
     parser.add_argument("--note-target", help="show a save, restore and send task in the guest")
     parser.add_argument("--note-symbols", action="store_true",
                         help="also display two large colored symbols for a two-letter target")
@@ -666,7 +708,7 @@ def main():
             args.every, args.resume, args.keep_frames, args.reachable_quorum,
             args.avoid_position_cycle, args.motor_feedback, note_target=args.note_target,
             note_symbols=args.note_symbols, verify_rendered_cursor=args.verify_rendered_cursor,
-            painted_cursor_only=args.painted_cursor_only)
+            painted_cursor_only=args.painted_cursor_only, relocated_layout=args.relocated_layout)
 
 
 if __name__ == "__main__":

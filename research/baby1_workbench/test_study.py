@@ -14,6 +14,7 @@ from baby0.vm import (
 )
 from neural_scaling import runner
 
+from . import layout
 from .checkpoint_report import ARMS as CHECKPOINT_ARMS, compare_checkpoints, wait_for_checkpoints
 from .motors import summarize
 from .report import compare
@@ -26,6 +27,25 @@ from .study import (
 from .workflow import NoteWorkflow
 
 RESULTS = Path(__file__).with_name("results")
+
+
+class RelocatedLayout(unittest.TestCase):
+    def test_guest_click_identity_and_state_follow_the_relocated_panel(self):
+        source = layout.guest_source(False, True)
+        namespace = {"__name__": "workbench_test_guest"}
+        exec(compile(source, "workbench_test_guest", "exec"), namespace)
+        with TemporaryDirectory() as work:
+            panel = namespace["Toys"](Path(work) / "note")
+            for block in (0, 3, 6, 9):
+                panel.layout = layout.layout_for_block(block, 3)
+                cell = layout.LAYOUTS[panel.layout].index(1)
+                xy = (100 + 300 * (cell % 4), 150 + 200 * (cell // 4))
+                self.assertEqual(layout.function_at(xy, panel.layout), "count")
+                self.assertEqual(panel.click(*xy), {"click": "count", "used": True})
+            self.assertEqual(panel.values[1], 4)
+            self.assertEqual(sum(panel.values), 4)
+        self.assertIsNone(layout.guest_source(False, False))
+        self.assertEqual(layout.guest_source(True, False), painted_cursor_guest_source())
 
 
 class JournalCapacity(unittest.TestCase):

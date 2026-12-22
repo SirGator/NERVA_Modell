@@ -37,9 +37,10 @@ def rendered_cursor_matches(screen, xy):
             and marked(x, y - 14) and not marked(x, y - 15))
 
 
-def painted_cursor_guest_source():
+def painted_cursor_guest_source(source=None):
     """Keep the rendered cursor while hiding the asynchronous system pointer."""
-    source = (HERE / "guest.py").read_text(encoding="utf-8")
+    if source is None:
+        source = (HERE / "guest.py").read_text(encoding="utf-8")
     draw = '            self.area.connect("draw", self.draw)\n'
     poll = "        def poll(self):\n"
     require(source.count(draw) == source.count(poll) == 1, "unexpected guest cursor hooks")
