@@ -543,3 +543,12 @@ Sie verifiziert das Replay und die Geräteereignisse
 und schreibt einen neuen, fortsetzbaren Ordner. Der
 ursprüngliche unvollständige Ordner bleibt als
 Versuchsnachweis erhalten.
+
+Bei neueren unabhängigen Desktopblöcken bleibt bei
+einer Zeitüberschreitung am Ende der Beobachtung der
+native Modellstand mit Journal-Hash erhalten. Sobald
+QEMU den erwarteten Gast-Snapshot bestätigt, kann
+`recover_checkpoint` den Block direkt prüfen. Dafür
+wird `"$incomplete_block"` sowohl als zweites als
+auch als drittes Argument angegeben. Der Block bleibt
+bis zum erfolgreichen Audit als unvollständig markiert.

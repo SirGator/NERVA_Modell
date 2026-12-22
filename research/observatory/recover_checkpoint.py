@@ -18,11 +18,24 @@ def recover(guest, branch, reconstruction, output):
     if output.exists():
         raise FileExistsError(output)
     meta = json.loads((branch / "meta.json").read_text())
-    replay = json.loads((reconstruction / "report.json").read_text())
     parent_path = Path(meta["parent"])
     parent = journal.validated(parent_path)
     rows = list(journal.entries(branch))
     count = len(rows)
+    fingerprint = sha256()
+    for row in rows:
+        fingerprint.update((journal.compact(row) + "\n").encode())
+    if reconstruction == branch:
+        if (not meta.get("guest_snapshot_pending") or meta.get("observations") != count
+                or meta.get("journal_sha256") != journal.fingerprint(branch / "journal.jsonl")):
+            raise ValueError("the retained model requires a complete pending checkpoint")
+        native = meta["native"]
+        replay = dict(source=str(parent_path), branch=str(branch), source_hash=meta["parent_hash"],
+                      verified_windows=count, prefix_sha256=fingerprint.hexdigest(),
+                      binary=meta["binary"], offset=native["offset"], last_sent=native["last_sent"],
+                      last_blocked_motion=native.get("last_blocked_motion"), model=native["sha256"])
+    else:
+        replay = json.loads((reconstruction / "report.json").read_text())
     if (meta.get("completed") or meta.get("stop") or meta.get("new_environment")
             or meta.get("protocol") != "independent-desktop" or meta.get("apps") != ["continue"]
             or not meta.get("snapshot") or count == 0 or count != meta["steps"]
@@ -35,9 +48,6 @@ def recover(guest, branch, reconstruction, output):
             or replay["last_sent"] != rows[-1]["sent"]
             or replay["last_blocked_motion"] != rows[-1].get("blocked_motion")):
         raise ValueError("the complete recorded block does not match the model replay")
-    fingerprint = sha256()
-    for row in rows:
-        fingerprint.update((journal.compact(row) + "\n").encode())
     if fingerprint.hexdigest() != replay["prefix_sha256"]:
         raise ValueError("journal changed after reconstruction")
     model = reconstruction / "model.nvm"
@@ -65,6 +75,7 @@ def recover(guest, branch, reconstruction, output):
         stage = Path(temp) / "checkpoint"
         shutil.copytree(branch, stage)
         shutil.copy2(model, stage / "model.nvm")
+        meta.pop("guest_snapshot_pending", None)
         meta.update(pointer=pointer, native=native, completed=time.time(), observations=count,
                     journal_sha256=journal.fingerprint(stage / "journal.jsonl"),
                     recovery=dict(branch=str(branch), replay=str(reconstruction),

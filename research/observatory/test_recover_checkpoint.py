@@ -55,3 +55,18 @@ class RecoveryTests(unittest.TestCase):
             self.assertEqual((output / "model.nvm").read_bytes(), model.read_bytes())
             with self.assertRaises(ValueError):
                 journal.validated(branch)
+
+            pending = meta | dict(guest_snapshot_pending=True, observations=1,
+                                  journal_sha256=journal.fingerprint(branch / "journal.jsonl"),
+                                  native=recovered["native"])
+            journal.store(branch / "meta.json", pending)
+            (branch / "model.nvm").write_bytes(model.read_bytes())
+            with patch.object(recover_checkpoint, "session"), \
+                    patch.object(recover_checkpoint, "request",
+                                 side_effect=[{"status": "paused"}, "--      run123 2 GiB"]), \
+                    patch.object(recover_checkpoint.audit_task, "audit", return_value={"windows": 1}):
+                direct = output.with_name("direct")
+                recover_checkpoint.recover(guest, branch, branch, direct)
+            self.assertNotIn("guest_snapshot_pending", journal.validated(direct))
+            with self.assertRaises(ValueError):
+                journal.validated(branch)

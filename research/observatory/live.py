@@ -396,6 +396,7 @@ def run(args):
         meta["panel_reference"] = journal.fingerprint(args.match_panel)
     journal.store(folder / "meta.json", meta)
     save_model = folder / "model.nvm" if args.save_model or args.checkpoint or carry else None
+    snapshot_timeout = None
     with journal.process(config, load_model=load_model, save_model=save_model,
                          enable_visual_exposure=enable_exposure,
                          motor_homeostasis_input_rate=motor_homeostasis_input_rate,
@@ -507,7 +508,14 @@ def run(args):
                         device.release()
                 meta["pointer"] = device.pointer
             if args.checkpoint and not args.glyph_session and "stop" not in meta:
-                snapshot(stream, True, meta["snapshot"])
+                try:
+                    snapshot(stream, True, meta["snapshot"])
+                except TimeoutError as error:
+                    if not independent:
+                        raise
+                    # Observation and device journals are complete at this boundary.
+                    # Let EOF save the model, while leaving the guest snapshot unverified.
+                    snapshot_timeout = error
             elif not args.checkpoint:
                 meta["snapshot"] = None
     if education and education["model"]:
@@ -517,8 +525,12 @@ def run(args):
                               offset=header.get("offset", 0) + index, last_sent=executed)
         if blocked is not None:
             meta["native"]["last_blocked_motion"] = blocked
-    meta.update(completed=time.time(), observations=index,
-                journal_sha256=journal.fingerprint(folder / "journal.jsonl"))
+    meta.update(observations=index, journal_sha256=journal.fingerprint(folder / "journal.jsonl"))
+    if snapshot_timeout is not None:
+        meta["guest_snapshot_pending"] = True
+        journal.store(folder / "meta.json", meta)
+        raise snapshot_timeout
+    meta["completed"] = time.time()
     journal.store(folder / "meta.json", meta)
 
 
