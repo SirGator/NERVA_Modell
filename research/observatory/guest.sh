@@ -101,19 +101,7 @@ if $keep_display_awake; then
         sha256sum --check --status display-awake.sha256
     else
         stage=$(mktemp -d "$state/display-awake-XXXXXXXX")
-        (
-            cd "$stage"
-            umask 022
-            mkdir -p scripts/init-bottom
-            install -m 755 "$observatory/display-awake.sh" scripts/init-bottom/nerva-display-awake
-            cat >scripts/init-bottom/ORDER <<'ORDER'
-/scripts/init-bottom/nerva-display-awake "$@"
-/scripts/init-bottom/udev "$@"
-[ -e /conf/param.conf ] && . /conf/param.conf
-/scripts/init-bottom/plymouth "$@"
-ORDER
-            find scripts -print0 | LC_ALL=C sort -z | cpio --quiet --null -o -H newc --owner=0:0
-        ) > "$stage/awake.cpio"
+        bash "$observatory/display-overlay.sh" "$stage" > "$stage/awake.cpio"
         cat initrd "$stage/awake.cpio" > "$stage/initrd"
         mv "$stage/initrd" "$boot"
         sha256sum "$boot" > display-awake.sha256.next

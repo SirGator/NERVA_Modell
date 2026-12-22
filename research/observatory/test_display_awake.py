@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
@@ -9,6 +10,18 @@ HERE = Path(__file__).resolve().parent
 
 
 class DisplayAwakeTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("cpio"), "cpio builds the Debian initramfs overlay")
+    def test_overlay_builds_identical_archives_in_separate_directories(self):
+        with TemporaryDirectory() as first, TemporaryDirectory() as second:
+            builder = HERE / "display-overlay.sh"
+            original = subprocess.check_output(["bash", builder, first])
+            self.assertEqual(original, subprocess.check_output(["bash", builder, second]))
+            hook = subprocess.check_output(
+                ["cpio", "--quiet", "-i", "--to-stdout", "scripts/init-bottom/nerva-display-awake"],
+                input=original,
+            )
+            self.assertEqual(hook, (HERE / "display-awake.sh").read_bytes())
+
     def test_guest_hook_configures_three_idle_sources_in_the_target_root(self):
         with TemporaryDirectory() as work:
             target = Path(work)

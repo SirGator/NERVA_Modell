@@ -149,6 +149,50 @@ class NativeTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "unexpected configuration or model"):
                     audit_task.audit(child)
 
+    @unittest.skipUnless(journal.BINARY.exists(), "build --release --example observe")
+    def test_mirror_restarts_an_exposure_transfer_from_its_recorded_parent(self):
+        config = dict(seed=61, cells=32, resolution=8, rgb=False, coding="poisson",
+                      keyboard="ad", plastic=True, feedback=True, fanout=4,
+                      architecture="cortical", bare=True)
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            parent, child = root / "source", root / "transfer"
+            frame = root / "scene.ppm"
+            for folder in (parent, child):
+                (folder / "frames").mkdir(parents=True)
+
+            def observe(folder, cfg, pixels, count, previous, load=None, upgrade=False):
+                frame.write_bytes(b"P6\n8 8\n255\n" + bytes([pixels]) * 192)
+                capture = journal.save_frame(folder, frame)
+                target = folder / "model.nvm"
+                log = folder / "journal.jsonl"
+                with journal.process(cfg, load_model=load, save_model=target,
+                                     enable_visual_exposure=upgrade) as (_, query, _), log.open("x") as stream:
+                    for i in range(count):
+                        output = query(journal.observation(frame, previous, None))
+                        fields = {name: output[name] for name in ("keys", "motor", "start", "end")}
+                        print(journal.compact(dict(fields, i=i, image=capture,
+                                                   executed=previous, sent=output["keys"])), file=stream)
+                        previous = output["keys"]
+                meta = dict(parent=None, completed=True, observations=count, steps=count,
+                            apps=["continue"], binary=journal.fingerprint(), mode="tap", config=cfg,
+                            journal_sha256=journal.fingerprint(log),
+                            native=dict(offset=output["end"]//50_000, last_sent=previous,
+                                        sha256=journal.fingerprint(target)))
+                journal.store(folder / "meta.json", meta)
+                return meta
+
+            old = observe(parent, config, 224, 2, [])
+            next_config = dict(config, visual_exposure=True)
+            actual = observe(child, next_config, 112, 6, old["native"]["last_sent"],
+                             load=parent / "model.nvm", upgrade=True)
+            actual.update(parent=str(parent), parent_hash=journal.fingerprint(parent / "meta.json"),
+                          new_environment=True, enabled_visual_exposure=True,
+                          carried_model=old["native"]["sha256"])
+            journal.store(child / "meta.json", actual)
+            mirror.check(child, root / "mirror", 1, split=3, carry_observer=journal.BINARY)
+            self.assertEqual((root / "mirror/end.nvm").read_bytes(), (child / "model.nvm").read_bytes())
+
     def test_device_audit_checks_the_pending_motion_and_pointer_of_a_continuation(self):
         with tempfile.TemporaryDirectory() as work:
             parent, child = (Path(work) / name for name in ("parent", "child"))

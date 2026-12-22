@@ -134,6 +134,18 @@ def native_feedback(meta, header):
     return keys
 
 
+def validate_transfer(meta, parent):
+    """Check the explicit native transition of a carried model."""
+    if "carried_model" not in meta:
+        return
+    expected = parent["config"].copy()
+    if meta.get("enabled_visual_exposure"):
+        expected["visual_exposure"] = True
+    if (not meta.get("new_environment") or parent["native"]["sha256"] != meta["carried_model"]
+            or meta["config"] != expected or meta["mode"] != parent["mode"]):
+        raise ValueError("unexpected configuration or model in desktop transfer")
+
+
 def replay(folder, query, *, limit=None, substitute=False):
     """For controls substitute observations, never use old labels to drive predictions."""
     with tempfile.TemporaryDirectory() as temp:

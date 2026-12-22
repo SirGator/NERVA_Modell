@@ -134,13 +134,7 @@ def audit(folder, through=None):
         if journal.fingerprint(parent / "meta.json") != meta["parent_hash"]:
             raise ValueError("changed model source")
         old = journal.validated(parent)
-        if meta.get("carried_model"):
-            expected = old["config"].copy()
-            if meta.get("enabled_visual_exposure"):
-                expected["visual_exposure"] = True
-            if (not carried or old["native"]["sha256"] != meta["carried_model"]
-                    or meta["config"] != expected or meta["mode"] != old["mode"]):
-                raise ValueError("unexpected configuration or model in desktop transfer")
+        journal.validate_transfer(meta, old)
         if continued:
             inherited = ("config", "protocol", "mode", "iso", "library", "display_awake")
             if (not old.get("native") or old.get("pointer") is None

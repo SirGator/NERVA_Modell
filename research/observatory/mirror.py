@@ -10,11 +10,23 @@ from . import journal
 from .serve import Log
 
 
-def check(source, dest, timeout, split=None):
+def check(source, dest, timeout, split=None, carry_observer=None):
     os.umask(0o077)
     metadata = json.loads((source / "meta.json").read_text())
-    if metadata["parent"] or metadata["binary"] != journal.fingerprint():
-        raise ValueError("use a fresh recording and its original model binary")
+    if metadata["binary"] != journal.fingerprint():
+        raise ValueError("use the recording's original model binary")
+    if carry_observer is not None and not metadata.get("new_environment"):
+        raise ValueError("an alternate source observer requires a model transfer")
+    initial_model, initial_action, initial_limit = None, [], None
+    if metadata["parent"]:
+        parent = Path(metadata["parent"])
+        if journal.fingerprint(parent / "meta.json") != metadata.get("parent_hash"):
+            raise ValueError("changed model source")
+        old = journal.validated(parent)
+        journal.validate_transfer(metadata, old)
+        initial_model = journal.native_input(parent, old, observer=carry_observer)
+        initial_action = old["native"]["last_sent"]
+        initial_limit = old["native"].get("last_blocked_motion")
     settings = dict(metadata["config"], bare=True, verify=False)
     n = metadata["steps"] * len(metadata["apps"])
     if split is not None and not 0 < split < n:
@@ -34,10 +46,10 @@ def check(source, dest, timeout, split=None):
             row, = json.loads(log.range(i, i))
             if row["i"] != i:
                 raise ValueError("gap in journal")
-            if split is not None and row["executed"] != (results[-1]["sent"] if i else []):
+            if split is not None and row["executed"] != (results[-1]["sent"] if i else initial_action):
                 raise ValueError("feedback is not the last physical action")
             blocked = row.get("blocked_feedback")
-            if split is not None and blocked != (results[-1].get("blocked_motion") if i else None):
+            if split is not None and blocked != (results[-1].get("blocked_motion") if i else initial_limit):
                 raise ValueError("feedback is not the last physical travel limit")
             if previous != row["image"]:
                 journal.restore_frame(source, row["image"], frame)
@@ -58,7 +70,8 @@ def check(source, dest, timeout, split=None):
     mid, end = dest/"split.nvm", dest/"end.nvm"
     with tempfile.TemporaryDirectory() as temp:
         frame = Path(temp) / "mirror.ppm"
-        with journal.process(settings, save_model=mid if split else None) as (_, query, _):
+        with journal.process(settings, load_model=initial_model, save_model=mid if split else None,
+                             enable_visual_exposure=metadata.get("enabled_visual_exposure", False)) as (_, query, _):
             replay(query, frame, 0, split or n)
         if split:
             with journal.process(settings, load_model=mid, save_model=end) as (_, query, _):
@@ -69,7 +82,9 @@ def check(source, dest, timeout, split=None):
             raise TimeoutError("no final metadata")
         time.sleep(0.25)
     final = journal.validated(source)
-    if final["config"] != metadata["config"] or final["binary"] != metadata["binary"]:
+    ancestry = ("config", "binary", "parent", "parent_hash", "new_environment",
+                "carried_model", "enabled_visual_exposure")
+    if any(final.get(key) != metadata.get(key) for key in ancestry):
         raise ValueError("source changed")
     for row, check in zip(journal.entries(source), results, strict=True):
         if (row["image"] != check["input"] or row["executed"] != check["executed"]
@@ -94,5 +109,6 @@ if __name__ == "__main__":
     parser.add_argument("dest", type=Path)
     parser.add_argument("--timeout", type=float, default=900)
     parser.add_argument("--split", type=int, help="restart after N steps and require an identical final save")
+    parser.add_argument("--carry-observer", type=Path, help="original program of the carried network")
     args = parser.parse_args()
-    check(args.source, args.dest, args.timeout, args.split)
+    check(args.source, args.dest, args.timeout, args.split, args.carry_observer)

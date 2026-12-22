@@ -628,6 +628,47 @@ die X11-Leerlaufzeiten auf null und deaktiviert die
 automatischen Starts von Light Locker und Xfce Power Manager
 im privaten Gast. Das Profil wird vor der Übergabe an das
 Modell festgelegt und per Prüfsumme an die gemeinsame
-Checkpoint-Kette gebunden. Die Wirkung wird in einem
-frischen regulären Gast ohne Eingaben über die bekannte
-Leerlaufgrenze geprüft. [Gastprofil](observatory/README.md#reproduktion)
+Checkpoint-Kette gebunden. Ein separater regulärer Gast
+lieferte nach 600 und 640 Hostsekunden ohne Eingaben
+weiterhin ein sichtbares Bild mit 1.280 × 800 Pixeln.
+Die Stichprobe reicht damit über die zuvor im Gast
+erfasste Leerlaufgrenze von 600 Sekunden hinaus.
+[Gastprofil](observatory/README.md#reproduktion)
+
+#### Freie Erkundung nach dem Gastwechsel
+
+Ein neuer Gast mit derselben Debian-ISO, demselben
+schreibgeschützten Quellenmedium und dem geprüften
+Anzeigeprofil übernahm den neuronalen Zustand aus
+Fenster 5.312. Vor der Übergabe wurde Thunar maximiert.
+Während der Beobachtung gab es keine Aufgabe und die
+Geräteaktionen stammten ausschließlich vom Modell.
+Die lokale Helligkeitsanpassung wurde beim Laden
+aktiviert. Das gespeicherte Modell behielt dabei seine
+gesamten 2.990.963 bisherigen Nutzdatenbytes. In der
+neuen Version kamen 65 Bytes für den optionalen Zustand
+hinzu. Der erste neue Beobachtungsschritt setzte bei
+265,6 Modellsekunden an.
+
+Der Geräte-Audit bestätigte in 256 Fenstern 230 aktive
+Ausgaben, 30 Ortsänderungen, drei Klicks und 20
+Radereignisse. In den Bildern waren der Suchpuffer
+in Thunar sowie der Bildschirmfoto- und der
+Speicherdialog sichtbar. Ein unabhängiger Replay
+reproduzierte alle 256 Entscheidungen einschließlich
+der Motorvektoren. Der Neustart nach 128 Fenstern
+lieferte denselben finalen CPU-Checkpoint bytegenau. Der neue
+gemeinsame Gast- und Modellcheckpoint liegt bei Fenster
+5.568 beziehungsweise 278,4 Modellsekunden. Von dort
+läuft die freie Erkundung mit dem Anzeigeprofil weiter.
+
+Die Wiederaufnahme kombinierte eine hellere sichtbare
+Szene und die Helligkeitsanpassung. Die physisch
+ausgeführten Aktionen belegen die wieder verfügbare
+Handlungsausgabe in dieser Umgebung. Der gepaarte
+Gastvergleich untersucht die Anpassung separat.
+
+Das private Archiv liegt unter
+`nerva-action-timing-IBUNpeiY/desktop-keep-awake-carried`.
+Der gemeinsam gesicherte CPU-Zustand hat SHA-256
+`10a7d43181cd30df5e4040ee8cd12c35113e0993b381b7aaecb271ea58d65bf2`.

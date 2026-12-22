@@ -88,8 +88,9 @@ Für eine lange freie Erkundung kann ein neues reguläres Labor mit
 Bildschirmschoner, Energiesparabschaltung und Light Locker in der
 isolierten Sitzung. Das vollständige Debian-Desktopangebot bleibt
 verfügbar. Der Beobachter speichert die Prüfsumme des Gastprofils in
-der Checkpoint-Kette. Dieses Profil lässt sich mit dem
-schreibgeschützten Quellenmedium kombinieren.
+der Checkpoint-Kette. Neue Labore mit demselben Basisabbild und
+Gastprofil erhalten bytegleiche Initramfs-Dateien. Dieses Profil
+lässt sich mit dem schreibgeschützten Quellenmedium kombinieren.
 
 ```bash
 bash observatory/guest.sh "$ISO" "$STATE" --keep-display-awake
@@ -276,6 +277,16 @@ python3 -B -m observatory.live "$NEW_STATE" "$OUT/carried" \
   --carry-model "$CHECKPOINT" --carry-observer "$ORIGINAL_OBSERVER" \
   --independent-desktop --start-current --mode desktop-peak \
   --visual-exposure --decision-frames-only --steps 256 --checkpoint
+```
+
+Ein unabhängiger Beobachter kann den Transfer aus dem
+Originalcheckpoint und den aufgezeichneten Bildern nachspielen.
+Mit `--split` prüft er zusätzlich den Neustart innerhalb der
+Sitzung und vergleicht den finalen CPU-Zustand bytegenau.
+
+```bash
+python3 -B -m observatory.mirror "$OUT/carried" "$OUT/mirror" \
+  --carry-observer "$ORIGINAL_OBSERVER" --split 128
 ```
 
 ```bash
