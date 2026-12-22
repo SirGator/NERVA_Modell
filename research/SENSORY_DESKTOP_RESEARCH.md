@@ -4448,3 +4448,39 @@ adaptiven Blocks bestätigte
 Positionswechsel unter 1.199
 geprüften Fenstern. Der native
 Checkpoint ist gesichert.
+
+Die native Ereignisspur erklärt
+den zeitlichen Unterschied
+zwischen Bildersatz im
+F7-Fenster und im Vorgängerfenster.
+In der Referenz feuerte das
+F7-Motorneuron 743 µs nach dem
+Beginn des Zielfensters.
+Beim Ersatz des aktuellen Bildes
+durch das andere Desktopbild
+feuerte es exakt zum selben
+Zeitpunkt. Die erste abweichende
+synaptische Ankunft an diesem
+Motorneuron kam erst 5.891 µs
+nach Fensterbeginn.
+
+Beim Ersatz des Vorgängerbildes
+wich der Eingang bereits im
+Vorgängerfenster ab. Dort trat
+ein zusätzlicher F7-Motorspike
+auf, den der Decoder nicht als
+F7-Taste ausgab. Im Zielfenster
+wich die erste Ankunft am
+F7-Motorneuron bereits nach
+183 µs von der Referenz ab,
+und das Motorneuron blieb in
+diesem Fenster ohne Spike.
+Die Zeiten betreffen dieses
+eine reproduzierte Ereignis.
+Sie trennen den Spikezeitpunkt
+von der Auswahl durch den
+Tastendecoder.
+Die Rohdaten stehen unter
+`firefox-f7-timing-results.json`.
+Das Rust-Beispiel heißt
+`firefox_f7_timing`.
