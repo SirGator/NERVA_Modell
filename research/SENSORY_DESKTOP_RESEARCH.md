@@ -1452,3 +1452,13 @@ Eingabefolge erhalten. Dieser Vergleich prüft die Reaktion
 auf die aufgezeichnete Folge ohne neue Gastinteraktion.
 Das Protokoll liegt unter
 `nerva-action-timing-IBUNpeiY/motor-rule-interaction.8Fw5kB1N/crossed-mousepad-feedback.json`.
+
+Im unveränderten Langzeitgast blieb die Motorausgabe auch im
+fünften Block stumm. Der Geräte-Audit bestätigte dies für die
+ersten 2.399 Fenster. Alle 2.400 Fenster des vorliegenden
+Journals enthalten null Motorspikes. Die Kernpopulationen
+erzeugten dagegen in den Blöcken 2 bis 5 jeweils rund 5,42,
+5,30, 5,28 und 5,28 Millionen Spikes. Die motorische Stille
+bestand somit bei weiterhin aktiver zentraler Verarbeitung.
+Der gemeinsame Gast- und Modellcheckpoint des fünften Blocks
+war zum Messzeitpunkt noch nicht abgeschlossen.
