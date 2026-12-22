@@ -2649,3 +2649,21 @@ der beobachteten Cursorposition würde im Gast das Feld Seite
 treffen. Die Rechnung verwendet die aufgezeichnete Position
 und Quorumsfolge. Eine Änderung der Aktionsauswahl kann in
 einem erneuten Lauf auch folgende Positionen und Quoren verändern.
+
+### Erste Modellminute nach der Exploration in der Zieltextaufgabe
+
+Von Schritt 25.001 bis 27.500 erzielten der plastische und
+der eingefrorene Arm weiterhin keinen sichtbaren Funktionsaufruf.
+Die Zufallskontrolle erreichte 279 Aufrufe und benutzte
+zehn in der Exploration beobachtete Funktionen erneut.
+Keiner der drei Arme erstellte in diesem Intervall eine
+exakte Zielsendung.
+
+Der plastische Arm bewegte den Cursor 42-mal. Die übrigen
+2.458 Bewegungen waren blockiert. Die Klick-Quoren blieben
+154 beziehungsweise 167 µs hinter dem ersten Quorum.
+Im eingefrorenen Arm gab es ein Klick-Quorum zum frühesten
+Zeitpunkt. Ein weiteres Quorum zur selben Zeit führte in
+diesem Schritt zum Warten. Die Aufzeichnung unterscheidet
+damit verspätete Klick-Quoren im plastischen Arm und einen
+frühesten Gleichstand im eingefrorenen Arm.
