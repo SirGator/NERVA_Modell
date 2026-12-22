@@ -2530,3 +2530,23 @@ gemeinsame Gastbild und die Netzwerktopologie. Er
 meldet Funktionsaufrufe und exakte Zielsendungen.
 Für spätere Checkpoints kann `--from-step` die
 Auswertung auf das Intervall nach der Exploration begrenzen.
+
+### Abschluss der Exploration mit Motorrückmeldung
+
+Beide Arme mit demselben 15-Mikrosekunden-Fenster erreichten
+Schritt 25.000. Die lokale Rückmeldung bei blockierter
+Bewegung änderte den Verlauf der Exploration.
+
+| Arm | Sichtbare Aufrufe | Entdeckte Funktionen | Blockierte Bewegungen |
+| --- | ---: | ---: | ---: |
+| Quorumsfenster | 6.205 | 4 | 4 |
+| Quorumsfenster mit Motorrückmeldung | 3.288 | 6 | 1.787 |
+
+In den letzten drei Modellminuten stand der Cursor in beiden
+Armen. Im Kontrollarm lag Klick bei allen 7.500 Schritten
+im Auswahlfenster und führte zu 3.622 sichtbaren Aufrufen
+von Radieren. Im Rückmeldungsarm entstand in demselben
+Intervall kein Klick-Quorum. Er wählte 7.500-mal B. Die
+zusätzlichen Entdeckungen des Rückmeldungsarms gingen
+mit weniger sichtbaren Aufrufen und Stillstand gegen Ende
+der Exploration einher. Der Vergleich umfasst Seed 90602.
