@@ -1491,3 +1491,19 @@ Lauf ist für diesen Aufbau abgeschlossen. Das
 Wiederverwendungsziel verfehlte der plastische Arm.
 Längere Laufzeit mit diesem Aufbau allein hat bis
 zu diesem Endpunkt keine Wiederverwendung gezeigt.
+
+### Zweite Modellminute mit zweistufiger Motoranpassung
+
+Zwischen den Checkpoints 2.500 und 5.000 rief der
+einstufige Arm 1.250-mal den Farbwechsel auf.
+Der zweistufige Arm führte 834 Linksaktionen,
+833 Rechtsaktionen und 833 Drucke der Taste B
+aus, ohne sichtbaren Funktionsaufruf. Der
+Intervallbericht zählte bei ihm 834 Wiedereintritte
+in Positionszyklen und keine stationäre
+Zwei-Aktionen-Alternation. Der einstufige Arm
+hatte keine Wiedereintritte in Positionszyklen
+und 1.666 stationäre Wiedereintritte. Die
+zweistufige Hemmung veränderte damit die Form
+der wiederholten Aktionen. Sie zeigte in diesem
+Intervall keinen Gewinn bei der Funktionsnutzung.
