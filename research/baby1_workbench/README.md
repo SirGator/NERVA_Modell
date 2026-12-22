@@ -342,8 +342,8 @@ ein weiterer Anpassungsarm mit dem bereits verschobenen
 Bild als Rezeptorspur. In der 24-Fenster-Überprüfung
 änderte nur die Variante mit Spur aus dem früheren
 Layout die Zeigerposition, insgesamt 19-mal. Die zwei
-anderen Varianten wählten je 24-mal `b`. Der
-2.500-Fenster-Vergleich dieser drei Varianten läuft.
+anderen Varianten wählten je 24-mal `b`.
+[Vergleich über eine Modellminute](#eine-modellminute-freie-handlungen-nach-der-wiederaufnahme)
 Die Gastjournale der kurzen Vergleiche liegen unter
 `nerva-action-timing-IBUNpeiY`.
 
@@ -393,6 +393,7 @@ Polaritäten und die gesamte Impulszahl pro Fenster blieben
 erhalten. Unveränderte Impulsfolgen blieben an ihren
 Rezeptoradressen. Der Versuchsprüfer verglich die nativen
 Eingaben für jedes Fenster.
+[Formale Erhaltung des Impulsbudgets](https://github.com/SirGator/NERVA_Math/commit/baaa14c)
 
 | Checkpoint | Zeigerposition | Richtungsbefehle mit früherer Ansicht | Richtungsbefehle mit Adressverschiebung 5 | Richtungsbefehle mit Adressverschiebung 17 |
 | ---: | --- | ---: | ---: | ---: |
@@ -424,3 +425,40 @@ python3 -B -m baby1_workbench.receptor_context "$SAVED_PAIR/model.ndm" \
 Mit `--freeze` wird die synaptische Plastizität nur für
 den Offline-Vergleich deaktiviert. Die vier Auswertungen
 liegen unter `nerva-action-timing-IBUNpeiY/receptor-budget-*`.
+
+### Eine Modellminute freie Handlungen nach der Wiederaufnahme
+
+Die drei Gastarme begannen bei Schritt 25.000 und
+Position (340, 194) mit pixelgleichen Aufnahmen. Die
+Zeigerpositionen wurden nach Beginn ausschließlich durch
+Modellhandlungen geändert. Jeder Arm erhielt 2.500 Fenster
+im selben verschobenen Layout.
+
+| Arm | Ortsänderungen | Sichtbare Aufrufe | Verschiedene aufgerufene Funktionen |
+| --- | ---: | ---: | ---: |
+| Kontrast | 0 | 0 | 0 |
+| Rezeptorspur des bereits verschobenen Bildes | 0 | 0 | 0 |
+| Rezeptorspur der früheren Anordnung | 1.339 | 320 | 9 |
+
+Der Arm mit der früheren Ansicht führte in allen fünf
+Abschnitten zu je zwölf Modellsekunden Ortsänderungen aus.
+Sechs der aufgerufenen Funktionen waren schon in der
+Vorgeschichte vor der Feldverschiebung beobachtet worden.
+In den letzten zwölf Modellsekunden führte das Modell
+noch 246 Ortsänderungen aus. Alle 81 Funktionsaufrufe
+dieses Abschnitts betrafen `light`. Der Versuch erfasst
+also Wiederholungen und die spätere Konzentration auf
+eine Funktion. Ob Baby-1 eine Wirkung gezielt wiederholt,
+bleibt separat zu prüfen.
+
+Alle drei Arme reproduzierten im nativen Replay je 2.500
+Antworten und ihren jeweiligen Endzustand bytegenau.
+
+Der Folgevergleich startet `joint-sensory-adaptation`
+und `joint-motor-regulation` vom selben Netzstart
+mit Seed 90601. Der Anpassungsarm erwirbt die Rezeptorspur
+aus seinen eigenen Beobachtungen. Die Phase nach der
+ersten Feldverschiebung wird bis Schritt 30.000 geprüft.
+Die Versuchsunterlagen liegen in
+`nerva-action-timing-IBUNpeiY/baby1-receptor-triplet-2500`
+und `baby1-natural-receptor`.

@@ -18,6 +18,21 @@ from . import layout
 from .study import queue_motor_feedback
 
 
+def replay_rows(model, frames, rows):
+    image = None
+    for row in rows:
+        if image is None:
+            image = row["input"]
+            frame = read_rgb(frames, image)
+        require(row["input"] == image, "replay frames are not consecutive")
+        require(model.step(frame) == row["decision"], "native closed-loop replay diverged")
+        if row["after"] != image:
+            image = row["after"]
+            frame = read_rgb(frames, image)
+        if row["feedback"]:
+            queue_motor_feedback(model, row["feedback"])
+
+
 def trial(snapshot, pair, config, source, start, xy, expected, windows, output, adapted):
     output.mkdir()
     frames = output / "frames"
@@ -59,13 +74,7 @@ def trial(snapshot, pair, config, source, start, xy, expected, windows, output, 
     replay = output / "replay"
     replay.mkdir()
     with organism(replay, config, start) as model, (output / "journal.jsonl").open() as log:
-        for line in log:
-            row = json.loads(line)
-            require(model.step(read_rgb(frames, row["input"])) == row["decision"],
-                    "native closed-loop replay diverged")
-            read_rgb(frames, row["after"])
-            if row["feedback"]:
-                queue_motor_feedback(model, row["feedback"])
+        replay_rows(model, frames, map(json.loads, log))
         require(model.save(replay / "end.ndm") == end, "replayed end model differs")
     return dict(actions=dict(Counter(r["decision"]["action"] for r in rows)),
                 multiple_quorums=sum(sum(q is not None for q in r["decision"]["quorum_us"]) > 1
