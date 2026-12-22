@@ -4366,3 +4366,41 @@ die Einzelfenster stehen unter
 und `firefox-choice-panel-results.json.gz`.
 Das Rust-Beispiel heißt
 `firefox_choice_panel`.
+
+Für eine kausale Bildersatzprobe
+wurde der native Modellzustand
+unmittelbar vor Fenster 132
+des ersten adaptiven Blocks
+rekonstruiert. Die ersten
+132 Fenster wurden aus dem
+vorherigen Checkpoint mit
+originalen Bildern und
+Aktionskopien exakt reproduziert.
+Auch die Originalausgabe im
+darauffolgenden Fenster stimmte
+in Tasten, Motorvektor und
+Zeitgrenzen überein.
+
+Aus Kopien dieses einen Zustands
+wurden das Originalbild und
+zehn andere Archivbilder
+getestet. Bei fünf Ersatzbildern
+war der Firefox-Toolbarmarker
+sichtbar, bei fünf fehlte er.
+F7 erschien in allen elf
+Ausgaben. Andere Tasten und
+Mausbefehle änderten sich
+teilweise mit dem Bild.
+Das Entfernen der aktuellen
+Aktionskopien änderte bei
+keinem der elf Bilder die
+Tasten oder den Motorvektor.
+Für diese einzelne aufgezeichnete
+F7-Ausgabe war der sichtbare
+Browserkontext im aktuellen
+Bild damit keine notwendige
+Bedingung. Welche frühere
+Eingabe den Zustand mitgeprägt
+hat, prüfte die Probe nicht.
+Checkpointmanifest und Berichte
+liegen unter `firefox-before-f7-*`.
