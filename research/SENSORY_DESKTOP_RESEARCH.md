@@ -110,3 +110,11 @@ Zufalls- und Gefrierkontrollen für längere Sitzungen sowie die
 Verwendung einer gelesenen Quelle gehören zur weiteren Messung.
 Private Daten und Aufrufparameter liegen unter
 `nerva-independent-desktop-beY1Uzwz`.
+
+Der Lauf setzte nach dem gemeinsamen VM- und Modellcheckpoint mit
+24 weiteren Fenstern fort. Die Simulationsuhr lief von 2,000001
+bis 3,200000 Sekunden weiter. Im nativen Replay stimmten alle
+24 Entscheidungen mit der Aufnahme überein. Das Modell verwendete
+die letzte tatsächlich gesendete Aktion als Rückmeldung. In der
+Fortsetzung traten eine Zeigerbewegung und eine Radausgabe auf.
+Ein Mausklick wurde weiterhin nicht ausgegeben.
