@@ -3025,3 +3025,23 @@ vorbereitet. Er startet nach dem laufenden Vergleich
 zwischen Motorhemmung und Ein-Schritt-Filter. Die
 Auswertung mit `--recovery-depths` prüft die
 Wiederverwendungsphase bei identischer Zieltextaufgabe.
+
+### Gemeinsamer Messpunkt bei 110 Modellminuten
+
+Im Sechs-Stunden-Lauf erreichten alle drei Arme Schritt
+275.000. Von Schritt 250.001 bis 275.000 änderte der
+plastische Arm 7.181-mal seine Position und bildete 8.325
+Klick-Quoren, die außerhalb der frühesten Gruppe lagen.
+Der eingefrorene Arm änderte 4.184-mal seine Position und
+bildete kein Klick-Quorum. Beide blieben ohne sichtbaren
+Funktionsaufruf. Die Zufallskontrolle erreichte 2.955
+Aufrufe und verwendete alle zwölf Funktionen erneut.
+
+Im separaten nativen Rückmeldungsversuch war der Filter
+zwischen Schritt 5.001 und 7.500 auf allen 2.500 Schritten
+aktiv und änderte bei 1.250 die Kandidatengruppe.
+Der Filterarm blieb an der Positionsgrenze. Der Arm
+mit motorischer Hemmung bewegte den Cursor 1.290-mal.
+Kein Klick-Quorum lag bei einem der Arme innerhalb
+des wirksamen Auswahlfensters. Sichtbare Funktionsaufrufe
+und exakte Zieltextbildungen blieben aus.
