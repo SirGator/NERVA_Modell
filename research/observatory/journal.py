@@ -61,6 +61,7 @@ def restore_frame(folder, key, destination):
 def process(config, *, load_model=None, save_model=None, enable_visual_exposure=False,
             motor_homeostasis_input_rate=None, motor_homeostasis_learning=False,
             motor_homeostasis_metaplasticity=False, resume_motor_homeostasis=False,
+            motor_homeostasis_current_limit=0.0,
             motor_arrival_audit=False, motor_integration_audit=False):
     command = [BINARY]
     if motor_arrival_audit:
@@ -75,6 +76,8 @@ def process(config, *, load_model=None, save_model=None, enable_visual_exposure=
         command.append("--enable-visual-exposure")
     if motor_homeostasis_input_rate is not None:
         command.extend(["--motor-homeostasis-input-rate", str(motor_homeostasis_input_rate)])
+    if motor_homeostasis_current_limit != 0.0:
+        command.extend(["--motor-homeostasis-current-limit", str(motor_homeostasis_current_limit)])
     if motor_homeostasis_learning:
         command.append("--motor-homeostasis-learning")
     if motor_homeostasis_metaplasticity:

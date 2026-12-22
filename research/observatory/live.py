@@ -193,9 +193,14 @@ def run(args):
     load_model = None
     enable_exposure = False
     motor_homeostasis_input_rate = args.motor_homeostasis_input_rate
+    motor_homeostasis_current_limit = args.motor_homeostasis_current_limit
     motor_homeostasis_learning = args.motor_homeostasis_learning
     motor_homeostasis_metaplasticity = args.motor_homeostasis_metaplasticity
     resume_motor_homeostasis = False
+    if motor_homeostasis_current_limit is not None and (
+            motor_homeostasis_input_rate is None or not math.isfinite(motor_homeostasis_current_limit)
+            or motor_homeostasis_current_limit < 0):
+        raise ValueError("a finite nonnegative current limit requires a new motor homeostasis trial")
     if motor_homeostasis_learning and motor_homeostasis_input_rate is None:
         raise ValueError("a new motor homeostasis learning trial needs an input rate")
     if motor_homeostasis_metaplasticity and not motor_homeostasis_learning:
@@ -211,6 +216,7 @@ def run(args):
             if not parent:
                 raise ValueError("continue a motor homeostasis trial with its paired guest checkpoint")
             motor_homeostasis_input_rate = previous_rate
+            motor_homeostasis_current_limit = old.get("motor_homeostasis_current_limit")
             motor_homeostasis_learning = old.get("motor_homeostasis_learning", False)
             motor_homeostasis_metaplasticity = old.get("motor_homeostasis_metaplasticity", False)
             resume_motor_homeostasis = True
@@ -378,6 +384,8 @@ def run(args):
             meta["enabled_visual_exposure"] = True
     if motor_homeostasis_input_rate is not None:
         meta["motor_homeostasis_input_rate"] = motor_homeostasis_input_rate
+    if motor_homeostasis_current_limit:
+        meta["motor_homeostasis_current_limit"] = motor_homeostasis_current_limit
     if motor_homeostasis_learning:
         meta["motor_homeostasis_learning"] = True
     if motor_homeostasis_metaplasticity:
@@ -391,6 +399,7 @@ def run(args):
     with journal.process(config, load_model=load_model, save_model=save_model,
                          enable_visual_exposure=enable_exposure,
                          motor_homeostasis_input_rate=motor_homeostasis_input_rate,
+                         motor_homeostasis_current_limit=motor_homeostasis_current_limit or 0.0,
                          motor_homeostasis_learning=motor_homeostasis_learning,
                          motor_homeostasis_metaplasticity=motor_homeostasis_metaplasticity,
                          resume_motor_homeostasis=resume_motor_homeostasis) as (header, query, pid), \
@@ -538,6 +547,8 @@ def main():
                         help="adapt motor-afferent LTP and LTD locally while running pair STDP")
     parser.add_argument("--motor-homeostasis-input-rate", type=float,
                         help="run motor-only homeostasis on a carried native checkpoint with frozen weights")
+    parser.add_argument("--motor-homeostasis-current-limit", type=float,
+                        help="upper bound for motor intrinsic current during a new trial, default 0")
     parser.add_argument("--motor-homeostasis-learning", action="store_true",
                         help="retain local synaptic learning during the motor homeostasis trial")
     parser.add_argument("--motor-homeostasis-metaplasticity", action="store_true",

@@ -21,6 +21,7 @@ def reconstruct(source, branch, output, windows):
             or current.get("new_environment") or current["binary"] != old["binary"]
             or current["config"] != old["config"] or current["mode"] != old["mode"]
             or current.get("motor_homeostasis_input_rate") != old.get("motor_homeostasis_input_rate")
+            or current.get("motor_homeostasis_current_limit") != old.get("motor_homeostasis_current_limit")
             or current.get("motor_homeostasis_learning") != old.get("motor_homeostasis_learning")
             or current.get("motor_homeostasis_metaplasticity") != old.get("motor_homeostasis_metaplasticity")
             or current.get("display_awake") != old.get("display_awake")):
@@ -32,11 +33,13 @@ def reconstruct(source, branch, output, windows):
     offset = old["native"]["offset"]
     blocked = old["native"].get("last_blocked_motion")
     motor_rate = old.get("motor_homeostasis_input_rate")
+    motor_limit = old.get("motor_homeostasis_current_limit", 0.0)
     motor_learning = old.get("motor_homeostasis_learning", False)
     motor_metaplasticity = old.get("motor_homeostasis_metaplasticity", False)
     count = 0
     prefix = sha256()
     with journal.process(config, load_model=start, save_model=end, motor_homeostasis_input_rate=motor_rate,
+                         motor_homeostasis_current_limit=motor_limit,
                          motor_homeostasis_learning=motor_learning,
                          motor_homeostasis_metaplasticity=motor_metaplasticity,
                          resume_motor_homeostasis=motor_rate is not None) as (header, query, _):
@@ -60,6 +63,8 @@ def reconstruct(source, branch, output, windows):
     if motor_rate is not None:
         report.update(motor_homeostasis_input_rate=motor_rate, motor_homeostasis_learning=motor_learning,
                       motor_homeostasis_metaplasticity=motor_metaplasticity)
+    if motor_limit:
+        report["motor_homeostasis_current_limit"] = motor_limit
     journal.store(output / "report.json", report)
 
 

@@ -476,3 +476,12 @@ nennt die letzte Ausgabe.
   Modellprozesses. GPU und VRAM beziehen sich auf das ganze abgefragte
   Gerät und werden etwa einmal pro Sekunde nachgeführt. Fehlende Werte
   bleiben leer. Die Versuche rechnen neuronal auf der CPU.
+
+`--motor-homeostasis-current-limit` legt für einen neuen
+Versuchsarm eine endliche, nichtnegative Obergrenze des
+motorischen Eigenstroms fest. Der Standardwert ist 0.
+Desktopjournal, Fortsetzung und Replay übernehmen die
+gewählte Grenze. Ein nativer Neustart mit abweichender
+Grenze wird abgelehnt. So lassen sich eigene Versuchsarme
+mit demselben Ausgangsmodell und unterschiedlichen
+Grenzen für den Eigenstrom vergleichen.

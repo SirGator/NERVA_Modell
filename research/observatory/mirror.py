@@ -28,6 +28,7 @@ def check(source, dest, timeout, split=None, carry_observer=None):
         initial_action = old["native"]["last_sent"]
         initial_limit = old["native"].get("last_blocked_motion")
     motor_rate = metadata.get("motor_homeostasis_input_rate")
+    motor_limit = metadata.get("motor_homeostasis_current_limit", 0.0)
     motor_learning = metadata.get("motor_homeostasis_learning", False)
     motor_metaplasticity = metadata.get("motor_homeostasis_metaplasticity", False)
     if motor_rate is not None and initial_model is None:
@@ -85,6 +86,7 @@ def check(source, dest, timeout, split=None, carry_observer=None):
         with journal.process(settings, load_model=initial_model, save_model=save_initial,
                              enable_visual_exposure=metadata.get("enabled_visual_exposure", False),
                              motor_homeostasis_input_rate=motor_rate,
+                             motor_homeostasis_current_limit=motor_limit,
                              motor_homeostasis_learning=motor_learning,
                              motor_homeostasis_metaplasticity=motor_metaplasticity,
                              resume_motor_homeostasis=resume_motor_homeostasis) as (_, query, _):
@@ -93,6 +95,7 @@ def check(source, dest, timeout, split=None, carry_observer=None):
         if restarted:
             with journal.process(settings, load_model=mid, save_model=end,
                                  motor_homeostasis_input_rate=motor_rate,
+                                 motor_homeostasis_current_limit=motor_limit,
                                  motor_homeostasis_learning=motor_learning,
                                  motor_homeostasis_metaplasticity=motor_metaplasticity,
                                  resume_motor_homeostasis=motor_rate is not None) as (_, query, _):
@@ -105,7 +108,8 @@ def check(source, dest, timeout, split=None, carry_observer=None):
     final = journal.validated(source)
     ancestry = ("config", "binary", "parent", "parent_hash", "new_environment",
                 "carried_model", "enabled_visual_exposure", "motor_homeostasis_input_rate",
-                "motor_homeostasis_learning", "motor_homeostasis_metaplasticity", "stop_markers")
+                "motor_homeostasis_learning", "motor_homeostasis_metaplasticity",
+                "motor_homeostasis_current_limit", "stop_markers")
     if any(final.get(key) != metadata.get(key) for key in ancestry):
         raise ValueError("source changed")
     for row, check in zip(journal.entries(source), results, strict=True):

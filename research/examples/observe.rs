@@ -258,6 +258,7 @@ struct Checkpoints {
     save: Option<PathBuf>,
     enable_visual_exposure: bool,
     motor_homeostasis_input_rate: Option<f32>,
+    motor_homeostasis_current_limit: Option<f32>,
     motor_homeostasis_learning: bool,
     motor_homeostasis_metaplasticity: bool,
     resume_motor_homeostasis: bool,
@@ -268,6 +269,7 @@ struct Checkpoints {
 #[derive(Clone, Copy)]
 struct MotorHomeostasisTrial {
     input_rate: f32,
+    current_limit: f32,
     learning: bool,
     metaplasticity: bool,
     resume: bool,
@@ -300,6 +302,22 @@ impl Checkpoints {
                     paths.motor_homeostasis_input_rate = Some(rate);
                     continue;
                 }
+                Some("--motor-homeostasis-current-limit")
+                    if paths.motor_homeostasis_current_limit.is_none() =>
+                {
+                    let limit: f32 = args
+                        .next()
+                        .and_then(|value| value.into_string().ok())
+                        .ok_or("missing motor homeostasis current limit")?
+                        .parse()?;
+                    if !limit.is_finite() || limit < 0.0 {
+                        return Err(
+                            "motor homeostasis current limit must be finite and nonnegative".into(),
+                        );
+                    }
+                    paths.motor_homeostasis_current_limit = Some(limit);
+                    continue;
+                }
                 Some("--motor-homeostasis-learning") if !paths.motor_homeostasis_learning => {
                     paths.motor_homeostasis_learning = true;
                     continue;
@@ -323,7 +341,7 @@ impl Checkpoints {
                     continue;
                 }
                 _ => {
-                    return Err("usage: observe [--load-model PATH] [--save-model NEW_PATH] [--enable-visual-exposure] [--motor-arrival-audit] [--motor-integration-audit] [--motor-homeostasis-input-rate RATE [--motor-homeostasis-learning] [--motor-homeostasis-metaplasticity] [--resume-motor-homeostasis]]".into());
+                    return Err("usage: observe [--load-model PATH] [--save-model NEW_PATH] [--enable-visual-exposure] [--motor-arrival-audit] [--motor-integration-audit] [--motor-homeostasis-input-rate RATE [--motor-homeostasis-current-limit LIMIT] [--motor-homeostasis-learning] [--motor-homeostasis-metaplasticity] [--resume-motor-homeostasis]]".into());
                 }
             };
             let path = args.next().ok_or("missing checkpoint path")?;
@@ -335,6 +353,7 @@ impl Checkpoints {
                             | "--save-model"
                             | "--enable-visual-exposure"
                             | "--motor-homeostasis-input-rate"
+                            | "--motor-homeostasis-current-limit"
                             | "--motor-homeostasis-learning"
                             | "--motor-homeostasis-metaplasticity"
                             | "--resume-motor-homeostasis"
@@ -352,10 +371,12 @@ impl Checkpoints {
         {
             return Err("checkpoint output already exists".into());
         }
-        if (paths.motor_homeostasis_learning || paths.resume_motor_homeostasis)
+        if (paths.motor_homeostasis_learning
+            || paths.resume_motor_homeostasis
+            || paths.motor_homeostasis_current_limit.is_some())
             && paths.motor_homeostasis_input_rate.is_none()
         {
-            return Err("motor homeostasis learning and resume flags require an input rate".into());
+            return Err("motor homeostasis trial options require an input rate".into());
         }
         if paths.motor_homeostasis_metaplasticity && !paths.motor_homeostasis_learning {
             return Err("motor homeostasis metaplasticity requires ongoing learning".into());
@@ -367,6 +388,7 @@ impl Checkpoints {
         self.motor_homeostasis_input_rate
             .map(|input_rate| MotorHomeostasisTrial {
                 input_rate,
+                current_limit: self.motor_homeostasis_current_limit.unwrap_or(0.0),
                 learning: self.motor_homeostasis_learning,
                 metaplasticity: self.motor_homeostasis_metaplasticity,
                 resume: self.resume_motor_homeostasis,
@@ -493,7 +515,10 @@ fn start(
         match motor_trial {
             Some(profile) if profile.resume => {
                 check_restored_settings(&restored, settings, Some(profile))?;
-                if !restored.matches_motor_homeostasis(profile.input_rate)? {
+                if !restored.matches_motor_homeostasis_with_limit(
+                    profile.input_rate,
+                    profile.current_limit,
+                )? {
                     return Err(
                         "checkpoint motor homeostasis rule differs from the requested rule".into(),
                     );
@@ -501,7 +526,11 @@ fn start(
             }
             Some(profile) => {
                 check_settings(&restored, settings)?;
-                restored.start_motor_homeostasis_trial(profile.input_rate, profile.learning)?;
+                restored.start_motor_homeostasis_trial_with_limit(
+                    profile.input_rate,
+                    profile.learning,
+                    profile.current_limit,
+                )?;
                 if profile.metaplasticity {
                     restored.enable_motor_metaplasticity()?;
                 }
@@ -578,6 +607,9 @@ fn main() -> Result<()> {
     }
     if let Some(profile) = paths.motor_trial() {
         header["motor_homeostasis_input_rate"] = json!(profile.input_rate);
+        if profile.current_limit != 0.0 {
+            header["motor_homeostasis_current_limit"] = json!(profile.current_limit);
+        }
         header["motor_homeostasis_learning"] = json!(profile.learning);
         if profile.metaplasticity {
             header["motor_homeostasis_metaplasticity"] = json!(true);
@@ -828,6 +860,7 @@ mod tests {
         original.save_checkpoint(&path)?;
         let profile = MotorHomeostasisTrial {
             input_rate: 35.0,
+            current_limit: 0.0,
             learning: false,
             metaplasticity: false,
             resume: false,
@@ -859,6 +892,7 @@ mod tests {
         original.save_checkpoint(&path)?;
         let mut profile = MotorHomeostasisTrial {
             input_rate: 35.0,
+            current_limit: 0.5,
             learning: true,
             metaplasticity: true,
             resume: false,
@@ -895,6 +929,11 @@ mod tests {
             ..profile
         };
         let wrong_rule = start(&params, Some(&path), false, Some(incompatible));
+        let wrong_limit = MotorHomeostasisTrial {
+            current_limit: 0.0,
+            ..profile
+        };
+        assert!(start(&params, Some(&path), false, Some(wrong_limit)).is_err());
         std::fs::remove_file(path)?;
         assert!(wrong_rule.is_err());
         let (mut restored, twin, offset) = restored?;

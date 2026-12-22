@@ -158,10 +158,16 @@ fn local_homeostasis_config(enabled: bool) -> HomeostasisConfig {
     }
 }
 
-fn motor_homeostasis_rule(target_input_rate: f32) -> Result<LocalHomeostasis> {
+fn motor_homeostasis_rule(
+    target_input_rate: f32,
+    max_intrinsic_current: f32,
+) -> Result<LocalHomeostasis> {
+    if !max_intrinsic_current.is_finite() || max_intrinsic_current < 0.0 {
+        return Err("motor homeostasis current limit must be finite and nonnegative".into());
+    }
     let config = HomeostasisConfig {
         target_input_rate,
-        max_intrinsic_current: 0.0,
+        max_intrinsic_current,
         ..local_homeostasis_config(true)
     };
     config.validate()?;
@@ -1085,13 +1091,23 @@ impl Model {
         target_input_rate: f32,
         learning: bool,
     ) -> Result<()> {
+        self.start_motor_homeostasis_trial_with_limit(target_input_rate, learning, 0.0)
+    }
+
+    /// Start a motor maintenance trial with an explicit upper current limit.
+    pub fn start_motor_homeostasis_trial_with_limit(
+        &mut self,
+        target_input_rate: f32,
+        learning: bool,
+        max_intrinsic_current: f32,
+    ) -> Result<()> {
         if self.config.kind != ModelKind::Recurrent || (learning && !self.config.learning) {
             return Err(
                 "motor maintenance needs a recurrent model with the requested learning already active"
                     .into(),
             );
         }
-        let rule = motor_homeostasis_rule(target_input_rate)?;
+        let rule = motor_homeostasis_rule(target_input_rate, max_intrinsic_current)?;
         let mut simulation = self.simulation.diagnostic_fork()?;
         simulation.set_homeostasis_enabled(false)?;
         simulation.set_learning_enabled(learning);
@@ -1107,8 +1123,18 @@ impl Model {
 
     /// Verify the native rule of a trial checkpoint without restarting its clocks.
     pub fn matches_motor_homeostasis(&self, target_input_rate: f32) -> Result<bool> {
+        self.matches_motor_homeostasis_with_limit(target_input_rate, 0.0)
+    }
+
+    /// Verify the configured limit and local clocks of a resumed trial.
+    pub fn matches_motor_homeostasis_with_limit(
+        &self,
+        target_input_rate: f32,
+        max_intrinsic_current: f32,
+    ) -> Result<bool> {
         Ok(self.config.homeostasis_scope == HomeostasisScope::Motor
-            && self.simulation.homeostasis_rule() == &motor_homeostasis_rule(target_input_rate)?
+            && self.simulation.homeostasis_rule()
+                == &motor_homeostasis_rule(target_input_rate, max_intrinsic_current)?
             && self.network().neurons().all(|cell| {
                 self.simulation.next_homeostasis_update(cell.id()).is_some()
                     == (cell.role() == Some(NeuronRole::Motor))

@@ -16,13 +16,16 @@ def probe(folder, parent_observer, start, span, gains):
     if journal.fingerprint(parent / "meta.json") != meta["parent_hash"]:
         raise ValueError("parent manifest changed")
     old = journal.validated(parent)
-    if rate != old.get("motor_homeostasis_input_rate"):
-        raise ValueError("continuation changed the homeostasis rate")
+    current_limit = meta.get("motor_homeostasis_current_limit", 0.0)
+    if (rate != old.get("motor_homeostasis_input_rate")
+            or current_limit != old.get("motor_homeostasis_current_limit", 0.0)):
+        raise ValueError("continuation changed the homeostasis settings")
     model = journal.native_input(parent, old, observer=parent_observer)
     crossings = {str(offset): [0] * len(gains) for offset in (0, start)}
     spikes = dict.fromkeys(crossings, 0)
     with journal.process(
         meta["config"], load_model=model, motor_homeostasis_input_rate=rate,
+        motor_homeostasis_current_limit=current_limit,
         motor_homeostasis_learning=meta.get("motor_homeostasis_learning", False),
         motor_homeostasis_metaplasticity=meta.get("motor_homeostasis_metaplasticity", False),
         resume_motor_homeostasis=True, motor_integration_audit=True,
