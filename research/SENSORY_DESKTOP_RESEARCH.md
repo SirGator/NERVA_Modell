@@ -1943,3 +1943,27 @@ zunächst nach 160 Fenstern einen Gast- und
 Modellcheckpoint. Der folgende Block ist auf 1.200
 Fenster ausgelegt und übernimmt den lokalen
 Regelzustand aus diesem Checkpoint.
+
+Der Startblock des langen Metaplastizitätsarms
+wiederholte die kurze Bedingung bei Sollwert 35 mit
+demselben Observer, Modellcheckpoint und Gast-Snapshot.
+Die Modellzeitgrenzen stimmten in allen 160
+aufgezeichneten Fenstern überein. Das Kamerabild wich
+ab Fenster 2 erstmals ab, der Motorvektor ab Fenster 5
+und die gesendete Aktion ab Fenster 7. Das Kamerabild
+wich in 155 von 160 Fenstern ab. Der Geräte-Audit des
+zweiten Starts bestätigte in den ersten 159 Fenstern
+158 mit gesendeter Aktion, 68 wirksame
+Zeigerbewegungen und 15 Rückkehrbewegungen.
+
+Der erneute Start bestätigt hohe anfängliche Aktivität
+unter dieser Bedingung und zeigt zugleich die
+Variabilität geschlossener Desktoptrajektorien bei
+identischem Start. Gleiche Modellzeitgrenzen und das
+gleiche erste Bild sichern die Vergleichbarkeit am
+Ursprung. Für spätere Fenster werden Unterschiede
+in den empfangenen Bildern Teil der Rückkopplung.
+Die Rohzählung steht als
+`adaptive-35-restart-comparison.json` im Ordner der
+Regelvergleiche. Der gemeinsame Checkpoint des
+zweiten Starts wurde noch geschrieben.
