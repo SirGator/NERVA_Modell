@@ -955,6 +955,17 @@ im frischen Gast über die beiden früheren
 Ausfallzeiten hinaus aktiv. Die Überprüfung eines
 längeren gepaarten Lernlaufs steht noch aus.
 
+Beide frischen Vergleichsgäste erreichten Schritt
+2.500. Die sichtbaren Aufrufe, entdeckten Funktionen
+und Blockaden stimmten je Arm mit dem früheren Lauf
+desselben Seeds überein. Im Anpassungsarm änderte sich
+die Tastenverteilung von 354 A- und 1.046 B-Aktionen
+auf 472 A- und 928 B-Aktionen. Die Anzahl protokollierter
+Gewichtsänderungen wich in beiden Armen ab. Die
+Wiederholung bestätigt damit die beobachteten
+Explorationseffekte am ersten Messpunkt, während sich
+die Lernverläufe im Detail unterschieden.
+
 ### Leerlaufprobe wiederholen
 
 Aus `research` mit vorbereitetem Offline-Gast ausführen.
