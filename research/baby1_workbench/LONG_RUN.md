@@ -2508,3 +2508,25 @@ Je nach Schritt kommen weitere Richtungen hinzu. Diese Auswertung
 hält die aufgezeichneten Quoren fest. Die Aktionsfolge und das
 Lernverhalten bei einem tatsächlich veränderten Fenster bleiben
 experimentell zu prüfen.
+
+### Gepaarter Stundenlauf mit 15 und 22 Mikrosekunden
+
+Beide Arme beginnen mit Seed 90602 und verwenden denselben
+nativen Build, dieselbe Zieltextaufgabe `ab` und denselben
+Gast mit überprüftem softwaregezeichnetem Mauszeiger.
+Die Fensterbreite ist der einzige Unterschied im
+Versuchsaufbau. Je Arm sind 150.000 Schritte und
+Checkpoints in Abständen von 2.500 Schritten vorgesehen.
+Die Versuchsargumente und die Framework-Revision liegen
+im lokalen Verzeichnis `baby1-window-22.Tzkya4Fg`.
+
+```sh
+PYTHONPATH=research python3 -B -m baby1_workbench.checkpoint_report \
+  "$WORK" --seed 90602 --at-step 2500 --quorum-widths --wait-seconds 1800
+```
+
+Der gepaarte Bericht prüft die Manifeste, das erste
+gemeinsame Gastbild und die Netzwerktopologie. Er
+meldet Funktionsaufrufe und exakte Zielsendungen.
+Für spätere Checkpoints kann `--from-step` die
+Auswertung auf das Intervall nach der Exploration begrenzen.
