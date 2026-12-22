@@ -896,3 +896,33 @@ Die Routenstatistik und die dosierten Gegenproben liegen
 unter `motor-projection.PIrXMuId` im selben privaten Archiv.
 Das Diagnoseprogramm nimmt die zusätzlichen Anteile als
 JSON-Feld `"recovery": [0.011, 0.125]` entgegen.
+
+#### Erste physische Modellminute mit lokaler Ratenkorrektur
+
+Für Seed 54 waren der Startbildschirm und die ausführbare
+Beobachterdatei in beiden Armen identisch. Beide Arme
+verwendeten die lokale Richtungswahl, eigene Aktionen und
+deren tatsächlich ausgeführte Rückmeldungen. Alle 1.200
+Fenster beider Arme sind geprüft. Die 105 motorischen
+Gewichte hatten zu Beginn dieselbe Summe von 125,76.
+
+| Maß nach einer Modellminute | Bisherige lokale Lernregel | Mit lokaler Ratenkorrektur |
+| --- | ---: | ---: |
+| Summe der Motorgewichte im CPU-Checkpoint | 90,54 | 130,93 |
+| Fenster mit Geräteausgabe | 1.200 | 1.200 |
+| Wirksame Zeigerbewegungen | 1.185 | 1.165 |
+| Rückkehr zur vorletzten Zeigerposition | 387 | 374 |
+| Verschiedene Handlungsmuster im gesamten Block | 547 | 341 |
+| Links- und Rechtsklicks insgesamt | 380 | 142 |
+| Radereignisse abwärts | 644 | 977 |
+
+Die lokale Ratenkorrektur erhielt in diesem Netzstart die
+erregende Projektion. Die Handlungsvielfalt sank und
+Radereignisse abwärts wurden häufiger. Die Auswertung
+von Seed 55 und die Übertragung auf längere freie
+Sitzungen bleiben offen. Die zwei nativen CPU-Zustände
+und der Vergleich liegen unter
+`motor-projection.PIrXMuId/physical-rate-minute/projection-report.json`
+im selben privaten Archiv. Der erste Lauf ist mit dem
+früheren [plastischen Kontrolllauf](observatory/DESKTOP_MOTOR.md#gepaarter-minutenvergleich-der-lernregime)
+gepaart.
