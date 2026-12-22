@@ -380,3 +380,47 @@ reproduzierten die Entscheidungen und den jeweiligen
 Endzustand bytegenau. Die zwei Modellcheckpoints stammen
 aus demselben Netzstart. Prüfzustand und Replays liegen unter
 `nerva-action-timing-IBUNpeiY`.
+
+### Zeitlich und mengenmäßig gleiche Impulse an anderen Rezeptororten
+
+Für beide Checkpoints und je zwei Zeigerpositionen dauerte
+die Stimulation 32 Fenster. Anschließend wurde in allen
+Armen für 96 Fenster exakt die Eingabe des unveränderten
+Kontrastencoders verwendet. In den beiden Kontrollvarianten
+wechselten nur die durch die Rezeptorspur veränderten
+Impulsfolgen den Ort. Alle Impulszeiten, Farbkanäle,
+Polaritäten und die gesamte Impulszahl pro Fenster blieben
+erhalten. Unveränderte Impulsfolgen blieben an ihren
+Rezeptoradressen. Der Versuchsprüfer verglich die nativen
+Eingaben für jedes Fenster.
+
+| Checkpoint | Zeigerposition | Richtungsbefehle mit früherer Ansicht | Richtungsbefehle mit Adressverschiebung 5 | Richtungsbefehle mit Adressverschiebung 17 |
+| ---: | --- | ---: | ---: | ---: |
+| 25.000 | (340, 194) | 64 | 63 | 77 |
+| 25.000 | (1036, 554) | 72 | 59 | 60 |
+| 35.000 | (308, 394) | 66 | 65 | 59 |
+| 35.000 | (340, 194) | 55 | 67 | 68 |
+
+Die Tabelle zählt nur die 96 Fenster mit identischer
+Folgeeingabe und aktiver Plastizität. In den beiden
+Kontrastkontrollen gab es in diesem Intervall keine
+Richtungs- oder Klickbefehle. Bei eingefrorenen Gewichten
+fehlten diese Befehle im selben Intervall in allen Armen.
+Die getesteten Ortsmuster reichen damit sowohl als
+korrekte als auch als umverteilte Stimulation aus, um bei
+aktiver Plastizität die spätere Motorik zu verändern.
+Unterschiede in der Wahl von Klicks und Richtungen blieben
+sogar bei gleichem Impulsbudget sichtbar. Die Befehle
+wurden auf festen Bildern ausgewertet. Das Ergebnis
+betrifft zwei Zustände desselben Seeds. Eine erlernte
+Handlung-Wirkungs-Zuordnung bleibt offen.
+
+```bash
+python3 -B -m baby1_workbench.receptor_context "$SAVED_PAIR/model.ndm" \
+  "$OUT/quorum-context" "$OUT/pulse-budget" --binary "$PROBE_BUILD" \
+  --windows 128 --transient-windows 32 --shifts 5 17
+```
+
+Mit `--freeze` wird die synaptische Plastizität nur für
+den Offline-Vergleich deaktiviert. Die vier Auswertungen
+liegen unter `nerva-action-timing-IBUNpeiY/receptor-budget-*`.

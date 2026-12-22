@@ -2,9 +2,12 @@
 
 use super::{
     Agent, Grid, Mode, Receptors, Result, SENSORY_RESIDUAL_GAIN, receptor_pulses, regular,
+    transduce,
 };
 use serde::Deserialize;
+use std::collections::BTreeMap;
 use std::io::{Read, Write};
+use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
 #[derive(Deserialize)]
@@ -16,6 +19,12 @@ struct Plan {
     width: usize,
     height: usize,
     windows: usize,
+    transient_windows: Option<usize>,
+    address_shift: Option<NonZeroUsize>,
+    #[serde(default)]
+    audit_pulses: bool,
+    #[serde(default)]
+    freeze: bool,
 }
 
 #[derive(Deserialize)]
@@ -50,10 +59,50 @@ pub fn prepare_transfer(input: impl Read) -> Result<()> {
     agent.save(&plan.output)
 }
 
+type Pulse = (u64, usize);
+
+fn permute_changed_addresses(contrast: &[Pulse], adapted: &[Pulse], shift: usize) -> Vec<Pulse> {
+    let mut trains = BTreeMap::<usize, (Vec<u64>, Vec<u64>)>::new();
+    for &(time, address) in contrast {
+        trains.entry(address).or_default().0.push(time);
+    }
+    for &(time, address) in adapted {
+        trains.entry(address).or_default().1.push(time);
+    }
+    // At each spatial site the six addresses represent RGB, each with ON and OFF.
+    // Keep identical trains in place and preserve both colour and polarity of
+    // every remaining train, including empty trains.
+    let mut changed: [_; 6] = std::array::from_fn(|_| Vec::new());
+    let mut output = Vec::with_capacity(adapted.len());
+    for (address, (base, train)) in trains {
+        if base == train {
+            output.extend(train.into_iter().map(|time| (time, address)));
+        } else {
+            changed[address % 6].push((address, train));
+        }
+    }
+    for group in changed.iter().filter(|group| !group.is_empty()) {
+        let shift = shift % group.len();
+        for (i, (_, train)) in group.iter().enumerate() {
+            let address = group[(i + shift) % group.len()].0;
+            output.extend(train.iter().map(|&time| (time, address)));
+        }
+    }
+    output.sort_unstable();
+    output
+}
+
 pub fn run(input: impl Read, mut output: impl Write) -> Result<()> {
     let plan: Plan = serde_json::from_reader(input)?;
     if plan.windows == 0 {
         return Err("a receptor probe needs at least one observation window".into());
+    }
+    let transient = plan.transient_windows.unwrap_or(plan.windows);
+    if transient == 0
+        || transient > plan.windows
+        || (plan.address_shift.is_some() && plan.prior.is_none())
+    {
+        return Err("invalid transient or missing receptor history for a permutation".into());
     }
     let mut agent = Agent::resume(&plan.checkpoint)?;
     if !matches!(
@@ -65,15 +114,20 @@ pub fn run(input: impl Read, mut output: impl Write) -> Result<()> {
                 .into(),
         );
     }
+    if plan.freeze {
+        agent.mode = Mode::FrozenMotorRegulation;
+        agent.tissue.set_learning_enabled(false);
+    }
     let bytes = Grid::rgb_bytes(plan.width, plan.height)? as u64;
     let frame = regular(&plan.frame, bytes)?;
+    let contrast = transduce(&frame, plan.width, plan.height)?;
     let mut receptors = plan
         .prior
         .as_ref()
         .map(|path| prime(path, plan.width, plan.height))
         .transpose()?;
-    for _ in 0..plan.windows {
-        let result = if let Some(receptors) = &mut receptors {
+    for i in 0..plan.windows {
+        let adapted = if let Some(receptors) = receptors.as_mut().filter(|_| i < transient) {
             let pulses = receptor_pulses(
                 receptors,
                 &frame,
@@ -81,10 +135,19 @@ pub fn run(input: impl Read, mut output: impl Write) -> Result<()> {
                 plan.height,
                 SENSORY_RESIDUAL_GAIN,
             )?;
-            agent.run_pulses(&pulses, false, |_| false)?
+            Some(if let Some(shift) = plan.address_shift {
+                permute_changed_addresses(&contrast, &pulses, shift.get())
+            } else {
+                pulses
+            })
         } else {
-            agent.observe(&frame, plan.width, plan.height, false)?
+            None
         };
+        let pulses = adapted.as_deref().unwrap_or(&contrast);
+        let mut result = agent.run_pulses(pulses, false, |_| false)?;
+        if plan.audit_pulses {
+            result["input_pulses"] = serde_json::json!(pulses);
+        }
         serde_json::to_writer(&mut output, &result)?;
         writeln!(output)?;
     }
@@ -96,6 +159,17 @@ mod tests {
     use super::*;
     use serde_json::json;
     use std::fs;
+
+    #[test]
+    fn pulse_address_control_preserves_the_timing_and_unaffected_trains() {
+        let base = [(4, 0), (12, 6), (19, 12), (21, 1)];
+        let adapted = [(4, 0), (7, 6), (8, 6), (20, 1), (20, 7)];
+        assert_eq!(
+            permute_changed_addresses(&base, &adapted, 1),
+            [(4, 0), (7, 12), (8, 12), (20, 1), (20, 7)],
+        );
+        assert_eq!(permute_changed_addresses(&base, &adapted, 0), adapted);
+    }
 
     #[test]
     fn existing_motor_checkpoint_accepts_stationary_and_changed_receptor_histories() -> Result<()> {
