@@ -308,7 +308,17 @@ und Veränderungen der ausgeführten Handlungsmuster. Der Vergleich
 späterer Erinnerungsproben mit eingefrorenen Kontrollen prüft
 die Dauerhaftigkeit solcher Veränderungen.
 
-Die laufende Serie befindet sich unter
-`nerva-library-continuous-95tIVN94`.
+Der erste Fortsetzungsversuch verlor die QEMU-Verbindung
+nach 3.005 vollständigen Beobachtungsfenstern. Zu diesem
+Zeitpunkt war noch kein neuer gemeinsamer Checkpoint
+abgeschlossen. Die Fenster und Geräteaktionen bleiben
+in `nerva-library-continuous-95tIVN94` archiviert.
+Der Gast wurde vom letzten gemeinsamen Checkpoint nach
+512 Fenstern wiederhergestellt. Die neue Serie verwendet
+30 Abschnitte mit je 2.400 Fenstern. Damit bleibt das
+Ziel eine Stunde zusätzliche Modellzeit, während Gast
+und Netz alle zwei Minuten Modellzeit gesichert werden.
+Die Wiederaufnahme läuft unter
+`nerva-action-timing-IBUNpeiY/desktop-recovered-hour`.
 Das [Beobachtungsprotokoll](observatory/README.md) beschreibt den
 Fortsetzungstreiber und die intervallweise Auswertung.
