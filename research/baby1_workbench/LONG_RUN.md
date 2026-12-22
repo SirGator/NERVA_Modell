@@ -1249,3 +1249,26 @@ auf Aufwärts- und Abwärtsbewegungen. Die Anpassung
 reduzierte blockierte Bewegungen gegenüber der Losregel,
 während die Zufallskontrolle bei Funktionsaufrufen
 und Wiederverwendung vorne blieb.
+
+## Bewegungszyklus nach Modellminute 18
+
+Im Motoranpassungsvergleich wurden alle vier Arme von
+Schritt 45.001 bis 47.500 geprüft. Der Arm mit Anpassung
+wechselte bei jedem Schritt zwischen den Bildschirmpositionen
+(940, 394) und (940, 426). Die tatsächlich gewählte Aktion und
+der native Motorvorschlag stimmten bei allen 2.500 Schritten
+überein. Das Journal enthält in diesem Intervall weder
+blockierte Bewegungen noch sichtbare Funktionsaufrufe.
+Die Zufallskontrolle rief 303-mal eine Funktion auf und nutzte
+alle zwölf bereits beobachteten Funktionen erneut.
+Losregel und eingefrorener Arm hatten keine sichtbaren Aufrufe.
+
+Im ursprünglichen Dreiervergleich setzte sich das Muster bis
+Modellminute 50 fort. In den zehn Modellminuten nach Schritt
+100.000 hatten Losregel und eingefrorener Arm keine sichtbaren
+Aufrufe. Die Zufallskontrolle verzeichnete 2.953 Aufrufe und
+nutzte alle zwölf zuvor beobachteten Funktionen erneut.
+
+Der Zweierzyklus zeigt einen konkreten Engpass für die
+Weiterentwicklung der Motoranpassung. Die Anzahl blockierter
+Bewegungen allein erfasst keine Exploration.
