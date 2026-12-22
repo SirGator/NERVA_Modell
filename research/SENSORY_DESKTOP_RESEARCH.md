@@ -1502,3 +1502,19 @@ reproduzierte den Gastlauf. Beide Replay-Arme erhielten
 fest aufgezeichnete Aktionskopien. Die Probe erfasst den
 Einfluss der eingeschalteten synaptischen Regel auf die
 Motorausgabe bei gleicher Eingabe.
+
+Der vierte Langzeitcheckpoint wurde zusätzlich mit den ersten
+160 Kamerafenstern des folgenden stummen Blocks abgespielt.
+Die Folge enthielt 127 unterschiedliche Bilder und keine
+ausgeführten Aktionen. Bei eingefrorenen Gewichten erzeugte
+Sollwert 35 in 148 Fenstern Befehle und insgesamt 5.105
+Motorspikes. Bei Sollwert 50 blieben Befehle und Motorspikes
+aus. Die Reaktivierung war somit auch mit der tatsächlich
+aufgezeichneten Bildfolge sichtbar. Die Befehle wurden im
+Replay aufgezeichnet. Das Protokoll liegt unter
+`nerva-action-timing-IBUNpeiY/motor-rule-interaction.8Fw5kB1N/block05-camera-recovery.json`.
+
+Der Geräte-Audit des abgeschlossenen Mousepad-Arms mit
+Sollwert 35 bestätigte 159 aktive Fenster von 160. Der
+Gast- und Modellcheckpoint dieses Arms wurde gemeinsam
+gesichert.
