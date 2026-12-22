@@ -1845,3 +1845,24 @@ Taste B und die beiden vertikalen Richtungen.
 Die kumulierte Funktionsvielfalt erfasst damit die
 bisherige Exploration. Sie sagt wenig über die
 Aktivität im jeweils letzten Intervall aus.
+
+### Erste Modellminute mit 15 µs Quorumsfenster
+
+Der erste gepaarte Checkpoint bei Schritt 2.500
+bestätigte dieselbe Startaufnahme und dasselbe
+Graphinventar. Keiner der beiden Arme wurde
+neugestartet oder vom Host in der Aktionswahl
+korrigiert.
+
+| Arm | Sichtbare Aufrufe | Unterschiedliche Funktionen | Blockierte Bewegungen |
+| --- | ---: | ---: | ---: |
+| Losregel für exakte Gleichstände | 1 | 1 | 2.451 |
+| 15 µs Quorumsfenster | 219 | 2 | 4 |
+
+Der Standardarm rief Schreiben auf. Der Fensterarm
+rief Zählen und Zeichnen auf. Bei Seed 90602
+beseitigte das Fenster damit den größten Teil der
+blockierten Bewegungen in der ersten Modellminute.
+Ob sich die Funktionsnutzung über weitere Positionen
+hält und in gezielte Wiederverwendung übergeht,
+prüfen die folgenden Intervalle.
