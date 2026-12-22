@@ -5,7 +5,7 @@ use super::{
 };
 use serde::Deserialize;
 use std::io::{Read, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -16,6 +16,38 @@ struct Plan {
     width: usize,
     height: usize,
     windows: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Transfer {
+    checkpoint: PathBuf,
+    output: PathBuf,
+    prior: PathBuf,
+    width: usize,
+    height: usize,
+}
+
+fn prime(path: &Path, width: usize, height: usize) -> Result<Receptors> {
+    let bytes = Grid::rgb_bytes(width, height)? as u64;
+    let prior = regular(path, bytes)?;
+    let mut receptors = Receptors::new(Grid::new(8, 8)?);
+    let sample = receptors.pool(&prior, width, height)?;
+    receptors.tick(&sample, false);
+    Ok(receptors)
+}
+
+pub fn prepare_transfer(input: impl Read) -> Result<()> {
+    let plan: Transfer = serde_json::from_reader(input)?;
+    let mut agent = Agent::resume(&plan.checkpoint)?;
+    if agent.mode != Mode::JointMotorRegulation || agent.clock == 0 {
+        return Err(
+            "receptor transfer requires an observed plastic motor-regulated checkpoint".into(),
+        );
+    }
+    agent.adapting_receptors = Some(prime(&plan.prior, plan.width, plan.height)?);
+    agent.mode = Mode::JointSensoryAdaptation;
+    agent.save(&plan.output)
 }
 
 pub fn run(input: impl Read, mut output: impl Write) -> Result<()> {
@@ -35,15 +67,11 @@ pub fn run(input: impl Read, mut output: impl Write) -> Result<()> {
     }
     let bytes = Grid::rgb_bytes(plan.width, plan.height)? as u64;
     let frame = regular(&plan.frame, bytes)?;
-    let mut receptors = if let Some(path) = plan.prior {
-        let prior = regular(&path, bytes)?;
-        let mut receptors = Receptors::new(Grid::new(8, 8)?);
-        let sample = receptors.pool(&prior, plan.width, plan.height)?;
-        receptors.tick(&sample, false);
-        Some(receptors)
-    } else {
-        None
-    };
+    let mut receptors = plan
+        .prior
+        .as_ref()
+        .map(|path| prime(path, plan.width, plan.height))
+        .transpose()?;
     for _ in 0..plan.windows {
         let result = if let Some(receptors) = &mut receptors {
             let pulses = receptor_pulses(
@@ -75,14 +103,15 @@ mod tests {
         fs::create_dir(&dir)?;
         let probe = || -> Result<()> {
             let checkpoint = dir.join("start.ndm");
-            let source = Agent::new(
+            let mut source = Agent::new(
                 90601,
                 Mode::JointMotorRegulation,
                 super::super::Competition::Baseline,
             )?;
+            let mut rgb = [32; 192];
+            source.observe(&rgb, 8, 8, false)?;
             source.save(&checkpoint)?;
             let original = fs::read(&checkpoint)?;
-            let mut rgb = [32; 192];
             let prior = dir.join("prior.rgb");
             fs::write(&prior, rgb)?;
             rgb[47] = 45;
@@ -97,7 +126,18 @@ mod tests {
             };
             let baseline = execute(None)?;
             assert_eq!(baseline, execute(Some(&frame))?);
-            assert_ne!(baseline, execute(Some(&prior))?);
+            let primed = execute(Some(&prior))?;
+            assert_ne!(baseline, primed);
+            let transferred = dir.join("transfer.ndm");
+            let transfer = json!({"checkpoint":checkpoint,"output":transferred,"prior":prior,
+                                  "width":8,"height":8});
+            prepare_transfer(serde_json::to_vec(&transfer)?.as_slice())?;
+            let mut agent = Agent::resume(&transferred)?;
+            for line in std::str::from_utf8(&primed)?.lines() {
+                let mut expected: serde_json::Value = serde_json::from_str(line)?;
+                expected["mode"] = json!("joint-sensory-adaptation");
+                assert_eq!(agent.observe(&rgb, 8, 8, false)?, expected);
+            }
             assert_eq!(original, fs::read(&checkpoint)?);
             Ok(())
         };

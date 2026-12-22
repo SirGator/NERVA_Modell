@@ -291,8 +291,7 @@ enthielten ausschließlich `b` und keine Ortsänderung.
 
 Die Rezeptorprobe umfasst einen Modellzustand und je ein
 festes Bild pro Position. Die Befehle wurden im Offline-Versuch
-protokolliert. Eine Änderung des realen Gastverhaltens erfordert
-eine Probe mit Rückwirkung jeder Handlung auf das Folgebild.
+protokolliert.
 
 ```bash
 python3 -B -m baby1_workbench.receptor_context "$SAVED_PAIR/model.ndm" \
@@ -302,3 +301,48 @@ python3 -B -m baby1_workbench.receptor_context "$SAVED_PAIR/model.ndm" \
 
 Die sechs Replays und die geprüfte Fortsetzung bei Schritt
 30.000 liegen unter `nerva-action-timing-IBUNpeiY`.
+
+### Rezeptorspur im geschlossenen Gast
+
+Zwei Gastpaare begannen jeweils mit pixelgleichen Aufnahmen
+aus dem Checkpoint bei Schritt 25.000. Jedes Paar verwendete
+dieselbe Gast- und Modellvorgeschichte und 128 Fenster mit
+realer Rückwirkung der Aktionen auf das Folgebild. Der
+Anpassungsarm übernahm eine Rezeptorspur aus der früheren
+Anordnung an derselben Zeigerposition. Die native
+Wiederaufnahme verwendet den vorhandenen Modus
+`joint-sensory-adaptation`. Startgewichte, Graph, Modellzeit
+und Motorregulation stammen aus dem gemeinsamen Checkpoint.
+
+| Zeigerposition | Encoder | Ortsänderungen | Geänderte Folgeframes | Sichtbare Funktionsaufrufe |
+| --- | --- | ---: | ---: | ---: |
+| (340, 194) | Kontrast | 0 | 0 | 0 |
+| (340, 194) | Rezeptorspur des ursprünglichen Layouts | 81 | 109 | 16 |
+| (1036, 554) | Kontrast | 0 | 0 | 0 |
+| (1036, 554) | Rezeptorspur des ursprünglichen Layouts | 103 | 103 | 0 |
+
+Die 16 Aufrufe am ersten Zeigerort entfielen auf 15
+Zeichenaktionen und einen Buchaufruf. Am zweiten Zeigerort
+entstanden Bewegungen in alle vier Richtungen. Alle vier
+nativen Replays reproduzierten 128 Entscheidungen und den
+jeweiligen Endzustand bytegenau. Der Versuch zeigt eine
+kurze Wiederaufnahme wirksamer Handlungen in einem
+gespeicherten Modellzustand. Die gezielte Wiederverwendung
+erworbener Wirkungen und der Nutzen über längere Zeiträume
+bleiben offen.
+
+```bash
+BABY0_BINARY="$TRANSFER_BUILD" python3 -B -m baby1_workbench.receptor_transfer \
+  "$SAVED_PAIR" "$OUT/quorum-context" "$OUT/receptor-transfer" --windows 128
+```
+
+Für den zweiten Zeigerort verwendet der Aufruf
+`--cursor previous`. Mit `--include-same-frame` beginnt
+ein weiterer Anpassungsarm mit dem bereits verschobenen
+Bild als Rezeptorspur. In der 24-Fenster-Überprüfung
+änderte nur die Variante mit Spur aus dem früheren
+Layout die Zeigerposition, insgesamt 19-mal. Die zwei
+anderen Varianten wählten je 24-mal `b`. Der
+2.500-Fenster-Vergleich dieser drei Varianten läuft.
+Die Gastjournale der kurzen Vergleiche liegen unter
+`nerva-action-timing-IBUNpeiY`.

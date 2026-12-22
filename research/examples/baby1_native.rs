@@ -782,6 +782,9 @@ fn main() -> Result<()> {
     if args.as_slice() == ["--probe-receptors"] {
         return receptor_probe::run(std::io::stdin().lock(), std::io::stdout().lock());
     }
+    if args.as_slice() == ["--prepare-receptor-transfer"] {
+        return receptor_probe::prepare_transfer(std::io::stdin().lock());
+    }
     let mut agent = match args.as_slice() {
         [kind, seed, _, mode, options @ ..] if kind == "--stream" => {
             let competition = match options {
@@ -798,7 +801,7 @@ fn main() -> Result<()> {
         [kind, path] if kind == "--resume" => Agent::resume(Path::new(path))?,
         _ => {
             return Err(
-                "use --stream SEED FAMILY MODE [--competition SETTING], --resume FILE or --probe-receptors"
+                "use --stream SEED FAMILY MODE [--competition SETTING], --resume FILE, --probe-receptors or --prepare-receptor-transfer"
                     .into(),
             );
         }
