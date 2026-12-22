@@ -2702,3 +2702,16 @@ zweiten Minute nach der Exploration ohne sichtbare Aufrufe.
 Die Zufallskontrolle erreichte 238 sichtbare Aufrufe und eine
 exakte Zielsendung. Dabei wurde der Zieltext zuvor nicht
 aus einer gespeicherten Notiz wiederhergestellt.
+
+Die Zieltext-Auswertung zählt jetzt getrennt, wie oft
+der exakte Zieltext gespeichert, aus der Notiz wiederhergestellt,
+gesendet oder nach der Wiederherstellung gesendet wurde.
+Die Zähler sind kumulativ und für Checkpoint-Intervalle
+verfügbar. Ausgewertet werden die validierten Gastbelege.
+
+Bis Schritt 30.000 führte keiner der drei Arme eine
+Speicherung oder Wiederherstellung des exakten Zieltexts aus.
+Die Zufallskontrolle erzeugte sechs exakte Sendungen,
+davon eine zwischen Schritt 25.001 und 30.000. Die Sendungen
+lieferten damit keinen Beleg für die geforderte Verwendung
+des Notizgedächtnisses.

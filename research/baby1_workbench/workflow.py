@@ -13,8 +13,14 @@ class NoteWorkflow:
     restored: bool = False
     restorations: int = 0
     restored_posts: int = 0
+    target_saves: int = 0
+    target_restorations: int = 0
     target_posts: int = 0
     target_restored_posts: int = 0
+
+    def target_counts(self):
+        return dict(target_saves=self.target_saves, target_restorations=self.target_restorations,
+                    target_posts=self.target_posts, target_restored_posts=self.target_restored_posts)
 
     def observe(self, event):
         if "key" in event:
@@ -28,6 +34,7 @@ class NoteWorkflow:
         if function == "write":
             require(bool(self.text), "guest saved an empty note")
             self.note = self.text
+            self.target_saves += self.note == self.target
             self.restored = False
         elif function == "erase":
             require(bool(self.text), "guest erased empty text")
@@ -38,6 +45,7 @@ class NoteWorkflow:
             if self.text != self.note:
                 self.text = self.note
                 self.restorations += 1
+                self.target_restorations += self.text == self.target
                 self.restored = True
         elif function == "post":
             require(bool(self.text) and event["post"] == self.text, "posted text differs from receipts")

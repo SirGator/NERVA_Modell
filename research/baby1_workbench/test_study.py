@@ -362,8 +362,10 @@ class NoteWorkflowReceipts(unittest.TestCase):
             workflow.observe({"key": key})
         workflow.observe({"click": "post", "used": True, "post": "ab"})
         self.assertEqual(workflow.restored_posts, 2)
-        self.assertEqual(workflow.target_posts, 2)
-        self.assertEqual(workflow.target_restored_posts, 1)
+        self.assertEqual(workflow.target_counts(), {
+            "target_saves": 1, "target_restorations": 1,
+            "target_posts": 2, "target_restored_posts": 1,
+        })
 
     def test_only_a_changed_then_restored_note_earns_post_credit(self):
         workflow = NoteWorkflow()
