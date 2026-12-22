@@ -2322,3 +2322,33 @@ offen. Der Gast- und Modellcheckpoint wurde
 noch geschrieben. Das Protokoll steht als
 `adaptive-long-paired-prefix-1199.json`
 im Ordner der Regelvergleiche.
+
+Die gespeicherten Strukturmessungen zeigen einen
+Unterschied im Gewichtsverlauf der motorischen
+Afferenzen. Beide Arme starteten mit derselben
+Gewichtssumme von 29,549 auf 105 motorischen
+Eingangssynapsen. Die Zahl der Synapsen blieb in
+beiden Armen konstant.
+
+| Modellzeitabschnitt | Ohne Metaplastizität | Mit Metaplastizität |
+| --- | ---: | ---: |
+| Gemeinsamer Ausgangszustand | 29,549 | 29,549 |
+| Beginn des Anschlussblocks | 27,660 | 29,474 |
+| Nach 192 Anschlussfenstern | 26,968 | 29,637 |
+| Nach 592 Anschlussfenstern | 26,895 | 29,805 |
+| Nach 1.192 Anschlussfenstern | 26,866 | 29,807 |
+
+Damit blieb die Gewichtssumme im adaptiven Arm
+nahe der Ausgangsgröße, während sie im Kontrollarm
+bereits im kurzen Startblock abnahm und im
+Anschlussblock weiter sank. Der Vergleich betrifft
+die Gewichte aller erfassten motorischen
+Afferenzen. Die tatsächliche Übertragung hängt
+zusätzlich vom Verlauf der Spike-Eingänge ab.
+Da die Arme eigene Desktoptrajektorien erzeugten,
+lässt sich aus der Gewichtssumme allein nicht
+ableiten, welcher Anteil des Aktivitätsunterschieds
+auf die motorischen Gewichte entfällt.
+Das Protokoll steht als
+`adaptive-long-motor-afferent-mass.json` im Ordner
+der Regelvergleiche.
