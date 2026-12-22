@@ -13,7 +13,7 @@ from PIL import Image
 
 from . import classroom, glyph_session, instruction, journal
 from .monitor import Resources
-from .rig import Device, Recorder, now, request, session, snapshot
+from .rig import DESKTOP_QMP_TIMEOUT, Device, Recorder, now, request, session, snapshot
 
 
 def versions():
@@ -412,7 +412,7 @@ def run(args):
         samples = Resources(pid)
         camera = Path(temp) / "camera.ppm"
         journal.store(folder / "header.json.gz", header)
-        with session(state / "qmp.sock", timeout=900) as stream:
+        with session(state / "qmp.sock", timeout=DESKTOP_QMP_TIMEOUT) as stream:
             if education or meta.get("isolated_test") or independent:
                 meta["guest_devices"] = classroom.check_device(stream, state, training=bool(education))
             if library is not None:

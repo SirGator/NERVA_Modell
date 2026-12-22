@@ -12,17 +12,25 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gui-pilot"))
 from pilot_qmp import request, session
 
 
+DESKTOP_QMP_TIMEOUT = 1800
+
 def snapshot(stream, save=False, name="desktop"):
     if not name.isidentifier():
         raise ValueError("invalid snapshot identifier")
     request(stream, "stop")
+    command = ("savevm " if save else "loadvm ") + name
     try:
-        command = ("savevm " if save else "loadvm ") + name
         output = request(stream, "human-monitor-command", **{"command-line": command})
-        if output.strip():
-            raise RuntimeError(output)
-    finally:
+    except TimeoutError:
+        # The monitor command may still be writing. The timed-out stream
+        # cannot establish whether the guest can be safely resumed.
+        raise
+    except Exception:
         request(stream, "cont")
+        raise
+    request(stream, "cont")
+    if output.strip():
+        raise RuntimeError(output)
 
 
 def now():
@@ -145,7 +153,7 @@ class Recorder:
     def record(self):
         # A QEMU snapshot can block both QMP sockets while its stopped
         # display stays unchanged. Use the same timeout as the controller.
-        with session(self.socket, timeout=900) as stream, tempfile.TemporaryDirectory() as temp:
+        with session(self.socket, timeout=DESKTOP_QMP_TIMEOUT) as stream, tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "screen.ppm"
             command = ["ffmpeg", "-nostdin", "-loglevel", "error", "-n", "-f", "image2pipe",
                        "-framerate", str(self.fps), "-vcodec", "ppm", "-i", "pipe:0",
