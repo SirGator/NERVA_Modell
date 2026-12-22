@@ -37,6 +37,11 @@ gemeinsam, trennt positionierende von blockierten Bewegungen
 und berechnet wirksame Vielfalt aus der Verteilung der
 aktiven Muster. Wiederkehrende Muster werden gegen frühere
 Intervalle und gegen das erste Intervall ausgewiesen.
+Die Mauskanäle werden zusätzlich einzeln gezählt. Eine
+Zweierzyklus-Rückkehr liegt vor, wenn eine wirksame
+Bewegung an den Ausgangspunkt der letzten wirksamen Bewegung
+zurückführt. Tastaturaktionen und blockierte Bewegungen
+unterbrechen diese Positionsfolge nicht.
 Ein Bildhash-Wechsel bleibt eine externe Näherung. Uhren,
 Zeiger und fremde Aktivitäten können den Bildhash ebenfalls
 ändern. Sensorisches Erkennen und kausale Zuordnung brauchen

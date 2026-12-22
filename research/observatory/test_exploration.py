@@ -29,6 +29,17 @@ class ExplorationTests(unittest.TestCase):
         block, = intervals(rows, (16384, 16384), 3)
         self.assertEqual(block["effective_patterns"], 1)
 
+    def test_motion_cycles_ignore_keys_and_blocked_commands_across_blocks(self):
+        rows = windows([["kp_2", "a"], ["kp_2", "d"], ["kp_8", "a"], ["kp_2", "b"]],
+                       ["a", "b", "c", "d"])
+        first, second = intervals(rows, (16384, 31743), 2)
+        self.assertEqual(first["pointer_actions"], {"kp_2": 2})
+        self.assertEqual(first["position_changes"], 1)
+        self.assertEqual(first["position_cycle_returns"], 0)
+        self.assertEqual(second["pointer_actions"], {"kp_2": 1, "kp_8": 1})
+        self.assertEqual(second["position_changes"], 2)
+        self.assertEqual(second["position_cycle_returns"], 2)
+
     def test_rejects_a_gap_in_model_time(self):
         rows = windows([[], []], ["a", "b"])
         rows[1]["start"] += 1

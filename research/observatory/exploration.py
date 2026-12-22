@@ -17,8 +17,10 @@ def intervals(rows, pointer, block_windows):
     patterns = Counter()
     events = Counter()
     displacing = Counter()
+    pointer_actions = Counter()
     previous_action = ()
     previous_image = None
+    last_displacement_origin = None
     expected_start = None
     start = end = None
     count = 0
@@ -34,6 +36,7 @@ def intervals(rows, pointer, block_windows):
             recurring_first_block_patterns=len(patterns.keys() & (first_patterns or set())),
             effective_patterns=active * active / concentration if concentration else 0.0,
             displacing_directions=dict(sorted(displacing.items())),
+            pointer_actions=dict(sorted(pointer_actions.items())),
             **events,
         )
 
@@ -56,13 +59,17 @@ def intervals(rows, pointer, block_windows):
             events[f"changed_images_after_{category}"] += row["image"] != previous_image
         for key in action:
             if key in DESKTOP_MOVES:
+                pointer_actions[key] += 1
                 target = tuple(min(32767, max(0, p + 1024*d))
                                for p, d in zip(pointer, DESKTOP_MOVES[key], strict=True))
                 events["blocked_moves" if target == pointer else "position_changes"] += 1
                 if target != pointer:
                     displacing[key] += 1
+                    events["position_cycle_returns"] += target == last_displacement_origin
+                    last_displacement_origin = pointer
                 pointer = target
             if key in DESKTOP_BUTTONS:
+                pointer_actions[key] += 1
                 button = DESKTOP_BUTTONS[key]
                 events["scrolls" if button.startswith("wheel-") else "clicks"] += 1
         events["potentiations"] += row["increase"]
@@ -78,6 +85,7 @@ def intervals(rows, pointer, block_windows):
             patterns.clear()
             events.clear()
             displacing.clear()
+            pointer_actions.clear()
             count = 0
     if count:
         yield finish()
