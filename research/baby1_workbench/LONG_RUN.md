@@ -2568,3 +2568,18 @@ erreichte 597 Aufrufe. Keiner der drei Arme sendete in diesem
 Intervall den exakten Zieltext. Die Messung betrifft den
 vorher begonnenen Dreiarm-Lauf. Der neue Vergleich der beiden
 Fensterbreiten verwendet eigene VM-Instanzen.
+
+Der erste gemeinsame Checkpoint bei Schritt 2.500 bestätigt
+das gleiche Startbild, dieselbe Netzwerktopologie und identische
+Versuchsparameter abgesehen von der Fensterbreite.
+
+| Fenster | Sichtbare Aufrufe | Entdeckte Funktionen | Blockierte Bewegungen | Exakte Zielsendungen |
+| --- | ---: | --- | ---: | ---: |
+| 15 µs | 5 | Muster | 2.263 | 0 |
+| 22 µs | 6 | Muster | 2.258 | 0 |
+
+Die beiden Arme wählten bei Schritt 115 erstmals
+unterschiedliche Aktionen bei identischem Bild und identischen
+Quorumszeiten. Am Ende der ersten Modellminute lag die Zahl
+der blockierten Bewegungen in beiden Armen über 90 Prozent
+aller Schritte. Der Stundenvergleich läuft weiter.
