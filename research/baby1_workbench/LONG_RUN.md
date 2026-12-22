@@ -1884,3 +1884,41 @@ starre Tastenwiederholung im Fensterarm. Das Fenster
 verhinderte hier beobachtete Randkollisionen im
 behandelten Arm. Die anfängliche Funktionsnutzung
 setzte sich in der zweiten Modellminute nicht fort.
+
+## Zieltextaufgabe nach zehn Modellminuten
+
+Die vollständigen Checkpoints der beiden früheren
+Zieltextversuche mit Seed 90602 wurden erneut geprüft.
+In jedem Versuch zeigte die kontrollierte VM das
+Ziel `ab`. Die Tabelle unterscheidet sichtbare
+Funktionsaufrufe und bestätigte Zielsendungen.
+
+| Anzeige | Arm | Sichtbare Aufrufe | Unterschiedliche Funktionen | Zielsendungen | Zielsendungen nach Wiederherstellung |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Text | Plastisch mit Losregel | 5.871 | 1 | 0 | 0 |
+| Text | Eingefroren | 0 | 0 | 0 | 0 |
+| Text | Zufall | 3.108 | 12 | 5 | 0 |
+| Text mit Zeichenfeldern | Plastisch mit Losregel | 1.439 | 2 | 0 | 0 |
+| Text mit Zeichenfeldern | Eingefroren | 1.110 | 5 | 0 | 0 |
+| Text mit Zeichenfeldern | Zufall | 3.101 | 12 | 5 | 0 |
+
+Im plastischen Arm entfielen die sichtbaren Aufrufe
+bei reiner Textanzeige auf Schreiben und bei
+Zeichenfeldern auf Zeichnen und Muster. Der
+Zufallsarm stellte in beiden Versuchen 84 Notizen
+wieder her. Keine dieser Wiederherstellungen führte
+zu einer gewerteten Zielsendung. Die fünf
+Zielsendungen je Zufallslauf zeigen, dass der
+Zieltext auch ohne vollständige Bedienfolge
+erreicht werden kann. Die plastischen Arme
+hatten in keinem der beiden Aufbauten einen
+Vorteil bei der Zielerfüllung.
+
+Das Audit verglich die drei Arme jeweils innerhalb
+derselben Gastversion. Die beiden Anzeigen liefen
+mit unterschiedlichen Gastversionen. Die Werte
+zwischen diesen Versionen beschreiben daher zwei
+getrennte Versuche. Die lokalen Berichte liegen in
+den Verzeichnissen `baby1-note-task.uQ1yUcqc` und
+`baby1-note-symbols.OIBIlFwp` jeweils unter
+`exploration/target-checkpoint-25000.json`.
