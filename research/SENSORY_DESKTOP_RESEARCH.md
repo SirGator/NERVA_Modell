@@ -2964,3 +2964,39 @@ Bedingung. Die bisherigen Berichte
 stehen als `matched-seed-54-report.json`
 und `matched-seed-55-report.json`
 im Ordner der Regelvergleiche.
+
+Die nativen Beobachtungen der
+zweiten adaptiven Modellminute
+zeigen eine langsam sinkende
+motorische Gewichtssumme bei
+weiterhin ähnlicher Spike-Zahl.
+In den ersten und letzten 200
+Fenstern lagen folgende Werte vor.
+
+| Messgröße mit Metaplastizität | Fenster 1–200 | Fenster 1.001–1.200 |
+| --- | ---: | ---: |
+| Gewichtssumme am letzten Strukturmesspunkt | 29,774 | 29,517 |
+| Mittlere Amplitude ankommender Signale | 0,247533 | 0,245488 |
+| Median des Eigenstroms | −3,85 | −3,31 |
+| Motorische Spikes | 9.000 | 9.074 |
+
+Der Eigenstrom wurde während
+sinkender Eingangsamplituden
+weniger negativ. Alle 105
+Motorneuronen blieben an den
+beobachteten Fensterenden unter
+ihrem oberen Eigenstromlimit von
+null. Im Kontrollarm lagen im
+letzten Abschnitt im Mittel 104,97
+Zellen am Limit und es wurden sechs
+motorische Spikes aufgezeichnet.
+Der gemeinsame Verlauf ist mit
+einer Kompensation durch die
+Homöostase vereinbar. Eine
+gezielte Abschaltung der
+Homöostase im laufenden Gast
+wurde für diesen Abschnitt
+nicht durchgeführt.
+Die Daten stehen als
+`adaptive-second-motor-current-weight-traffic-1200.json`
+im Ordner der Regelvergleiche.
