@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 import time
 
+from PIL import Image
+
 from . import classroom, glyph_session, instruction, journal
 from .monitor import Resources
 from .rig import Device, Recorder, now, request, session, snapshot
@@ -174,12 +176,15 @@ def run(args):
         raise ValueError("expected an isolated guest created with guest.sh")
     parent = args.resume.resolve() if args.resume else None
     carry = args.carry_model.resolve() if args.carry_model else None
+    if args.carry_observer is not None and not carry:
+        raise ValueError("the original observer may only be specified for a model transfer")
     source = parent or carry
     load_model = None
+    enable_exposure = False
     if source:
         old = journal.validated(source)
         if old.get("native"):
-            load_model = journal.native_input(source, old)
+            load_model = journal.native_input(source, old, observer=args.carry_observer)
         if args.mode != old["mode"]:
             raise ValueError("continue using the same motor mode")
         if args.rate_correction and not old["config"].get("rate_correction"):
@@ -189,7 +194,9 @@ def run(args):
         if args.desktop_direction_regulation and not old["config"].get("desktop_direction_regulation"):
             raise ValueError("cannot add direction regulation to an existing checkpoint")
         if args.visual_exposure and not old["config"].get("visual_exposure"):
-            raise ValueError("cannot add visual exposure to an existing guest checkpoint")
+            if not carry:
+                raise ValueError("cannot add visual exposure to an existing guest checkpoint")
+            enable_exposure = True
         if (args.blocked_motion_inhibition is not None
                 and args.blocked_motion_inhibition != old["config"].get("blocked_motion_inhibition")):
             raise ValueError("cannot change blocked motion feedback on an existing checkpoint")
@@ -198,9 +205,9 @@ def run(args):
         if not old.get("snapshot") or "completed" not in old:
             raise ValueError("resume requires a completed guest checkpoint")
     elif carry:
-        if not load_model or (args.task is None and not args.social):
-            raise ValueError("a new environment needs a saved model and a new task or classroom")
-        config = old["config"]
+        if not load_model or (args.task is None and not args.social and not args.independent_desktop):
+            raise ValueError("a new environment needs a saved model and a task, classroom or independent desktop")
+        config = dict(old["config"], visual_exposure=True) if enable_exposure else old["config"]
     else:
         config = model_settings(args)
     education = classroom.configuration(args, state, config) if args.social else None
@@ -211,6 +218,8 @@ def run(args):
         args.checkpoint = True
     task, args.apps = schedule(args, old if parent else None)
     independent = args.independent_desktop or bool(parent and old.get("protocol") == "independent-desktop")
+    if args.start_current and (parent or not independent):
+        raise ValueError("the current guest can only start a new independent desktop session")
     if independent and (state / "explore.sha256").exists():
         raise ValueError("use the ordinary Debian guest for independent desktop")
     if args.preopened and (not task or parent or args.glyph_session):
@@ -219,8 +228,8 @@ def run(args):
         raise ValueError("controlled typography requires an open task and fixed clock")
     if args.fixed_clock and (not task or parent):
         raise ValueError("clock control requires a fresh file assignment")
-    if args.match_start and (not task or parent or args.glyph_session):
-        raise ValueError("starting desktop matching requires a newly prepared file")
+    if args.match_start and (not (task or independent) or parent or args.glyph_session):
+        raise ValueError("starting desktop matching requires a new file or independent desktop")
     if args.match_panel and not args.fixed_clock:
         raise ValueError("panel check requires clock setup")
     if args.mode == "pointer" and config["keyboard"] != "navigation":
@@ -275,6 +284,8 @@ def run(args):
         meta["facilitator_sha256"] = journal.fingerprint(Path(glyph_session.__file__))
     if independent:
         meta["protocol"] = "independent-desktop"
+    if args.start_current:
+        meta["start_current"] = True
     if library is not None:
         meta["library"] = library
     if display_awake is not None:
@@ -289,14 +300,17 @@ def run(args):
         # A new environment must never be treated as a fresh neural start
         # by a replay or a counterfactual analysis.
         meta.update(parent=str(carry), parent_hash=journal.fingerprint(carry / "meta.json"),
-                    new_environment=True)
+                    new_environment=True, carried_model=old["native"]["sha256"])
+        if enable_exposure:
+            meta["enabled_visual_exposure"] = True
     if args.match_start:
         meta["start_reference"] = journal.fingerprint(args.match_start)
     if args.match_panel:
         meta["panel_reference"] = journal.fingerprint(args.match_panel)
     journal.store(folder / "meta.json", meta)
     save_model = folder / "model.nvm" if args.save_model or args.checkpoint or carry else None
-    with journal.process(config, load_model=load_model, save_model=save_model) as (header, query, pid), \
+    with journal.process(config, load_model=load_model, save_model=save_model,
+                         enable_visual_exposure=enable_exposure) as (header, query, pid), \
             tempfile.TemporaryDirectory() as temp:
         if load_model:
             executed = journal.native_feedback(old, header)
@@ -314,7 +328,8 @@ def run(args):
                           if device.get("inserted", {}).get("node-name") == "nerva-library"]
                 if len(blocks) != 1 or not blocks[0].get("ro"):
                     raise ValueError("the local library disk must be attached read-only")
-            snapshot(stream, name=old["snapshot"] if parent else "desktop")
+            if not args.start_current:
+                snapshot(stream, name=old["snapshot"] if parent else "desktop")
             with (folder / "actions.jsonl").open("x") as actions, (folder / "journal.jsonl").open("x") as log:
                 def action(item):
                     print(journal.compact(item), file=actions, flush=True)
@@ -339,6 +354,12 @@ def run(args):
                             if args.glyph_session:
                                 glyph_session.prepare(device)
                         elif task or independent:
+                            if args.start_current or args.match_start:
+                                request(stream, "screendump", filename=str(camera))
+                                if args.match_start:
+                                    instruction.check_start(camera, args.match_start)
+                                with Image.open(camera) as screen:
+                                    screen.save(folder / "start.png")
                             action(dict(t=now(), origin="extern", type="handover", values=[]))
                         for phase, app in enumerate(args.apps):
                             if app != "continue":
@@ -460,7 +481,10 @@ def main():
     parser.add_argument("--save-model", action="store_true", help="save a model even without a VM snapshot")
     start = parser.add_mutually_exclusive_group()
     start.add_argument("--resume", type=Path, help="restore the guest and its corresponding model")
-    start.add_argument("--carry-model", type=Path, help="reuse a saved network on a new guest assignment")
+    start.add_argument("--carry-model", type=Path, help="reuse a saved network in a new guest environment")
+    parser.add_argument("--carry-observer", type=Path, help="original observer program for an explicit native transfer")
+    parser.add_argument("--start-current", action="store_true",
+                        help="start a new independent session from the prepared running guest")
     run(parser.parse_args())
 
 

@@ -253,12 +253,30 @@ python3 -m observatory.reconstruct "$START_CHECKPOINT" "$INCOMPLETE_BLOCK" \
 ```
 
 Für einen neuen Gast mit demselben Netz genügt `--save-model`. Der
-Folgelauf verwendet `--carry-model` und eine neue Aufgabe. Das Netz
-übernimmt auch die ausstehende Kopie der letzten tatsächlich gesendeten
-Aktion. Die Bedienoberfläche wird aus dem Basis-Snapshot neu aufgebaut.
+Folgelauf verwendet `--carry-model` mit einer neuen Aufgabe oder einem
+freien Desktop. Das Netz übernimmt auch die ausstehende Kopie der
+letzten tatsächlich gesendeten Aktion. Die Bedienoberfläche wird aus
+dem Basis-Snapshot neu aufgebaut. `--start-current` nimmt für eine
+neue freie Sitzung den vorbereiteten laufenden Gast und speichert
+das Bild vor der Übergabe.
 Die Vorgeschichte ist kein frischer Start und wird in den Metadaten
 verknüpft. Es werden nur vertrauenswürdige eigene lokale Zustände
 geladen. Die Prüfsummen erkennen versehentliche Änderungen.
+
+Für einen expliziten Transfer mit einem neueren Beobachter prüft
+`--carry-observer` die Programmdatei der Quellsitzung. Der neue
+native Beobachter prüft anschließend den gespeicherten Zustand und
+die geerbte Modellkonfiguration. Optional lässt sich beim Übergang
+die bereits unterstützte lokale Helligkeitsanpassung einschalten.
+Die normale Fortsetzung mit `--resume` setzt den ursprünglichen
+Beobachter und das passende gemeinsame Gast- und Modellabbild voraus.
+
+```bash
+python3 -B -m observatory.live "$NEW_STATE" "$OUT/carried" \
+  --carry-model "$CHECKPOINT" --carry-observer "$ORIGINAL_OBSERVER" \
+  --independent-desktop --start-current --mode desktop-peak \
+  --visual-exposure --decision-frames-only --steps 256 --checkpoint
+```
 
 ```bash
 python3 -m observatory.live "$STATE" "$OUT/first" --save-model --fixed-clock \

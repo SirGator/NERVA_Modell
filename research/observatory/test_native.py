@@ -95,6 +95,60 @@ class NativeTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         journal.native_input(folder, changed)
 
+    def test_explicit_carry_observer_must_match_the_recorded_program(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            source = folder / "old-observer"
+            source.write_bytes(b"old observer")
+            model = folder / "model.nvm"
+            model.write_bytes(b"checkpoint")
+            (folder / "journal.jsonl").write_text('{"i":0,"end":50000,"sent":[]}\n')
+            meta = dict(binary=journal.fingerprint(source), observations=1,
+                        native=dict(offset=1, last_sent=[], sha256=journal.fingerprint(model)))
+            self.assertEqual(journal.native_input(folder, meta, observer=source), model)
+            source.write_bytes(b"other observer")
+            with self.assertRaisesRegex(ValueError, "observer or checkpoint changed"):
+                journal.native_input(folder, meta, observer=source)
+
+    def test_task_free_transfer_retains_feedback_but_starts_at_the_new_pointer(self):
+        with tempfile.TemporaryDirectory() as work:
+            parent, child = (Path(work) / name for name in ("source", "new-guest"))
+            parent.mkdir()
+            child.mkdir()
+            old_log = parent / "journal.jsonl"
+            old_log.write_text('{"i":0}\n')
+            common = dict(completed=True, apps=["continue"], steps=1, observations=1,
+                          protocol="independent-desktop", mode="desktop",
+                          config=dict(desktop_direction_regulation=True))
+            journal.store(parent / "meta.json", dict(
+                common, journal_sha256=journal.fingerprint(old_log), pointer=[16384, 32767],
+                native=dict(offset=1, sha256="original", last_sent=["kp_2"],
+                            last_blocked_motion="kp_2"),
+            ))
+            journal.store(child / "header.json.gz", dict(offset=1, structure_at=1, keys=["kp_2"]))
+            events = (
+                dict(t=1, origin="extern", type="handover", values=[]),
+                dict(t=4, origin="neuronal", type="keys", values=[]),
+                dict(t=5, origin="neuronal", type="abs", values=[16384, 17408]),
+            )
+            (child / "actions.jsonl").write_text("".join(journal.compact(e) + "\n" for e in events))
+            log = child / "journal.jsonl"
+            row = dict(i=0, t=2, decided=3, keys=["kp_2"], sent=["kp_2"], executed=["kp_2"],
+                       blocked_motion=None, blocked_feedback="kp_2", identical=True)
+            log.write_text(journal.compact(row) + "\n")
+            manifest = dict(common, clock=0, parent=str(parent),
+                            parent_hash=journal.fingerprint(parent / "meta.json"),
+                            journal_sha256=journal.fingerprint(log), pointer=[16384, 17408],
+                            new_environment=True, carried_model="original",
+                            enabled_visual_exposure=True)
+            manifest["config"] = dict(common["config"], visual_exposure=True)
+            journal.store(child / "meta.json", manifest)
+            self.assertEqual(audit_task.audit(child)["position_changes"], 1)
+            for change in (dict(carried_model="other"), dict(config=common["config"])):
+                journal.store(child / "meta.json", manifest | change)
+                with self.assertRaisesRegex(ValueError, "unexpected configuration or model"):
+                    audit_task.audit(child)
+
     def test_device_audit_checks_the_pending_motion_and_pointer_of_a_continuation(self):
         with tempfile.TemporaryDirectory() as work:
             parent, child = (Path(work) / name for name in ("parent", "child"))

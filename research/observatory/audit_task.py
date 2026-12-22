@@ -82,11 +82,12 @@ def recorded_inputs(folder, through):
 
 def audit(folder, through=None):
     meta, rows, actions = recorded_inputs(folder, through)
-    fresh_file = meta.get("new_environment") and meta.get("document")
     independent = meta.get("protocol") == "independent-desktop"
+    carried = meta.get("new_environment") and (meta.get("document") or independent)
     continued = independent and meta["parent"] and not meta.get("new_environment")
     if (not (independent or meta.get("task") or meta.get("document"))
-            or meta["apps"] != ["continue"] or (meta["parent"] and not (fresh_file or continued))):
+            or meta["apps"] != ["continue"] or (meta["parent"] and not (carried or continued))
+            or (carried and not meta["parent"])):
         raise ValueError("expected a desktop handover or an independent continuation")
     with gzip.open(folder / "header.json.gz") as stream:
         header = json.load(stream)
@@ -128,11 +129,18 @@ def audit(folder, through=None):
     blocked_feedback = None
     motion_feedback = (meta["config"].get("blocked_motion_inhibition") is not None
                        or meta["config"].get("desktop_direction_regulation", False))
-    if fresh_file or continued:
+    if carried or continued:
         parent = Path(meta["parent"])
         if journal.fingerprint(parent / "meta.json") != meta["parent_hash"]:
             raise ValueError("changed model source")
         old = journal.validated(parent)
+        if meta.get("carried_model"):
+            expected = old["config"].copy()
+            if meta.get("enabled_visual_exposure"):
+                expected["visual_exposure"] = True
+            if (not carried or old["native"]["sha256"] != meta["carried_model"]
+                    or meta["config"] != expected or meta["mode"] != old["mode"]):
+                raise ValueError("unexpected configuration or model in desktop transfer")
         if continued:
             inherited = ("config", "protocol", "mode", "iso", "library", "display_awake")
             if (not old.get("native") or old.get("pointer") is None

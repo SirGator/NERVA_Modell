@@ -108,10 +108,11 @@ def validated(folder):
     return data
 
 
-def native_input(folder, meta):
+def native_input(folder, meta, *, observer=None):
     """Validate a trusted, local CPU save against its session manifest."""
     model = folder / "model.nvm"
-    if meta["binary"] != fingerprint() or meta["native"]["sha256"] != fingerprint(model):
+    observed_binary = fingerprint() if observer is None else fingerprint(observer)
+    if meta["binary"] != observed_binary or meta["native"]["sha256"] != fingerprint(model):
         raise ValueError("observer or checkpoint changed")
     last = None
     for last in entries(folder):
