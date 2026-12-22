@@ -1375,3 +1375,22 @@ Verläufe begannen nach den neun Erreichbarkeitskorrekturen
 der ersten Modellminute. Eine getrennte Wirkung der
 Pendelregel wurde an diesen beiden Checkpoints noch
 nicht beobachtet.
+
+### Stationäre Aktionsschleife nach drei Modellminuten
+
+Im gemeinsamen Intervall zwischen den Checkpoints 2.500 und
+7.500 blieb der Arm mit Hostregeln an Position (340, 679).
+Er wechselte bei allen 5.000 Schritten zwischen der Taste B
+und einem Klick auf Lesen. Alle 2.500 Klickquittungen
+meldeten `used: false`. Nach den Aktionen wurden nur zwei
+verschiedene Bildschirmzustände protokolliert. Das
+Positionsaudit allein meldet hier keinen Bewegungszyklus,
+weil der Zeiger auf derselben Stelle bleibt.
+
+Die native Motoranpassung blieb im selben Intervall an
+Position (80, 280). Ihre 2.500 Klicks lösten jeweils den
+Farbwechsel aus. Die Aufrufe messen hier die Wiederholung
+derselben Funktion an einer festen Position. Sie liefern
+keinen Nachweis zielgerichteter Wiederverwendung. Beide
+Arme änderten lokale Gewichte. Im Arm mit Hostregeln
+löste die Pendelregel weiterhin keinen Eingriff aus.
