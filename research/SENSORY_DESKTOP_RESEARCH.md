@@ -3249,3 +3249,41 @@ Vergleich der Zustandsdynamik unter
 gleicher Eingabe. Verhalten mit
 geschlossener Rückkopplung erfordert
 einen eigenen Desktopvergleich.
+
+Der Gegenlauf mit dem frühen
+Checkpoint bei 646,4 Modellsekunden
+und der späteren Eingabefolge ist
+abgeschlossen. Beide gekreuzten
+Bedingungen bestätigen für diese
+Aufzeichnungen dieselbe Richtung
+wie die jeweiligen Originalreplays.
+
+| Checkpoint | Eingabefolge | Motorspikes mit Homöostase | Motorspikes ohne Homöostase |
+| --- | --- | ---: | ---: |
+| 646,4 s | früh | 4.508 | 5.200 |
+| 646,4 s | spät | 4.551 | 5.380 |
+| 706,4 s | früh | 4.396 | 3.780 |
+| 706,4 s | spät | 4.532 | 4.016 |
+
+Die Tabelle zählt die letzten 100
+von jeweils 400 Fenstern. Ausgehend
+vom frühen Checkpoint senkte die
+Regelung den Motorstrom unter beiden
+Eingabefolgen. Ausgehend vom späteren
+Checkpoint erhöhte sie ihn. Der
+Wechsel der Eingabefolge allein
+kehrt die Wirkung in diesem
+Versuch nicht um. Die vier
+Bedingungen stammen aus einem
+Entwicklungsverlauf. Die
+Assoziationsleistung und der
+Einfluss einzelner Komponenten
+des Ausgangszustands bleiben offen.
+
+Der Wiederholungslauf verwendete
+wegen des vollen temporären
+Dateisystems ein Arbeitsverzeichnis
+auf der SSD. Seine Zusammenfassung
+liegt unter
+`adaptive-homeostasis-crossed-early.json`
+im Ordner der Regelvergleiche.
