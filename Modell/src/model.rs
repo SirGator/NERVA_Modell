@@ -255,6 +255,14 @@ pub const MAX_STRUCTURAL_DRIVE: f32 = 3.0;
 
 /// Upper bound of the synaptic weight magnitude of this model.
 ///
+fn motor_pulse(output: &MotorOutput) -> MotorPulse {
+    MotorPulse {
+        channel: output.channel.0,
+        at_us: output.at.0,
+        amplitude: output.amplitude,
+    }
+}
+
 /// The learning rule, the diagnostic interventions and the audit share this
 /// single source; a changed bound must not be copied into several places.
 pub fn weight_upper_bound(config: &ModelConfig) -> f32 {
@@ -1560,13 +1568,57 @@ impl Model {
         self.step_observed(frame, duration_us, |_| {})
     }
 
+    /// Observe the motor pulses due within a prefix of one held 50-ms frame.
+    /// The callback runs before the remaining events are processed. Frame
+    /// preparation, action feedback, and final decoding occur once.
+    pub fn step_with_motor_prefix(
+        &mut self,
+        frame: &Frame,
+        prefix_us: u64,
+        on_prefix: impl FnMut(&[MotorPulse], u64),
+    ) -> Result<Step> {
+        if !(1..WINDOW_US).contains(&prefix_us) {
+            return Err("motor prefix must be strictly inside the observation window".into());
+        }
+        self.step_with_readout(frame, WINDOW_US, |_| {}, Some(prefix_us), on_prefix)
+    }
+
+    fn motor_prefix(&self, horizon: u64) -> Result<Vec<MotorPulse>> {
+        let mut outputs = self.pending_motor.clone();
+        for event in self.simulation.event_log() {
+            if let ObservationEvent::SpikeEmitted(spike) = event {
+                for output in Routing::motor(&self.mapping, spike.neuron_id, spike.time)? {
+                    outputs.push(MotorOutput {
+                        channel: output.channel,
+                        at: output.arrives_at,
+                        amplitude: output.amplitude,
+                    });
+                }
+            }
+        }
+        outputs.retain(|output| output.at <= SimTime(horizon));
+        outputs.sort_by_key(|output| (output.at, output.channel));
+        Ok(outputs.iter().map(motor_pulse).collect())
+    }
+
     /// The listener sees immutable events after the runtime has finished a
     /// complete interval. It has no return value and cannot mutate this model.
     pub fn step_observed(
         &mut self,
         frame: &Frame,
         duration_us: u64,
+        observe: impl FnMut(&ObservationEvent),
+    ) -> Result<Step> {
+        self.step_with_readout(frame, duration_us, observe, None, |_, _| {})
+    }
+
+    fn step_with_readout(
+        &mut self,
+        frame: &Frame,
+        duration_us: u64,
         mut observe: impl FnMut(&ObservationEvent),
+        prefix_us: Option<u64>,
+        mut on_prefix: impl FnMut(&[MotorPulse], u64),
     ) -> Result<Step> {
         if duration_us == 0 || duration_us > WINDOW_US {
             return Err("observation interval must be 1..=50000 us".into());
@@ -1662,7 +1714,15 @@ impl Model {
         if collect_evidence {
             self.simulation.set_dynamics_auditing(true);
         }
-        let run_result = self.simulation.run_until(SimTime(end));
+        let run_result = (|| -> Result<()> {
+            if let Some(prefix_us) = prefix_us {
+                let horizon = self.next_start + (prefix_us - 1);
+                self.simulation.run_until(SimTime(horizon))?;
+                on_prefix(&self.motor_prefix(horizon)?, horizon);
+            }
+            self.simulation.run_until(SimTime(end))?;
+            Ok(())
+        })();
         if collect_evidence {
             self.simulation
                 .set_dynamics_auditing(self.dynamics_auditing_requested);
@@ -1775,14 +1835,7 @@ impl Model {
             .pending_motor
             .partition_point(|event| event.at <= SimTime(end));
         let outputs: Vec<_> = self.pending_motor.drain(..due).collect();
-        let pulses: Vec<_> = outputs
-            .iter()
-            .map(|output| MotorPulse {
-                channel: output.channel.0,
-                at_us: output.at.0,
-                amplitude: output.amplitude,
-            })
-            .collect();
+        let pulses: Vec<_> = outputs.iter().map(motor_pulse).collect();
         let mut motor_counts = vec![0; Key::COUNT];
         for pulse in &pulses {
             motor_counts[pulse.channel as usize] += 1;

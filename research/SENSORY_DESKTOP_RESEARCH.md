@@ -4673,3 +4673,37 @@ Das Beispiel heißt
 `desktop_split_equivalence`,
 die Ergebnisse liegen unter
 `desktop-split-80-results.json`.
+
+Die native Modell-API
+`step_with_motor_prefix`
+bietet jetzt einen frühen
+Auslesepunkt innerhalb eines
+einmal vorbereiteten
+50-ms-Fensters. Sie übergibt
+die bis zum gewählten Zeitpunkt
+fälligen Motorpulse und führt
+danach die übrigen Ereignisse
+bis zum normalen Fensterende
+aus. Bildvorbereitung und
+Aktionskopien werden nur
+einmal verarbeitet.
+
+Bei einem 10-ms-Auslesepunkt
+stimmten in allen 80 Fenstern des
+Desktop-Replays das vollständige
+Fensterergebnis und der native
+Fortsetzungszustand exakt mit
+dem ungeteilten Referenzlauf
+überein. Alle 765 während der
+frühen Auslese ausgegebenen
+Motorpulse entsprachen dem
+jeweiligen Anfang der
+Referenzpulse. Ein Regressionstest
+deckt zusätzlich ungültige
+Auslesezeitpunkte und wiederholte
+Aufrufe ab. Die Modelltests
+bestanden am festgeschriebenen
+Quellstand des Experiments.
+Die Geräteausgabe im Gast ist
+noch nicht an die neue
+Schnittstelle angeschlossen.

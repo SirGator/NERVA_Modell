@@ -1,4 +1,4 @@
-//! Compare a native desktop window with two independent observation calls.
+//! Compare an unpartitioned desktop window with split or shared observation preparation.
 #[path = "observe/protocol.rs"]
 #[allow(dead_code)]
 mod protocol;
@@ -23,6 +23,8 @@ struct Observation {
 struct Trial {
     checkpoint: PathBuf,
     observations: Vec<Observation>,
+    #[serde(default)]
+    shared_preparation: bool,
 }
 
 fn main() -> Result<()> {
@@ -44,6 +46,25 @@ fn main() -> Result<()> {
             || reference.end_us != observation.end
         {
             return Err(format!("native replay diverged at {index}").into());
+        }
+        if trial.shared_preparation {
+            let mut prefix = None;
+            let actual = split.step_with_motor_prefix(&frame, 10_000, |pulses, horizon| {
+                prefix = Some((pulses.to_vec(), horizon));
+            })?;
+            let (pulses, horizon) = prefix.ok_or("missing motor prefix")?;
+            let due = reference
+                .motor_events
+                .partition_point(|pulse| pulse.at_us <= horizon);
+            let same_state = model.same_replay_state(&split);
+            if actual != reference || !same_state || pulses != reference.motor_events[..due] {
+                return Err(format!("shared observation diverged at {index}").into());
+            }
+            report.push(
+                json!({"index":index,"same_step":true,"same_state":same_state,
+                "prefix_pulses":pulses.len(),"horizon":horizon}),
+            );
+            continue;
         }
         let first = split.step_for(&frame, 10_000)?;
         split.record_executed_keys(&[])?;

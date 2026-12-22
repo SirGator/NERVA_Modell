@@ -222,3 +222,46 @@ fn direct_control_retains_original_wasd_behavior() {
             > 0
     );
 }
+
+#[test]
+fn motor_prefix_preserves_the_complete_held_observation() {
+    let mut reference = Model::with_pixel_resolution(config(), 16).unwrap();
+    reference.enable_visual_exposure().unwrap();
+    let mut previewed = reference.diagnostic_fork().unwrap();
+    let frame = Frame::new(16, 16, vec![96; 16 * 16 * 3]).unwrap();
+    assert!(
+        previewed
+            .step_with_motor_prefix(&frame, 0, |_, _| {})
+            .is_err()
+    );
+    assert!(
+        previewed
+            .step_with_motor_prefix(&frame, 50_000, |_, _| {})
+            .is_err()
+    );
+    assert!(reference.same_replay_state(&previewed));
+    let mut seen_pulses = 0;
+    for _ in 0..12 {
+        let start = reference.next_observation_us();
+        let mut prefix = None;
+        let actual = previewed
+            .step_with_motor_prefix(&frame, 10_000, |pulses, horizon| {
+                assert!(prefix.is_none());
+                prefix = Some((pulses.to_vec(), horizon));
+            })
+            .unwrap();
+        let expected = reference.step(&frame).unwrap();
+        let (pulses, horizon) = prefix.unwrap();
+        assert_eq!(horizon, start + 9_999);
+        let due = expected
+            .motor_events
+            .partition_point(|pulse| pulse.at_us <= horizon);
+        assert_eq!(pulses, expected.motor_events[..due]);
+        seen_pulses += pulses.len();
+        assert_eq!(actual, expected);
+        assert!(reference.same_replay_state(&previewed));
+        reference.record_executed_keys(&expected.keys).unwrap();
+        previewed.record_executed_keys(&actual.keys).unwrap();
+    }
+    assert!(seen_pulses > 0);
+}
