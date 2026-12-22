@@ -4484,3 +4484,41 @@ Die Rohdaten stehen unter
 `firefox-f7-timing-results.json`.
 Das Rust-Beispiel heißt
 `firefox_f7_timing`.
+
+Die Bildersatzprobe wurde für alle
+vier F7-Ausgaben des ersten
+Verlängerungsblocks wiederholt, die
+dem Beginn einer sichtbaren
+Firefox-Dialogfolge um höchstens
+zwei Fenster vorausgingen.
+Die native Rekonstruktion bis
+unmittelbar vor den jeweiligen
+Vorgängerfenstern stimmte in
+Tasten, Motorvektoren und Zeitgrenzen
+mit dem Archiv überein.
+
+| Zielfenster | Originaler erster F7-Motorspike nach Fensterbeginn | F7 nach Ersatz des aktuellen Bildes | F7 nach Ersatz des Vorgängerbildes |
+| --- | ---: | --- | --- |
+| 132 | 743 µs | Ja | Nein |
+| 554 | 2.077 µs | Ja | Nein |
+| 627 | 282 µs | Ja | Nein |
+| 955 | 6.853 µs | Nein | Nein |
+
+Beim späten Ereignis 955 löste
+das aktuelle Ersatzbild weiterhin
+einen F7-Motorspike aus, aber
+erst nach 12.044 µs. Die
+Tastenauswahl enthielt F7 nicht
+mehr. Beim früheren Ereignis 627
+trat der unveränderte Spike
+vor der ersten abweichenden
+synaptischen Ankunft aus dem
+Bildersatz auf. In allen vier
+Fällen war F7 nach Austausch
+des Vorgängerbildes nicht mehr
+unter den ausgegebenen Tasten.
+Dieser Vergleich deckt einen
+Desktopblock, einen Seed und
+ein festes Ersatzbild ab.
+Die zusätzlichen Einzelspuren
+liegen unter `firefox-f7-additional-events/`.
