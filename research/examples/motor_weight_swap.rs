@@ -21,6 +21,9 @@ struct Experiment {
     /// Fractions of the difference from each recipient to its donor.
     #[serde(default)]
     fractions: Vec<f32>,
+    /// Also test both weight sets with negative motor current brought to zero.
+    #[serde(default)]
+    recover_current: bool,
 }
 
 fn motor_weights(target: &Model, donor: &Model) -> Result<Vec<(SynapseId, f32)>> {
@@ -117,11 +120,28 @@ fn main() -> Result<()> {
         for &(id, value) in &other {
             swapped.diagnostic_synapse_weight(id, value)?;
         }
+        let recovered = if plan.recover_current {
+            let mut cases = json!({});
+            for (name, initial) in [("sham", &sham), ("swapped", &swapped)] {
+                let mut branch = initial.diagnostic_fork()?;
+                let changed = branch.diagnostic_recover_motor_current(1.0)?;
+                cases[name] = json!({
+                    "changed_cells":changed,
+                    "response":evaluate(&mut branch, &plan.observations, &frames)?,
+                });
+            }
+            Some(cases)
+        } else {
+            None
+        };
         result[label] = json!({
             "afferents": count,
             "sham": evaluate(&mut sham, &plan.observations, &frames)?,
             "swapped": evaluate(&mut swapped, &plan.observations, &frames)?,
         });
+        if let Some(recovered) = recovered {
+            result[label]["recovered_current"] = recovered;
+        }
         if !plan.fractions.is_empty() {
             let mut curve = Vec::new();
             for &fraction in &plan.fractions {

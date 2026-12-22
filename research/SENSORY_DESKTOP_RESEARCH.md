@@ -2541,3 +2541,32 @@ Gewichtssumme für den laufenden Desktop.
 Das Protokoll steht als
 `motor-swap-320-interpolation.json` im Ordner
 der Regelvergleiche.
+
+Eine weitere eingefrorene Intervention setzte
+den negativen Eigenstrom der Motorzellen auf
+null. In beiden Gewichtsbedingungen und für
+beide Eingabefolgen blieben die sonstigen
+Parameter der jeweiligen Kopie erhalten.
+Die Änderung betraf 105 Motorneuronen im
+adaptiven und zwei im Kontrollzustand.
+
+| Ausgangszustand und Gewichte | Motorische Spikes mit ursprünglichem Eigenstrom | Motorische Spikes nach Rückführung auf null |
+| --- | ---: | ---: |
+| Adaptiver Zustand, adaptive Gewichte | 1.778–1.883 | 3.386–3.445 |
+| Adaptiver Zustand, Kontrollgewichte | 1 | 18–31 |
+| Kontrollzustand, adaptive Gewichte | 3.431–3.467 | 3.432–3.468 |
+| Kontrollzustand, Kontrollgewichte | 19–25 | 19–27 |
+
+Die Rückführung auf null näherte die Antworten
+beider Empfängerzustände mit adaptiven Gewichten
+stark an. Mit Kontrollgewichten blieb die
+Motoraktivität bei beiden Zuständen gering.
+Der negative motorische Eigenstrom dämpfte
+damit die starke Antwort auf adaptive Gewichte.
+Die Messung verwendet dieselben 40
+aufgezeichneten Fenster und eingefrorene
+Regeln. Sie bestimmt keine optimale
+Eigenstromregelung für die Desktopinteraktion.
+Das Protokoll steht als
+`motor-swap-320-current-recovery.json` im
+Ordner der Regelvergleiche.
