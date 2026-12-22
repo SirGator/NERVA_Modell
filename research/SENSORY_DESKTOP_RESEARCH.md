@@ -2663,3 +2663,28 @@ Assoziation noch deren zielgerichteten
 Abruf. Das Protokoll steht als
 `adaptive-second-paired-prefix-200.json`
 im Ordner der Regelvergleiche.
+
+Im zweiten Anschlussblock blieb die
+Gewichtssumme der 105 motorischen
+Eingangssynapsen in beiden Armen nahe
+am jeweiligen Checkpointwert. Bis
+Fenster 192 änderte sie sich mit
+Metaplastizität von 29,806 auf 29,774
+und ohne von 26,865 auf 26,860.
+
+Die ersten 200 Fenster enthielten
+9.000 motorische Spikes im adaptiven
+Arm und 18 im Kontrollarm. Der Median
+der fensterweisen Eigenstrommediane lag
+bei −3,85 beziehungsweise 0. Ohne
+Metaplastizität lagen am Fensterende
+im Mittel 104,82 von 105 Motorneuronen
+am oberen Eigenstromlimit. Mit
+Metaplastizität war dort keine Motorzelle.
+Der vor dem Neustart beobachtete
+Gewichtsunterschied sowie die ungleiche
+Eigenstromreserve hielten damit auch
+nach dem Neustart an.
+Das Protokoll steht als
+`adaptive-second-block-weights-current-200.json`
+im Ordner der Regelvergleiche.
