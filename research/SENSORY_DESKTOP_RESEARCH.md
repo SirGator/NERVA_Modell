@@ -2892,3 +2892,39 @@ Die Berichte stehen als
 `seed55-replay-plain.json` und
 `seed55-replay-adaptive.json`
 im Ordner der Regelvergleiche.
+
+Die zweite adaptive Modellminute
+ist vollständig aufgezeichnet. Im
+geprüften Präfix von 1.199 Fenstern
+wurden 1.196 Aktionsfenster mit
+Metaplastizität und 33 ohne
+Metaplastizität bestätigt.
+
+| Metrik im zweiten Block, Fenster 1–1.199 | Ohne Metaplastizität | Mit Metaplastizität |
+| --- | ---: | ---: |
+| Motorische Spikes | 75 | 54.042 |
+| Verschiedene Tastenkombinationen | 28 | 596 |
+| Wirksame Zeigerbewegungen | 3 | 569 |
+| Rückkehr zur vorherigen Zeigerposition | 2 | 161 |
+
+Im adaptiven Arm führten 28,3 %
+der wirksamen Bewegungen zur
+vorherigen Position zurück. Der
+entsprechende Anteil des
+Kontrollarms beruht auf nur drei
+Bewegungen. Das Ergebnis belegt
+anhaltende Motoraktivität in diesem
+Modellstart. Der Gast- und
+Modellcheckpoint wurde noch
+geschrieben. Der vollständige
+Geräte-Audit dieses Checkpoints
+ist Voraussetzung für die bereits
+vorbereitete Fortsetzung um acht
+weitere Ein-Minuten-Blöcke. Nach
+Zeiterfassung ab Zuschalten der
+Metaplastizität würden damit
+insgesamt zehn Modellminuten und
+acht Modellsekunden erreicht.
+Der Präfixvergleich steht als
+`adaptive-second-paired-prefix-1199.json`
+im Ordner der Regelvergleiche.
