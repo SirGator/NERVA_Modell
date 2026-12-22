@@ -3728,3 +3728,33 @@ der sechs 200-Fenster-Abschnitte lag
 die Zahl der Rückkehren in Serien
 innerhalb der 5.–95.-Perzentilgrenzen
 der Permutationsreferenz.
+
+Der 120-Fenster-Vergleich am
+adaptiven Checkpoint bei 886,4
+Sekunden wurde ohne Einspeisung
+der aufgezeichneten Aktionskopien
+wiederholt. Die ursprüngliche
+Bildfolge hatte in allen 120
+Beobachtungen eine ausgeführte
+Tastenkombination protokolliert.
+Mit und ohne diese Kopien
+stimmten die aggregierten
+Spikezahlen, die Tastenausgabefenster,
+die mittleren und medianen
+Motorströme am Abschnittsende
+sowie die Zahl der Unterschiede
+zwischen den beiden Homöostase-Armen
+überein. Das prüft die berichteten
+Aggregate dieser kurzen Folge.
+Es prüft keine Gleichheit aller
+einzelnen Aktionen oder
+neuronalen Zustände.
+Der zweite Bericht steht als
+`adaptive-886-crossed-key-disagreement-visual-only.json`.
+
+Im dritten adaptiven Desktopblock
+bestätigte der Geräte-Audit in den
+ersten 300 Fenstern 299 Aktionsfenster
+und 142 Positionswechsel. Alle 300
+Fenster stimmten mit der parallelen
+Kontrollinstanz überein.
