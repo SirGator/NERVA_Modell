@@ -889,8 +889,18 @@ her. Die eingefrorene Kontrolle mit Farbfeldern rief
 die Zählfunktion in einem späteren Block erneut auf.
 Damit können Funktionsvielfalt und wiederholte
 Aufrufe in dieser Umgebung auch ohne Gewichtsänderungen
-auftreten. Die Zufallskontrollen werden separat bis
-zum gemeinsamen Endpunkt ausgeführt.
+auftreten.
+
+Das gemeinsame Audit der Textoberfläche bei 25.000
+Schritten schließt jetzt die Zufallskontrolle ein.
+Sie erreichte 3.108 sichtbare Aufrufe über alle zwölf
+Funktionen und sendete den Zieltext fünfmal. Kein
+Zieltext wurde nach dem Wiederherstellen aus einer
+Notiz gesendet. Die fünf Treffer zeigen, dass der
+Zieltext allein auch durch Zufall entstehen kann.
+Der plastische Arm blieb bei null Zieltexttreffern.
+Für die Farbfeldoberfläche läuft die Zufallskontrolle
+noch bis zum gemeinsamen Endpunkt.
 
 ## Native Motoranpassung nach zwei Modellminuten
 
@@ -1053,6 +1063,16 @@ blockierter Bewegungen stieg bei der Motoranpassung
 nach dem Positionswechsel über die der Zufallskontrolle.
 Für den formalen Wiederverwendungsvergleich ist der
 Explorationsendpunkt bei 25.000 Schritten maßgeblich.
+
+Bis Schritt 15.000 kamen bei der Motoranpassung
+nur acht sichtbare Aufrufe hinzu. Sie erreichte
+4.052 Aufrufe über vier Funktionen und 352
+Bewegungsblockaden. Die Zufallskontrolle erreichte
+1.867 Aufrufe über zwölf Funktionen und 393
+Blockaden. Die Aufrufrate der Motoranpassung ist
+nach dem ersten Positionswechsel deutlich
+eingebrochen. Alle vier Journale bestanden das
+gemeinsame Audit ohne protokollierte Eingriffe.
 
 ### Leerlaufprobe wiederholen
 
