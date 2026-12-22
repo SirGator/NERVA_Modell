@@ -322,3 +322,16 @@ Die Wiederaufnahme läuft unter
 `nerva-action-timing-IBUNpeiY/desktop-recovered-hour`.
 Das [Beobachtungsprotokoll](observatory/README.md) beschreibt den
 Fortsetzungstreiber und die intervallweise Auswertung.
+
+Für einen gezielten Wahrnehmungsversuch wurde aus dem
+abgebrochenen Abschnitt ein Modellzustand bei Fenster 1.664
+rekonstruiert. Vom letzten gemeinsamen Checkpoint aus
+stimmten alle 1.152 geprüften Fenster in Modellausgabe,
+Spikezählungen der Motorkanäle und Modellzeit mit dem
+Archiv überein. In den folgenden 128 archivierten Fenstern
+blieb der Zeigerort unverändert. Es gab 32 blockierte
+Bewegungsbefehle und 30 Klicks. Damit lassen sich am
+selben Modellzustand alternative sensorische Eingaben
+für die Randblockade prüfen. Der rekonstruierte
+Modellzustand liegt unter
+`nerva-action-timing-IBUNpeiY/debian-stationary-1664`.
