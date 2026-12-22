@@ -16,7 +16,7 @@ from tempfile import TemporaryDirectory
 from ndm_desktop.model import Model, digest, exchange
 from ndm_desktop.vm import ISO
 
-from .vm import HERE, LAB, QEMU, parent_guard, require
+from .vm import HERE, LAB, QEMU, painted_cursor_guest_source, parent_guard, rendered_cursor_matches, require
 
 MAX_BYTES = 2 * 1024**3
 MAX_RECORD_BYTES = 2048
@@ -31,10 +31,12 @@ def fingerprint(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def environment():
+def environment(*, painted_cursor_only=False):
+    guest_hash = (hashlib.sha256(painted_cursor_guest_source()).hexdigest() if painted_cursor_only
+                  else fingerprint(HERE / "guest.py"))
     return {
         "binary": fingerprint(binary()), "qemu": fingerprint(QEMU), "iso": ISO,
-        "guest": fingerprint(HERE / "guest.py"), "boot": fingerprint(HERE / "boot.sh"),
+        "guest": guest_hash, "boot": fingerprint(HERE / "boot.sh"),
     }
 
 
@@ -168,7 +170,8 @@ class Journal:
 
 
 def checkpoint(folder, log, vm, model, state, screen, cfg):
-    require(environment() == cfg["environment"], "binary or guest changed")
+    require(environment(painted_cursor_only=cfg.get("painted_cursor_only", False))
+            == cfg["environment"], "binary or guest changed")
     slot = "a" if state.get("slot") != "a" else "b"
     directory = folder / slot
     directory.mkdir(mode=0o700, exist_ok=True)
@@ -185,6 +188,8 @@ def checkpoint(folder, log, vm, model, state, screen, cfg):
     vm.request("stop")
     try:
         frozen = vm.read()
+        if cfg.get("verify_rendered_cursor"):
+            require(rendered_cursor_matches(frozen, state["xy"]), "stopped image has a different cursor")
         if frozen != screen:
             log.append("settled", step=state["step"], rgb=digest(screen), after=digest(frozen))
         screen = frozen

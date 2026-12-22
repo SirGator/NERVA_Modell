@@ -37,6 +37,21 @@ def rendered_cursor_matches(screen, xy):
             and marked(x, y - 14) and not marked(x, y - 15))
 
 
+def painted_cursor_guest_source():
+    """Keep the rendered cursor while hiding the asynchronous system pointer."""
+    source = (HERE / "guest.py").read_text(encoding="utf-8")
+    draw = '            self.area.connect("draw", self.draw)\n'
+    poll = "        def poll(self):\n"
+    require(source.count(draw) == source.count(poll) == 1, "unexpected guest cursor hooks")
+    source = source.replace(draw, draw + '            self.area.connect("realize", self.hide_system_cursor)\n')
+    return source.replace(poll, """        def hide_system_cursor(self, widget):
+            window = widget.get_window()
+            cursor = Gdk.Cursor.new_for_display(window.get_display(), Gdk.CursorType.BLANK_CURSOR)
+            window.set_cursor(cursor)
+
+""" + poll).encode("utf-8")
+
+
 def require(condition, detail):
     if not condition:
         raise ValueError(detail)
@@ -157,12 +172,25 @@ class Surface:
         require(self.event() == {"ready": 1}, "no room acknowledgment")
 
 
+def guest_boot(path, guest_source):
+    if guest_source is None:
+        return HERE / "boot.sh"
+    overlay = path / "guest-version"
+    app = overlay / "NERVA_Modell/research/baby0"
+    app.mkdir(parents=True)
+    (overlay / "VM").symlink_to(LAB.parents[1] / "VM", target_is_directory=True)
+    (app / "guest.py").write_bytes(guest_source)
+    boot = app / "boot.sh"
+    boot.symlink_to(HERE / "boot.sh")
+    return boot
+
+
 @contextmanager
-def guest(folder, restore, xy):
+def guest(folder, restore, xy, *, guest_source=None):
     with TemporaryDirectory(prefix="baby0-", dir="/tmp") as tmp, (folder / "qemu.log").open("wb") as log:
         path = Path(tmp)
         proc = subprocess.Popen(
-            ["bash", HERE / "boot.sh", *(["--restore"] if restore else [])],
+            ["bash", guest_boot(path, guest_source), *(["--restore"] if restore else [])],
             cwd=path, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
             env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}, start_new_session=True,
             preexec_fn=parent_guard,

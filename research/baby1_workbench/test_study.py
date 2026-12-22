@@ -8,7 +8,10 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from baby0.state import MAX_BYTES, MAX_RECORD_BYTES
-from baby0.vm import HEIGHT, WIDTH, ROOM_CURSOR, Surface, rendered_cursor_matches
+from baby0.vm import (
+    HEIGHT, HERE, WIDTH, ROOM_CURSOR, Surface, guest_boot, painted_cursor_guest_source,
+    rendered_cursor_matches,
+)
 from neural_scaling import runner
 
 from .checkpoint_report import ARMS as CHECKPOINT_ARMS, compare_checkpoints, wait_for_checkpoints
@@ -49,6 +52,18 @@ class ClickReceipts(unittest.TestCase):
 
 
 class RenderedCursor(unittest.TestCase):
+    def test_painted_cursor_guest_stages_only_the_opt_in_source(self):
+        with TemporaryDirectory() as work:
+            root = Path(work)
+            self.assertEqual(guest_boot(root, None), HERE / "boot.sh")
+            source = painted_cursor_guest_source()
+            self.assertIn(b"Gdk.CursorType.BLANK_CURSOR", source)
+            self.assertIn(b"circle(*s.cursor, 15,", source)
+            boot = guest_boot(root, source)
+            self.assertEqual(boot.resolve(), HERE / "boot.sh")
+            self.assertEqual(boot.with_name("guest.py").read_bytes(), source)
+            self.assertNotEqual((HERE / "guest.py").read_bytes(), source)
+
     @staticmethod
     def frame(x, y):
         screen = bytearray(3 * WIDTH * HEIGHT)

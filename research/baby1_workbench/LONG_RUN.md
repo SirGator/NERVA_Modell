@@ -2267,3 +2267,33 @@ Damit ist die Reproduzierbarkeit über eine
 Modellminute mit einer Wiederaufnahme für
 diesen Seed und diesen Gast-Build bestätigt.
 Ein Lernerfolg geht daraus nicht hervor.
+
+### Systemzeiger über die reguläre CLI ausblenden
+
+Die Option `--painted-cursor-only` erzeugt für
+den jeweiligen VM-Start dieselbe Gastquelle wie
+der geprüfte separate Build. Bootskript und
+Standardgast bleiben bytegleich. Das Manifest
+identifiziert die erzeugte Gastquelle und die
+Wiederaufnahme verwendet dieselbe Variante.
+Mit `--verify-rendered-cursor` bleibt die
+Kontrolle des gezeichneten Cursors aktiv.
+
+```sh
+python3 -B -m baby1_workbench.study "$WORK/guest" \
+  --seed 90602 --arm joint-quorum-window --block-steps 8333 \
+  --steps 2500 --every 2500 --painted-cursor-only --verify-rendered-cursor
+```
+
+### Zweite Modellminute mit kombinierter Motorrückmeldung
+
+Im laufenden Vergleich mit der bisherigen
+Gastversion rief der Arm ohne Motorrückmeldung
+zwischen Schritt 2.501 und 5.000 insgesamt
+834-mal Zeichnen auf. Er verzeichnete keine
+blockierte Bewegung. Der Rückmeldungsarm rief
+in diesem Intervall keine Funktion auf. Er
+verzeichnete 535 blockierte Bewegungen und
+1.241 Wiedereintritte in Positionszyklen.
+Der Unterschied der ersten Minute setzte
+sich bei unveränderter Ausgangsposition fort.
