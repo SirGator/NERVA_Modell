@@ -3094,3 +3094,16 @@ wurde er gespeichert oder wiederhergestellt.
 
 Die Reports heißen `checkpoint-12500-quorum-recovery.json`
 und `checkpoint-60000-quorum-controls.json`.
+
+### Motorische Rückmeldung bei acht Modellminuten
+
+Zwischen Schritt 12.501 und 20.000 änderten beide Arme je
+18-mal die Position. Der Hemmungsarm verzeichnete 3.742
+blockierte Bewegungen, der Ein-Schritt-Richtungsfilter 7.482.
+Der Richtungsfilter änderte die wirksame Kandidatengruppe
+3.744-mal. Beide Arme blieben ohne wirksames Klick-Quorum,
+Funktionsaufruf oder exakte Zieltextbildung. Die frühen
+`pattern`-Aufrufe des Hemmungsarms setzten sich damit auch
+bis zur achten Modellminute nicht fort. Der verifizierte
+Intervallbericht liegt als `checkpoint-20000-quorum-recovery.json`
+beim laufenden Stundenversuch.
