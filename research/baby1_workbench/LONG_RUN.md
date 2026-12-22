@@ -1823,3 +1823,25 @@ python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
   --seed 90602 --at-step 100000 --from-step 25000 \
   --motor-adaptation --include-controls
 ```
+
+### Halbzeit des Motorvergleichs nach fünf Modellminuten
+
+Im gemeinsamen Checkpoint bei Schritt 12.500 hatte
+der langsamere Arm zehn Funktionen aufgerufen.
+Im Standardarm waren es vier. Der langsamere Arm
+hatte zugleich deutlich weniger sichtbare Aufrufe
+und mehr blockierte Bewegungen.
+
+| Arm | Sichtbare Aufrufe | Unterschiedliche Funktionen | Blockierte Bewegungen | Längste Positionsalternation |
+| --- | ---: | ---: | ---: | ---: |
+| Standard-Motorschwelle | 3.998 | 4 | 114 | 3.537 |
+| Langsame Motorschwelle | 158 | 10 | 1.962 | 12 |
+
+Von Schritt 10.001 bis 12.500 rief keiner der Arme
+eine Funktion auf. Der Standardarm wechselte
+durchgehend zwischen Aufwärts- und Abwärtsbewegung.
+Der langsamere Arm verteilte seine Aktionen auf
+Taste B und die beiden vertikalen Richtungen.
+Die kumulierte Funktionsvielfalt erfasst damit die
+bisherige Exploration. Sie sagt wenig über die
+Aktivität im jeweils letzten Intervall aus.
