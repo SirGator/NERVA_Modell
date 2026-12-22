@@ -4295,3 +4295,31 @@ keine erworbene Absicht oder
 Strategie. Die Referenzverteilungen
 und Journalprüfsummen stehen unter
 `adaptive-firefox-f7-time-shift.json`.
+
+Eine zusätzliche Auswertung
+beschränkte den Vergleich auf Fenster,
+in denen ein exakter Pixelmarker
+der Firefox-Werkzeugleiste sichtbar
+und der Tastaturnavigationsdialog
+verdeckt oder geschlossen war.
+Als sichtbarer Eintritt zählte ein
+Dialogmarker innerhalb der nächsten
+zwei Fenster mit mindestens zwei
+aufeinanderfolgenden Treffern.
+
+Von 13 F7-Fenstern im sichtbaren
+Kontext hatten elf einen solchen
+Eintritt. Bei 1.016 anderen Fenstern
+im selben messbaren Kontext folgten
+drei Eintritte. In allen drei Fällen
+lag F7 im unmittelbar folgenden
+Fenster zwischen der betrachteten
+Ausgabe und dem Dialog. Die
+Werkzeugleiste ist ein sichtbarer
+Kontextmarker und keine direkte
+Messung des Fensterfokus. Die
+Auswertung beschreibt weiterhin
+beobachtete Handlungsfolgen, nicht
+deren erlernten Abruf. Die
+Markerprüfsummen und Fenster stehen
+unter `adaptive-firefox-context-conditioned.json`.
