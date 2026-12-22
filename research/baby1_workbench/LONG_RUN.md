@@ -2039,3 +2039,22 @@ Endpunkt des laufenden Quorumsfenster-Vergleichs.
 python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
   --seed 90602 --at-step 25000 --quorum-feedback
 ```
+
+### Quorumsvergleich nach acht Modellminuten
+
+Bei Schritt 20.000 hatte der Fensterarm kumuliert
+2.056 sichtbare Aufrufe über fünf Funktionen,
+der Standardarm acht Aufrufe über drei Funktionen.
+Im jüngsten Intervall von Schritt 17.501 bis 20.000
+hatten beide Arme weder sichtbare Funktionsaufrufe
+noch erfolgreiche Bewegungen. Alle 2.500 Bewegungen
+je Arm wurden blockiert. Ein bewegendes Quorum
+lag im Standardarm durchgehend 12 µs, im
+Fensterarm durchgehend 31 µs hinter dem ersten Quorum.
+
+Der Zeitpunktunterschied beruht auf zwei bereits
+auseinandergelaufenen Zustandsverläufen. Im
+Fensterarm fiel die Alternative in diesem Intervall
+außerhalb der 15-µs-Auswahl. Der Befund ergänzt
+den geplanten Vergleich mit Rückmeldung aus der
+Umgebung. Er belegt keine Wirkung dieser Rückmeldung.
