@@ -3334,3 +3334,31 @@ gleicht die Versuchsbedingungen am selben Checkpoint ab und
 prüft die aufgezeichnete native Auswahl. Der Rust-Test prüft
 zusätzlich, dass die Zellregel auf Motorneuronen begrenzt ist
 und nach dem Wiederherstellen dieselben Antworten erzeugt.
+
+#### Erste Modellminute mit zellulärer Homöostase
+
+Der gepaarte Bericht `paired-2500.json` unter
+`baby1-homeostasis.HgeV17he` prüft die ersten 2.500 Schritte
+aus demselben gerenderten Ausgangsbild und demselben Graphen.
+Der Kontrollarm reproduzierte in allen 2.500 Schritten die
+nativen Antworten, Frame-Prüfsummen und Gastquittungen des
+früheren Laufs `baby1-motor-regulation.5jquEG`.
+
+| Messgröße | Lokale Latenzregulation | Zusätzlich zelluläre Homöostase |
+| --- | ---: | ---: |
+| Linke Motorquoren | 72 | 134 |
+| Klickquoren im wirksamen Fenster | 678 | 795 |
+| Blockierte Bewegungen | 344 | 229 |
+| Positionswechsel | 881 | 896 |
+| Wiedereintritte in Positionszweierzyklen | 265 | 127 |
+| Sichtbare Funktionsaufrufe | 422 | 421 |
+| Davon `erase` | 399 | 398 |
+| Zusammensetzungen des Zieltexts `ab` | 0 | 1 |
+
+Der Homöostasearm setzte `ab` in Schritt 16 durch eine
+Tasteneingabe zusammen. Speichern, Wiederherstellen und Senden
+des Zieltexts wurden in beiden Armen nicht beobachtet. Klicks
+blieben in beiden Armen überwiegend auf `erase` konzentriert.
+Ein einzelnes Vorkommen von `ab` erlaubt bei den häufigen
+Tasteneingaben keinen Schluss auf zielgerichtetes Lernen.
+Die nächste gepaarte Prüfung erfolgt bei Schritt 25.000.
