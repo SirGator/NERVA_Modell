@@ -1582,3 +1582,23 @@ zeigen weiter abnehmende Hemmung und eine schwächere
 positive Eingangssumme. Sie geben noch keinen Aufschluss
 darüber, wie die Ankünfte zeitlich auf einzelne Motorzellen
 verteilt waren.
+
+Der Rückgang im laufenden Mousepad-Gast betraf viele
+Motorzellen. Zwischen dem Ende des ersten und des
+40. Fensters feuerten alle 105 Motorzellen. Zwischen
+dem Ende von Fenster 241 und 280 feuerten 23, zwischen
+321 und 360 feuerten 26. Die Schwellen aller Motorzellen
+waren an den Stichproben nach Fenster 1, 40, 240, 360
+und 400 unverändert. Damit lässt sich der Rückgang in
+diesen Abschnitten auf eine kleinere aktive Population
+eingrenzen. Die Stichproben bestimmen nicht die
+Membranspannungen unmittelbar vor der Spikeentscheidung.
+
+Der fünfte Block des unveränderten Langzeitgasts ist
+inzwischen bei 878,4 Modellsekunden gesichert und für alle
+2.400 Fenster auditiert. Im anschließenden Replay des
+gehaltenen Abmeldedialogs erzeugte Sollwert 35 in 60 von
+72 Fenstern Befehle, davon 24 mit Richtung. Die unveränderte
+Kopie und Sollwert 50 blieben stumm. Das schwarze
+Kontrollbild erzeugte bei beiden Sollwerten keine
+Motorspikes.
