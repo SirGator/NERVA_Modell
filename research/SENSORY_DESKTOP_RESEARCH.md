@@ -3705,3 +3705,26 @@ alle 1.200 Fenster gegen die parallele
 Kontrollinstanz sowie 1.199 Aktionsfenster,
 576 Positionswechsel und 32 blockierte
 Bewegungen.
+
+Der gepaarte Replay-Bericht vergleicht
+nun die vom Decoder ausgegebenen
+Tastenfolgen pro Fenster. Am Checkpoint
+bei 886,4 Modellsekunden gaben beide
+Arme im 120-Fenster-Replay durchgehend
+Tasten aus. Die Tastenfolgen
+unterschieden sich in 119 Fenstern,
+obwohl sich die gesamten Motorspikes
+nur um 14 unterschieden. Bereits eine
+abweichende Taste zählt als Unterschied.
+Daraus folgt keine Bewertung der
+jeweiligen Handlungswirkung. Der
+Bericht steht unter
+`adaptive-886-crossed-key-disagreement.json`.
+
+Die Auswertung des vollständigen,
+versiegelten zweiten adaptiven Blocks
+erfasste 576 Positionswechsel. In fünf
+der sechs 200-Fenster-Abschnitte lag
+die Zahl der Rückkehren in Serien
+innerhalb der 5.–95.-Perzentilgrenzen
+der Permutationsreferenz.

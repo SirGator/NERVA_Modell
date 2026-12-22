@@ -43,7 +43,8 @@ class HomeostasisReplayTests(unittest.TestCase):
                     {"frame": frame, "feedback": []},
                 ])
                 self.assertEqual(Path(frame).read_bytes(), b"frame")
-                payload = {"active": active, "disabled": active}
+                disabled = [active[0] | {"keys": ["kp_4"]}, active[1] | {"keys": ["kp_8"]}]
+                payload = {"active": active, "disabled": disabled}
                 return homeostasis_replay.subprocess.CompletedProcess(command, 0, json.dumps(payload))
 
             with (patch.object(journal, "validated", side_effect=[source_meta, stimulus_meta] * 2),
@@ -59,6 +60,9 @@ class HomeostasisReplayTests(unittest.TestCase):
                 self.assertEqual(report["results"]["active"], [{
                     "windows": 2, "motor_active": 2, "key_output_windows": 1, "motor_spikes": 4,
                     "final_mean_current": 0.5, "final_median_current": 0.0, "weight_changes": 6,
+                }])
+                self.assertEqual(report["paired"], [{
+                    "windows": 2, "different_key_outputs": 2, "different_nonempty_key_outputs": 1,
                 }])
                 active[1]["end"] = rows[1]["end"]
                 with self.assertRaisesRegex(ValueError, "wrong model clock"):

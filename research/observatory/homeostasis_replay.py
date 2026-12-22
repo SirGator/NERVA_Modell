@@ -62,6 +62,19 @@ def replay(source, stimulus, binary, output, windows, *, scratch=None, frozen_in
                 "weight_changes": sum(row["weight_changes"] for row in chunk),
             })
 
+    comparisons = []
+    for start in range(0, windows, 100):
+        paired = list(zip(result["active"][start:start + 100],
+                          result["disabled"][start:start + 100], strict=True))
+        comparisons.append({
+            "windows": len(paired),
+            "different_key_outputs": sum(active["keys"] != disabled["keys"] for active, disabled in paired),
+            "different_nonempty_key_outputs": sum(
+                bool(active["keys"] and disabled["keys"]) and active["keys"] != disabled["keys"]
+                for active, disabled in paired
+            ),
+        })
+
     journal.store(output, {
         "source": source_meta["native"]["sha256"],
         "source_snapshot_pending": not bool(source_meta.get("completed")),
@@ -71,6 +84,7 @@ def replay(source, stimulus, binary, output, windows, *, scratch=None, frozen_in
         "frozen_input_rate": frozen_input_rate,
         "recorded_feedback": not without_feedback,
         "results": summary,
+        "paired": comparisons,
     })
 
 
