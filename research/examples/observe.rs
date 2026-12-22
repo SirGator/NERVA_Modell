@@ -29,6 +29,7 @@ const BINS: usize = 10;
 const BIN_US: u64 = WINDOW_US / BINS as u64;
 const CELL_CAP: usize = 2048;
 const EVENT_CAP: usize = 32768;
+type MotorIntegration = (u64, u64, f32, f32, f32, u64, f32, bool);
 
 /// Populations are physical partitions, never inferred cognitive functions.
 /// Region 0 is vision, 1..8 the core octants, 9 motors and 10 action copies.
@@ -40,6 +41,7 @@ struct Measurement {
     window: RegionWindow,
     events: Vec<(u64, u64)>,
     motor_arrivals: Option<BTreeMap<(u64, u64), (u32, f64)>>,
+    motor_integration: Option<Vec<MotorIntegration>>,
 }
 
 impl Measurement {
@@ -85,6 +87,7 @@ impl Measurement {
             window,
             events: Vec::new(),
             motor_arrivals: None,
+            motor_integration: None,
         })
     }
 
@@ -142,10 +145,23 @@ impl Measurement {
         if let Some(arrivals) = &mut self.motor_arrivals {
             arrivals.clear();
         }
+        if let Some(integration) = &mut self.motor_integration {
+            integration.clear();
+        }
     }
 
     fn observe(&mut self, event: &ObservationEvent) {
         self.window.observe(event);
+        if let Some(integration) = &mut self.motor_integration
+            && let ObservationEvent::NeuronIntegrated {
+                time, target, potential_before, potential_after, threshold,
+                refractory_until, summed_input, spiked, ..
+            } = event
+            && self.groups[target.0 as usize] == 9
+        {
+            integration.push((target.0, time.0, *potential_before, *potential_after,
+                              *threshold, refractory_until.0, *summed_input, *spiked));
+        }
         if let Some(arrivals) = &mut self.motor_arrivals
             && let ObservationEvent::SynapticArrival {
                 time, target, amplitude, ..
@@ -221,6 +237,9 @@ impl Measurement {
                 .collect();
             report["motor_arrival_batches"] = json!(batches);
         }
+        if let Some(integration) = &self.motor_integration {
+            report["motor_integration"] = json!(integration);
+        }
         Ok(report)
     }
 }
@@ -243,6 +262,7 @@ struct Checkpoints {
     motor_homeostasis_metaplasticity: bool,
     resume_motor_homeostasis: bool,
     motor_arrival_audit: bool,
+    motor_integration_audit: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -298,8 +318,12 @@ impl Checkpoints {
                     paths.motor_arrival_audit = true;
                     continue;
                 }
+                Some("--motor-integration-audit") if !paths.motor_integration_audit => {
+                    paths.motor_integration_audit = true;
+                    continue;
+                }
                 _ => {
-                    return Err("usage: observe [--load-model PATH] [--save-model NEW_PATH] [--enable-visual-exposure] [--motor-arrival-audit] [--motor-homeostasis-input-rate RATE [--motor-homeostasis-learning] [--motor-homeostasis-metaplasticity] [--resume-motor-homeostasis]]".into());
+                    return Err("usage: observe [--load-model PATH] [--save-model NEW_PATH] [--enable-visual-exposure] [--motor-arrival-audit] [--motor-integration-audit] [--motor-homeostasis-input-rate RATE [--motor-homeostasis-learning] [--motor-homeostasis-metaplasticity] [--resume-motor-homeostasis]]".into());
                 }
             };
             let path = args.next().ok_or("missing checkpoint path")?;
@@ -315,6 +339,7 @@ impl Checkpoints {
                             | "--motor-homeostasis-metaplasticity"
                             | "--resume-motor-homeostasis"
                             | "--motor-arrival-audit"
+                            | "--motor-integration-audit"
                     )
                 )
             {
@@ -525,8 +550,11 @@ fn main() -> Result<()> {
         paths.enable_visual_exposure,
         paths.motor_trial(),
     )?;
-    if config.bare && paths.motor_arrival_audit {
-        return Err("motor arrival audit requires measured execution".into());
+    if config.bare && (paths.motor_arrival_audit || paths.motor_integration_audit) {
+        return Err("motor auditing requires measured execution".into());
+    }
+    if paths.motor_integration_audit {
+        model.set_dynamics_auditing(true);
     }
     let mut measurement = if config.bare {
         None
@@ -534,6 +562,9 @@ fn main() -> Result<()> {
         let mut measurements = Measurement::new(&model)?;
         if paths.motor_arrival_audit {
             measurements.motor_arrivals = Some(BTreeMap::new());
+        }
+        if paths.motor_integration_audit {
+            measurements.motor_integration = Some(Vec::new());
         }
         Some(measurements)
     };

@@ -282,6 +282,13 @@ summierte vorzeichenbehaftete Amplitude. Die Option
 nutzt die aufgezeichneten Beobachtungsereignisse und
 ist standardmäßig aus.
 
+`motor_integration_audit=True` zeichnet für Motorzellen
+die tatsächlichen Integrationsereignisse auf. Jede Zeile
+enthält Ziel-ID, Modellzeit, Potenzial vor und nach der
+Integration, Feuerschwelle, Ende der Refraktärzeit,
+aufsummierten Eingang und das Spike-Ergebnis. Damit lässt
+sich das Verhalten an den Integrationsgrenzen auswerten.
+
 `--motor-homeostasis-metaplasticity` ergänzt im aktiven
 Lernarm die vorhandene lokale Anpassung der motorischen
 LTP- und LTD-Faktoren. Die bisherigen STDP- und Ratenspuren
