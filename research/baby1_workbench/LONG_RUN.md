@@ -882,15 +882,31 @@ Notiz wiederhergestellt. Die eingefrorenen und
 zufälligen Kontrollarme laufen separat bis zu
 demselben Messpunkt.
 
-Der getrennte Versuch zur nativen Motoranpassung
-erreichte im Vergleichsarm den gemeinsamen
-Checkpoint bei 5.000 Schritten, verlor danach
-bei Schritt 7.056 die aktive Gastoberfläche und
-brach kontrolliert ab. Der gespeicherte Stand bei
-5.000 blieb erhalten. Der Anpassungsarm setzt
-von seinem Checkpoint bei 2.500 bis 5.000 fort,
-damit die beiden committeten Stände zunächst
-bei gleicher Modellzeit geprüft werden können.
+## Native Motoranpassung nach zwei Modellminuten
+
+Für Seed 90602 wurden beide Arme nach Schritt 2.500
+aus ihrem jeweiligen Checkpoint fortgesetzt und bei
+Schritt 5.000 erneut gemeinsam geprüft. Die Werte
+sind kumulativ seit Laufbeginn.
+
+| Arm | Sichtbare Aufrufe | Entdeckte Funktionen | Blockierte Bewegungen | Geprüfte Wiederverwendungen |
+| --- | ---: | --- | ---: | ---: |
+| Native Losregel | 1 | Schreiben | 4.951 | 0 |
+| Native Motoranpassung | 2.286 | Farbe, Zählen, Zeichnen, Licht | 5 | 0 |
+
+Zwischen den beiden Checkpoints kamen im Anpassungsarm
+1.250 sichtbare Aufrufe hinzu. Beide Journale melden
+null Eingriffe. Die Motoranpassung verringerte die
+Bewegungsblockaden und ermöglichte in diesem Seed eine
+breitere Erkundung. Die Prüfung fand in diesem
+Intervall keine Wiederverwendung einer Funktion unter
+den dafür definierten Bedingungen. Dieser Versuch
+vergleicht zwei native Arme desselben Seeds. Ein
+Vorteil gegenüber der Zufallskontrolle oder über
+längere Modellzeit bleibt offen.
+
+Der Prüfbericht lässt sich mit dem obigen Befehl und
+`--at-step 5000` reproduzieren.
 
 ## Gastoberfläche bei langen Phasen ohne wirksame Eingabe
 
