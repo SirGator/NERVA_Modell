@@ -872,15 +872,25 @@ Die Langzeitmessungen selbst bleiben ausstehend.
 
 ## Zieltextaufgabe nach zehn Modellminuten
 
-Beide plastischen Zieltextläufe erreichten den
-25.000-Schritte-Checkpoint. Der Textarm erzielte
-5.871 sichtbare Aufrufe, alle für Schreiben.
-Der Arm mit Farbfeldern blieb bei 1.439 sichtbaren
-Aufrufen über Zeichnen und Folge. In keinem Lauf
-wurde der Zieltext `ab` gesendet oder aus einer
-Notiz wiederhergestellt. Die eingefrorenen und
-zufälligen Kontrollarme laufen separat bis zu
-demselben Messpunkt.
+Beide plastischen Zieltextläufe und ihre eingefrorenen
+Kontrollen erreichten den 25.000-Schritte-Checkpoint
+für Seed 90602. Das Journal-Audit bestätigte in allen
+vier Armen null Eingriffe.
+
+| Oberfläche | Arm | Sichtbare Aufrufe | Entdeckte Funktionen | Zieltext `ab` gesendet |
+| --- | --- | ---: | ---: | ---: |
+| Text | Plastisch | 5.871 | 1 | 0 |
+| Text | Eingefroren | 0 | 0 | 0 |
+| Farbfelder | Plastisch | 1.439 | 2 | 0 |
+| Farbfelder | Eingefroren | 1.110 | 5 | 0 |
+
+Kein Arm stellte den Zieltext aus einer Notiz wieder
+her. Die eingefrorene Kontrolle mit Farbfeldern rief
+die Zählfunktion in einem späteren Block erneut auf.
+Damit können Funktionsvielfalt und wiederholte
+Aufrufe in dieser Umgebung auch ohne Gewichtsänderungen
+auftreten. Die Zufallskontrollen werden separat bis
+zum gemeinsamen Endpunkt ausgeführt.
 
 ## Native Motoranpassung nach zwei Modellminuten
 
