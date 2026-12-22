@@ -2220,3 +2220,31 @@ Die Auswertung steht als
 `adaptive-long-prefix-600-motion-streaks.json`
 und `adaptive-long-prefix-600-motion-streaks-matched.json`
 im Ordner der Regelvergleiche.
+
+Im ersten 600-Fenster-Abschnitt änderte sich das
+nächste Kamerabild nach jedem wirksamen
+Positionswechsel beider Arme. Um die Veränderung
+abseits des bewegten Zeigers zu schätzen, wurden
+jeweils 32 Pixel um die aus den Gerätekoordinaten
+berechnete alte und neue Zeigerposition
+ausgeblendet. In allen vier Bewegungsklassen
+betrug der Median der verbleibenden geänderten
+Pixel null.
+
+| Arm und Bewegung | Bewegungen | Mit Änderung außerhalb der Zeigerbereiche |
+| --- | ---: | ---: |
+| Mit Metaplastizität, Rückkehr | 72 | 8 |
+| Mit Metaplastizität, andere Bewegung | 198 | 35 |
+| Ohne Metaplastizität, Rückkehr | 11 | 2 |
+| Ohne Metaplastizität, andere Bewegung | 50 | 19 |
+
+Ein abweichender Bildhash nach einer Bewegung
+erfasst in diesem Abschnitt häufig nur Änderungen
+in den Zeigerbereichen. Die räumliche Schätzung
+erfasst keine Bedeutung der Pixeländerung. Andere
+gleichzeitige Aktionen und autonome Änderungen
+der Anzeige können ebenfalls zum Bildvergleich
+beitragen.
+Das Protokoll steht als
+`adaptive-long-prefix-600-motion-camera-masked.json`
+im Ordner der Regelvergleiche.
