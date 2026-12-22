@@ -2060,3 +2060,29 @@ ausgeführten Befehls werten. Der Bild- und
 Aktionsvergleich steht als
 `adaptive-35-caret-audit.json` im Ordner der
 Regelvergleiche.
+
+Die Wirkung der Einfügemarke wurde in drei
+Lernbedingungen geprüft. Je Bedingung starteten
+beide Replays aus demselben Modellcheckpoint und
+unterschieden sich nur durch die Sichtbarkeit der
+Marke im zweiten Bild. Die motorische Homöostase
+blieb aktiv, die Topologie blieb fixiert und die
+Aktionskopien blieben gleich. Im Arm mit
+eingefrorenen Gewichten meldete der Observer
+keine Potenzierung oder Abschwächung.
+
+| Gewichtsregel | Erste Änderung des Motorvektors | Fenster mit geändertem Motorvektor | Fenster mit geändertem dekodierten Befehl |
+| --- | ---: | ---: | ---: |
+| Eingefroren | 5 | 12 | 10 |
+| STDP | 5 | 12 | 9 |
+| STDP mit Metaplastizität | 5 | 12 | 9 |
+
+Die frühe motorische Auswirkung benötigt in diesem
+Replay keine laufende Gewichtsplastizität.
+Die Zählung sagt nichts darüber aus, wie stark
+die einzelnen veränderten Motorvektoren voneinander
+abweichen oder wie die Lernregeln langfristig auf
+solche Reize reagieren.
+Das Protokoll steht als
+`adaptive-35-caret-learning-ablation.json` im
+Ordner der Regelvergleiche.
