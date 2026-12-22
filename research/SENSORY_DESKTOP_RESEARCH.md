@@ -3361,3 +3361,14 @@ Lernregeln lässt sich aus dieser
 Gegenüberstellung nicht bestimmen.
 Die Versiegelung des Basisblocks
 stand bei der Auswertung noch aus.
+
+Der adaptive Checkpoint bei 826,4
+Modellsekunden ist versiegelt.
+Der Geräte-Audit bestätigte alle
+1.200 Fenster gegen die parallele
+Kontrollinstanz. Er bestätigte
+außerdem 1.199 Aktionsfenster,
+484 Positionswechsel und 96
+blockierte Bewegungen. Die
+Kampagne hat den Folgeblock
+aus diesem Checkpoint gestartet.
