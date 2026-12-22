@@ -4634,3 +4634,42 @@ versiegelt. Alle 2.400 Fenster
 stimmten mit der Kontrollinstanz
 überein und enthielten keine
 motorische Ausgabe.
+
+Die technische Gegenprobe verglich
+ein ungeteiltes 50-ms-Fenster
+mit zwei Aufrufen von
+`Model::step_for` über 10 und
+40 ms. Beide erhielten dasselbe
+Bild und dieselbe Aktionskopie
+einmal zu Fensterbeginn. Jedes
+der 80 Paare begann aus derselben
+nativen Referenz vor dem nächsten
+Desktopfenster. Der ungeteilte
+Arm reproduzierte den
+aufgezeichneten Lauf exakt.
+
+Die Modellzeit und die
+abschließende Tastenausgabe
+stimmten in allen 80 Paaren
+überein. Die Motorpulse
+stimmten in 17 Paaren überein.
+Die Kernspikefolgen und der
+vollständige native Zustand
+wichen in allen 80 Paaren ab.
+`step_for` bereitet bei jedem
+Aufruf die Eingabe einschließlich
+visueller Adaption und sensorischer
+Raten erneut vor. Die Messung
+zeigt, dass sich zwei Aufrufe
+dieser Schnittstelle nicht als
+ein einziges gehaltenes
+Beobachtungsfenster behandeln
+lassen. Eine zeitlich geteilte
+Auslese braucht eine gemeinsame
+Beobachtungsvorbereitung oder
+einen eigens validierten,
+veränderten Laufzeitmodus.
+Das Beispiel heißt
+`desktop_split_equivalence`,
+die Ergebnisse liegen unter
+`desktop-split-80-results.json`.
