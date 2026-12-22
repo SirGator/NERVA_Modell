@@ -552,3 +552,14 @@ QEMU den erwarteten Gast-Snapshot bestätigt, kann
 wird `"$incomplete_block"` sowohl als zweites als
 auch als drittes Argument angegeben. Der Block bleibt
 bis zum erfolgreichen Audit als unvollständig markiert.
+
+Für jeden Abschnitt zählt die gepaarte Auswertung
+auch, welche unterschiedlichen Aktionskombinationen
+schon in einem früheren Anschlussblock vorkamen.
+Der kurze Block, der das Modell in die Anwendung
+überführt, dient weiterhin als gemeinsamer
+Ausgangspunkt. Er wird in diese Zählung nicht
+einbezogen. Dieselbe Kombination kann in mehreren
+Abschnitten vorkommen. Die Abschnittszahlen lassen
+sich daher nicht zu einer Zahl unterschiedlicher
+Kombinationen für den Gesamtlauf addieren.

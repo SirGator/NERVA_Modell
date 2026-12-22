@@ -24,7 +24,9 @@ class SourceTests(unittest.TestCase):
             save(root, 100, new_environment=True, carried_model="checkpoint")
             save(first, 101, parent=str(root), parent_hash=journal.fingerprint(root / "meta.json"))
             save(second, 102, parent=str(first), parent_hash=journal.fingerprint(first / "meta.json"))
-            self.assertEqual(paired_exploration.source(second)[1], ("checkpoint", "start", 100))
+            _, origin, earlier = paired_exploration.source(second)
+            self.assertEqual(origin, ("checkpoint", "start", 100))
+            self.assertEqual(earlier, [first])
 
             save(first, 101, parent=str(root), parent_hash=journal.fingerprint(root / "meta.json"),
                  motor_homeostasis_learning=True)
