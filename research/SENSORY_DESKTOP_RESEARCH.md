@@ -3935,3 +3935,33 @@ Aktionsfenster und 580 Positionswechsel
 in den ersten 1.199 Fenstern. Alle
 geprüften Fenster stimmten mit der
 parallelen Kontrollinstanz überein.
+
+Die Zeitkontrolle verschob die
+aufgezeichneten Aktionskopien zyklisch
+um 17 Fenster, bei unveränderter
+Bildfolge. In allen 240 Fenstern
+änderte sich die Zuordnung von
+Bild und Aktionskopie. Beide Folgen
+registrierten bei jeder Dosis 1.374
+Aktionskopie-Ankünfte.
+
+| Aktionskopiegewicht | Fenster mit anderer Kernspikefolge | Fenster mit anderem Motorvektor | Fenster mit anderer Tastenausgabe |
+| --- | ---: | ---: | ---: |
+| 0,0 | 0 | 0 | 0 |
+| 0,9 | 2 | 0 | 0 |
+| 2,0 | 181 | 88 | 9 |
+
+Die Tabelle vergleicht pro Gewicht
+die zeitlich originale und die
+verschobene Folge. Alle Gewichte
+blieben nach der anfänglichen
+Dosiswahl eingefroren. Bei stärkerer
+Rückmeldung beeinflusst ihre zeitliche
+Zuordnung die Motorausgabe in
+diesem Replay. Der Versuch prüft
+keine erworbene Assoziation.
+Die Eingabe und Rohdaten der
+Zeitkontrolle sind als
+`action-copy-gain-240-shifted-request.json`
+und `action-copy-gain-240-shifted-results.json.gz`
+archiviert.
