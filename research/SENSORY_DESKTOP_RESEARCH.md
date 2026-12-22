@@ -3965,3 +3965,44 @@ Zeitkontrolle sind als
 `action-copy-gain-240-shifted-request.json`
 und `action-copy-gain-240-shifted-results.json.gz`
 archiviert.
+
+Eine Lernkontrolle verwendete am
+Checkpoint bei 886,4 Modellsekunden
+Aktionskopiegewicht 2,0 und vier
+Modellkopien. Je zwei erhielten die
+originale oder die um 17 Fenster
+verschobene Rückmeldung über die
+ersten 64 Beobachtungen. Danach
+erhielten alle dieselben 64
+Beobachtungen mit identischer
+Rückmeldung. Die abschließende
+Probe umfasste 32 weitere Bilder
+ohne Aktionskopien bei vollständig
+eingefrorenen Regeln. Während
+der ersten 128 Beobachtungen lief
+in zwei Armen die lokale
+Gewichtsplastizität. Topologie und
+Homöostase blieben in allen Armen
+fixiert beziehungsweise deaktiviert.
+
+Nach der gemeinsamen Eingabefolge
+unterschieden sich mit lokalem Lernen
+acht synaptische Gewichte zwischen
+der originalen und der verschobenen
+Bedingung. Die Summe der absoluten
+Differenzen betrug rund
+`1,34 × 10⁻⁵`. Die eingefrorenen
+Kontrollarme hatten exakt gleiche
+Gewichte. In der anschließenden
+Probe blieben Kernspikes, Motorvektoren
+und Tastenausgaben innerhalb beider
+Paare identisch. Die gemessene
+Gewichtsdifferenz belegt somit noch
+keine funktionale Handlungsassoziation.
+Der Versuch ist im Rust-Beispiel
+`action_copy_learning_contrast`
+implementiert. Anfrage und
+Einzelausgaben liegen als
+`action-copy-learning-contrast-request.json`
+und `action-copy-learning-contrast-results.json.gz`
+im Ordner der Regelvergleiche.
