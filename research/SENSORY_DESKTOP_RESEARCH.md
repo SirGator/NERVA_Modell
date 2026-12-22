@@ -3870,3 +3870,34 @@ belegt. Die Einzelwerte stehen
 unter `action-copy-amplitude-first-window.json`,
 die Gewichte unter
 `action-copy-weight-checkpoints.jsonl`.
+
+Eine Dosisprobe prüfte die Stärke der
+315 Aktionskopie-Verbindungen am
+adaptiven Checkpoint bei 886,4
+Modellsekunden. Drei eingefrorene
+Modellkopien erhielten dieselben 64
+Desktopbeobachtungen mit denselben
+Aktionskopien. Die Verbindungsgewichte
+betrugen null, den Standardwert 0,9
+oder die diagnostische Obergrenze
+2,0. Die Probe behielt alle übrigen
+Gewichte und die Topologie bei.
+
+| Gewicht | Fenster mit geänderten Kernspikes gegenüber null | Fenster mit geändertem Motorvektor | Fenster mit anderer Tastenausgabe |
+| --- | ---: | ---: | ---: |
+| 0,9 | 0 / 64 | 0 / 64 | 0 / 64 |
+| 2,0 | 43 / 64 | 0 / 64 | 0 / 64 |
+
+Beim stärkeren Eingriff stieg die
+Gesamtzahl der Kernspikes nur von
+156.936 auf 156.939. Die Änderung
+betrifft überwiegend die Verteilung
+der einzelnen Spikes. In allen Armen
+waren die 2.946 Motorspikes und die
+Tastenausgaben identisch. Die Probe
+ist im Rust-Beispiel
+`action_copy_gain_probe` implementiert.
+Eingabe und Rohdaten liegen als
+`action-copy-gain-request.json` und
+`action-copy-gain-results.json.gz`
+im Ordner der Regelvergleiche.
