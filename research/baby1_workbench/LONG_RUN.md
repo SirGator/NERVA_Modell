@@ -2678,3 +2678,27 @@ Fenster. Beide Arme blieben seit Schritt 7.500 ohne
 sichtbaren Funktionsaufruf oder exakte Zielsendung.
 Die neue Startposition unterbrach die Blockierung kurz.
 Das bisherige Aktionsmuster trat danach erneut auf.
+
+### Gemeinsamer Messpunkt bei 100 Modellminuten
+
+Im Sechs-Stunden-Lauf erreichten alle drei Arme Schritt
+250.000. Die Tabelle umfasst die zehn Modellminuten seit
+dem vorigen gemeinsamen Checkpoint.
+
+| Arm | Sichtbare Aufrufe | Erneut verwendete Funktionen | Cursorwechsel | Blockierte Bewegungen |
+| --- | ---: | ---: | ---: | ---: |
+| Plastisch mit Losregel | 0 | 0 | 7.120 | 17.880 |
+| Eingefroren | 0 | 0 | 4.184 | 12.478 |
+| Zufall | 2.954 | 12 | 12.056 | 526 |
+
+Der plastische Arm bildete 8.326 Klick-Quoren, wiederum
+alle genau 22 µs nach dem ersten Quorum. Der eingefrorene
+Arm bildete keines. Beide Modellarme erzeugten null Klicks.
+Der Zeitabstand des plastischen Arms blieb gegenüber dem
+Intervall von Modellminute 80 bis 90 unverändert.
+
+Im separaten Zieltextlauf blieben beide Modellarme in der
+zweiten Minute nach der Exploration ohne sichtbare Aufrufe.
+Die Zufallskontrolle erreichte 238 sichtbare Aufrufe und eine
+exakte Zielsendung. Dabei wurde der Zieltext zuvor nicht
+aus einer gespeicherten Notiz wiederhergestellt.
