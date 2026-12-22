@@ -138,3 +138,30 @@ Die Medienprüfung legt fest, welche Dateien im Gast tatsächlich
 zur Verfügung stehen. Eigenständiges Auffinden und Wiederverwenden
 sind eigene Verhaltensmessungen.
 [Start und Wiederherstellung mit Quellenmedium](observatory/README.md#reproduktion)
+
+## Freie Erkundung mit lokaler Bibliothek
+
+Der Lauf mit Seed 54 begann auf dem vollständigen Debian-Desktop
+mit geschlossenem Aufgabenblatt und bereitgestelltem Quellenmedium.
+Die Aufgabe bestand darin, die lokale Bibliothek zu öffnen und den
+Titel ihrer Textnotiz zu finden. Nach der Übergabe kamen alle
+Maus- und Tastatureingaben vom Modell mit getrennter Geräteauslese.
+Der Lernlauf sah 512 Modellfenster beziehungsweise 25,6 Sekunden
+Modellzeit.
+
+Die Aufnahme zeigt eigene Starts von Thunar und Firefox über das
+Desktop-Panel. Thunar zeigte das Benutzerverzeichnis und Firefox
+seine Begrüßungsseite. Der Abruf der Textnotiz ist in der gesichteten
+Aufnahme nicht belegt. Von 210 absoluten Bewegungsbefehlen änderten
+51 den Zeigerort. Alle 159 Befehle ohne Ortsänderung zeigten nach
+unten und trafen bereits den unteren Rand. Das Gerät erfasste sechs
+Links- und acht Rechtsklicks sowie 288 Radereignisse.
+
+Der nächste kontrollierte Eingriff betrifft diese physisch
+bestätigte Wiederholung am Rand. Er soll eine lokale Rückmeldung
+bei blockierter Bewegung prüfen und dabei dieselben
+Auswahlgruppen, Startbilder und Interaktionsbudgets beibehalten.
+Die primären Messwerte sind blockierte Wiederholungen,
+Ortsänderungen und der extern bestätigte Zugriff auf die Quelle.
+Private Journale, Aufnahmen und Quellenkennung liegen unter
+`nerva-desktop-library-V0eEt8Wj`.
