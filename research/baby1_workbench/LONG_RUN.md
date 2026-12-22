@@ -2746,3 +2746,21 @@ gemeinsamen Checkpoint bei Schritt 15.000. Im letzten
 Intervall lagen wieder alle Klick-Quoren außerhalb des
 jeweiligen Fensters. Beide Cursor blieben an der Grenze,
 und keine sichtbare Funktion wurde ausgelöst.
+
+### Fortsetzung der Erreichbarkeits- und Pendelkontrolle
+
+Der Host-Kontrollarm mit lokaler Motoranpassung wurde
+aus seinem geprüften Explorationscheckpoint bei Schritt
+25.000 bis zum Stundenendpunkt gestartet. Der Startcheck
+bestätigte den ursprünglichen Modell-Build und dieselbe
+Gastumgebung. Die vorhandenen vier Stundenarme liefern
+die eingefrorenen Vergleichsarchive.
+
+Die Erreichbarkeits- und Pendelregel bleiben in diesem
+Arm aktiv. Der gemeinsame Vergleich mit dem nativen
+Motoranpassungsarm wertet die Schritte 25.001 bis
+150.000 aus. Er erfasst Funktionswiederverwendung,
+Positionszyklen und Hosteingriffe. Die Messung dient
+als Referenz mit expliziter Hoststeuerung für die
+Frage, wie stark die Aktionsauswahl den Funktionsabruf
+begrenzt.
