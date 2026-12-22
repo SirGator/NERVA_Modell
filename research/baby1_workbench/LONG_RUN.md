@@ -1169,3 +1169,19 @@ Motoranpassung wird in einem eigenen Versuch geprüft.
 ```sh
 python3 -B -m baby1_workbench.checkpoint_report "$WORK" --seed 90602 --at-step 57500
 ```
+
+## Erste eingefrorene Kontrolle über eine Modellstunde
+
+Im ursprünglichen Dreiervergleich erreichte der
+eingefrorene Arm mit Seed 90602 Schritt 150.000.
+Das Audit bestätigte alle 60 Checkpoints und null
+Neustarts, Eingriffe oder Gewichtsänderungen. Der
+Arm verzeichnete 42.794 blockierte Bewegungen und
+keinen sichtbaren Funktionsaufruf. Die aufgezeichnete
+Hostzeit lag bei rund 9.898 Sekunden.
+
+Die beiden anderen Arme des Dreiervergleichs
+laufen zur selben Modellzeit weiter. Der neuere
+Vierarmvergleich mit Motoranpassung ist davon
+getrennt und hat seinen Stundenendpunkt noch
+nicht erreicht.
