@@ -1034,6 +1034,26 @@ Exploration oder einen Lernvorteil gegenüber Zufall.
 Der gemeinsame Explorationsendpunkt bleibt Schritt
 25.000.
 
+Das Audit bei Schritt 10.000 erfasst den ersten
+Positionswechsel bei Schritt 8.333. Die Werte sind
+seit Laufbeginn kumuliert. Alle Arme liefen ohne
+protokollierte Eingriffe.
+
+| Arm | Sichtbare Aufrufe | Entdeckte Funktionen | Blockierte Bewegungen |
+| --- | ---: | ---: | ---: |
+| Losregel | 8 | 3 | 8.541 |
+| Motoranpassung | 4.044 | 4 | 313 |
+| Eingefroren | 0 | 0 | 824 |
+| Zufall | 1.274 | 12 | 283 |
+
+Die Motoranpassung blieb bei vier entdeckten
+Funktionen, während die Zufallskontrolle inzwischen
+alle zwölf erreichte. Die zuvor niedrige Zahl
+blockierter Bewegungen stieg bei der Motoranpassung
+nach dem Positionswechsel über die der Zufallskontrolle.
+Für den formalen Wiederverwendungsvergleich ist der
+Explorationsendpunkt bei 25.000 Schritten maßgeblich.
+
 ### Leerlaufprobe wiederholen
 
 Aus `research` mit vorbereitetem Offline-Gast ausführen.
