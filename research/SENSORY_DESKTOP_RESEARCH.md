@@ -3391,3 +3391,30 @@ auf den übereinstimmenden Zählungen.
 Der Bericht
 `adaptive-homeostasis-crossed-late-current-statistics.json`
 weist beide Stromkennzahlen explizit aus.
+
+Im zweiten verlängerten adaptiven
+Block bestätigte der Geräte-Audit
+die ersten 400 Fenster vollständig
+gegen die parallele Kontrollinstanz.
+Alle 400 Fenster enthielten eine
+Aktion. Es gab 181 Positionswechsel,
+103 Klicks und 18 blockierte Bewegungen.
+
+Eine Permutationsreferenz mit 5.000
+Mischungen pro 200-Fenster-Abschnitt
+hielt die beobachteten Verschiebungen
+fest und änderte ihre Reihenfolge.
+Die Zahl unmittelbarer Rückkehrbewegungen
+lag in beiden Abschnitten innerhalb
+des 5.–95. Perzentils der Referenz.
+Im zweiten Abschnitt lagen dagegen
+19 Rückkehrbewegungen in Serien aus
+mindestens zwei aufeinanderfolgenden
+Rückkehren. Die Referenz erreichte
+diesen Wert in 165 von 5.000 Mischungen.
+Diese deskriptive Prüfung zeigt, dass
+Rückkehrserien trotz anhaltender
+Motoraktivität wieder auftreten können.
+Der Bericht steht als
+`adaptive-extended-second-block-motion-400.json`
+im Ordner der Regelvergleiche.
