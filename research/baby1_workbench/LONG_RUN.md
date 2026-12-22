@@ -1866,3 +1866,21 @@ blockierten Bewegungen in der ersten Modellminute.
 Ob sich die Funktionsnutzung über weitere Positionen
 hält und in gezielte Wiederverwendung übergeht,
 prüfen die folgenden Intervalle.
+
+### Zweite Modellminute mit 15 µs Quorumsfenster
+
+Von Schritt 2.501 bis 5.000 rief keiner der Arme
+eine Funktion auf. Der Fensterarm wählte in allen
+2.500 Schritten Taste B. Der Standardarm wählte
+1.261-mal Abwärts- und 1.239-mal Linksbewegung.
+Alle diese Bewegungen wurden blockiert. Das jeweils
+früheste bewegende Alternativquorum lag in diesem
+Intervall durchgehend 34 µs hinter dem ersten Quorum.
+
+Das Zeitfenster war aus einem anderen Intervall des
+plastischen Arms abgeleitet. Die neuen Daten zeigen
+eine größere zeitliche Lücke im Standardarm und eine
+starre Tastenwiederholung im Fensterarm. Das Fenster
+verhinderte hier beobachtete Randkollisionen im
+behandelten Arm. Die anfängliche Funktionsnutzung
+setzte sich in der zweiten Modellminute nicht fort.
