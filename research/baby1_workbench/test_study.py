@@ -363,7 +363,7 @@ class NoteWorkflowReceipts(unittest.TestCase):
         workflow.observe({"click": "post", "used": True, "post": "ab"})
         self.assertEqual(workflow.restored_posts, 2)
         self.assertEqual(workflow.target_counts(), {
-            "target_saves": 1, "target_restorations": 1,
+            "target_compositions": 2, "target_saves": 1, "target_restorations": 1,
             "target_posts": 2, "target_restored_posts": 1,
         })
 

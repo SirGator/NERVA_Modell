@@ -13,18 +13,21 @@ class NoteWorkflow:
     restored: bool = False
     restorations: int = 0
     restored_posts: int = 0
+    target_compositions: int = 0
     target_saves: int = 0
     target_restorations: int = 0
     target_posts: int = 0
     target_restored_posts: int = 0
 
     def target_counts(self):
-        return dict(target_saves=self.target_saves, target_restorations=self.target_restorations,
+        return dict(target_compositions=self.target_compositions, target_saves=self.target_saves,
+                    target_restorations=self.target_restorations,
                     target_posts=self.target_posts, target_restored_posts=self.target_restored_posts)
 
     def observe(self, event):
         if "key" in event:
             self.text = (self.text + event["key"])[-48:]
+            self.target_compositions += self.text == self.target
             self.restored = False
             return
         if not event.get("used"):
@@ -39,6 +42,7 @@ class NoteWorkflow:
         elif function == "erase":
             require(bool(self.text), "guest erased empty text")
             self.text = self.text[:-1]
+            self.target_compositions += self.text == self.target
             self.restored = False
         elif function == "read":
             require(self.note is not None, "guest read without a saved note")

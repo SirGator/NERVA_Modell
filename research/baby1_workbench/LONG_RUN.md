@@ -2715,3 +2715,16 @@ Die Zufallskontrolle erzeugte sechs exakte Sendungen,
 davon eine zwischen Schritt 25.001 und 30.000. Die Sendungen
 lieferten damit keinen Beleg für die geforderte Verwendung
 des Notizgedächtnisses.
+
+Die Zieltext-Auswertung unterscheidet jetzt außerdem, ob
+der exakte Zieltext durch Tippen oder Löschen im Eingabefeld
+entstanden ist. Das Wiederherstellen aus einer Notiz zählt
+weiter separat. Bis Schritt 32.500 stellte die Zufallskontrolle
+den Zieltext 23-mal im Eingabefeld her. Sechs exakte
+Sendungen und keine exakte Speicherung wurden beobachtet.
+In den ersten drei Minuten nach der Exploration ergaben
+sich acht Textbildungen, eine Sendung und keine Speicherung.
+In beiden Modellarmen entstand der exakte Text bis zu
+diesem Checkpoint keinmal. Damit lässt sich in diesem
+Versuch fehlende Textbildung von fehlendem Speichern
+bei bereits vorhandenem Zieltext unterscheiden.
