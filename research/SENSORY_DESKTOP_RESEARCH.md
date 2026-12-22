@@ -433,3 +433,44 @@ Rekonstruktion prüft, welchen Anteil die Abdunkelung daran hat.
 ```bash
 python3 -B -m observatory.audit_task "$RECOVERED/block-02" --through 1152
 ```
+
+#### Gegenprobe zur Abdunkelung
+
+Ein nativer Replay rekonstruierte den Zustand nach den
+ersten 884 Fenstern des zweiten Blocks. Er reproduzierte
+Motorausgaben, Spikezählungen und Modellzeit einschließlich
+der F7-Ausgabe unmittelbar vor der Dialogbeobachtung.
+Vier Replays starteten vom gleichen Checkpoint. In den
+folgenden je 128 Fenstern blieben die aufgezeichneten
+Aktionskopien in allen Armen gleich. Die unveränderten
+Bilder reproduzierten den protokollierten Verlauf exakt.
+
+| Eingabefolge | Mittlerer RGB-Wert im ersten Bild | Fenster mit Ausgabe | Motorspikes | Fenster mit Richtungsbefehl |
+| --- | ---: | ---: | ---: | ---: |
+| Aufgezeichneter Dialog mit dunklem Hintergrund | 134,38 | 36 | 51 | 1 |
+| Dasselbe Bild vor dem Dialog, durchgehend hell | 249,16 | 125 | 797 | 23 |
+| Dasselbe Bild vor dem Dialog, RGB-Werte halbiert | 124,10 | 23 | 24 | 0 |
+| Aufgezeichnete Dialogbilder mit aufgehelltem Hintergrund | 247,89 | 127 | 877 | 28 |
+
+Der Vergleich mit konstantem Bild vor dem Dialog änderte
+ausschließlich die Helligkeit. Im Arm mit aufgehelltem
+Hintergrund blieben pro Bild die Pixel in der Dialogzone
+`[447,835) × [2,230)` erhalten. Außerhalb dieser Zone
+wurden die RGB-Werte verdoppelt und bei 255 begrenzt.
+In diesem Modellzustand konnte die Abdunkelung die
+Motoraktivität auch ohne sichtbaren Dialog unterdrücken.
+Die Richtungsbefehle der Gegenproben stammen aus dem
+Offline-Modell. Ihre physischen Wirkungen bleiben offen.
+
+```bash
+python3 -B -m observatory.reconstruct "$RECOVERED/block-01" \
+  "$RECOVERED/block-02" "$OUT/reconstructed" --windows 884
+```
+
+Die Rohdaten, der Replay-Treiber und die Protokolle der
+vier Arme liegen im privaten Archiv
+`nerva-action-timing-IBUNpeiY/desktop-02-modal-884`.
+Der rekonstruierte Modellcheckpoint hat SHA-256
+`d991144084f66f12fb8bce25b1742c404750e613fcf0b4a5eeab4981a5f886e0`.
+Die verwendete Programmdatei hat SHA-256
+`48fda6a5bc9cbfc7ab5886bc6b066d8bed69b9a92641d376e4c9dc088076e2cd`.
