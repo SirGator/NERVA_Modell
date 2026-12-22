@@ -1343,3 +1343,35 @@ erneut in einen Zweierzyklus. Die Zufallskontrolle blieb bei
 erneut aufgerufenen Funktionen vorne. Eine Wirkung der
 verfügbaren Ausweichbewegungen auf spätere Aufrufe wird im
 separaten Kontrollarm untersucht.
+
+## Erster plastischer Arm am Stundenendpunkt
+
+Der plastische Arm des ursprünglichen Dreiervergleichs
+mit Losregel und Seed 90602 hat Schritt 150.000 erreicht.
+Das Audit bestätigte 60 Checkpoints, keine Neustarts und
+keine Hosteingriffe. Über die erste Modellstunde wurden
+2.558.817 Gewichtsänderungen und acht sichtbare
+Funktionsaufrufe protokolliert. Alle acht Aufrufe fielen
+in die ersten zehn Modellminuten.
+
+Über die 125.000 Schritte nach der Exploration gab es
+keinen erneuten Funktionsaufruf. Der Arm verzeichnete
+89.230 blockierte Bewegungen und 20.842 Wiedereintritte
+in Zweierzyklen, darunter 7.364 mit verfügbarer
+Ausweichbewegung. Der eingefrorene Arm hatte seinen
+Stundenendpunkt bereits erreicht. Die Zufallskontrolle
+läuft bis zum gemeinsamen Endpunkt weiter.
+
+### Zweite Modellminute des zusätzlichen Kontrollarms
+
+Zwischen Schritt 2.501 und 5.000 hatte die native
+Motoranpassung 1.250 sichtbare Farbwechsel, der Arm mit
+Hostregeln keinen sichtbaren Funktionsaufruf. Beide Arme
+waren in diesem Intervall frei von blockierten Bewegungen
+und erneuten Eintritten in einen Positionszyklus. Der Arm
+mit Hostregeln führte 1.250 Klicks aus. Es gab in diesem
+Intervall keinen weiteren Hosteingriff. Die unterschiedlichen
+Verläufe begannen nach den neun Erreichbarkeitskorrekturen
+der ersten Modellminute. Eine getrennte Wirkung der
+Pendelregel wurde an diesen beiden Checkpoints noch
+nicht beobachtet.
