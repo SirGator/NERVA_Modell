@@ -1540,3 +1540,21 @@ wait
 python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
   --seed 90602 --from-step 150000 --at-step 900000
 ```
+
+### Native Motoranpassung bis Modellminute fünf
+
+Das gemeinsame Intervall von Schritt 2.501 bis
+12.500 umfasst einen geplanten Positionswechsel.
+
+| Arm | Sichtbare Aufrufe | Zuvor beobachtete Funktionen erneut aufgerufen | Eintritte in Positionszyklen | Stationäre Wiedereintritte |
+| --- | ---: | ---: | ---: | ---: |
+| Einstufige Hemmung | 2.930 | 3 | 11 | 7.958 |
+| Zweistufige Hemmung | 0 | 0 | 1.951 | 0 |
+
+Von den 2.930 Aufrufen der einstufigen Hemmung
+waren 2.927 Farbwechsel. Die zweistufige Variante
+zeigte weiterhin wiederkehrende Ortswechsel.
+Die Reduktion der stationären Schleifen ging bis
+zu diesem Checkpoint mit weniger sichtbaren
+Funktionsaufrufen einher. Der Explorationslauf
+beider Arme ist noch nicht abgeschlossen.
