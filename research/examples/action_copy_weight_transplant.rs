@@ -3,9 +3,9 @@
 #[allow(dead_code)]
 mod protocol;
 
-use nerva::core::SynapseId;
+use nerva::{core::SynapseId, runtime::ObservationEvent};
 use nerva_qemu::{Result, capture::Frame};
-use nerva_vm::model::Model;
+use nerva_vm::model::{Model, audit::AuditOptions};
 use protocol::Input;
 use serde::Deserialize;
 use serde_json::json;
@@ -17,6 +17,8 @@ struct Experiment {
     checkpoint: PathBuf,
     observations: Vec<Input>,
     changes: Vec<(u64, f32, f32)>,
+    #[serde(default)]
+    integration: bool,
 }
 
 fn main() -> Result<()> {
@@ -43,6 +45,13 @@ fn main() -> Result<()> {
                 if shifted { alternative } else { aligned },
             )?;
         }
+        if request.integration {
+            branch.set_dynamics_auditing(true);
+            branch.enable_audit(AuditOptions {
+                raw_events: true,
+                input_spikes: false,
+            });
+        }
         let mut observations = Vec::new();
         for input in &request.observations {
             input.apply_feedback(&mut branch, None)?;
@@ -57,10 +66,38 @@ fn main() -> Result<()> {
                 .iter()
                 .map(|&id| branch.network().neuron(id).unwrap().membrane_potential())
                 .collect::<Vec<_>>();
-            observations.push(
-                json!({"keys":keys,"motor":step.motor_counts,"core":step.core_events,
-                 "potential":potential,"end":step.end_us}),
-            );
+            let mut row = json!({"keys":keys,"motor":step.motor_counts,"core":step.core_events,
+                 "potential":potential,"end":step.end_us});
+            if request.integration {
+                let audit = branch.take_audit().ok_or("missing integration audit")?;
+                let batches: Vec<_> = audit
+                    .raw_events
+                    .iter()
+                    .filter_map(|event| match event {
+                        ObservationEvent::NeuronIntegrated {
+                            time,
+                            target,
+                            potential_before,
+                            threshold,
+                            refractory_until,
+                            summed_input,
+                            spiked,
+                            ..
+                        } if targets.contains(target) => Some((
+                            target.0,
+                            time.0,
+                            *potential_before,
+                            *summed_input,
+                            *threshold,
+                            refractory_until.0,
+                            *spiked,
+                        )),
+                        _ => None,
+                    })
+                    .collect();
+                row["integration"] = json!(batches);
+            }
+            observations.push(row);
         }
         arms.push(json!({"shifted":shifted,"results":observations}));
     }

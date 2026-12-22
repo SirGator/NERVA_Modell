@@ -4145,3 +4145,38 @@ Geräte-Audit bestätigte alle
 2.400 Fenster gegen die parallele
 Kontrollinstanz. Keines enthielt eine
 motorische Ausgabe.
+
+Die Gewichtsprobe kann mit
+`"integration": true` zusätzlich
+exakte Integrationsereignisse der
+acht betroffenen Motorzellen
+archivieren. In der 32-Fenster-Probe
+waren in den beiden Kopien sämtliche
+2.452 Ereignisse nach Zelle und
+Modellzeit paarbar. Schwellen,
+Refraktärgrenzen und die gemessenen
+Spikeentscheidungen stimmten überein.
+
+Für die 2.338 nicht refraktären
+Ereignisse wurde die beobachtete
+Entscheidungsspannung als Summe aus
+Vorpotenzial und Eingangspaket
+rekonstruiert. Der kleinste
+Schwellenabstand in der Referenz
+betrug rund `7,318 × 10⁻⁵`.
+Der größte Unterschied zwischen
+den gepaarten Entscheidungsspannungen
+betrug rund `2,649 × 10⁻⁵`.
+In allen 2.338 Ereignissen blieb
+der Unterschied strikt unter dem
+jeweiligen Schwellenabstand.
+Die aus den Werten berechnete
+Schwellenentscheidung traf in
+beiden Armen jede protokollierte
+Entscheidung. Das ist eine
+numerische Prüfung am untersuchten
+Checkpoint und keine Verifikation
+der FP32-Laufzeit oder des
+gesamten Langzeitlaufs. Die Spur
+liegt unter
+`action-copy-weight-transplant-integration.json.gz`.
