@@ -1558,3 +1558,24 @@ Die Reduktion der stationären Schleifen ging bis
 zu diesem Checkpoint mit weniger sichtbaren
 Funktionsaufrufen einher. Der Explorationslauf
 beider Arme ist noch nicht abgeschlossen.
+
+### Abschluss des Host-Kontrollarms nach zehn Modellminuten
+
+Der Host-Kontrollarm und sein nativer Vergleichsarm
+bestanden das gemeinsame Audit bei Schritt 25.000.
+
+| Arm | Sichtbare Aufrufe | Unterschiedliche Funktionen | Blockierte Bewegungen |
+| --- | ---: | ---: | ---: |
+| Native Motoranpassung | 8.204 | 5 | 352 |
+| Motoranpassung mit Hostregeln | 3.868 | 7 | 0 |
+
+Für das gleich lange Intervall nach Schritt 2.500
+zählte das Audit 6.875 Eintritte in Positionszyklen
+bei nativer Motoranpassung und 373 im Host-Kontrollarm.
+Stationäre Wiedereintritte traten in beiden Armen
+häufig auf (13.170 beziehungsweise 14.446).
+Der Kontrollarm hatte insgesamt 737
+Erreichbarkeitskorrekturen und keinen Eingriff
+durch die Pendelregel. Die Unterschiede in Aufrufen
+und Funktionsvielfalt wurden daher mit
+Erreichbarkeitskorrekturen beobachtet.
