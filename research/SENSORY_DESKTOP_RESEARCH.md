@@ -3901,3 +3901,37 @@ Eingabe und Rohdaten liegen als
 `action-copy-gain-request.json` und
 `action-copy-gain-results.json.gz`
 im Ordner der Regelvergleiche.
+
+Die eingefrorene Dosisprobe wurde
+mit demselben Checkpoint und derselben
+Eingabefolge auf 240 Fenster verlängert.
+Verglichen mit Gewicht null änderte
+der Standardwert 0,9 die Kernspikefolge
+in einem einzigen Fenster. Motorvektoren
+und Tastenausgaben stimmten weiterhin
+in jedem Fenster überein.
+
+Bei Gewicht 2,0 änderte sich die
+Kernspikefolge in 97 Fenstern, der
+Motorvektor in 29 und die Tastenausgabe
+in fünf. Alle fünf unterschiedlichen
+Tastenausgaben traten erst nach den
+ersten 128 Fenstern auf. Die Gesamtzahl
+von 10.918 Motorspikes blieb in allen
+drei Armen gleich. Die Probe erfasst
+damit eine zeitlich verzögerte
+Änderung der Aktionsauswahl bei
+stärkerer Rückmeldung. Die Aktionen
+wurden nicht im Desktop ausgeführt.
+Eingabe und Rohdaten sind als
+`action-copy-gain-240-request.json`
+und `action-copy-gain-240-results.json.gz`
+archiviert.
+
+Am dritten adaptiven Desktopblock
+bestätigte der Präfixaudit vor der
+Snapshot-Versiegelung 1.197
+Aktionsfenster und 580 Positionswechsel
+in den ersten 1.199 Fenstern. Alle
+geprüften Fenster stimmten mit der
+parallelen Kontrollinstanz überein.
