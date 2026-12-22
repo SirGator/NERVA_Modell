@@ -2014,3 +2014,29 @@ das Verhalten bei anderen Modellstarts bleiben offen.
 Das Protokoll steht als
 `adaptive-35-visual-strip-substitution.json` im
 Ordner der Regelvergleiche.
+
+Der native Spike-Audit des Eingriffs mit der gesamten
+18-Pixel-Linie verfolgte die erste Abweichung
+je beobachteter Population. Er verglich Spike-Ereignisse
+nach Zell-ID und Modellzeit mit dem unveränderten
+Replay.
+
+| Population | Erstes Fenster mit abweichenden Spikes | Zeit seit Fensterbeginn |
+| --- | ---: | ---: |
+| Sensorik | 2 | 2,247 ms |
+| Verarbeitung | 3 | 5,251 ms |
+| Motorik | 5 | 20,312 ms |
+
+In Fenster 2 unterschieden sich 20 aufgezeichnete
+sensorische Ereignisse in der symmetrischen Differenz
+der beiden Replays. In Fenster 3 traten Unterschiede
+in allen acht Verarbeitungspartitionen auf. Die erste
+abweichende motorische Spike-Aufzeichnung fiel mit
+der Änderung des Motorvektors in Fenster 5 zusammen.
+Der Audit erfasste eine Stichprobe der Sensorzellen
+und bestimmt damit für diese Population den frühesten
+beobachteten Zeitpunkt. Er bestimmt keine einzelne
+verantwortliche synaptische Kette.
+Das Protokoll steht als
+`adaptive-35-visual-strip-spikes.json` im Ordner der
+Regelvergleiche.
