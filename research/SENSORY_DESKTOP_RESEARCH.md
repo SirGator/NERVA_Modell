@@ -690,3 +690,53 @@ Das private Archiv liegt unter
 `nerva-action-timing-IBUNpeiY/desktop-keep-awake-carried`.
 Der gemeinsam gesicherte CPU-Zustand hat SHA-256
 `10a7d43181cd30df5e4040ee8cd12c35113e0993b381b7aaecb271ea58d65bf2`.
+
+#### Firefox-Start und Aktivitätseinbruch im fortgesetzten Gast
+
+Der erste Fortsetzungsblock begann bei 278,4 Modellsekunden
+mit dem unveränderten Gast- und Modellcheckpoint. Bis zum
+XFCE-Abmeldedialog traten 121 verschiedene Handlungsmuster
+in 310 aktiven Fenstern auf. In der Aufzeichnung folgte
+auf einen Linksklick bei Index 445 zunächst das Firefox-
+Willkommensfenster, das bei Index 460 sichtbar war. Die
+Firefox-Startseite war bei Index 470 sichtbar. Alle
+Geräteaktionen nach der Übergabe kamen vom Modell.
+
+Der Abmeldedialog erschien bei Index 586 beziehungsweise
+307,7 Modellsekunden über dem bereits abgedunkelten
+Firefox-Fenster. Der mittlere RGB-Kanalwert sank von
+135,3 auf 82,5. Im ersten Dialogfenster gab das Modell
+noch eine Taste aus. Für den geprüften Folgeabschnitt
+blieben sämtliche Geräteausgaben aus. Die Bildfolge
+enthielt weiter sichtbare Fenster und im Mittel rund
+9.823 Spikes je Beobachtung nach Öffnung des Dialogs.
+Der Ausfall unterscheidet sich damit vom vollständig
+schwarzen Kontrolllauf, in dem das Modell keine visuellen
+Spikes erhielt.
+
+In je 128 Fenstern direkt vor und nach dem Übergang
+sank die mittlere Zahl der Rezeptorspikes pro Fenster
+von 13.592 auf 7.498. Im neuronalen Kern ging derselbe
+Wert von 2.446 auf 2.361 zurück. Die protokollierten
+Motorspikes sanken von 66 auf fünf über das jeweilige
+Intervall. Eine fortbestehende Aktivität im Kern ging
+hier mit einem starken Einbruch am Motorausgang einher.
+
+| Fenster, Index ab null | Aktive Ausgaben | Ortsänderungen | Klicks |
+| --- | ---: | ---: | ---: |
+| 0–585 | 310 | 25 | 14 |
+| 586–895 | 1 | 0 | 0 |
+
+Der Geräte-Audit prüfte alle 896 Fenster einschließlich
+der Übereinstimmung mit dem zweiten Modellprozess.
+Ein gezieltes Wiederöffnen des Browsers oder eine gelernte
+Zuordnung zum Klick geht aus diesem Lauf noch nicht hervor.
+Die Marker und der geprüfte Ausschnitt liegen unter
+`desktop-keep-awake-carried/logout-dialog-586/early-observation.json`
+im selben privaten Archiv.
+
+```bash
+python3 -B -m observatory.audit_task "$BLOCK" --through 896
+NERVA_OBSERVER_BINARY="$OBSERVER" python3 -B -m observatory.reconstruct \
+  "$CARRIED" "$BLOCK" "$OUT/reconstructed" --windows 586
+```
