@@ -485,3 +485,19 @@ gewählte Grenze. Ein nativer Neustart mit abweichender
 Grenze wird abgelehnt. So lassen sich eigene Versuchsarme
 mit demselben Ausgangsmodell und unterschiedlichen
 Grenzen für den Eigenstrom vergleichen.
+
+Ein einzelnes Desktopbild lässt sich in einem
+kontrollierten Replay ersetzen. Beide Varianten verwenden
+denselben Modellcheckpoint und dieselben aufgezeichneten
+Aktionskopien. Das Ergebnis enthält Bild- und
+Checkpoint-Hashes sowie die Fenster mit abweichenden
+Motorvektoren und dekodierten Befehlen. `--learning`
+wählt eingefrorene Gewichte, STDP oder STDP mit
+Metaplastizität. Der alternative Lauf muss dasselbe
+Ausgangsmodell und dieselbe Modellkonfiguration verwenden.
+
+```bash
+NERVA_OBSERVER_BINARY="$replay_observer" python3 -m observatory.visual_substitution \
+  "$reference" "$alternate" "$parent_observer" "$report" \
+  --window 2 --horizon 16 --learning adaptive
+```
