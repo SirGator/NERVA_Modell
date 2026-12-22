@@ -3026,3 +3026,45 @@ Replay über 400 Fenster des zweiten
 Anschlussblocks läuft. Das Beispiel
 liegt unter
 `research/examples/motor_homeostasis_ablation.rs`.
+
+Der vollständige Homöostase-
+Abschaltversuch reproduzierte
+im unveränderten Arm alle 400
+Motorvektoren, Befehle und
+Modellzeitgrenzen des zweiten
+adaptiven Anschlussblocks.
+
+| Fenster | Motorische Spikes mit Homöostase | Ohne Homöostase |
+| --- | ---: | ---: |
+| 1–100 | 4.499 | 4.294 |
+| 101–200 | 4.501 | 4.277 |
+| 201–300 | 4.526 | 4.167 |
+| 301–400 | 4.532 | 4.016 |
+
+Beide Arme blieben in allen
+400 Fenstern motorisch aktiv
+und lernten synaptisch weiter.
+Ohne Homöostase blieb der
+Eigenstrommedian konstant bei
+−3,887. Im Vergleichsarm lag
+er im letzten Abschnitt bei
+−3,687. Das Abschalten senkte
+die Spike-Zahl im letzten
+Abschnitt gegenüber dem
+Vergleichsarm um 11,4 %.
+Damit trug die Homöostase
+in diesem Replay zum Erhalt
+der Spike-Rate bei. Die
+motorische Aktivität blieb
+auch bei ausgeschalteter
+Regel über den untersuchten
+Zeitraum vorhanden. Die
+identische visuelle Eingabe
+und die aufgezeichneten
+Aktionskopien erlauben keine
+Aussage über den Verlauf
+eines geschlossenen
+Desktopversuchs ohne die
+Regel. Die Daten stehen als
+`adaptive-second-homeostasis-ablation-400.json`
+im Ordner der Regelvergleiche.
