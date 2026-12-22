@@ -2412,3 +2412,31 @@ der Amplitude am Aktivitätsunterschied.
 Die Rohdaten stehen als
 `adaptive-long-motor-traffic-comparison.json`
 im Ordner der Regelvergleiche.
+
+Der native Integrationsaudit reproduzierte in
+beiden Armen die aufgezeichneten Befehle,
+Motorvektoren und Zeitgrenzen bis zum
+360. Anschlussfenster. Verglichen wurden die
+ersten 40 Fenster und die Fenster 321–360.
+
+| Messgröße | Ohne Metaplastizität, früh | Ohne, später | Mit Metaplastizität, früh | Mit, später |
+| --- | ---: | ---: | ---: | ---: |
+| Median Abstand aufeinanderfolgender Integrationen je Zielzelle | 5.153 µs | 5.155 µs | 5.152 µs | 5.169 µs |
+| Fünftes Perzentil desselben Abstands | 5.011 µs | 5.011 µs | 5.012 µs | 5.012 µs |
+| Median Eingangsamplitude außerhalb der Refraktärzeit | 0,2280 | 0,2237 | 0,2451 | 0,2470 |
+| Fünftes Perzentil des Schwellenabstands nach Eingang | 0,00168 | 0,00881 | 0,00030 | 0,00039 |
+| Motorische Spikes | 1.248 | 26 | 1.816 | 1.788 |
+
+Die Abstände aufeinanderfolgender Integrationen
+waren nach Median und unterem Perzentil in beiden
+Armen ähnlich. Mit Metaplastizität lagen hingegen
+mehr Integrationen unmittelbar an der
+Feuerschwelle, und die Spike-Zahl blieb
+vergleichbar. Die Messung spricht für einen
+Zusammenhang mit erhaltenen Eingangsamplituden.
+Sie prüft weder alle Formen zeitlicher Bündelung
+noch eine isolierte kausale Gewichtsintervention.
+Die Protokolle stehen als
+`paired-native-integration-plain.json` und
+`paired-native-integration-adaptive.json`
+im Ordner der Regelvergleiche.
