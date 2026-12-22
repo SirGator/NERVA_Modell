@@ -91,7 +91,7 @@ def locked(folder, resume):
 def organism(folder, cfg, resume):
     args = (["--resume", resume] if resume else
             ["--stream", str(cfg["seed"]), str(cfg["sensor"]), cfg["arm"]])
-    with TemporaryDirectory(prefix="baby0-model-", dir="/tmp") as tmp, (folder / "model.log").open("wb") as err:
+    with TemporaryDirectory(prefix="baby0-model-") as tmp, (folder / "model.log").open("wb") as err:
         proc = subprocess.Popen([binary(), *args], cwd=tmp, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 preexec_fn=parent_guard, stderr=err, start_new_session=True,
                                 env={"LANG": "C.UTF-8", "PATH": "/usr/bin:/bin"})

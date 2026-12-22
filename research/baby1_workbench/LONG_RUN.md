@@ -3153,3 +3153,30 @@ bildete den Zieltext viermal und sendete ihn dreimal. In
 diesem Intervall wurde der Zieltext in keinem Arm gespeichert
 oder restauriert. Der gemeinsame Stand ist in
 `checkpoint-77500-quorum-controls.json` verifiziert.
+
+### Wiederaufnahme nach vollem temporärem Dateisystem
+
+Der Host-Tmpfs unter `/tmp` erreichte seine Kapazität.
+QEMU konnte einzelne Bildschirmdateien nicht mehr schreiben,
+und mindestens ein Modellerzeuger scheiterte beim Speichern
+des nächsten RGB-Frames. Sieben Arme wurden mit den
+bisherigen Modellbinaries, Bootskripten und Laufparametern
+von ihren letzten verifizierten Checkpoints wiederaufgenommen.
+
+| Lauf | Wiederaufnahmeschritte |
+| --- | --- |
+| Sechs-Stunden-Lauf | Plastisch 275.000, eingefroren 350.000, Zufall 275.000 |
+| Zieltext-Stundenlauf | Plastisch 85.000, eingefroren 87.500 |
+| Motorische Rückmeldung | Beide Arme bei 32.500 |
+
+Der Zufallsarm des Zieltext-Stundenlaufs lief weiter.
+Die wiederaufgenommenen Arme verwenden jetzt `TMPDIR` auf
+dem Workspace-Dateisystem für temporäre VM- und Modelldaten.
+Ein kurzer Pfad unter `/tmp` verweist auf das private
+Arbeitsverzeichnis. Damit bleiben der vorhandene Bootpfad
+und die Prüfsumme des Gast-Startskripts erhalten. Alle
+sieben Journale enthalten einen bestätigten Wiedereinstieg
+sowie neue Modellschritte nach dem jeweiligen Checkpoint.
+Die 24-Stunden-Fortsetzung und die beiden Wiederholungen
+sind erneut an ihre verifizierten Vorgänger-Endpunkte
+gebunden.

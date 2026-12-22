@@ -186,13 +186,28 @@ def guest_boot(path, guest_source):
 
 
 @contextmanager
+def guest_directory():
+    """Use the host temporary volume while retaining the private boot path."""
+    with TemporaryDirectory(prefix="baby0-") as tmp:
+        location = Path(tmp).resolve()
+        boot_path = Path("/tmp") / location.name
+        if boot_path == location:
+            yield location
+        else:
+            boot_path.symlink_to(location, target_is_directory=True)
+            try:
+                yield boot_path
+            finally:
+                boot_path.unlink()
+
+
+@contextmanager
 def guest(folder, restore, xy, *, guest_source=None):
-    with TemporaryDirectory(prefix="baby0-", dir="/tmp") as tmp, (folder / "qemu.log").open("wb") as log:
-        path = Path(tmp)
+    with guest_directory() as path, (folder / "qemu.log").open("wb") as log:
         proc = subprocess.Popen(
             ["bash", guest_boot(path, guest_source), *(["--restore"] if restore else [])],
             cwd=path, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
-            env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}, start_new_session=True,
+            env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "PWD": str(path)}, start_new_session=True,
             preexec_fn=parent_guard,
         )
         try:

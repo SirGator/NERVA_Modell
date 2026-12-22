@@ -14,7 +14,7 @@ from .guest import Toys
 from .run import record_use
 from .state import Journal, detach, locked
 from .transfer import ARMS
-from .vm import DIRECTIONS, FUNCTIONS, Surface, motion
+from .vm import DIRECTIONS, FUNCTIONS, Surface, guest_directory, motion
 
 
 class Lab(unittest.TestCase):
@@ -94,8 +94,18 @@ class Lab(unittest.TestCase):
                 point = after
             self.assertTrue(clipped and blocked)
 
+    def test_guest_directory_uses_the_selected_volume_and_cleans_up(self):
+        with TemporaryDirectory() as work, patch("tempfile.tempdir", work):
+            with guest_directory() as alias:
+                self.assertEqual(alias.parent, Path("/tmp"))
+                self.assertEqual(alias.resolve().parent, Path(work))
+                (alias / "screen.ppm").write_bytes(b"frame")
+                self.assertEqual((Path(work) / alias.name / "screen.ppm").read_bytes(), b"frame")
+            self.assertFalse(alias.is_symlink())
+            self.assertFalse((Path(work) / alias.name).exists())
+
     def test_frame_settling_checks_consecutive_reads(self):
-        surface = SimpleNamespace(read=lambda: next(frames))
+        surface = SimpleNamespace(read=lambda: next(frames), verify_rendered_cursor=False)
         with patch("baby0.vm.time.sleep"):
             frames = iter([b"a", b"b", b"b"])
             self.assertEqual(Surface.settled_frame(surface), (b"b", 3))
