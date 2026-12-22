@@ -2409,3 +2409,23 @@ Aufgabe im geprüften Intervall nicht erfolgreich
 um. Die Zufallskontrolle zeigt erneut, dass die
 Zielsendung und die vollständige Notizfolge
 unterschiedliche Erfolgsmaße sind.
+
+### Quorumsfenster nach sieben Modellminuten
+
+Der gepaarte Zwischenstand bei Schritt 17.500 umfasst weiterhin Seed 90602.
+Beide Arme verwenden dasselbe feste Quorumsfenster. Nur der zweite Arm
+erhält lokale Motorrückmeldung bei blockierter Bewegung.
+
+| Arm | Sichtbare Aufrufe insgesamt | Entdeckte Funktionen | Blockierte Bewegungen |
+| --- | ---: | ---: | ---: |
+| Quorumsfenster | 2.583 | 4 | 4 |
+| Quorumsfenster mit Motorrückmeldung | 3.288 | 6 | 1.787 |
+
+Zwischen Schritt 15.001 und 17.500 entfielen alle 440 sichtbaren Aufrufe
+des Kontrollarms auf die neu entdeckte Funktion Radieren. Alle 670
+sichtbaren Aufrufe des Rückmeldungsarms entfielen auf die zuvor
+entdeckte Funktion Form. In diesem Intervall war in beiden Armen
+keine Bewegung blockiert. Beide Arme blieben damit in diesem Abschnitt
+bei jeweils einer Funktion. Der Endpunkt der Exploration liegt bei
+Schritt 25.000. Die Wiederverwendung nach der Exploration wird separat
+gemessen.
