@@ -1995,3 +1995,22 @@ die Ursache des Bildunterschieds im Gast.
 Das Protokoll steht als
 `adaptive-35-visual-prefix-substitution.json` im
 Ordner der Regelvergleiche.
+
+Der Pixelvergleich des entscheidenden zweiten
+Kamerabilds ergab genau 18 geänderte Pixel. Sie
+bildeten eine senkrechte Linie bei x = 3 und
+y = 81–98 im 1.280 × 800 großen RGB-Bild. Die
+Linie wechselte von Weiß auf RGB (13, 13, 13).
+Die Bilder in den Fenstern 1 und 3–6 stimmten
+zwischen den beiden Starts exakt überein.
+
+Bei unveränderten übrigen Bildern und Aktionskopien
+änderten die oberen sechs Pixel die Motorausgabe
+ab Fenster 9, die unteren zwölf Pixel ab Fenster 6
+und die ganze Linie ab Fenster 5. Damit genügte
+hier bereits ein Teil der Linie für eine verzögerte
+Auswirkung im Modell. Die Bildquelle im Gast und
+das Verhalten bei anderen Modellstarts bleiben offen.
+Das Protokoll steht als
+`adaptive-35-visual-strip-substitution.json` im
+Ordner der Regelvergleiche.
