@@ -4260,3 +4260,38 @@ den ersten 1.000 Fenstern
 Positionswechsel. Alle 1.000
 Entscheidungen stimmten mit der
 parallelen Kontrollinstanz überein.
+
+Die Zeitkontrolle prüfte für jeden
+der drei versiegelten adaptiven
+Blöcke alle 1.200 zyklischen
+Verschiebungen seiner F7-Folge.
+Die sichtbaren Dialoganfänge
+blieben fest. Ein Treffer
+erforderte F7 ein oder zwei
+Fenster vor dem Auftritt.
+Die fortgesetzte Sichtbarkeit am
+Beginn des dritten Blocks zählte
+nicht als neuer Auftritt.
+
+In der aufgezeichneten Reihenfolge
+gab es 14 Treffer bei 16
+Dialoganfängen. Die exakte
+Kombination der drei
+blockweisen Referenzverteilungen
+ergab im Mittel 0,338 Treffer.
+Nur die Kombination der drei
+unverschobenen Folgen erreichte
+14 Treffer. Die Referenz kontrolliert
+Fensterzahl, F7-Häufigkeit und
+Abstände innerhalb eines Blocks.
+Sie kontrolliert wechselnden
+Anwendungsfokus und die
+Verfügbarkeit des Dialogs nicht.
+Der Vergleich beschreibt daher
+die zeitliche Kopplung der
+aufgezeichneten Handlung an die
+sichtbare Wirkung. Er misst
+keine erworbene Absicht oder
+Strategie. Die Referenzverteilungen
+und Journalprüfsummen stehen unter
+`adaptive-firefox-f7-time-shift.json`.
