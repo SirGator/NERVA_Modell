@@ -128,8 +128,10 @@ def audit(folder):
             expected = [("keys", keys)]
             for key in sent:
                 if key in DESKTOP_MOVES:
-                    pointer = [min(32767, max(0, p+1024*step))
-                               for p, step in zip(pointer, DESKTOP_MOVES[key])]
+                    target = [min(32767, max(0, p+1024*step))
+                              for p, step in zip(pointer, DESKTOP_MOVES[key])]
+                    counts["blocked_moves" if target == pointer else "position_changes"] += 1
+                    pointer = target
                     expected.append(("abs", pointer))
                     counts["moves"] += 1
                 if key in DESKTOP_BUTTONS:

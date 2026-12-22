@@ -1,5 +1,6 @@
 """Run one neural process across several applications in the controlled offline VM."""
 import argparse
+from contextlib import nullcontext
 from hashlib import sha256
 import os
 from pathlib import Path
@@ -247,6 +248,8 @@ def run(args):
         meta["protocol"] = "independent-desktop"
     if library is not None:
         meta["library"] = library
+    if args.decision_frames_only:
+        meta["recording"] = "observation-frames"
     if education:
         meta["social"] = education
     if carry and "social" in old and not education:
@@ -287,10 +290,11 @@ def run(args):
                 device = Device(stream, action)
                 if args.mode in ("pointer", "desktop", "desktop-peak"):
                     device.configure_pointer(old.get("pointer") if parent else None)
-                recorder = Recorder(state, folder)
+                recorder = None if args.decision_frames_only else Recorder(state, folder)
+                capture = nullcontext() if recorder is None else recorder.capture()
                 index = 0
-                with recorder.capture(), classroom.session(state, folder, device, args, education) as room:
-                    meta["clock"] = recorder.start
+                with capture, classroom.session(state, folder, device, args, education) as room:
+                    meta["clock"] = now() if recorder is None else recorder.start
                     journal.store(folder / "meta.json", meta)
                     try:
                         if task and not parent:
@@ -309,7 +313,8 @@ def run(args):
                             for _ in range(args.steps):
                                 if room and index and index == education["midpoint"]:
                                     room.half()
-                                recorder.check()
+                                if recorder is not None:
+                                    recorder.check()
                                 request(stream, "screendump", filename=str(camera))
                                 t = now()
                                 result = query(dict(frame=str(camera), feedback=executed))
@@ -379,6 +384,8 @@ def main():
     parser.add_argument("--keyboard", choices=["navigation", "full", "ad", "wasd"], default="navigation")
     parser.add_argument("--mode", choices=["tap", "held", "pointer", "desktop", "desktop-peak"], default="tap")
     parser.add_argument("--steps", type=int, default=100, help="steps per application")
+    parser.add_argument("--decision-frames-only", action="store_true",
+                        help="store each observed frame and the decision journal without continuous video")
     parser.add_argument("--act-every", type=int, default=1,
                         help="external tap clock for preopened trials, release every Nth decision")
     parser.add_argument("--delay", type=float, default=0.20, help="minimum seconds between camera requests")

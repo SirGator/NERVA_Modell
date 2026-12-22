@@ -89,9 +89,10 @@ in `$LIBRARY_FILES` ab. Verwende für `$STATE` ein neues Labor.
 
 ```bash
 mkdir -p "$OUT"
-truncate -s 256M "$OUT/library.img"
-mkfs.ext4 -L NERVA-LIB -d "$LIBRARY_FILES" "$OUT/library.img"
-bash observatory/guest.sh "$ISO" "$STATE" --library "$OUT/library.img"
+LIBRARY_IMAGE=$(mktemp "$OUT/library-XXXXXXXX.img")
+truncate -s 256M "$LIBRARY_IMAGE"
+mkfs.ext4 -F -L NERVA-LIB -d "$LIBRARY_FILES" "$LIBRARY_IMAGE"
+bash observatory/guest.sh "$ISO" "$STATE" --library "$LIBRARY_IMAGE"
 ```
 
 In Thunar erscheint das Medium als `NERVA-LIB`. Der Desktop-Host
@@ -127,6 +128,13 @@ Versuchsleitung die geschlossene Datei `Aufgabe.txt` vor der Übergabe an.
 Ohne Auftrag beginnt die Sitzung auf dem gespeicherten Desktop.
 Das Profil bleibt beim Wiederaufnehmen eines gemeinsamen Gast- und
 Modellcheckpoints erhalten.
+
+Mit `--decision-frames-only` speichert der Host pro Modellfenster
+das tatsächlich gesehene Bild, native Messwerte und die Geräteereignisse.
+Der zweite Bildschirmabgriff für einen durchgehenden Film entfällt.
+Die Entscheidungsprüfung und die Wiederholung aus den tatsächlich
+gesehenen Bildern bleiben verfügbar. Diese Einstellung eignet sich
+für längere Aufzeichnungen mit geringerem Bedarf an Videodaten.
 
 ```bash
 python3 -m observatory.live "$STATE" "$OUT/start" --independent-desktop \
