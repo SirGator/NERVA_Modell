@@ -3685,3 +3685,23 @@ Replay zeigt für diesen Zustand nur
 einen kleinen Unterschied in der
 Spikezahl. Der Bericht liegt unter
 `adaptive-886-crossed-homeostasis.json`.
+
+Die Verlängerung der Probe bei 886,4
+Modellsekunden auf 400 Fenster bestätigte
+den geringen Unterschied am Anfang.
+In den ersten 100 Fenstern zählte sie
+4.566 Motorspikes mit und 4.558 ohne
+Homöostase. In den letzten 100 waren
+es 4.487 beziehungsweise 3.882.
+Beide Arme gaben in allen Fenstern
+Tasten aus. Die Ergebnisse pro
+Abschnitt stehen im Bericht
+`adaptive-886-crossed-homeostasis-400.json`.
+
+Der zugehörige Desktopcheckpoint
+bei 886,4 Modellsekunden ist inzwischen
+versiegelt. Der Geräte-Audit bestätigte
+alle 1.200 Fenster gegen die parallele
+Kontrollinstanz sowie 1.199 Aktionsfenster,
+576 Positionswechsel und 32 blockierte
+Bewegungen.
