@@ -2352,3 +2352,36 @@ auf die motorischen Gewichte entfällt.
 Das Protokoll steht als
 `adaptive-long-motor-afferent-mass.json` im Ordner
 der Regelvergleiche.
+
+Die nativen Zustandsaufzeichnungen enthalten in
+beiden Armen alle 105 Motorneuronen. Über jeden
+der sechs 200-Fenster-Abschnitte wurden in
+beiden Armen 10.500 homöostatische
+Änderungsereignisse gezählt. Die Eigenstromwerte
+entwickelten sich unterschiedlich.
+
+| Anschlussfenster | Motorzellen am oberen Limit, Mittel ohne Metaplastizität | Motorzellen am oberen Limit, Mittel mit Metaplastizität | Median Eigenstrom mit Metaplastizität |
+| --- | ---: | ---: | ---: |
+| 1–200 | 88,06 | 0 | −3,42 |
+| 201–400 | 103,96 | 0 | −3,58 |
+| 401–600 | 104,54 | 0 | −3,64 |
+| 601–800 | 104,70 | 0 | −3,80 |
+| 801–1.000 | 104,83 | 0 | −3,95 |
+| 1.001–1.200 | 104,81 | 0 | −3,89 |
+
+Die Zahl am Limit bezieht sich auf den Zustand
+am Fensterende. Der Median ist der Median der
+fensterweisen Mediane über die Motorpopulation.
+Die obere Grenze lag bei 0. Im letzten Abschnitt
+registrierte der adaptive Arm 9.033 motorische
+Spikes bei negativem Eigenstrom. Der Kontrollarm
+registrierte 27 Spikes, während fast alle
+Motorneuronen bereits an der Obergrenze lagen.
+Damit ging die deutlich höhere Motoraktivität in
+diesem Versuch nicht mit höherem Eigenstrom
+einher. Die Zustandsmessung allein bestimmt
+nicht, welche synaptischen Ereignisse die
+Aktivität getragen haben.
+Die Rohdaten stehen als
+`adaptive-long-motor-current-comparison.json`
+im Ordner der Regelvergleiche.
