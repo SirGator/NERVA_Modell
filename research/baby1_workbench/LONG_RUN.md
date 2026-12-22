@@ -2764,3 +2764,19 @@ Positionszyklen und Hosteingriffe. Die Messung dient
 als Referenz mit expliziter Hoststeuerung für die
 Frage, wie stark die Aktionsauswahl den Funktionsabruf
 begrenzt.
+
+Am gemeinsamen Checkpoint bei Schritt 20.000 blieb
+der Cursor im 15- und im 22-µs-Arm seit Schritt
+17.500 an der Positionsgrenze. Jeweils 2.500
+Klick-Quoren fielen außerhalb des Auswahlfensters.
+Beide Arme blieben in diesem Intervall ohne sichtbaren
+Aufruf und ohne exakten Zieltext.
+
+Im separaten Dreiarm-Zieltextlauf blieb der plastische
+Arm zwischen Schritt 37.501 und 40.000 ebenfalls an
+der Positionsgrenze. Der eingefrorene Arm bewegte den
+Cursor 2.083-mal. In diesem Intervall entstand dort
+kein Klick-Quorum. Die Zufallskontrolle erreichte 255
+sichtbare Aufrufe und erzeugte den Zieltext einmal.
+Keiner der drei Arme speicherte oder sendete den
+Zieltext in diesem Intervall.
