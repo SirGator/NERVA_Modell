@@ -4593,3 +4593,44 @@ vollständige Bericht stehen
 unter `desktop-readout-400-*`.
 Das Rust-Beispiel heißt
 `desktop_readout_probe`.
+
+Die Schattenauslese wurde auf
+gewöhnliche Tasten, Modifikatoren
+und Mausbefehle ausgeweitet.
+Verwendet wurden die ersten
+400 Fenster des vierten
+adaptiven Verlängerungsblocks.
+Der Replay reproduzierte
+die native Ausgabe vollständig.
+Auf die Schattenausgaben wurde
+dieselbe `desktop-peak`-Filterung
+angewandt, die im Gastlauf
+verwendet wurde.
+
+| Auslesezeit | Gewöhnliche Taste gleich | Modifikatoren gleich | Mausbefehle gleich | Gesamte Ausgabe gleich |
+| --- | ---: | ---: | ---: | ---: |
+| 5 ms | 392 | 400 | 125 | 123 |
+| 10 ms | 400 | 400 | 215 | 215 |
+| 20 ms | 400 | 400 | 322 | 322 |
+| 50 ms | 400 | 400 | 400 | 400 |
+
+Der frühe Tastaturbefund
+wiederholte sich damit an
+einem späteren Checkpoint.
+Für Mausbefehle würde dieselbe
+Verkürzung die Ausgabe häufig
+ändern. Die Ergebnisse stammen
+aus nachträglicher Auslese
+derselben Motorpulse. Die
+Wirkung zeitlich getrennter
+Geräteausgaben im Gast wurde
+noch nicht geprüft.
+Die Messung liegt unter
+`desktop-readout-fourth-400-*`.
+
+Der fünfte Basisblock ist bei
+1.838,4 Modellsekunden
+versiegelt. Alle 2.400 Fenster
+stimmten mit der Kontrollinstanz
+überein und enthielten keine
+motorische Ausgabe.
