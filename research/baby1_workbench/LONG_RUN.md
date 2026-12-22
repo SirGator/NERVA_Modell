@@ -1944,3 +1944,20 @@ Beide Arme nutzten nach dem Wechsel wieder
 Funktionen. Der Fensterarm kam häufiger zum Aufruf,
 blieb in diesem Intervall aber ähnlich oft an
 Bewegungsgrenzen hängen wie der Standardarm.
+
+### Halbzeit des Quorumsvergleichs
+
+Bei Schritt 12.500 waren fünf Modellminuten
+abgeschlossen. Beide Arme hatten drei unterschiedliche
+Funktionen aufgerufen. Der Fensterarm kam insgesamt
+auf 1.147 sichtbare Aufrufe bei 2.680 blockierten
+Bewegungen. Der Standardarm kam auf acht Aufrufe
+bei 8.918 blockierten Bewegungen.
+
+Im Intervall von Schritt 10.001 bis 12.500 rief der
+Fensterarm 546-mal Schreiben auf. Alle sichtbaren
+Aufrufe betrafen dieselbe Funktion. Der Standardarm
+rief in diesem Intervall keine Funktion auf.
+Das Fenster erhöhte in diesem Lauf die Aufrufzahl.
+Die Zahl unterschiedlicher Funktionen war am
+Halbzeitpunkt in beiden Armen gleich.
