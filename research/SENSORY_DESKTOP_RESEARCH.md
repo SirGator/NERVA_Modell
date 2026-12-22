@@ -1383,3 +1383,16 @@ aktiv. Die beiden Läufe begannen pixelgleich. Der
 abschließende gemeinsame Gast- und Modellcheckpoint des
 zweiten Arms wurde zum Zeitpunkt dieser Auswertung noch
 geschrieben.
+
+Ein zusätzlicher Replay verwendete alle 160 aufgezeichneten
+Mousepad-Bilder und dieselben gesendeten Aktionskopien des
+35er-Arms. Ohne Metaplastizität reproduzierte er sämtliche
+Befehle, Motorvektoren und Zeitgrenzen. Mit Metaplastizität
+blieben ebenfalls 159 Fenster aktiv. Die Zahl der
+Motorspikes stieg von 6.351 auf 6.822. In 151 Fenstern
+unterschieden sich die Befehlslisten. Beide Replay-Arme
+erhielten dieselbe aufgezeichnete Rückkopplung, auch wenn
+ihre Ausgaben abwichen. Der Versuch prüft deshalb die
+motorische Reaktion auf dieselbe Eingabefolge.
+Das Protokoll liegt unter
+`nerva-action-timing-IBUNpeiY/motor-rule-interaction.8Fw5kB1N/recorded-mousepad-report.json`.
