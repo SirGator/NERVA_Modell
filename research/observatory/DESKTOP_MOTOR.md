@@ -376,6 +376,49 @@ gemessen. Die Option bleibt experimentell.
 Alle vier Originalaufrufe und Journale sind unter
 `nerva-action-timing-IBUNpeiY/visual-exposure-live-pair` archiviert.
 
+## Lokale Nutzungshemmung für Klicks und Radaktionen
+
+In der physischen Minute mit lokaler STDP-Ratenkorrektur
+gewann Abwärtsrollen bei Seed 54 in 977 Fenstern. In 740
+dieser Fenster lag der stärkste Klickkanal höchstens einen
+Spike dahinter. Mit `--desktop-button-regulation` erhält
+die separate Gruppe für Klicks und Radaktionen dieselbe
+begrenzte Nutzungshemmung wie die Richtungsauswahl.
+Eine tatsächlich ausgeführte Aktion erhöht nur ihren
+lokalen Abzug um drei Punkte. Je Fenster fällt jeder
+Abzug um einen Punkt und bleibt zwischen null und 31.
+Ein Spike zählt 16 Punkte. Kanäle ohne Spike nehmen
+weiterhin an keiner Auswahl teil.
+
+Die Gegenprobe verwendete je 192 aufeinanderfolgende
+Originalbilder mit den tatsächlich ausgeführten
+Aktionskopien beider Netzstarts. Die Entscheidung für
+Tastatur und Richtung blieb in sämtlichen Fenstern gleich.
+Die ursprünglichen Motorvektoren und Modellzeiten
+stimmten exakt mit dem Replay überein.
+
+| Seed | Bedingung | Abwärtsrollen | Aufwärtsrollen | Linksklick | Rechtsklick |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 54 | Aufzeichnung | 155 | 16 | 8 | 13 |
+| 54 | Nutzungshemmung im Replay | 34 | 49 | 58 | 51 |
+| 55 | Aufzeichnung | 1 | 84 | 0 | 107 |
+| 55 | Nutzungshemmung im Replay | 61 | 31 | 45 | 55 |
+
+Die veränderten Befehle wurden im Replay nicht an den
+Gast gesendet. Der Versuch prüft die Auswahl bei
+festgehaltener Vorgeschichte. Die Wirkung im Gast mit
+eigener Rückkopplung erfordert den physischen Vergleich.
+Der zusätzliche Zustand für Klicks und Rollen wird in
+CPU-Checkpoints der Version 4 gespeichert, einschließlich
+ausstehender Rückmeldungen. Ohne die Option gilt das
+jeweils bisherige Format.
+
+Für die bestehende getrennte Richtungsauswahl wird der
+zusätzliche Schalter gemeinsam mit `--split-desktop-motor`
+und `--desktop-direction-regulation` gesetzt. Die
+Replay-Protokolle liegen unter
+`nerva-action-timing-IBUNpeiY/button-regulation.HQwFzm1Y`.
+
 | Arm | SHA-256 des Journals |
 | --- | --- |
 | 54 Basis | `17660114682f99cfee280fd205dd970244935fb893b07112777d47cc8a7d6abc` |

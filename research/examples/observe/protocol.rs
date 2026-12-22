@@ -46,6 +46,8 @@ pub struct Settings {
     #[serde(default)]
     pub desktop_direction_regulation: bool,
     #[serde(default)]
+    pub desktop_button_regulation: bool,
+    #[serde(default)]
     pub visual_exposure: bool,
     #[serde(default)]
     pub blocked_motion_inhibition: Option<f32>,
@@ -102,6 +104,9 @@ impl Settings {
                 return Err("desktop direction regulation requires separate desktop motor groups".into());
             }
             model.enable_desktop_direction_regulation()?;
+        }
+        if self.desktop_button_regulation {
+            model.enable_desktop_button_regulation()?;
         }
         if self.visual_exposure {
             model.enable_visual_exposure()?;

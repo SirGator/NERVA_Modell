@@ -37,6 +37,7 @@ fn pools(state: &Model, fresh: &Model) -> Result<Vec<Vec<Contact>>> {
         || state.visual_exposure_enabled() != fresh.visual_exposure_enabled()
         || state.desktop_direction_regulation_enabled()
             != fresh.desktop_direction_regulation_enabled()
+        || state.desktop_button_regulation_enabled() != fresh.desktop_button_regulation_enabled()
         || state.diagnostic_learning_rule().rate_correction_tau_us()
             != fresh.diagnostic_learning_rule().rate_correction_tau_us()
         || state.diagnostic_learning_rule().three_factor_config()

@@ -1,7 +1,10 @@
 //! Versioned CPU model state for local storage. No input replay, QMP handles,
 //! VM data or observational logs. Raw Serde data is an implementation detail.
 
-use super::{DesktopDirectionRegulation, KeyboardLayout, Model, ModelKind, Result, VisualExposure};
+use super::{
+    DesktopButtonRegulation, DesktopDirectionRegulation, KeyboardLayout, Model, ModelKind, Result,
+    VisualExposure,
+};
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::Path;
@@ -13,6 +16,7 @@ const MAGIC: &[u8; 8] = b"NERVA-VM";
 const VERSION: u32 = 1;
 const REGULATED_VERSION: u32 = 2;
 const EXPOSURE_VERSION: u32 = 3;
+const BUTTON_REGULATION_VERSION: u32 = 4;
 const HEADER: u64 = 8 + 4 + 8 + 4;
 
 fn checksum(file: &mut File) -> Result<u32> {
@@ -121,6 +125,17 @@ impl Model {
     /// The target appears atomically and an existing file is never replaced.
     /// Use a directory on a local filesystem supporting hard links.
     pub fn save_checkpoint(&self, path: impl AsRef<Path>) -> Result<()> {
+        if let Some(buttons) = self.desktop_button_regulation {
+            let direction = self
+                .desktop_direction_regulation
+                .ok_or("desktop button regulation requires separate direction regulation")?;
+            return save(
+                path,
+                *MAGIC,
+                BUTTON_REGULATION_VERSION,
+                &(self, direction, self.visual_exposure, buttons),
+            );
+        }
         if let Some(exposure) = self.visual_exposure {
             return save(
                 path,
@@ -162,6 +177,18 @@ impl Model {
                 model.visual_exposure = Some(exposure);
                 model
             }
+            BUTTON_REGULATION_VERSION => {
+                let (mut model, direction, exposure, buttons): (
+                    Self,
+                    DesktopDirectionRegulation,
+                    Option<VisualExposure>,
+                    DesktopButtonRegulation,
+                ) = load(path, *MAGIC, BUTTON_REGULATION_VERSION)?;
+                model.desktop_direction_regulation = Some(direction);
+                model.visual_exposure = exposure;
+                model.desktop_button_regulation = Some(buttons);
+                model
+            }
             _ => return Err("unsupported NERVA checkpoint format or version".into()),
         };
         model.validate_checkpoint()?;
@@ -188,6 +215,12 @@ impl Model {
         if let Some(regulation) = self.desktop_direction_regulation {
             if cfg.keyboard != KeyboardLayout::Full {
                 return Err("invalid desktop keyboard in checkpoint".into());
+            }
+            regulation.validate(&self.executed_keys)?;
+        }
+        if let Some(regulation) = self.desktop_button_regulation {
+            if self.desktop_direction_regulation.is_none() {
+                return Err("invalid desktop button regulation in checkpoint".into());
             }
             regulation.validate(&self.executed_keys)?;
         }

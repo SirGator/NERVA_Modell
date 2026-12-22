@@ -19,7 +19,7 @@ use nerva::{
 };
 use nerva_qemu::{
     Result, capture::Frame, keyboard::Key,
-    motor_decoder::{DesktopDirectionRegulation, MotorDecoder},
+    motor_decoder::{DesktopButtonRegulation, DesktopDirectionRegulation, MotorDecoder},
     signals::MotorPulse, vision_encoder::Encoding,
 };
 
@@ -135,6 +135,8 @@ pub struct Model {
     decoder: MotorDecoder,
     #[serde(skip)]
     desktop_direction_regulation: Option<DesktopDirectionRegulation>,
+    #[serde(skip)]
+    desktop_button_regulation: Option<DesktopButtonRegulation>,
     next_start: u64,
     pending_motor: Vec<MotorOutput>,
     config: ModelConfig,
@@ -225,6 +227,7 @@ impl Model {
             visual_exposure: self.visual_exposure,
             decoder: self.decoder.clone(),
             desktop_direction_regulation: self.desktop_direction_regulation,
+            desktop_button_regulation: self.desktop_button_regulation,
             next_start: self.next_start,
             pending_motor: self.pending_motor.clone(),
             config: self.config.clone(),
@@ -522,6 +525,7 @@ impl Model {
             decoder: MotorDecoder::new(WINDOW_US, config.keyboard.minimum_spikes())?
                 .with_timing_ties(config.motor_timing),
             desktop_direction_regulation: None,
+            desktop_button_regulation: None,
             next_start: 1,
             pending_motor: Vec::new(),
             area_field: area::field_for_config(&config),
@@ -643,6 +647,7 @@ impl Model {
             && self.visual_exposure == other.visual_exposure
             && self.pending_motor == other.pending_motor
             && self.desktop_direction_regulation == other.desktop_direction_regulation
+            && self.desktop_button_regulation == other.desktop_button_regulation
             && self.executed_keys == other.executed_keys
             && self.next_synapse == other.next_synapse
             && self.next_development_us == other.next_development_us
@@ -1129,9 +1134,13 @@ impl Model {
         {
             return Err("executed key is outside the configured motor layout".into());
         }
-        self.executed_keys = keys.to_vec();
-        self.executed_keys.sort();
-        self.executed_keys.dedup();
+        let mut executed = keys.to_vec();
+        executed.sort();
+        executed.dedup();
+        if let Some(regulation) = &self.desktop_button_regulation {
+            regulation.validate(&executed)?;
+        }
+        self.executed_keys = executed;
         if let Some(regulation) = &mut self.desktop_direction_regulation {
             regulation.clear_limit();
         }
@@ -1148,6 +1157,20 @@ impl Model {
 
     pub fn desktop_direction_regulation_enabled(&self) -> bool {
         self.desktop_direction_regulation.is_some()
+    }
+
+    pub fn enable_desktop_button_regulation(&mut self) -> Result<()> {
+        if !self.desktop_direction_regulation_enabled() {
+            return Err("desktop button regulation requires separate direction regulation".into());
+        }
+        let regulation = self.desktop_button_regulation.unwrap_or_default();
+        regulation.validate(&self.executed_keys)?;
+        self.desktop_button_regulation = Some(regulation);
+        Ok(())
+    }
+
+    pub fn desktop_button_regulation_enabled(&self) -> bool {
+        self.desktop_button_regulation.is_some()
     }
 
     pub fn record_desktop_direction_limit(&mut self, key: Key) -> Result<()> {
@@ -1360,7 +1383,9 @@ impl Model {
     /// The caller records the actually applied key and pointer channels.
     pub fn desktop_keys(&self) -> Vec<Key> {
         match self.desktop_direction_regulation {
-            Some(regulation) => self.decoder.regulated_desktop_keys(regulation),
+            Some(regulation) => self
+                .decoder
+                .desktop_keys_with_regulation(regulation, self.desktop_button_regulation),
             None => self.decoder.desktop_keys(),
         }
     }
@@ -1387,7 +1412,11 @@ impl Model {
             .checked_add(duration_us - 1)
             .ok_or("simulation time overflow")?;
         let mut direction_regulation = self.desktop_direction_regulation;
+        let mut button_regulation = self.desktop_button_regulation;
         if let Some(regulation) = &mut direction_regulation {
+            regulation.advance(&self.executed_keys)?;
+        }
+        if let Some(regulation) = &mut button_regulation {
             regulation.advance(&self.executed_keys)?;
         }
         if self.config.feedback {
@@ -1628,6 +1657,7 @@ impl Model {
         let start_us = self.next_start;
         self.next_start = end.checked_add(1).ok_or("simulation time overflow")?;
         self.desktop_direction_regulation = direction_regulation;
+        self.desktop_button_regulation = button_regulation;
         self.visual_exposure = visual_exposure;
         if direction_regulation.is_some() {
             self.executed_keys.clear();

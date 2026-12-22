@@ -304,6 +304,7 @@ fn check_settings(model: &Model, settings: &Settings) -> Result<()> {
     if model.config() != &expected
         || model.sensor_config() != sensor
         || model.desktop_direction_regulation_enabled() != settings.desktop_direction_regulation
+        || model.desktop_button_regulation_enabled() != settings.desktop_button_regulation
         || model.visual_exposure_enabled() != settings.visual_exposure
         || rule.three_factor_config() != three_factor
         || rule.rate_correction_tau_us()
@@ -361,6 +362,9 @@ fn main() -> Result<()> {
     }
     if config.desktop_direction_regulation && !config.split_desktop_motor {
         return Err("desktop direction regulation requires separate desktop motor groups".into());
+    }
+    if config.desktop_button_regulation && !config.desktop_direction_regulation {
+        return Err("desktop button regulation requires separate direction regulation".into());
     }
     if config.blocked_motion_inhibition.is_some_and(|strength| {
         !config.split_desktop_motor || !strength.is_finite() || strength <= 0.0
@@ -671,6 +675,49 @@ mod tests {
     }
 
     #[test]
+    fn button_load_and_pending_action_survive_a_native_checkpoint_with_exposure() -> Result<()> {
+        let mut config: Settings = serde_json::from_value(settings())?;
+        config.keyboard = "full".into();
+        config.cells = 256;
+        config.split_desktop_motor = true;
+        config.desktop_direction_regulation = true;
+        config.desktop_button_regulation = true;
+        config.visual_exposure = true;
+        let mut model = config.build()?;
+        let frame = Frame::new(8, 8, [16, 8, 128].repeat(64))?;
+        let input = Input {
+            frame: PathBuf::new(),
+            feedback: vec!["kp_2".into(), "kp_1".into()],
+            blocked_motion: Some("kp_2".into()),
+        };
+        for _ in 0..9 {
+            input.apply_feedback(&mut model, None)?;
+            model.step(&frame)?;
+        }
+        input.apply_feedback(&mut model, None)?;
+        let path = std::env::temp_dir().join(format!("nerva-buttons-{}.nvm", std::process::id()));
+        model.save_checkpoint(&path)?;
+        let result = Model::load_checkpoint(&path);
+        std::fs::remove_file(path)?;
+        let mut restored = result?;
+        check_settings(&restored, &config)?;
+        assert!(model.same_replay_state(&restored));
+        assert!(
+            restored
+                .record_executed_keys(&[Key::Numpad1, Key::Numpad5])
+                .is_err()
+        );
+        assert!(model.same_replay_state(&restored));
+        model.step(&frame)?;
+        restored.step(&frame)?;
+        assert_eq!(model.desktop_keys(), restored.desktop_keys());
+        assert!(model.same_replay_state(&restored));
+        config.desktop_button_regulation = false;
+        assert!(check_settings(&restored, &config).is_err());
+        Ok(())
+    }
+
+    #[test]
     fn restored_exposure_uses_the_previous_frame_and_keeps_motor_feedback() -> Result<()> {
         let mut settings: Settings = serde_json::from_value(settings())?;
         settings.keyboard = "full".into();
@@ -739,6 +786,7 @@ mod tests {
                 verify: false,
                 split_desktop_motor: false,
                 desktop_direction_regulation: false,
+                desktop_button_regulation: false,
                 visual_exposure: false,
                 blocked_motion_inhibition: None,
                 bare: false,

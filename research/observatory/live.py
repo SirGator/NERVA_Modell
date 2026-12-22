@@ -31,6 +31,7 @@ def model_settings(args):
                 **({"rate_correction": True} if args.rate_correction else {}),
                 **({"split_desktop_motor": True} if args.split_desktop_motor else {}),
                 **({"desktop_direction_regulation": True} if args.desktop_direction_regulation else {}),
+                **({"desktop_button_regulation": True} if args.desktop_button_regulation else {}),
                 **({"visual_exposure": True} if args.visual_exposure else {}),
                 **({"blocked_motion_inhibition": args.blocked_motion_inhibition}
                    if args.blocked_motion_inhibition is not None else {}))
@@ -193,6 +194,8 @@ def run(args):
             raise ValueError("cannot change the motor groups of an existing checkpoint")
         if args.desktop_direction_regulation and not old["config"].get("desktop_direction_regulation"):
             raise ValueError("cannot add direction regulation to an existing checkpoint")
+        if args.desktop_button_regulation and not old["config"].get("desktop_button_regulation"):
+            raise ValueError("cannot add button regulation to an existing checkpoint")
         if args.visual_exposure and not old["config"].get("visual_exposure"):
             if not carry:
                 raise ValueError("cannot add visual exposure to an existing guest checkpoint")
@@ -244,6 +247,8 @@ def run(args):
     motion_feedback = inhibition is not None or config.get("desktop_direction_regulation", False)
     if motion_feedback and not config.get("split_desktop_motor"):
         raise ValueError("motion feedback requires separate desktop motor groups")
+    if config.get("desktop_button_regulation") and not config.get("desktop_direction_regulation"):
+        raise ValueError("desktop button regulation requires separate direction regulation")
     if inhibition is not None and (
         not math.isfinite(inhibition) or inhibition <= 0
     ):
@@ -460,6 +465,8 @@ def main():
                         help="local inhibitory pulse after a desktop direction hits the travel limit")
     parser.add_argument("--desktop-direction-regulation", action="store_true",
                         help="read directions separately with local use and travel-limit penalties")
+    parser.add_argument("--desktop-button-regulation", action="store_true",
+                        help="reduce repeated clicks and wheel commands in their own competition")
     parser.add_argument("--social", choices=tuple(classroom.KEYS),
                         help="external classroom condition for task-free exploration")
     parser.add_argument("--partner-port", type=int, default=11434)

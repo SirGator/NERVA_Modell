@@ -74,6 +74,17 @@ pub struct MotorDecoder {
     timing_ties: bool,
 }
 
+const SPIKE_SCORE: i128 = 16;
+const ACTION_USE_COST: u8 = 3;
+const LOAD_CAP: u8 = 32;
+
+fn advance_load<const N: usize>(load: &mut [u8; N], action: Option<(usize, u8)>) {
+    if let Some((index, cost)) = action {
+        load[index] = (load[index] + cost).min(LOAD_CAP);
+    }
+    *load = load.map(|value| value.saturating_sub(1));
+}
+
 /// Local use and travel-limit penalties for the four desktop directions.
 /// One spike is worth sixteen score units. No position enters the readout.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -98,19 +109,17 @@ impl DesktopDirectionRegulation {
 
     pub fn advance(&mut self, executed: &[Key]) -> Result<()> {
         self.validate(executed)?;
-        for &key in executed {
-            if let Some(index) = direction_index(key) {
-                let cost = 3 + if self.blocked == Some(key) { 6 } else { 0 };
-                self.load[index] = (self.load[index] + cost).min(32);
-            }
-        }
-        self.load = self.load.map(|value| value.saturating_sub(1));
+        let action = executed.iter().find_map(|&key| {
+            let cost = ACTION_USE_COST + if self.blocked == Some(key) { 6 } else { 0 };
+            direction_index(key).map(|index| (index, cost))
+        });
+        advance_load(&mut self.load, action);
         self.blocked = None;
         Ok(())
     }
 
     pub fn validate(&self, executed: &[Key]) -> Result<()> {
-        if self.load.iter().any(|&value| value >= 32)
+        if self.load.iter().any(|&value| value >= LOAD_CAP)
             || executed
                 .iter()
                 .filter(|&&key| direction_index(key).is_some())
@@ -121,6 +130,39 @@ impl DesktopDirectionRegulation {
                 .is_some_and(|key| direction_index(key).is_none() || !executed.contains(&key))
         {
             return Err("invalid desktop direction regulation state".into());
+        }
+        Ok(())
+    }
+}
+
+/// Local use penalties for the two mouse buttons and two wheel directions.
+/// Only actions reported by the host accumulate load.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "checkpoint", derive(serde::Serialize, serde::Deserialize))]
+pub struct DesktopButtonRegulation {
+    load: [u8; 4],
+}
+
+impl DesktopButtonRegulation {
+    pub fn advance(&mut self, executed: &[Key]) -> Result<()> {
+        self.validate(executed)?;
+        let action = executed
+            .iter()
+            .find_map(|&key| button_index(key))
+            .map(|index| (index, ACTION_USE_COST));
+        advance_load(&mut self.load, action);
+        Ok(())
+    }
+
+    pub fn validate(&self, executed: &[Key]) -> Result<()> {
+        if self.load.iter().any(|&value| value >= LOAD_CAP)
+            || executed
+                .iter()
+                .filter(|&&key| button_index(key).is_some())
+                .count()
+                > 1
+        {
+            return Err("invalid desktop button regulation state".into());
         }
         Ok(())
     }
@@ -220,6 +262,15 @@ impl MotorDecoder {
     /// Directions compete with each other. Clicks and wheel events keep a
     /// separate competition and follow the direction on the physical device.
     pub fn regulated_desktop_keys(&self, regulation: DesktopDirectionRegulation) -> Vec<Key> {
+        self.desktop_keys_with_regulation(regulation, None)
+    }
+
+    /// Also apply local use penalties within the click and wheel group when enabled.
+    pub fn desktop_keys_with_regulation(
+        &self,
+        direction: DesktopDirectionRegulation,
+        buttons: Option<DesktopButtonRegulation>,
+    ) -> Vec<Key> {
         let counts = self.retained_counts();
         let mut keys = modifiers(&counts);
         keys.extend(self.winner(&counts, |key| !key.is_modifier() && !desktop_pointer(key)));
@@ -227,13 +278,18 @@ impl MotorDecoder {
             &counts,
             |key| direction_index(key).is_some(),
             |key| {
-                let penalty = direction_index(key).map_or(0, |index| regulation.load[index]);
-                16 * counts[key as usize] as i128 - i128::from(penalty)
+                let penalty = direction_index(key).map_or(0, |index| direction.load[index]);
+                SPIKE_SCORE * counts[key as usize] as i128 - i128::from(penalty)
             },
         ));
-        keys.extend(self.winner(&counts, |key| {
-            desktop_pointer(key) && direction_index(key).is_none()
-        }));
+        keys.extend(self.ranked_winner(
+            &counts,
+            |key| button_index(key).is_some(),
+            |key| {
+                let penalty = buttons.and_then(|b| button_index(key).map(|index| b.load[index]));
+                SPIKE_SCORE * counts[key as usize] as i128 - i128::from(penalty.unwrap_or(0))
+            },
+        ));
         keys
     }
 
@@ -292,17 +348,7 @@ fn modifiers(counts: &[usize; Key::COUNT]) -> Vec<Key> {
 }
 
 fn desktop_pointer(key: Key) -> bool {
-    matches!(
-        key,
-        Key::Numpad1
-            | Key::Numpad2
-            | Key::Numpad4
-            | Key::Numpad5
-            | Key::Numpad6
-            | Key::Numpad7
-            | Key::Numpad8
-            | Key::NumpadDecimal
-    )
+    direction_index(key).is_some() || button_index(key).is_some()
 }
 
 fn direction_index(key: Key) -> Option<usize> {
@@ -311,6 +357,16 @@ fn direction_index(key: Key) -> Option<usize> {
         Key::Numpad4 => Some(1),
         Key::Numpad6 => Some(2),
         Key::Numpad8 => Some(3),
+        _ => None,
+    }
+}
+
+fn button_index(key: Key) -> Option<usize> {
+    match key {
+        Key::Numpad1 => Some(0),
+        Key::Numpad5 => Some(1),
+        Key::Numpad7 => Some(2),
+        Key::NumpadDecimal => Some(3),
         _ => None,
     }
 }
@@ -370,6 +426,48 @@ mod tests {
             decoder.regulated_desktop_keys(regulation),
             [Key::Numpad2, Key::Numpad7]
         );
+        Ok(())
+    }
+
+    #[test]
+    fn repeated_wheel_use_can_release_a_click_without_creating_spikes() -> Result<()> {
+        let mut decoder = MotorDecoder::new(50, 1)?.with_timing_ties(true);
+        let pulses = [Key::Numpad1, Key::Numpad5, Key::Numpad2, Key::Numpad1]
+            .into_iter()
+            .enumerate()
+            .map(|(i, key)| MotorPulse {
+                at_us: i as u64 + 1,
+                channel: key.channel(),
+                amplitude: 1.0,
+            })
+            .collect::<Vec<_>>();
+        let direction = DesktopDirectionRegulation::default();
+        let mut buttons = DesktopButtonRegulation::default();
+        decoder.decode_keys(&pulses, 10)?;
+        assert_eq!(
+            decoder.regulated_desktop_keys(direction),
+            [Key::Numpad2, Key::Numpad1]
+        );
+        for _ in 0..9 {
+            buttons.advance(&[Key::Numpad2, Key::Numpad1])?;
+        }
+        assert_eq!(
+            decoder.desktop_keys_with_regulation(direction, Some(buttons)),
+            [Key::Numpad2, Key::Numpad5]
+        );
+        let saved = buttons;
+        assert!(buttons.advance(&[Key::Numpad1, Key::Numpad5]).is_err());
+        assert_eq!(buttons, saved);
+        decoder.decode_keys(&[], 100)?;
+        assert!(
+            decoder
+                .desktop_keys_with_regulation(direction, Some(buttons))
+                .is_empty()
+        );
+        for _ in 0..32 {
+            buttons.advance(&[])?;
+        }
+        assert_eq!(buttons, DesktopButtonRegulation::default());
         Ok(())
     }
 }
