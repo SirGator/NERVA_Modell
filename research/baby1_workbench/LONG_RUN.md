@@ -2389,3 +2389,23 @@ des Rückmeldungsarms ging mit einer starken
 Konzentration auf Form im jüngsten Intervall
 einher. Der Vergleich läuft bis Schritt 25.000
 weiter.
+
+### Zieltextaufgabe nach vier Modellminuten
+
+Im gemeinsamen Intervall zwischen Schritt 2.500
+und 10.000 riefen der plastische Quorumsfenster-Arm
+und der eingefrorene Arm keine Funktion auf.
+Beim plastischen Arm wurden 7.464 der 7.500
+Aktionsschritte durch eine Bewegungsgrenze
+blockiert. Die Zufallskontrolle erreichte 938
+sichtbare Aufrufe über elf Funktionen und
+sendete dreimal den Zieltext `ab`. Keine
+dieser Zielsendungen erfüllte das Kriterium
+einer vorherigen Wiederherstellung.
+
+Der Messpunkt enthält den ersten regulären
+Positionswechsel. Der plastische Arm setzte die
+Aufgabe im geprüften Intervall nicht erfolgreich
+um. Die Zufallskontrolle zeigt erneut, dass die
+Zielsendung und die vollständige Notizfolge
+unterschiedliche Erfolgsmaße sind.
