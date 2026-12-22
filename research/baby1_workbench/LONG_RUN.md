@@ -2889,3 +2889,19 @@ Abwärtsquorum und änderte seine Position. Der
 Hemmungsarm wählte in diesem Schritt ebenfalls abwärts.
 Der Vergleich des vollständigen ersten Checkpoints
 läuft noch.
+
+### Erste Minute nach der Exploration im Fenstervergleich
+
+In den Schritten 25.001 bis 27.500 bewegten beide Fensterarme
+den Cursor 42-mal. Je 2.458 Bewegungen waren blockiert. Alle
+2.500 Klick-Quoren pro Arm traten außerhalb des jeweiligen
+Fensters auf. Beide Arme blieben ohne sichtbaren Aufruf und
+ohne exakten Zieltext.
+
+Im separaten Dreiarm-Zieltextlauf blieben beide Modellarme
+zwischen Schritt 42.501 und 47.500 ohne sichtbaren Aufruf.
+Der plastische Arm bildete in allen 5.000 Schritten ein
+verspätetes Klick-Quorum. Die Zufallskontrolle erreichte
+497 sichtbare Aufrufe und erzeugte den exakten Zieltext
+zweimal. In diesem Intervall wurde er in keinem Arm
+gespeichert, wiederhergestellt oder gesendet.
