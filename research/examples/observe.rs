@@ -11,8 +11,8 @@ use nerva::{
 };
 use nerva_qemu::{Result, capture::Frame, vision_encoder::Encoding};
 use nerva_vm::model::{
-    Architecture, KeyboardLayout, Model, ModelConfig, SensorConfig, SensorMode, SpikeCoding, Step,
-    WINDOW_US, motor_metaplasticity_config,
+    Architecture, HomeostasisScope, KeyboardLayout, Model, ModelConfig, SensorConfig, SensorMode,
+    SpikeCoding, Step, WINDOW_US, motor_metaplasticity_config,
 };
 #[path = "observe/protocol.rs"]
 mod protocol;
@@ -215,6 +215,15 @@ struct Checkpoints {
     save: Option<PathBuf>,
     enable_visual_exposure: bool,
     motor_homeostasis_input_rate: Option<f32>,
+    motor_homeostasis_learning: bool,
+    resume_motor_homeostasis: bool,
+}
+
+#[derive(Clone, Copy)]
+struct MotorHomeostasisTrial {
+    input_rate: f32,
+    learning: bool,
+    resume: bool,
 }
 
 impl Checkpoints {
@@ -244,17 +253,20 @@ impl Checkpoints {
                     paths.motor_homeostasis_input_rate = Some(rate);
                     continue;
                 }
+                Some("--motor-homeostasis-learning") if !paths.motor_homeostasis_learning => {
+                    paths.motor_homeostasis_learning = true;
+                    continue;
+                }
+                Some("--resume-motor-homeostasis") if !paths.resume_motor_homeostasis => {
+                    paths.resume_motor_homeostasis = true;
+                    continue;
+                }
                 _ => {
-                    return Err("usage: observe [--load-model PATH] [--save-model NEW_PATH] [--enable-visual-exposure] [--motor-homeostasis-input-rate RATE]".into());
+                    return Err("usage: observe [--load-model PATH] [--save-model NEW_PATH] [--enable-visual-exposure] [--motor-homeostasis-input-rate RATE [--motor-homeostasis-learning] [--resume-motor-homeostasis]]".into());
                 }
             };
             let path = args.next().ok_or("missing checkpoint path")?;
-            if path.is_empty()
-                || path == "--load-model"
-                || path == "--save-model"
-                || path == "--enable-visual-exposure"
-                || path == "--motor-homeostasis-input-rate"
-            {
+            if path.is_empty() || path.to_str().is_some_and(|value| value.starts_with("--")) {
                 return Err("missing checkpoint path".into());
             }
             *slot = Some(path.into());
@@ -264,13 +276,35 @@ impl Checkpoints {
         {
             return Err("checkpoint output already exists".into());
         }
+        if (paths.motor_homeostasis_learning || paths.resume_motor_homeostasis)
+            && paths.motor_homeostasis_input_rate.is_none()
+        {
+            return Err("motor homeostasis learning and resume flags require an input rate".into());
+        }
         Ok(paths)
+    }
+
+    fn motor_trial(&self) -> Option<MotorHomeostasisTrial> {
+        self.motor_homeostasis_input_rate
+            .map(|input_rate| MotorHomeostasisTrial {
+                input_rate,
+                learning: self.motor_homeostasis_learning,
+                resume: self.resume_motor_homeostasis,
+            })
     }
 }
 
 /// Compare the effective construction settings without allocating a second network.
 /// The observer switches (verify, bare) never enter the neural configuration.
 fn check_settings(model: &Model, settings: &Settings) -> Result<()> {
+    check_restored_settings(model, settings, None)
+}
+
+fn check_restored_settings(
+    model: &Model,
+    settings: &Settings,
+    motor_learning: Option<bool>,
+) -> Result<()> {
     let sensor = SensorConfig {
         resolution: settings.resolution,
         mode: if settings.rgb {
@@ -294,7 +328,7 @@ fn check_settings(model: &Model, settings: &Settings) -> Result<()> {
         _ => return Err("unknown architecture".into()),
     };
     let defaults = ModelConfig::default();
-    let expected = ModelConfig {
+    let mut expected = ModelConfig {
         seed: settings.seed,
         processing_neurons: settings.cells,
         distributed_io: settings.distributed,
@@ -315,6 +349,12 @@ fn check_settings(model: &Model, settings: &Settings) -> Result<()> {
         },
         ..defaults
     };
+    if let Some(learning) = motor_learning {
+        expected.learning = learning;
+        expected.development = false;
+        expected.homeostasis = true;
+        expected.homeostasis_scope = HomeostasisScope::Motor;
+    }
     let three_factor = ((settings.neuromodulation || architecture == Architecture::Hippocampal)
         && !settings.pair_stdp)
         .then(ThreeFactorConfig::default);
@@ -349,14 +389,14 @@ fn start(
     settings: &Settings,
     load: Option<&Path>,
     enable_visual_exposure: bool,
-    motor_homeostasis_input_rate: Option<f32>,
+    motor_trial: Option<MotorHomeostasisTrial>,
 ) -> Result<(Model, Option<Model>, u64)> {
     if enable_visual_exposure && (load.is_none() || !settings.visual_exposure) {
         return Err(
             "enabling exposure on restore requires a checkpoint and exposure settings".into(),
         );
     }
-    if motor_homeostasis_input_rate.is_some()
+    if motor_trial.is_some()
         && (load.is_none() || enable_visual_exposure || settings.bare)
     {
         return Err(
@@ -372,10 +412,20 @@ fn start(
             }
             restored.enable_visual_exposure()?;
         }
-        check_settings(&restored, settings)?;
-        if let Some(rate) = motor_homeostasis_input_rate {
-            restored.freeze()?;
-            restored.diagnostic_motor_homeostasis(rate)?;
+        match motor_trial {
+            Some(profile) if profile.resume => {
+                check_restored_settings(&restored, settings, Some(profile.learning))?;
+                if !restored.matches_motor_homeostasis(profile.input_rate)? {
+                    return Err(
+                        "checkpoint motor homeostasis rule differs from the requested rule".into(),
+                    );
+                }
+            }
+            Some(profile) => {
+                check_settings(&restored, settings)?;
+                restored.start_motor_homeostasis_trial(profile.input_rate, profile.learning)?;
+            }
+            None => check_settings(&restored, settings)?,
         }
         restored
     } else {
@@ -417,7 +467,7 @@ fn main() -> Result<()> {
         &config,
         paths.load.as_deref(),
         paths.enable_visual_exposure,
-        paths.motor_homeostasis_input_rate,
+        paths.motor_trial(),
     )?;
     let mut measurement = if config.bare {
         None
@@ -432,8 +482,9 @@ fn main() -> Result<()> {
         header["offset"] = json!(offset);
         header["structure_at"] = json!(offset);
     }
-    if let Some(rate) = paths.motor_homeostasis_input_rate {
-        header["motor_homeostasis_input_rate"] = json!(rate);
+    if let Some(profile) = paths.motor_trial() {
+        header["motor_homeostasis_input_rate"] = json!(profile.input_rate);
+        header["motor_homeostasis_learning"] = json!(profile.learning);
     }
     output(&header)?;
     for (i, line) in lines.enumerate() {
@@ -674,7 +725,12 @@ mod tests {
         let path =
             std::env::temp_dir().join(format!("nerva-motor-trial-{}.nvm", std::process::id()));
         original.save_checkpoint(&path)?;
-        let restored = start(&params, Some(&path), false, Some(35.0));
+        let profile = MotorHomeostasisTrial {
+            input_rate: 35.0,
+            learning: false,
+            resume: false,
+        };
+        let restored = start(&params, Some(&path), false, Some(profile));
         std::fs::remove_file(path)?;
         let (mut model, twin, offset) = restored?;
         assert_eq!(offset, 1);
@@ -683,7 +739,58 @@ mod tests {
         assert!(!model.plasticity().learning);
         assert!(!model.plasticity().development);
         assert_eq!(model.step(&frame)?.weight_changes, 0);
-        assert!(start(&params, None, false, Some(35.0)).is_err());
+        assert!(start(&params, None, false, Some(profile)).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn motor_maintenance_learning_keeps_traces_and_resumes_identically() -> Result<()> {
+        let mut params: Settings = serde_json::from_value(settings())?;
+        params.rate_correction = true;
+        let mut original = params.build()?;
+        let frame = Frame::new(8, 8, [85, 100, 145].repeat(64))?;
+        for _ in 0..5 {
+            original.step(&frame)?;
+        }
+        let path =
+            std::env::temp_dir().join(format!("nerva-motor-learning-{}.nvm", std::process::id()));
+        original.save_checkpoint(&path)?;
+        let mut profile = MotorHomeostasisTrial {
+            input_rate: 35.0,
+            learning: true,
+            resume: false,
+        };
+        let restored = start(&params, Some(&path), false, Some(profile));
+        std::fs::remove_file(&path)?;
+        let (mut model, _, offset) = restored?;
+        assert_eq!(offset, 5);
+        assert_eq!(
+            model.diagnostic_learning_rule(),
+            original.diagnostic_learning_rule(),
+        );
+        assert!(model.plasticity().learning);
+        assert!(!model.plasticity().development);
+        for _ in 0..5 {
+            let step = model.step(&frame)?;
+            assert!(step.formed.is_empty() && step.pruned.is_empty());
+        }
+        model.save_checkpoint(&path)?;
+        profile.resume = true;
+        let restored = start(&params, Some(&path), false, Some(profile));
+        let incompatible = MotorHomeostasisTrial {
+            input_rate: 50.0,
+            ..profile
+        };
+        let wrong_rule = start(&params, Some(&path), false, Some(incompatible));
+        std::fs::remove_file(path)?;
+        assert!(wrong_rule.is_err());
+        let (mut restored, twin, offset) = restored?;
+        assert_eq!(offset, 10);
+        assert!(model.same_replay_state(&restored));
+        assert!(model.same_replay_state(&twin.unwrap()));
+        model.step(&frame)?;
+        restored.step(&frame)?;
+        assert!(model.same_replay_state(&restored));
         Ok(())
     }
 

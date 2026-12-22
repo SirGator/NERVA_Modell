@@ -193,10 +193,21 @@ def run(args):
     load_model = None
     enable_exposure = False
     motor_homeostasis_input_rate = args.motor_homeostasis_input_rate
+    motor_homeostasis_learning = args.motor_homeostasis_learning
+    resume_motor_homeostasis = False
+    if motor_homeostasis_learning and motor_homeostasis_input_rate is None:
+        raise ValueError("a new motor homeostasis learning trial needs an input rate")
+    if parent and motor_homeostasis_input_rate is not None:
+        raise ValueError("resume inherits the motor homeostasis trial from its checkpoint")
     if source:
         old = journal.validated(source)
-        if old.get("motor_homeostasis_input_rate") is not None:
-            raise ValueError("a motor homeostasis trial needs the original checkpoint as its source")
+        previous_rate = old.get("motor_homeostasis_input_rate")
+        if previous_rate is not None:
+            if not parent:
+                raise ValueError("continue a motor homeostasis trial with its paired guest checkpoint")
+            motor_homeostasis_input_rate = previous_rate
+            motor_homeostasis_learning = old.get("motor_homeostasis_learning", False)
+            resume_motor_homeostasis = True
         if old.get("native"):
             load_model = journal.native_input(source, old, observer=args.carry_observer)
         if args.mode != old["mode"]:
@@ -221,11 +232,13 @@ def run(args):
                 and args.blocked_motion_inhibition != old["config"].get("blocked_motion_inhibition")):
             raise ValueError("cannot change blocked motion feedback on an existing checkpoint")
     if motor_homeostasis_input_rate is not None and (
-            not carry or not load_model or not args.independent_desktop
+            not load_model or (not resume_motor_homeostasis and (not carry or not args.independent_desktop))
             or args.social or args.task or enable_exposure
             or not math.isfinite(motor_homeostasis_input_rate) or motor_homeostasis_input_rate < 0):
         raise ValueError("motor homeostasis requires a carried native checkpoint, an independent desktop, "
                          "unchanged visual exposure and a finite nonnegative input rate")
+    if motor_homeostasis_learning and not old["config"]["plastic"]:
+        raise ValueError("the source checkpoint must already have active synaptic learning")
     if parent:
         config = old["config"]
         if not old.get("snapshot") or "completed" not in old:
@@ -337,6 +350,8 @@ def run(args):
             meta["enabled_visual_exposure"] = True
     if motor_homeostasis_input_rate is not None:
         meta["motor_homeostasis_input_rate"] = motor_homeostasis_input_rate
+    if motor_homeostasis_learning:
+        meta["motor_homeostasis_learning"] = True
     if args.match_start:
         meta["start_reference"] = journal.fingerprint(args.match_start)
     if args.match_panel:
@@ -345,7 +360,9 @@ def run(args):
     save_model = folder / "model.nvm" if args.save_model or args.checkpoint or carry else None
     with journal.process(config, load_model=load_model, save_model=save_model,
                          enable_visual_exposure=enable_exposure,
-                         motor_homeostasis_input_rate=motor_homeostasis_input_rate) as (header, query, pid), \
+                         motor_homeostasis_input_rate=motor_homeostasis_input_rate,
+                         motor_homeostasis_learning=motor_homeostasis_learning,
+                         resume_motor_homeostasis=resume_motor_homeostasis) as (header, query, pid), \
             tempfile.TemporaryDirectory() as temp:
         if load_model:
             executed = journal.native_feedback(old, header)
@@ -481,6 +498,8 @@ def main():
                         help="adapt motor-afferent LTP and LTD locally while running pair STDP")
     parser.add_argument("--motor-homeostasis-input-rate", type=float,
                         help="run motor-only homeostasis on a carried native checkpoint with frozen weights")
+    parser.add_argument("--motor-homeostasis-learning", action="store_true",
+                        help="retain local synaptic learning during the motor homeostasis trial")
     parser.add_argument("--distributed", action="store_true", help="cover all core cells and balance motor pool sizes")
     parser.add_argument("--motor-scale", type=float, help="multiplier on initial motor projection weights")
     parser.add_argument("--coding", choices=["poisson", "on_off", "deterministic"], default="poisson")

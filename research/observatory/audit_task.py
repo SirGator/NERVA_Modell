@@ -95,12 +95,14 @@ def audit(folder, through=None):
         layout = header["keys"]
     motor_rate = meta.get("motor_homeostasis_input_rate")
     recorded_rate = header.get("motor_homeostasis_input_rate")
+    motor_learning = meta.get("motor_homeostasis_learning", False)
     if motor_rate is not None:
-        if (not carried or meta.get("enabled_visual_exposure") or not independent
+        if (not (carried or continued) or meta.get("enabled_visual_exposure") or not independent
                 or not isinstance(recorded_rate, (int, float))
-                or not math.isclose(motor_rate, recorded_rate, rel_tol=1e-6)):
+                or not math.isclose(motor_rate, recorded_rate, rel_tol=1e-6)
+                or header.get("motor_homeostasis_learning", False) != motor_learning):
             raise ValueError("unexpected motor homeostasis trial configuration")
-    elif recorded_rate is not None:
+    elif recorded_rate is not None or motor_learning:
         raise ValueError("unreported motor homeostasis trial")
     handover, = [i for i, a in enumerate(actions) if a["type"] == "handover"]
     first = actions[0]
@@ -146,7 +148,8 @@ def audit(folder, through=None):
         old = journal.validated(parent)
         journal.validate_transfer(meta, old)
         if continued:
-            inherited = ("config", "protocol", "mode", "iso", "library", "display_awake")
+            inherited = ("config", "protocol", "mode", "iso", "library", "display_awake",
+                         "motor_homeostasis_input_rate", "motor_homeostasis_learning")
             if (not old.get("native") or old.get("pointer") is None
                     or any(meta.get(key) != old.get(key) for key in inherited)):
                 raise ValueError("different desktop or missing continuation state")
@@ -155,10 +158,13 @@ def audit(folder, through=None):
         blocked_feedback = old["native"].get("last_blocked_motion")
     counts = Counter()
     for i, row in enumerate(rows):
-        if motor_rate is not None and (
-                any(row[key] for key in ("increase", "decrease", "formed", "removed"))
-                or len(row["regions"]) != 11 or row["homeostasis"] != row["regions"][9][3]):
-            raise ValueError(f"plasticity outside the motor maintenance trial at step {i}")
+        if motor_rate is not None:
+            regions = row["regions"]
+            topology_changed = row["formed"] or row["removed"]
+            weights_changed = row["increase"] or row["decrease"]
+            motor_only = len(regions) == 11 and row["homeostasis"] == regions[9][3]
+            if topology_changed or (weights_changed and not motor_learning) or not motor_only:
+                raise ValueError(f"plasticity outside the motor maintenance trial at step {i}")
         if row["executed"] != previous:
             raise ValueError(f"action copy differs at step {i}")
         if row.get("blocked_feedback") != blocked_feedback:

@@ -28,8 +28,10 @@ def check(source, dest, timeout, split=None, carry_observer=None):
         initial_action = old["native"]["last_sent"]
         initial_limit = old["native"].get("last_blocked_motion")
     motor_rate = metadata.get("motor_homeostasis_input_rate")
-    if motor_rate is not None and (initial_model is None or split is not None):
-        raise ValueError("replay the motor homeostasis trial directly from its carried checkpoint")
+    motor_learning = metadata.get("motor_homeostasis_learning", False)
+    if motor_rate is not None and initial_model is None:
+        raise ValueError("a motor homeostasis replay requires the original starting checkpoint")
+    resume_motor_homeostasis = motor_rate is not None and not metadata.get("new_environment")
     settings = dict(metadata["config"], bare=motor_rate is None, verify=False)
     n = metadata["steps"] * len(metadata["apps"])
     if split is not None and not 0 < split < n:
@@ -76,10 +78,15 @@ def check(source, dest, timeout, split=None, carry_observer=None):
         frame = Path(temp) / "mirror.ppm"
         with journal.process(settings, load_model=initial_model, save_model=save_initial,
                              enable_visual_exposure=metadata.get("enabled_visual_exposure", False),
-                             motor_homeostasis_input_rate=motor_rate) as (_, query, _):
+                             motor_homeostasis_input_rate=motor_rate,
+                             motor_homeostasis_learning=motor_learning,
+                             resume_motor_homeostasis=resume_motor_homeostasis) as (_, query, _):
             replay(query, frame, 0, split or n)
         if split:
-            with journal.process(settings, load_model=mid, save_model=end) as (_, query, _):
+            with journal.process(settings, load_model=mid, save_model=end,
+                                 motor_homeostasis_input_rate=motor_rate,
+                                 motor_homeostasis_learning=motor_learning,
+                                 resume_motor_homeostasis=motor_rate is not None) as (_, query, _):
                 replay(query, frame, split, n)
     deadline = time.monotonic() + timeout
     while not json.loads((source / "meta.json").read_text()).get("completed"):
@@ -88,7 +95,8 @@ def check(source, dest, timeout, split=None, carry_observer=None):
         time.sleep(0.25)
     final = journal.validated(source)
     ancestry = ("config", "binary", "parent", "parent_hash", "new_environment",
-                "carried_model", "enabled_visual_exposure", "motor_homeostasis_input_rate")
+                "carried_model", "enabled_visual_exposure", "motor_homeostasis_input_rate",
+                "motor_homeostasis_learning")
     if any(final.get(key) != metadata.get(key) for key in ancestry):
         raise ValueError("source changed")
     for row, check in zip(journal.entries(source), results, strict=True):

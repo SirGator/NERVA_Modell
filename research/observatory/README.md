@@ -262,6 +262,16 @@ Für die Prüfung beider Arme lassen sich die Bildfingerabdrücke
 im jeweiligen ersten Journaleintrag vergleichen. `mirror` spielt
 die Kamerafolgen ab und vergleicht den finalen CPU-Checkpoint.
 
+Mit `--motor-homeostasis-learning` bleibt die im Quellcheckpoint
+aktive synaptische Lernregel mitsamt ihren Spuren aktiv. Die
+Topologie bleibt während dieser Vergleichsbedingung fest.
+Mit `--checkpoint` lassen sich Gast und CPU-Modell zusammen
+sichern. `--resume` und `observatory.continuous` übernehmen
+Eingangs-Sollwert, Wartungsuhren und Lernzustand aus dem
+Checkpoint. Für einen Replay mit zusätzlichem Neustart kann
+`observatory.mirror` innerhalb des Journals über `--split N`
+eine weitere Checkpoint-Grenze setzen.
+
 Für eine Offline-Probe kann ein Modellzustand aus einem noch
 nicht abgeschlossenen Journal rekonstruiert werden. Der
 Treiber lädt den gemeinsamen Vorgängercheckpoint, prüft die

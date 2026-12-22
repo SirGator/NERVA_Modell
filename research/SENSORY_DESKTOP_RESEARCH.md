@@ -1258,3 +1258,33 @@ Die Startszene war eine neue Gastkopie mit einem anderen
 Firefox-Bild als in der archivierten Dialogfolge. Journale,
 Startbild, Originalbefehle und Fingerabdrücke liegen unter
 `nerva-action-timing-IBUNpeiY/motor-homeostasis-physical.uI1UoUNR`.
+
+#### Motorische Homöostase mit aktivem lokalem Lernen
+
+Die Variante übernimmt die aktive Pair-STDP-Regel samt
+Spuren aus dem Quellcheckpoint. Sie aktiviert die begrenzte
+motorische Homöostase bei festgehaltener Topologie. Mit
+denselben 160 archivierten Bildern und tatsächlich gesendeten
+Aktionskopien aus dem Gastversuch wurde die Wirkung der
+Lernregel zunächst im Replay geprüft.
+
+| Bedingung | Fenster mit Modellbefehl | Motorische Spikes | Gewichtserhöhungen / Abschwächungen |
+| --- | ---: | ---: | ---: |
+| Sollwert 35, Gewichte eingefroren | 147 | 6.039 | 0 / 0 |
+| Sollwert 35, lokale STDP aktiv | 147 | 5.063 | 13.126.598 / 5.879.133 |
+| Sollwert 50, lokale STDP aktiv | 0 | 0 | 13.121.536 / 5.793.074 |
+
+Die Gewichtszähler erfassen Aktualisierungen einschließlich
+mehrfacher Änderungen derselben Synapse. Bei 35 blieb die
+Motorausgabe mit und ohne Lernen über gleich viele Fenster
+aktiv. Die Befehlslisten unterschieden sich in 137 Fenstern.
+Der Replay verwendet dieselbe archivierte
+Rückkopplung in allen Armen. Ein Vorteil beim Erwerb oder
+Abruf von Fähigkeiten erfordert einen neuen Gastversuch.
+
+Im Lernarm mit Sollwert 35 waren Befehle, Motorvektoren,
+gemessene Lern- und Wartungswerte und Endcheckpoint nach einem
+Neustart bei Fenster 80 identisch mit dem durchgehenden Replay.
+Die Endzustände und Rohdaten sind unter
+`nerva-action-timing-IBUNpeiY/motor-homeostasis-learning.C432tVDH`
+gesichert.

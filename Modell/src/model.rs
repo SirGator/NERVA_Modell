@@ -158,6 +158,16 @@ fn local_homeostasis_config(enabled: bool) -> HomeostasisConfig {
     }
 }
 
+fn motor_homeostasis_rule(target_input_rate: f32) -> Result<LocalHomeostasis> {
+    let config = HomeostasisConfig {
+        target_input_rate,
+        max_intrinsic_current: 0.0,
+        ..local_homeostasis_config(true)
+    };
+    config.validate()?;
+    Ok(LocalHomeostasis::new(&config))
+}
+
 #[derive(serde::Serialize, serde::Deserialize)]
 pub struct Model {
     simulation: Simulation<PairStdp>,
@@ -1065,19 +1075,44 @@ impl Model {
         {
             return Err("motor homeostasis probe requires a frozen recurrent model".into());
         }
-        let config = HomeostasisConfig {
-            target_input_rate,
-            max_intrinsic_current: 0.0,
-            ..local_homeostasis_config(true)
-        };
-        config.validate()?;
+        self.start_motor_homeostasis_trial(target_input_rate, false)
+    }
+
+    /// Select motor maintenance at a checkpoint and hold the graph fixed. In
+    /// the learning arm, keep the already active synaptic rule and its traces.
+    pub fn start_motor_homeostasis_trial(
+        &mut self,
+        target_input_rate: f32,
+        learning: bool,
+    ) -> Result<()> {
+        if self.config.kind != ModelKind::Recurrent || (learning && !self.config.learning) {
+            return Err(
+                "motor maintenance needs a recurrent model with the requested learning already active"
+                    .into(),
+            );
+        }
+        let rule = motor_homeostasis_rule(target_input_rate)?;
         let mut simulation = self.simulation.diagnostic_fork()?;
+        simulation.set_homeostasis_enabled(false)?;
+        simulation.set_learning_enabled(learning);
         simulation
             .set_homeostasis_population(Some(self.motor_neurons.iter().copied().collect()))?;
-        self.simulation = simulation.with_homeostasis(LocalHomeostasis::new(&config))?;
+        self.simulation = simulation.with_homeostasis(rule)?;
+        self.config.learning = learning;
+        self.config.development = false;
         self.config.homeostasis = true;
         self.config.homeostasis_scope = HomeostasisScope::Motor;
         Ok(())
+    }
+
+    /// Verify the native rule of a trial checkpoint without restarting its clocks.
+    pub fn matches_motor_homeostasis(&self, target_input_rate: f32) -> Result<bool> {
+        Ok(self.config.homeostasis_scope == HomeostasisScope::Motor
+            && self.simulation.homeostasis_rule() == &motor_homeostasis_rule(target_input_rate)?
+            && self.network().neurons().all(|cell| {
+                self.simulation.next_homeostasis_update(cell.id()).is_some()
+                    == (cell.role() == Some(NeuronRole::Motor))
+            }))
     }
 
     /// Select an existing homeostasis population at a fully frozen checkpoint.
