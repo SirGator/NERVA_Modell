@@ -36,7 +36,7 @@ fn run() -> Result<()> {
     let command = args.next().unwrap_or_else(|| "help".into());
     if matches!(command.as_str(), "help" | "--help" | "-h") {
         println!(
-            "Usage:\n  nerva-vm demo [OPTIONS]\n  nerva-vm smoke [OPTIONS]\n  nerva-vm attach QMP_SOCKET [OPTIONS]\n  nerva-vm layout\n\nOptions: --dashboard (write live observations), --record-frames (save numbered PPMs),\n --pulse-keys (release each decision), --steps N (40), --seed N (42),\n --keyboard navigation|full|wasd|ad (attach: navigation, demo/smoke: full),\n navigation: arrows, Enter, Esc, Backspace, unique count >= 3, automatic key pulses,\n --encoding brightness|change, --sensor-resolution 8|16|64, --motor-decoder timing|count (default timing),\n --model recurrent|direct, --processing N (256), --frozen,\n --architecture cortical|hippocampal (default cortical),\n --neuromodulation / --no-neuromodulation (hippocampal default on),\n --area-transition-width F (0.16; 0 is sharp-boundary control),\n --distributed-io (recurrent A/D), --fixed-topology, --no-feedback, --no-homeostasis,\n --homeostasis-scope all|core|core_sensor|sensor (default all),\n --initial-drive F (2.5), --pruning-min-us N (300000), --output NEW_DIRECTORY\n\nDemo/smoke boot a disposable VGA guest. Attach leaves the existing VM running.\nSmoke verifies A/D key effects and all 105 physical keyboard codes.\nResearch protocols live in research/run.sh."
+            "Usage:\n  nerva-vm demo [OPTIONS]\n  nerva-vm smoke [OPTIONS]\n  nerva-vm attach QMP_SOCKET [OPTIONS]\n  nerva-vm layout\n\nOptions: --dashboard (write live observations), --record-frames (save numbered PPMs),\n --pulse-keys (release each decision), --steps N (40), --seed N (42),\n --keyboard navigation|full|wasd|ad (attach: navigation, demo/smoke: full),\n navigation: arrows, Enter, Esc, Backspace, unique count >= 3, automatic key pulses,\n --encoding brightness|change, --visual-exposure (with brightness),\n --sensor-resolution 8|16|64, --motor-decoder timing|count (default timing),\n --model recurrent|direct, --processing N (256), --frozen,\n --architecture cortical|hippocampal (default cortical),\n --neuromodulation / --no-neuromodulation (hippocampal default on),\n --area-transition-width F (0.16; 0 is sharp-boundary control),\n --distributed-io (recurrent A/D), --fixed-topology, --no-feedback, --no-homeostasis,\n --homeostasis-scope all|core|core_sensor|sensor (default all),\n --initial-drive F (2.5), --pruning-min-us N (300000), --output NEW_DIRECTORY\n\nDemo/smoke boot a disposable VGA guest. Attach leaves the existing VM running.\nSmoke verifies A/D key effects and all 105 physical keyboard codes.\nResearch protocols live in research/run.sh."
         );
         return Ok(());
     }
@@ -69,6 +69,7 @@ fn run() -> Result<()> {
     let mut output = None;
     let mut dashboard_enabled = false;
     let mut sensor_resolution = SensorConfig::default().resolution;
+    let mut visual_exposure = false;
     let mut record_frames = false;
     let mut pulse_keys = false;
     let mut neuromodulation_override = None;
@@ -86,6 +87,7 @@ fn run() -> Result<()> {
                     _ => return Err("encoding must be brightness or change".into()),
                 }
             }
+            "--visual-exposure" => visual_exposure = true,
             "--frozen" => model_config.learning = false,
             "--dashboard" => dashboard_enabled = true,
             "--record-frames" => record_frames = true,
@@ -156,6 +158,9 @@ fn run() -> Result<()> {
     }
     if !(1..=10_000).contains(&steps) {
         return Err("steps must be in 1..=10000".into());
+    }
+    if visual_exposure && model_config.encoding != Encoding::Brightness {
+        return Err("visual exposure requires brightness encoding".into());
     }
     model_config.neuromodulation =
         neuromodulation_override.unwrap_or(model_config.architecture == Architecture::Hippocampal);
@@ -243,6 +248,9 @@ fn run() -> Result<()> {
         println!("QMP_FULL_KEYBOARD_PASS: all 105 key-down/up codes accepted.");
     }
     let mut model = Model::with_pixel_resolution(model_config, sensor_resolution)?;
+    if visual_exposure {
+        model.enable_visual_exposure()?;
+    }
     let effective_config = model.config().clone();
     let mut core_activity = fs::File::create_new(output.join("core-activity.csv"))?;
     writeln!(core_activity, "step,neuron,spikes")?;
@@ -395,7 +403,7 @@ fn run() -> Result<()> {
         )?;
     }
     let interrupted = cancelled.load(Ordering::Relaxed);
-    let report = json!({"steps": completed_steps, "requested_steps": steps, "recorded_frames": record_frames, "pulse_keys": pulse_keys,
+    let mut report = json!({"steps": completed_steps, "requested_steps": steps, "recorded_frames": record_frames, "pulse_keys": pulse_keys,
         "interrupted": interrupted, "seed": seed, "encoding": format!("{mode:?}"),
         "learning_enabled": learning, "sensory_spikes": sensory_spikes,
         "sensor_resolution": sensor_resolution, "sensor_channels": model.sensor_config().channels(),
@@ -418,6 +426,9 @@ fn run() -> Result<()> {
         "motor_spikes": motor_spikes, "weight_changes": weight_changes,
         "key_frames": key_frames, "frame_changes": frame_changes,
         "output": output});
+    if visual_exposure {
+        report["visual_exposure"] = json!(true);
+    }
     fs::write(
         output.join("report.json"),
         serde_json::to_vec_pretty(&report)?,

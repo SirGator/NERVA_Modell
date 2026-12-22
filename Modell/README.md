@@ -35,6 +35,7 @@ offline; für `demo` und `smoke` werden QEMU und GNU-binutils benötigt:
 ./NERVA_Modell/Modell/run-demo.sh demo --fixed-topology
 ./NERVA_Modell/Modell/run-demo.sh demo --no-feedback
 ./NERVA_Modell/Modell/run-demo.sh demo --model direct
+./NERVA_Modell/Modell/run-demo.sh demo --visual-exposure
 ./NERVA_Modell/Modell/run-demo.sh attach /tmp/nerva-qmp.sock
 ./NERVA_Modell/Modell/run-demo.sh layout
 ./NERVA_Modell/Modell/run-demo.sh smoke
@@ -44,6 +45,9 @@ offline; für `demo` und `smoke` werden QEMU und GNU-binutils benötigt:
 VM. `smoke` prüft den vollständigen Weg mit echten Pixeln und allen 105 Tastencodes.
 Neue Laufprotokolle und Bildschirmaufnahmen werden unter `Messungen/Modell/` abgelegt.
 Die bisherigen Messläufe liegen unverändert unter `Messungen/Experimente/`.
+`--visual-exposure` aktiviert bei Helligkeitskodierung die begrenzte
+Verstärkung in den visuellen Rezeptorfeldern. Das Laufprotokoll hält
+die Aktivierung fest. [Debian-Gegenprobe](../research/SENSORY_DESKTOP_RESEARCH.md#lokale-helligkeitsanpassung-im-wahrnehmungspfad)
 
 ## Neuronalen Zustand direkt fortsetzen
 
@@ -71,9 +75,11 @@ Sensorbild, den Motorpuffer und die ausstehende Aktionskopie. Der Host
 muss den passenden VM-Snapshot, den tatsächlichen Gerätezustand und
 die passiven Beobachter separat wiederherstellen.
 
-Format 1 beginnt mit `NERVA-VM`, Version (u32), Nutzdatenlänge (u64)
+Das Format beginnt mit `NERVA-VM`, Version (u32), Nutzdatenlänge (u64)
 und CRC32 (u32), jeweils Little Endian. Es folgen die binären
-Postcard-Daten. Die Prüfsumme dient der Erkennung von Speicherfehlern.
+Postcard-Daten. Version 2 speichert zusätzlich die Richtungsregulation.
+Version 3 speichert die Helligkeitsreferenzen und gegebenenfalls die
+Richtungsregulation. Die Prüfsumme dient der Erkennung von Speicherfehlern.
 Nur eigene vertrauenswürdige Dateien mit dem passenden Programm laden.
 Bei inkompatiblen Änderungen an Datenlayout, Kanalbelegung oder
 Dynamik muss die Versionsnummer erhöht werden.
