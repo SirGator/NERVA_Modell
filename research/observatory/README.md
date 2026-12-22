@@ -501,3 +501,17 @@ NERVA_OBSERVER_BINARY="$replay_observer" python3 -m observatory.visual_substitut
   "$reference" "$alternate" "$parent_observer" "$report" \
   --window 2 --horizon 16 --learning adaptive
 ```
+
+Gepaarte Anschlussblöcke mit und ohne Metaplastizität
+lassen sich in gleich langen Modellzeitabschnitten
+auswerten. Das Werkzeug prüft gemeinsamen
+Modellursprung, Startbild, Versuchsparameter und
+Geräteereignisse. Im laufenden Block muss bereits
+ein weiteres Beobachtungsfenster aufgezeichnet sein,
+damit der Audit das Ende des gewählten Präfixes
+abgrenzen kann.
+
+```bash
+python3 -m observatory.paired_exploration "$control" "$adaptive" "$report" \
+  --through 400 --chunk 200
+```
