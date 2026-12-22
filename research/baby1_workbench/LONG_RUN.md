@@ -943,3 +943,29 @@ und das fortgesetzte Journal. Die Leerlaufprobe
 ist beim ersten geprüften Zwischenstand bis
 Sekunde 60 gültig. Die Prüfung nach Sekunde 600
 steht noch aus.
+
+## Gemeinsamer Kontrollpunkt nach 23 Modellminuten
+
+Das Journal-Audit bei Schritt 57.500 bestätigte alle
+23 Checkpoints für Seed 90602 in den drei Armen der
+ursprünglichen Langlaufstudie. Die Werte sind seit
+Laufbeginn kumuliert. Alle drei Arme meldeten null
+Eingriffe.
+
+| Arm | Sichtbare Aufrufe | Entdeckte Funktionen | Erneut aufgerufene Funktionen | Blockierte Bewegungen |
+| --- | ---: | ---: | ---: | ---: |
+| Plastisch mit Losregel | 8 | 3 | 0 | 36.711 |
+| Eingefroren | 0 | 0 | 0 | 16.626 |
+| Zufall | 6.982 | 12 | 12 | 1.318 |
+
+Der Abstand zur Zufallskontrolle blieb über die
+bisherige Wiederverwendungsphase bestehen. Die
+12 erneut aufgerufenen Funktionen im Zufallsarm
+zeigen, dass wiederholte Aufrufe allein noch keine
+gezielte Wiederverwendung belegen. Dieser Messpunkt
+betrifft die ursprüngliche Losregel. Die native
+Motoranpassung wird in einem eigenen Versuch geprüft.
+
+```sh
+python3 -B -m baby1_workbench.checkpoint_report "$WORK" --seed 90602 --at-step 57500
+```
