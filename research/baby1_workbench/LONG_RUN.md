@@ -1599,3 +1599,29 @@ erzielte im früheren Vierarmversuch 8.204 Aufrufe bei
 demselben Seed. Die Anzahl der Aufrufe ist über diese
 getrennten Ausführungen nicht stabil. Dauer und Dosis
 wurden im Zweistufenarm gemeinsam verändert.
+
+## Langsamere intrinsische Motorschwelle
+
+Die zweistufige Motorhemmung verschob Schleifen und
+verringerte die sichtbare Funktionsnutzung. Der neue
+native Arm variiert stattdessen die vorhandene lokale
+Schwellenanpassung der Motorneuronen. Die Zeitkonstante
+beträgt 66 statt 22 ms und der Schwellenanstieg pro
+Spike ist ein Drittel des bisherigen Werts. Für eine
+isolierte exponentiell abklingende Schwellenänderung
+bleibt damit die Fläche unter der Impulsantwort gleich.
+Der zeitliche Verlauf und damit auch sein Zusammenspiel
+mit weiteren Spikes ändern sich.
+
+Der Test bestätigt dieselbe Graphstruktur und denselben
+einmaligen Hemmimpuls im Schritt nach der Aktion.
+Beide VM-Arme nutzen Seed 90602 und dieselbe
+Gastkonfiguration. Gepaarte Audits sind bei Schritt
+2.500 und bei der gemeinsamen Explorationsgrenze von
+25.000 eingerichtet. Bewegungszyklen und sichtbare
+Funktionsaufrufe werden getrennt erfasst.
+
+```sh
+python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
+  --seed 90602 --at-step 25000 --motor-threshold
+```

@@ -25,7 +25,9 @@ ORIGINS = ((340, 194), (340, 394), (940, 394))
 ARMS = ("joint", "frozen", "random")
 FOLLOWUP_ARMS = ("joint", "joint-tie-break", "random")
 MOTOR_ACTIONS = ("left", "right", "up", "down", "click", "a", "b")
-MOTOR_ADAPTATION_ARMS = ("joint-motor-adaptation", "joint-motor-adaptation-two-step")
+MOTOR_ADAPTATION_ARMS = (
+    "joint-motor-adaptation", "joint-motor-adaptation-two-step", "joint-motor-slow-threshold",
+)
 TIE_BREAK_ARMS = {"joint-tie-break", *MOTOR_ADAPTATION_ARMS}
 LEARNING_ARMS = {"joint", *TIE_BREAK_ARMS}
 

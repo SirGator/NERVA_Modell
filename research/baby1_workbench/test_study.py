@@ -81,7 +81,8 @@ class CheckpointReport(unittest.TestCase):
                 {"kind": "position", "after": "same"},
                 {"kind": "live", "result": {"cells": 1, "edges": 2, "topology": 3}},
             ]
-            for name, arm in zip(("adaptation", "two-step"), MOTOR_ADAPTATION_ARMS, strict=True):
+            for name, arm in zip(("adaptation", "two-step", "slow-threshold"),
+                                 MOTOR_ADAPTATION_ARMS, strict=True):
                 folder = root / name
                 folder.mkdir()
                 path = folder / "manifest.json"
@@ -95,8 +96,10 @@ class CheckpointReport(unittest.TestCase):
 
             with patch("baby1_workbench.checkpoint_report.audit", side_effect=audited):
                 report = compare_checkpoints(root, 90602, 2500, motor_duration=True)
-                self.assertEqual(tuple(row["arm"] for row in report), MOTOR_ADAPTATION_ARMS)
-                path, config = manifests[-1]
+                self.assertEqual(tuple(row["arm"] for row in report), MOTOR_ADAPTATION_ARMS[:2])
+                report = compare_checkpoints(root, 90602, 2500, motor_threshold=True)
+                self.assertEqual(tuple(row["arm"] for row in report), MOTOR_ADAPTATION_ARMS[::2])
+                path, config = manifests[1]
                 path.write_text(json.dumps(dict(config, reachable_quorum=True)))
                 with self.assertRaisesRegex(ValueError, "requires native actions"):
                     compare_checkpoints(root, 90602, 2500, motor_duration=True)

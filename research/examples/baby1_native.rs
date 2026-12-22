@@ -71,12 +71,27 @@ enum Mode {
     JointMotorAdaptation,
     #[serde(rename = "joint-motor-adaptation-two-step")]
     JointMotorAdaptationTwoStep,
+    #[serde(rename = "joint-motor-slow-threshold")]
+    JointMotorSlowThreshold,
 }
 
 impl Mode {
     fn learns(self) -> bool {
-        matches!(self, Self::Joint | Self::JointTieBreak
-            | Self::JointMotorAdaptation | Self::JointMotorAdaptationTwoStep)
+        self == Self::Joint || self.breaks_ties()
+    }
+
+    fn breaks_ties(self) -> bool {
+        self == Self::JointTieBreak || self.adapts_motor()
+    }
+
+    fn adapts_motor(self) -> bool {
+        matches!(self, Self::JointMotorAdaptation
+            | Self::JointMotorAdaptationTwoStep | Self::JointMotorSlowThreshold)
+    }
+
+    fn motor_threshold_adaptation(self) -> (f32, f32) {
+        let duration_scale = if self == Self::JointMotorSlowThreshold { 3.0 } else { 1.0 };
+        (0.26 / duration_scale, 22_000.0 * duration_scale)
     }
 }
 
@@ -189,8 +204,9 @@ fn build(seed: u64, mode: Mode, competition: Competition) -> Result<Tissue> {
             ..Default::default()
         };
         cfg.intrinsic.intrinsic_drive = 34. + 10. * draw.unit();
-        cfg.intrinsic.threshold_adaptation_gain = 0.26;
-        cfg.intrinsic.threshold_adaptation_tau_us = 22_000.;
+        let (gain, tau_us) = mode.motor_threshold_adaptation();
+        cfg.intrinsic.threshold_adaptation_gain = gain;
+        cfg.intrinsic.threshold_adaptation_tau_us = tau_us;
         neuron(
             &mut net,
             MOTOR + i,
@@ -408,8 +424,7 @@ impl Agent {
         let native = leading.filter(|_| early.peek().is_none()).unwrap_or(EFFECTORS);
         let selected = match self.mode {
             Mode::Random => self.draw_action(ACTIONS.len()),
-            Mode::JointTieBreak | Mode::JointMotorAdaptation | Mode::JointMotorAdaptationTwoStep
-                if native == EFFECTORS && leading.is_some() =>
+            mode if mode.breaks_ties() && native == EFFECTORS && leading.is_some() =>
             {
                 let tied: Vec<_> = leading.into_iter().chain(early).collect();
                 tied[self.draw_action(tied.len())]
@@ -445,9 +460,7 @@ impl Agent {
     }
 
     fn adapt_motor(&mut self, group: usize) -> Result<bool> {
-        if !matches!(self.mode, Mode::JointMotorAdaptation | Mode::JointMotorAdaptationTwoStep)
-            || group == EFFECTORS
-        {
+        if !self.mode.adapts_motor() || group == EFFECTORS {
             return Ok(false);
         }
         self.inhibit_motor(group, 0)?;
@@ -692,6 +705,40 @@ mod tests {
                 assert!(arrivals.contains(&(SimTime(offset + 250), nid(MOTOR + 4 * PER_ACTION + cell))));
             }
         }
+        Ok(())
+    }
+
+    #[test]
+    fn slow_threshold_keeps_the_motor_graph_and_single_pulse() -> Result<()> {
+        let standard = Mode::JointMotorAdaptation;
+        let slow = Mode::JointMotorSlowThreshold;
+        let (gain, tau) = standard.motor_threshold_adaptation();
+        let (slow_gain, slow_tau) = slow.motor_threshold_adaptation();
+        assert_eq!(slow_tau, 3.0 * tau);
+        assert!((gain * tau - slow_gain * slow_tau).abs() < 0.001);
+        let baseline = Agent::new(90601, standard, Competition::Baseline)?;
+        let mut agent = Agent::new(90601, slow, Competition::Baseline)?;
+        assert_eq!(layout(&baseline.tissue), layout(&agent.tissue));
+        assert!(agent.adapt_motor(4)?);
+        let mut arrivals = Vec::new();
+        let mut next_is_same_group = false;
+        for step in 0..2 {
+            let reply = agent.observe_with_events(&[0; 192], 8, 8, false, |event| {
+                if let ObservationEvent::ExternalInput { time, target, amplitude } = event
+                    && *amplitude == -0.5
+                {
+                    arrivals.push((*time, *target));
+                }
+                false
+            })?;
+            if step == 0 {
+                next_is_same_group = reply["motor_adaptation"] == ACTIONS[4];
+            }
+        }
+        assert_eq!(arrivals.iter().filter(|(time, _)| *time == SimTime(250)).count(), PER_ACTION);
+        assert_eq!(arrivals.iter().filter(|(time, target)| *time == SimTime(STEP_US + 250)
+            && (MOTOR + 4 * PER_ACTION..MOTOR + 5 * PER_ACTION).any(|cell| *target == nid(cell))).count(),
+            usize::from(next_is_same_group) * PER_ACTION);
         Ok(())
     }
 
