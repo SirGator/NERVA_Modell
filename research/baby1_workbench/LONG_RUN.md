@@ -2439,3 +2439,22 @@ vorherigen Intervall sechs Bewegungen im Rückmeldungsarm
 und keine im Kontrollarm. Die Intervallberichte zählen
 Positionswechsel anhand der validierten Cursorposition vor
 und nach jeder Aktion.
+
+### Zieltext-Aufgabe nach sechs Modellminuten
+
+Im Vergleich mit softwaregezeichnetem Mauszeiger wurden die
+Schritte 10.001 bis 15.000 aus den gemeinsamen Checkpoints
+ausgewertet. Der Gast zeigte das Ziel weiterhin an.
+
+| Arm | Cursorwechsel | Blockierte Bewegungen | Sichtbare Aufrufe | Exakte Zielsendungen | Wiederhergestellte Zielsendungen |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Lokale Plastizität und Quorumsfenster | 0 | 5.000 | 0 | 0 | 0 |
+| Eingefroren | 2.500 | 0 | 0 | 0 | 0 |
+| Zufall | 2.372 | 110 | 503 | 1 | 0 |
+
+Im plastischen Arm scheiterte in diesem Intervall jede Bewegung
+an der Positionsgrenze. Der eingefrorene Arm bewegte den Cursor
+in der Hälfte der Schritte und erreichte keine sichtbare Funktion.
+Die Zufallskontrolle erzeugte eine exakte Zielsendung ohne
+Wiederherstellung. In keinem Arm wurde die vollständige
+Zielsequenz im Intervall beobachtet. Der Stundenlauf läuft weiter.
