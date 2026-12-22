@@ -4404,3 +4404,47 @@ Eingabe den Zustand mitgeprägt
 hat, prüfte die Probe nicht.
 Checkpointmanifest und Berichte
 liegen unter `firefox-before-f7-*`.
+
+Für dieselbe F7-Ausgabe wurde ein
+zweiter Checkpoint nach 116 exakt
+reproduzierten Fenstern erstellt.
+Der Referenzlauf reproduzierte
+auch die folgenden 17 Fenster bis
+einschließlich F7. In den
+Vergleichsläufen wurden die
+letzten 1, 2, 4, 8 oder 16
+vorhergehenden Kamerabilder
+ersetzt. Das Bild und die
+aufgezeichnete Aktionskopie im
+F7-Fenster blieben gleich.
+
+Bereits der Ersatz des einzelnen
+Vorgängerbildes durch ein anderes
+archiviertes Desktopbild entfernte
+F7. Die Motorausgabe blieb dabei
+aktiv und enthielt 49 Spikes
+gegenüber 47 in der Referenz.
+Ein schwarzes Vorgängerbild
+unterdrückte in dieser Probe
+die Motorausgabe vollständig.
+Dagegen veränderte das Entfernen
+der Aktionskopien in keinem der
+fünf getesteten Zeitabschnitte
+die F7-Ausgabe im Zielfenster.
+Das Originalbild war in den
+Fenstern 131 und 132 pixelgleich.
+Zusammen mit der vorherigen
+Ersatzprobe ist damit eine
+kurzzeitige visuelle Abhängigkeit
+dieser einzelnen Ausgabe sichtbar.
+Eine gelernte Firefox-Assoziation
+folgt daraus nicht.
+Der Bericht liegt unter
+`firefox-before-f7-history-substitution.json`.
+
+Der Präfixaudit des vierten
+adaptiven Blocks bestätigte
+1.198 Aktionsfenster und 548
+Positionswechsel unter 1.199
+geprüften Fenstern. Der native
+Checkpoint ist gesichert.
