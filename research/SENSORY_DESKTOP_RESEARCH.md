@@ -2144,3 +2144,25 @@ Das Ergebnis ist ein Präfixvergleich. Der gemeinsame
 Checkpoint des vollständigen Anschlussblocks steht
 noch aus. Das Protokoll liegt als
 `adaptive-long-prefix-200.json` im Ordner der Regelvergleiche.
+
+In den Anschlussfenstern 201–400 setzte der
+Kontrollarm den Aktivitätsrückgang fort. Er
+sendete in 56 von 200 Fenstern Aktionen und
+emittierte 171 motorische Spikes. Mit
+Metaplastizität wurden in allen 200 Fenstern
+Aktionen gesendet und 9.000 motorische Spikes
+registriert. Dieser Arm zeigte 172 verschiedene
+gesendete Kombinationen sowie 84 wirksame
+Zeigerbewegungen. Darunter waren 20
+Rückkehrbewegungen. Im Kontrollarm waren es
+41 Kombinationen und vier wirksame
+Zeigerbewegungen ohne beobachtete Rückkehr.
+
+Die geschlossene Desktopinteraktion erhält damit
+im bisherigen Einzelvergleich den Aktivitätsvorteil
+aus dem Replay über den beginnenden Einbruch des
+Kontrollarms hinaus. Ob der Vorteil bis zum Ende
+anhält oder sich auf andere Modellstarts überträgt,
+bleibt offen. Das gepaarte 400-Fenster-Protokoll
+steht als `adaptive-long-paired-prefix-400.json`
+im Ordner der Regelvergleiche.
