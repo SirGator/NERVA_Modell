@@ -2944,3 +2944,27 @@ Vergleich blieb überwiegend im Positionszyklus und
 erzielte zwei sichtbare Aufrufe. Die Anwendung der
 Hostregeln führte in diesem Intervall zu 579 weiteren
 Eingriffen und keinem sichtbaren Aufruf.
+
+### Zehn Modellminuten nach der Exploration im Zieltextlauf
+
+Der gemeinsame Checkpoint bei Schritt 50.000 schließt
+das erste Zehn-Minuten-Intervall der Wiederverwendungsphase
+im Dreiarm-Lauf ab.
+
+| Arm | Sichtbare Aufrufe | Aus der Exploration erneut verwendete Funktionen | Exakte Textbildungen | Exakte Sendungen |
+| --- | ---: | ---: | ---: | ---: |
+| Lokale Plastizität und Quorumsfenster | 0 | 0 | 0 | 0 |
+| Eingefroren | 7 | 0 | 0 | 0 |
+| Zufall | 2.571 | 12 | 17 | 3 |
+
+Keiner der drei Arme speicherte oder restaurierte den
+exakten Zieltext in diesem Intervall. Der eingefrorene
+Arm löste Zählen, Zeichnen und Muster aus. Alle drei
+Funktionen wurden in diesem Arm erstmals nach der
+Exploration beobachtet. Der plastische Arm blieb bei
+98 Positionswechseln und 24.902 blockierten Bewegungen.
+
+Im separaten Fenstervergleich erreichten beide Arme
+Schritt 30.000. Seit Schritt 25.000 bewegten beide
+ihren Cursor je 42-mal. Keiner der beiden Arme führte
+einen sichtbaren Aufruf aus oder erzeugte den Zieltext.
