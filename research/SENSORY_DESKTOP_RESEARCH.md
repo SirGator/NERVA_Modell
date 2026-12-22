@@ -3342,3 +3342,22 @@ des versiegelten Eingabejournals und
 des Ablationsbinaries. Beide Läufe
 verwenden dieselbe Aufzeichnung und
 denselben Modellzustand.
+
+Der zweite Block der fortgesetzten
+Basiskampagne hat den Abschnitt von
+1.358,4 bis 1.478,4 Modellsekunden
+vollständig aufgezeichnet. Alle
+2.400 Fenster stimmen mit der
+parallelen Kontrollinstanz überein.
+Der Block enthält weder Motorspikes
+noch gesendete Tasten und das
+Gerätejournal enthält keine
+neuronalen Zeigerbewegungen.
+Der Vorschauvergleich mit dem
+adaptiven Block stellt zwei
+verschiedene Entwicklungsverläufe
+gegenüber. Der Beitrag einzelner
+Lernregeln lässt sich aus dieser
+Gegenüberstellung nicht bestimmen.
+Die Versiegelung des Basisblocks
+stand bei der Auswertung noch aus.
