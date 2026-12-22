@@ -2267,3 +2267,27 @@ Der gemeinsame Checkpoint des Blocks steht noch
 aus. Die Rohdaten stehen als
 `adaptive-long-paired-prefix-800.json` im Ordner
 der Regelvergleiche.
+
+Nach 50 Modellsekunden im Anschlussblock bestätigte
+der Geräte-Audit 1.000 von 1.000 Aktionsfenstern mit
+Metaplastizität und 266 von 1.000 ohne Metaplastizität.
+In den Fenstern 801–1.000 registrierte der adaptive
+Arm 8.970 motorische Spikes, 173 verschiedene
+Tastenkombinationen und 85 Positionswechsel.
+Darunter waren 29 Rückkehrbewegungen. Der
+Kontrollarm registrierte im selben Abschnitt nur
+26 motorische Spikes, 14 Aktionsfenster und
+keinen Positionswechsel.
+
+Die Rückkehrquote des adaptiven Arms stieg im
+fünften Abschnitt erneut, während die effektive
+Vielfalt der Aktionen von 142,86 auf 147,06 anstieg.
+Die beiden Verhaltensmaße entwickelten sich damit
+in diesem Abschnitt unterschiedlich.
+Das Protokoll steht als
+`adaptive-long-paired-prefix-1000.json` im Ordner
+der Regelvergleiche. Ein zweiter 1.200-Fenster-Block
+ist für den Vergleich mit dem bereits gesicherten
+zweiten Kontrollblock vorbereitet. Seine Ausführung
+setzt den vollständig geprüften ersten Checkpoint
+voraus.
