@@ -3464,3 +3464,43 @@ ausgeführt. Die Anfrage, Einzelantworten
 und Zusammenfassung liegen im Ordner
 der Regelvergleiche unter
 `baseline-1478-motor-recovery-*`.
+
+Eine weitere Replayprobe verwendete
+denselben Basischeckpoint bei 1.478,4
+Modellsekunden und die ersten 120
+Beobachtungen des zuvor versiegelten
+adaptiven Blocks. Diese Folge enthält
+82 unterschiedliche Desktopbilder.
+Alle Arme erhielten dieselben Bilder
+ohne ausgeführte Aktionskopien. Die
+beiden Homöostase-Arme verwendeten
+die Motorregel bei eingefrorenen
+Gewichten. Der unveränderte Basisarm
+behielt seine reguläre lokale Lernregel.
+
+| Variante | Aktive Fenster | Motorspikes |
+| --- | ---: | ---: |
+| Unveränderter Basisarm | 31 | 42 |
+| Motorische Homöostase, Sollwert 35 | 118 | 5.131 |
+| Motorische Homöostase, Sollwert 50 | 36 | 52 |
+
+Während der tatsächliche Basisblock in
+seinen ersten 120 Fenstern stumm blieb,
+löste die andere Bildfolge im Basis-Replay
+bereits einzelne Antworten aus.
+Der Vergleich von Sollwert 35 mit 50
+hält die eingefrorenen Gewichte und die
+Bildfolge konstant. Der Basisvergleich
+ändert zusätzlich den Lernmodus.
+Die Probe misst Antworten auf wechselnde
+Bilder ohne Rückkopplung durch den Gast.
+Der Bericht mit den Bildhashes und
+Einzelausgaben liegt als
+`baseline-1478-changing-desktop-replay.json`
+im Ordner der Regelvergleiche.
+
+Der adaptive Folgeblock blieb bis
+Fenster 600 durchgehend handlungsaktiv.
+Die Rückkehrserien im dritten Abschnitt
+lagen wieder innerhalb der dortigen
+Permutationsreferenz.
