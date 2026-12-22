@@ -1686,3 +1686,12 @@ Ausweichoption. Der eingefrorene Arm erreichte
 Stunden-Snapshot setzte damit beide beobachteten
 Verhaltensmuster fort. Ein Vorteil bei der
 Wiederverwendung bleibt an diesem Messpunkt aus.
+
+Am nächsten gemeinsamen Checkpoint bei Schritt 7.500
+blieb das Muster bestehen. Im Intervall ab Schritt 5.000
+rief der Standardarm erneut ausschließlich Farbe auf
+(1.250 Aufrufe). Der langsamere Arm rief keine Funktion
+auf und alle 600 Aufwärtsbewegungen wurden blockiert.
+Die acht in der ersten Modellminute beobachteten
+Funktionen wurden damit in den beiden folgenden
+Intervallen im langsameren Arm nicht wieder aufgerufen.
