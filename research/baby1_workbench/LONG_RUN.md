@@ -2780,3 +2780,17 @@ kein Klick-Quorum. Die Zufallskontrolle erreichte 255
 sichtbare Aufrufe und erzeugte den Zieltext einmal.
 Keiner der drei Arme speicherte oder sendete den
 Zieltext in diesem Intervall.
+
+Am gemeinsamen Checkpoint bei Schritt 22.500 hatten die
+beiden Fensterarme im jüngsten 2.500-Schritte-Intervall wieder
+keine Positionsänderung und keinen sichtbaren Funktionsaufruf.
+Alle Klick-Quoren fielen außerhalb des jeweiligen Fensters.
+
+Im Dreiarm-Zieltextlauf rief der eingefrorene Arm zwischen
+Schritt 40.001 und 42.500 viermal sichtbar Muster auf.
+In genau vier Schritten war Klick im frühesten Quorum.
+Der plastische Arm unternahm 18 Positionswechsel, blieb
+bei 2.482 blockierten Bewegungen und löste keine Funktion aus.
+Die Zufallskontrolle erreichte 266 sichtbare Aufrufe.
+Keiner der drei Arme erzeugte in diesem Intervall
+durch Tippen oder Löschen den exakten Zieltext.
