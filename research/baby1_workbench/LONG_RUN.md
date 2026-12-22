@@ -2429,3 +2429,13 @@ keine Bewegung blockiert. Beide Arme blieben damit in diesem Abschnitt
 bei jeweils einer Funktion. Der Endpunkt der Exploration liegt bei
 Schritt 25.000. Die Wiederverwendung nach der Exploration wird separat
 gemessen.
+
+Bei Schritt 20.000 meldete die Intervallauswertung zwischen
+Schritt 17.501 und 20.000 in beiden Armen null tatsächliche
+Cursorbewegungen. Der Kontrollarm rief 1.184-mal Radieren auf.
+Der Rückmeldungsarm drückte in allen 2.500 Schritten B und rief
+keine sichtbare Funktion auf. Das gleiche Audit zählte im
+vorherigen Intervall sechs Bewegungen im Rückmeldungsarm
+und keine im Kontrollarm. Die Intervallberichte zählen
+Positionswechsel anhand der validierten Cursorposition vor
+und nach jeder Aktion.

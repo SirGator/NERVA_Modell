@@ -295,6 +295,7 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
     interval_blocked_with_alternative = 0
     interval_blocked_movement_delays = []
     interval_cycle_reentries = interval_cycle_exit_options = 0
+    interval_position_changes = 0
     stationary_actions = deque(maxlen=2)
     stationary_steps = longest_stationary_alternation = 0
     stationary_reentries = 0
@@ -399,6 +400,7 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                         if movement is not None:
                             interval_blocked_movement_delays.append(movement)
                     if xy != previous_xy:
+                        interval_position_changes += 1
                         stationary_actions.clear()
                         stationary_steps = 0
                     else:
@@ -485,6 +487,7 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                                 if interval_blocked_movement_delays else None,
                                 maximum=max(interval_blocked_movement_delays, default=None),
                             ),
+                            position_changes=interval_position_changes,
                             position_cycle_reentries=interval_cycle_reentries,
                             position_cycle_exit_options=interval_cycle_exit_options,
                             stationary_action_reentries=stationary_reentries,
