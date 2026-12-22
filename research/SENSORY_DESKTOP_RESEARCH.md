@@ -474,3 +474,41 @@ Der rekonstruierte Modellcheckpoint hat SHA-256
 `d991144084f66f12fb8bce25b1742c404750e613fcf0b4a5eeab4981a5f886e0`.
 Die verwendete Programmdatei hat SHA-256
 `48fda6a5bc9cbfc7ab5886bc6b066d8bed69b9a92641d376e4c9dc088076e2cd`.
+
+#### Neuronale Reaktion auf die sichtbare Änderung
+
+Eine zweite Replay-Probe verglich vier tatsächliche
+Bildpaare vor und nach einer F7-Ausgabe. Zwei Netze
+erhielten dieselben archivierten Bilder und Aktionskopien
+während der Vorgeschichte. Ein Netz lernte lokal, das
+andere lief mit eingefrorener Plastizität. Bei jedem
+Prüfpunkt wurden beide Zustände eingefroren und je
+Bildpaar über drei Fenster verglichen. Die gepaarten
+Prüfzweige erhielten keine neuen Aktionskopien. Die
+Vorgeschichte des lernenden Netzes reproduzierte
+alle 2.075 archivierten Entscheidungen und Motorvektoren.
+
+| Prüfpunkt nach Fenstern | Abweichende Ausgabefenster nach plastischer Vorgeschichte | Abweichende Ausgabefenster nach eingefrorener Vorgeschichte |
+| ---: | ---: | ---: |
+| 512 | 9 von 12 | 8 von 12 |
+| 1.069 | 12 von 12 | 9 von 12 |
+| 2.075 | 11 von 12 | 8 von 12 |
+
+Die Simulation mit unterbrochenen Sehsynapsen ergab an
+allen drei Prüfpunkten in beiden Vorgeschichten gleiche
+Ausgaben und Spikezählungen innerhalb jedes Bildpaares.
+Am letzten Prüfpunkt erzeugte das Modell nach plastischer
+Vorgeschichte bei vier Bildern vor der Öffnung und bei
+einem Bild mit Dialog F7. Nach eingefrorener Vorgeschichte
+trat F7 einmal vor der Öffnung auf. Die Bilder wurden aus
+bereits beobachteten Dialogöffnungen ausgewählt. Die
+Auswertung belegt eine visuell vermittelte Änderung der
+Motorausgabe. Die Deutung als gelernte Zuordnung erfordert
+Vergleiche bei gleicher Helligkeit und Gegenproben mit
+anderen Firefox-Ansichten.
+
+Die Bildpaare stammen aus dem ersten Fortsetzungsblock
+und haben die nullbasierten Indizes `(557,558)`,
+`(916,917)`, `(1563,1564)` und `(2107,2109)`.
+Daten und Replay-Treiber liegen unter
+`nerva-action-timing-IBUNpeiY/firefox-visual-forks`.
