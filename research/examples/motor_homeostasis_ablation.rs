@@ -79,6 +79,7 @@ fn main() -> Result<()> {
             rows.push(json!({
                 "motor":step.motor_counts,"keys":keys,"current":current,
                 "start":step.start_us,"end":step.end_us,"weight_changes":step.weight_changes,
+                "action_copy_arrivals":step.action_copy_arrivals,
             }));
         }
     }

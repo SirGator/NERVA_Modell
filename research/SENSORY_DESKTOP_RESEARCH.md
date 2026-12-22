@@ -3758,3 +3758,30 @@ ersten 300 Fenstern 299 Aktionsfenster
 und 142 Positionswechsel. Alle 300
 Fenster stimmten mit der parallelen
 Kontrollinstanz überein.
+
+Die optionale Replay-Spur erlaubt
+einen Vergleich jedes Fensters.
+Für beide Homöostase-Arme kamen mit
+aufgezeichneter Rückmeldung 696
+Aktionskopien im Kern an. Ohne
+Rückmeldung waren es null.
+Trotzdem stimmten pro Arm in allen
+120 Fenstern die exakten
+Tastenausgaben, Motorvektoren,
+Motorströme und die Anzahl der
+Gewichtsänderungen überein. Das
+schließt einen Unterschied in
+unbeobachteten Kernzuständen oder
+einzelnen Gewichten nicht aus.
+Die Spuren sind als
+`adaptive-886-feedback-trace.json.gz`
+und `adaptive-886-visual-trace.json.gz`
+gesichert. Die zugehörigen Berichte
+enthalten die Prüfsummen.
+
+Der dritte Basisblock bei 1.598,4
+Modellsekunden ist inzwischen
+versiegelt. Sein Geräte-Audit
+bestätigte alle 2.400 Fenster gegen
+die parallele Kontrollinstanz und
+keine motorische Ausgabe.

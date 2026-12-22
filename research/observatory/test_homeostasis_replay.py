@@ -52,9 +52,11 @@ class HomeostasisReplayTests(unittest.TestCase):
                   patch.object(journal, "entries", side_effect=[iter(rows), iter(rows)]),
                   patch.object(journal, "restore_frame", side_effect=restore) as frames,
                   patch.object(homeostasis_replay.subprocess, "run", side_effect=execute)):
-                homeostasis_replay.replay(source, stimulus, binary, output, windows=2)
+                trace = root / "trace.json.gz"
+                homeostasis_replay.replay(source, stimulus, binary, output, windows=2, trace=trace)
                 self.assertEqual(frames.call_count, 1)
                 report = json.loads(output.read_text())
+                self.assertEqual(report["trace_sha256"], journal.fingerprint(trace))
                 self.assertEqual(report["source"], "checkpoint")
                 self.assertEqual(report["stimulus_journal"], "recording")
                 self.assertEqual(report["results"]["active"], [{

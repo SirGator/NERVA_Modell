@@ -13,7 +13,9 @@ from . import journal
 
 
 def replay(source, stimulus, binary, output, windows, *, scratch=None, frozen_input_rate=None,
-           source_observer=None, without_feedback=False, allow_pending_source=False):
+           source_observer=None, without_feedback=False, allow_pending_source=False, trace=None):
+    if trace is not None and trace.resolve() == output.resolve():
+        raise ValueError("use different paths for the report and trace")
     if windows <= 0:
         raise ValueError("use a positive window count")
     source_meta = journal.validated(source, allow_pending_snapshot=allow_pending_source)
@@ -75,6 +77,10 @@ def replay(source, stimulus, binary, output, windows, *, scratch=None, frozen_in
             ),
         })
 
+    trace_hash = None
+    if trace is not None:
+        journal.store(trace, result)
+        trace_hash = journal.fingerprint(trace)
     journal.store(output, {
         "source": source_meta["native"]["sha256"],
         "source_snapshot_pending": not bool(source_meta.get("completed")),
@@ -85,6 +91,7 @@ def replay(source, stimulus, binary, output, windows, *, scratch=None, frozen_in
         "recorded_feedback": not without_feedback,
         "results": summary,
         "paired": comparisons,
+        "trace_sha256": trace_hash,
     })
 
 
@@ -99,6 +106,7 @@ def main():
     parser.add_argument("--without-feedback", action="store_true", help="replay only the recorded images")
     parser.add_argument("--allow-pending-source", action="store_true",
                         help="allow a verified native source while its guest snapshot is pending")
+    parser.add_argument("--trace", type=Path, help="retain the per-window native output, optionally as .json.gz")
     replay(**vars(parser.parse_args()))
 
 
