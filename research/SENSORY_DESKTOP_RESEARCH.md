@@ -2385,3 +2385,30 @@ Aktivität getragen haben.
 Die Rohdaten stehen als
 `adaptive-long-motor-current-comparison.json`
 im Ordner der Regelvergleiche.
+
+Der Vergleich der tatsächlich angekommenen
+Synapsensignale ergänzt die Gewichtsmessung.
+Im letzten 200-Fenster-Abschnitt empfing die
+Motorpopulation 201.161 Signale mit
+Metaplastizität und 201.078 ohne. Die mittlere
+Amplitude pro Ankunft lag bei 0,247762
+beziehungsweise 0,223262. In beiden Armen
+erfasste die Messung keine negative Amplitude
+auf den Pfaden in die Motorpopulation.
+
+Über alle sechs Abschnitte blieb die Zahl
+der Ankünfte je 200 Fenster in beiden Armen
+nahe 200.000. Die mittlere Amplitude stieg
+im adaptiven Arm von 0,245643 auf 0,247762
+und sank im Kontrollarm von 0,225464 auf
+0,223262. Der Abstand am Ende betrug rund
+11 %. Damit zeigt sich der Unterschied
+im übertragenen Signal vor allem in der
+Amplitude, während die Zahl der Ankünfte
+ähnlich blieb. Die Aggregation über alle
+Motorneuronen erfasst weder die zeitliche
+Bündelung je Zelle noch den kausalen Anteil
+der Amplitude am Aktivitätsunterschied.
+Die Rohdaten stehen als
+`adaptive-long-motor-traffic-comparison.json`
+im Ordner der Regelvergleiche.
