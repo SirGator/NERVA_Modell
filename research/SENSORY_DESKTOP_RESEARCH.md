@@ -4561,3 +4561,35 @@ gegen die Kontrollinstanz,
 1.199 Aktionsfenster und 548
 Positionswechsel. Der fünfte
 adaptive Block hat begonnen.
+
+Die Schattenauslese wurde auf die
+ersten 400 Fenster des ersten
+adaptiven Verlängerungsblocks
+ausgedehnt. Der native Replay
+reproduzierte alle Tasten,
+Motorvektoren und Zeitgrenzen
+exakt. Aus denselben Motorpulsen
+wählte der vorhandene Decoder
+die gewöhnliche Tastaturtaste
+nach 5, 10, 20 und 50 ms.
+Modifikatoren und Zeigeraktionen
+gingen nicht in den Vergleich ein.
+
+| Auslesezeit | Übereinstimmung mit der 50-ms-Referenz | Fehlende reguläre Tasten | Zusätzliche oder andere Tasten |
+| --- | ---: | ---: | ---: |
+| 5 ms | 392 / 400 | 8 | 0 |
+| 10 ms | 400 / 400 | 0 | 0 |
+| 20 ms | 400 / 400 | 0 | 0 |
+
+In 26 Fenstern gab auch die
+Referenz keine gewöhnliche
+Taste aus. Die Probe wertet
+denselben Motorpulsverlauf
+rückblickend aus. Sie prüft
+keine geschlossene Rückkopplung
+mit vorzeitig ausgeführten
+Tasten. Die Anfrage und der
+vollständige Bericht stehen
+unter `desktop-readout-400-*`.
+Das Rust-Beispiel heißt
+`desktop_readout_probe`.
