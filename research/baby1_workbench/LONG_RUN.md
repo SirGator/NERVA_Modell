@@ -1407,3 +1407,19 @@ Motoranpassung hatte 3.332 Wiedereintritte und eine
 längste Folge von fünf Aktionen. Die Kennzahl erfasst
 gewählte Aktionen am selben Ort. Sie misst keine
 Periodizität des gesamten neuronalen Zustands.
+
+### Kontrollarm nach dem ersten Positionswechsel
+
+Zwischen den Checkpoints 7.500 und 10.000 verzeichnete
+der Arm mit Hostregeln 833 Zeichnen-Aufrufe, die native
+Motoranpassung 508 Aufrufe über drei zuvor beobachtete
+Funktionen. In diesem Intervall führte das Protokoll
+bei Schritt 8.333 den geplanten Positionswechsel durch.
+Der Kontrollarm wechselte weiterhin durchgehend zwischen
+Klick und Taste B. Die längste stationäre Folge nach dem
+Positionswechsel umfasste 1.667 Aktionen. Es gab in
+diesem Intervall keinen Hosteingriff durch die
+Erreichbarkeits- oder Pendelregel. Die sichtbaren
+Zeichnen-Aufrufe folgten somit auf eine Änderung der
+Position durch das Versuchsprotokoll bei fortgesetztem
+Aktionsmuster.
