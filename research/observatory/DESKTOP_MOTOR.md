@@ -258,3 +258,45 @@ python3 -B -m observatory.visual_events \
   --marker folder "$PAIR/55-base" 32 560 365 695 393 \
   --marker link "$PAIR/55-regulated" 96 479 230 553 339
 ```
+
+### Eine Modellminute freie Exploration
+
+Im längeren regulierten Arm mit aktiver Plastizität und
+Seed 54 wurden 1.185 wirksame Bewegungen, 15 blockierte
+Bewegungen und 380 Klicks über 1.200 Fenster gemessen.
+Von den wirksamen Bewegungen führten 387 zur vorletzten
+Zeigerposition zurück. Jedes Zehn-Sekunden-Intervall
+enthielt mindestens 193 wirksame Bewegungen.
+
+| Ende in Modellsekunden | Ortsänderungen | Blockierte Bewegungen | Neue Handlungsmuster | Klicks |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 196 | 4 | 120 | 19 |
+| 20 | 193 | 7 | 57 | 28 |
+| 30 | 198 | 2 | 29 | 21 |
+| 40 | 200 | 0 | 79 | 100 |
+| 50 | 200 | 0 | 140 | 91 |
+| 60 | 198 | 2 | 122 | 121 |
+
+Die Aufnahme zeigt den Dateimanager Thunar, einen
+Ordnereigenschaftendialog und den Speicherdialog des
+Xfce-Bildschirmfoto-Werkzeugs. Alle 1.200 Entscheidungen
+stimmten mit dem parallel mitgeführten Modellprozess
+überein. Das gespeicherte CPU-Modell und die letzte
+Aktionskopie wurden gegen das Journal geprüft.
+Der Vergleich mit eingefrorener Plastizität und einem
+zweiten Seed steht noch aus.
+
+Der Minutenversuch verwendet den Aufruf des regulierten
+Arms mit `--steps 1200` und dem pixelgleichen Startbild
+des Kurzversuchs. Der erste Startversuch wurde vor der
+Übergabe wegen eines abweichenden Bildes verworfen. Die
+Auswertung verwendet den ersten passenden Start.
+Archiv und Befehle liegen unter
+`nerva-action-timing-IBUNpeiY/desktop-direction-minute`.
+
+| Artefakt | SHA-256 |
+| --- | --- |
+| Start-RGB | `98e00a06d8b7f6e4382b8b823264564e52e1eebce8ec4e69666d530840852659` |
+| Modellprogramm | `4a9ab3f968f181752ef9769197b199347709b987a31b773a135730d0d6e07453` |
+| Journal | `7f3944661935d75a54c43b9cf7138fd51b5ec0e2f09bf72213cce16d86444515` |
+| CPU-Modell | `2b470ffa4c4d4a96360d76d4e7a31ac1a13874b42f88807a965fdccc028e19b1` |
