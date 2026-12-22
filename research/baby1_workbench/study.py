@@ -212,9 +212,11 @@ def replay(folder, cfg, rows):
                             "native checkpoint diverged")
 
 
-def audit(folder, archive=None, replay_native=False, *, at_step=None):
+def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=None):
     require(at_step is None or (at_step > 0 and archive is None and not replay_native),
             "checkpoint selection requires a positive summary step")
+    require(from_step is None or (at_step is not None and 0 < from_step < at_step),
+            "interval requires two ordered positive checkpoint steps")
     slot, snapshot = verify(folder)
     require(0 < snapshot["offset"] <= MAX_JOURNAL_BYTES, "journal bounds")
     cfg = load(folder / "manifest.json")
@@ -244,6 +246,9 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
     inventory = None
     summary = None
     requested_step = snapshot["step"] if at_step is None else at_step
+    interval_start = None
+    interval_uses = Counter()
+
     with (folder / "journal.jsonl").open("rb") as stream:
         checkpoint_hash = hashlib.sha256()
         while stream.tell() < snapshot["offset"]:
@@ -338,6 +343,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                         function = event["click"]
                         successful += 1
                         first_uses.setdefault(function, row["step"])
+                        if from_step is not None and from_step < row["step"] <= requested_step:
+                            interval_uses[function] += 1
                         if step < len(ORIGINS) * cfg["block_steps"]:
                             discovered.add(function)
                         elif function in discovered:
@@ -353,6 +360,8 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
             elif kind == "checkpoint":
                 require(row["after"] == key, "checkpoint differs from physical image")
                 check_points.append(row)
+                if step == from_step:
+                    interval_start = (successful, blocked_moves, actions.copy(), row["us"])
                 if step == requested_step:
                     summary = dict(
                         seed=cfg["seed"], arm=cfg["arm"], steps=step,
@@ -365,6 +374,25 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None):
                         weight_changes=changes, checkpoints=[r["step"] for r in check_points],
                         restarts=restarts.copy(), journal_sha256=checkpoint_hash.hexdigest(),
                     )
+                    if from_step is not None:
+                        require(interval_start is not None, "interval starts without a committed checkpoint")
+                        start_uses, start_blocked, start_actions, start_us = interval_start
+                        require(sum(interval_uses.values()) == successful - start_uses,
+                                "interval function counts differ")
+                        summary["interval"] = dict(
+                            from_step=from_step, to_step=step,
+                            model_us=(step - from_step) * cfg["step_us"], host_us=row["us"] - start_us,
+                            visible_uses=successful - start_uses,
+                            function_uses=dict(sorted(interval_uses.items())),
+                            previously_used_functions=sorted(
+                                function for function in interval_uses if first_uses[function] <= from_step
+                            ),
+                            new_functions=sorted(
+                                function for function in interval_uses if first_uses[function] > from_step
+                            ),
+                            action_counts=dict(sorted((actions - start_actions).items())),
+                            blocked_moves=blocked_moves - start_blocked,
+                        )
                     if instruction is not None:
                         summary.update(note_target=note_target, target_posts=workflow.target_posts,
                                        target_restored_posts=workflow.target_restored_posts)

@@ -65,7 +65,29 @@ Für einen Vergleich bei gleicher Modellzeit wählt
 sobald alle Arme ihn erreicht haben. Auch wenn ein neuerer
 Checkpoint vorliegt, prüft die Auswertung das vollständige
 committete Journal und gibt die Kennzahlen zum gewählten
-Schritt aus. Die alten VM- und Modelldateien können durch
+Schritt aus.
+
+Der gepaarte Bericht kann mit `--from-step` zusätzlich
+ein Intervall nach einem früheren gesicherten Checkpoint
+ausweisen. Er zählt sichtbare Nutzungen je Funktion,
+erstmals und bereits vorher beobachtete Funktionen,
+Aktionen und blockierte Bewegungen. Die Intervallgrenze
+liegt direkt nach dem angegebenen Schritt.
+
+```sh
+python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
+  --seed 90602 --from-step 25000 --at-step 150000 \
+  --motor-adaptation --include-controls
+```
+
+Die Intervallauswertung bei Schritt 10.000 bis 15.000
+zählte für die Motoranpassung acht sichtbare Aufrufe,
+alle für Farbe. Die Zufallskontrolle erreichte 593
+Aufrufe über zehn zuvor beobachtete Funktionen. Diese
+Zählung erfasst erneute Aufrufe im gewählten Intervall.
+Die zielgerichtete Wiederverwendung ist separat zu
+prüfen.
+ Die alten VM- und Modelldateien können durch
 den Wechsel der Checkpoint-Slots bereits überschrieben sein.
 
 ## Erste Minute Modellzeit
