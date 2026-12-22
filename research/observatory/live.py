@@ -1,6 +1,6 @@
 """Run one neural process across several applications in the controlled offline VM."""
 import argparse
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 from hashlib import sha256
 import math
 import os
@@ -159,6 +159,24 @@ def schedule(args, old):
     if independent:
         return None, ["continue"]
     return None, args.apps if args.apps is not None else ["thunar", "mousepad", "thunar"]
+
+
+def record_observation_boundary(folder, meta, save_model, offset, index, executed, blocked):
+    if save_model:
+        meta["native"] = dict(sha256=journal.fingerprint(save_model),
+                              offset=offset + index, last_sent=executed)
+        if blocked is not None:
+            meta["native"]["last_blocked_motion"] = blocked
+    meta.update(observations=index, journal_sha256=journal.fingerprint(folder / "journal.jsonl"))
+
+
+def save_independent_snapshot(stream, observer, folder, meta, save_model, offset, index, executed, blocked):
+    # Persist the native boundary before QEMU starts writing its snapshot.
+    observer.close()
+    record_observation_boundary(folder, meta, save_model, offset, index, executed, blocked)
+    meta["guest_snapshot_pending"] = True
+    journal.store(folder / "meta.json", meta)
+    snapshot(stream, True, meta["snapshot"])
 
 
 def run(args):
@@ -396,15 +414,16 @@ def run(args):
         meta["panel_reference"] = journal.fingerprint(args.match_panel)
     journal.store(folder / "meta.json", meta)
     save_model = folder / "model.nvm" if args.save_model or args.checkpoint or carry else None
-    snapshot_timeout = None
-    with journal.process(config, load_model=load_model, save_model=save_model,
-                         enable_visual_exposure=enable_exposure,
-                         motor_homeostasis_input_rate=motor_homeostasis_input_rate,
-                         motor_homeostasis_current_limit=motor_homeostasis_current_limit or 0.0,
-                         motor_homeostasis_learning=motor_homeostasis_learning,
-                         motor_homeostasis_metaplasticity=motor_homeostasis_metaplasticity,
-                         resume_motor_homeostasis=resume_motor_homeostasis) as (header, query, pid), \
-            tempfile.TemporaryDirectory() as temp:
+    with ExitStack() as observer, tempfile.TemporaryDirectory() as temp:
+        header, query, pid = observer.enter_context(journal.process(
+            config, load_model=load_model, save_model=save_model,
+            enable_visual_exposure=enable_exposure,
+            motor_homeostasis_input_rate=motor_homeostasis_input_rate,
+            motor_homeostasis_current_limit=motor_homeostasis_current_limit or 0.0,
+            motor_homeostasis_learning=motor_homeostasis_learning,
+            motor_homeostasis_metaplasticity=motor_homeostasis_metaplasticity,
+            resume_motor_homeostasis=resume_motor_homeostasis,
+        ))
         if load_model:
             executed = journal.native_feedback(old, header)
         else:
@@ -508,28 +527,21 @@ def run(args):
                         device.release()
                 meta["pointer"] = device.pointer
             if args.checkpoint and not args.glyph_session and "stop" not in meta:
-                try:
+                if independent:
+                    save_independent_snapshot(
+                        stream, observer, folder, meta, save_model, header.get("offset", 0),
+                        index, executed, blocked,
+                    )
+                else:
                     snapshot(stream, True, meta["snapshot"])
-                except TimeoutError as error:
-                    if not independent:
-                        raise
-                    # Observation and device journals are complete at this boundary.
-                    # Let EOF save the model, while leaving the guest snapshot unverified.
-                    snapshot_timeout = error
             elif not args.checkpoint:
                 meta["snapshot"] = None
     if education and education["model"]:
         meta["dialogue_sha256"] = journal.fingerprint(folder / "dialogue.jsonl")
-    if save_model:
-        meta["native"] = dict(sha256=journal.fingerprint(save_model),
-                              offset=header.get("offset", 0) + index, last_sent=executed)
-        if blocked is not None:
-            meta["native"]["last_blocked_motion"] = blocked
-    meta.update(observations=index, journal_sha256=journal.fingerprint(folder / "journal.jsonl"))
-    if snapshot_timeout is not None:
-        meta["guest_snapshot_pending"] = True
-        journal.store(folder / "meta.json", meta)
-        raise snapshot_timeout
+    if not meta.pop("guest_snapshot_pending", False):
+        record_observation_boundary(
+            folder, meta, save_model, header.get("offset", 0), index, executed, blocked,
+        )
     meta["completed"] = time.time()
     journal.store(folder / "meta.json", meta)
 
