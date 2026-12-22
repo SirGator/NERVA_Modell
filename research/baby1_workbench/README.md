@@ -346,3 +346,37 @@ anderen Varianten wählten je 24-mal `b`. Der
 2.500-Fenster-Vergleich dieser drei Varianten läuft.
 Die Gastjournale der kurzen Vergleiche liegen unter
 `nerva-action-timing-IBUNpeiY`.
+
+### Wiederholung an einem späteren Modellzustand
+
+Der reguläre Stundenlauf erreichte vier Modellminuten nach
+dem ersten Layoutwechsel den Checkpoint bei Schritt 35.000.
+In den 10.000 Fenstern seit Schritt 25.000 wurden 9.231-mal
+`b`, 768-mal `a` und einmal Links ausgewählt. Die Bewegung
+folgte unmittelbar auf die planmäßige Verschiebung des
+Zeigers durch die Versuchsleitung bei Schritt 33.332.
+Es gab keinen sichtbaren Funktionsaufruf.
+
+Mit dem Modellzustand bei Schritt 35.000 löste die
+ursprüngliche Anordnung an beiden geprüften Zeigerpositionen
+wieder sieben Quoren aus. Bei verschobener Anordnung erfasste
+der Kontrastencoder zunächst zwei Quoren, beide für
+Tastaturkanäle. In der 128-Fenster-Offlineprobe erzeugte
+die vorinitialisierte Rezeptorspur an beiden Positionen
+Richtungsbefehle und bei (340, 194) zusätzlich 16 Klickbefehle.
+Im letzten Fenster hatten Kontroll- und Anpassungsarm pro
+Position dieselbe Impulsanzahl. Die Adaptionsarme erreichten
+zu diesem Zeitpunkt sechs und sieben Quoren gegenüber je
+zwei im Kontrollarm. Die Impulszeiten wurden dabei nicht
+gleichgesetzt.
+
+Im geschlossenen Gast an Position (308, 394)
+erzeugte die Rezeptorspur 90 Ortsänderungen und
+zwölf Klicks in 128 Fenstern. Im Kontrastarm
+änderten Tastendrücke alle 128 Folgeframes bei
+unveränderter Zeigerposition. Beide Arme hatten null
+sichtbare Funktionsaufrufe. Beide nativen Replays
+reproduzierten die Entscheidungen und den jeweiligen
+Endzustand bytegenau. Die zwei Modellcheckpoints stammen
+aus demselben Netzstart. Prüfzustand und Replays liegen unter
+`nerva-action-timing-IBUNpeiY`.
