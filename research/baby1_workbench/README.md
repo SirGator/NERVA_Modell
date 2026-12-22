@@ -116,6 +116,39 @@ weiterhin 150.000 Schritte. Aussagen über die Wirkung des Lernens
 erfordern einen Vergleich bei denselben Anordnungen und demselben
 Interaktionsbudget.
 
+Die Kurzprobe benutzte die Seeds 90601, 90602 und 90603. Jeder Lauf
+enthielt 36 Erwerbs- und 72 Transfergelegenheiten. Die regulierten
+Arme teilen lokale Plastizität und das Feedback am Bewegungsrand.
+Der Arm mit Motorregulation berücksichtigt zusätzlich die lokale
+zeitliche Strafe. Die Zufallsreferenz verwendet dieselbe Umgebung.
+
+| Anordnung und Arm | Aufrufe im Erwerb / 108 | Aufrufe im Transfer / 216 | Wiederverwendete Funktionen über drei Seeds | Zykluswiedereintritte im Transfer / Positionswechsel |
+| --- | ---: | ---: | ---: | ---: |
+| Fest, Motorregulation | 14 | 36 | 7 | 14/125 |
+| Verschoben, Motorregulation | 14 | 34 | 2 | 20/144 |
+| Verschoben, Quorumfenster | 13 | 11 | 2 | 10/122 |
+| Verschoben, Zufall | 12 | 30 | 1 | 8/103 |
+
+Die Motorregulation rief bei verschobenen Feldern in allen drei
+Seeds mehr Funktionen auf als das Quorumfenster. Gegenüber Zufall
+lag sie in zwei Seeds vorn. Die Gesamtrate erfolgreicher Aufrufe
+blieb nach der Verschiebung ähnlich wie im festen Layout. Bei der
+Wiederverwendung zuvor beobachteter Funktionen sank die Summe von
+sieben auf zwei. Das zeigt, warum reine Aufrufzahlen für den
+Transfertest zu kurz greifen. Die Probe erfasst sichtbare Wirkungen
+über 2,592 Sekunden Modellzeit je Lauf. Zielgerichtete Anwendung
+einer früheren Erfahrung bleibt gesondert zu prüfen.
+
+Die neun verschobenen Verläufe reproduzierten alle 972 nativen
+Entscheidungen und ihre Checkpoints aus den aufgezeichneten Bildern.
+Der Quorumfenster-Lauf mit Seed 90601 setzte nach Schritt 72
+aus einem gemeinsamen VM- und Modellcheckpoint fort. Die drei
+festen Kontrollläufe wurden anhand ihrer Journale geprüft.
+Private Daten und Aufrufparameter liegen unter
+`baby1-relocated-layout-y9oII4JC`. Die Kurzprobe verwendet
+das native Modell aus NERVA_Modell `850f110`.
+[Einzelmessungen und Journalfingerabdrücke](results/relocated-layout.csv)
+
 ```sh
 python3 -B -m baby1_workbench.study "$WORK/relocated" --seed 90601 \
   --arm joint-motor-regulation --motor-feedback --relocated-layout \

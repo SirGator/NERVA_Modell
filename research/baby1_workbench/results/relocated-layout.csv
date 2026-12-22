@@ -1,0 +1,13 @@
+seed,arm,layout,verified_native_replay,restart_steps,model_steps,model_us,host_us,acquisition_calls,transfer_calls,discovered,reused,transfer_previously_used,transfer_new_functions,transfer_blocked_moves,transfer_position_changes,transfer_cycle_reentries,transfer_click_quorums,transfer_eligible_click_quorums,journal_sha256
+90601,joint-motor-regulation,fixed,False,,108,2592000,33264949,5,16,3,3,count|erase|light,color|draw,0,38,2,71,25,27047d94537177d766226d9fd83bfbf52528d761dec6ec68a23261d57dfbfb2f
+90601,joint-motor-regulation,relocated,True,,108,2592000,30519645,5,13,3,1,count,book|color|draw|shape,0,48,6,72,22,7161ccca141a378a52e2dfb218d0037c23c00ec421a165018c8ecd6da690f479
+90601,joint-quorum-window,relocated,True,72,108,2592000,30436132,5,7,3,1,book,color|draw|post|shape,0,22,4,71,13,6dc3758b33120dbbcd0c5a086e4e920a1e1d902e1479ec33d20c506a2a3f7dda
+90601,random,relocated,True,,108,2592000,28073627,4,11,2,0,,book|color|pattern|post,0,34,3,52,24,c62683a6ae523b9c62329b8b74cda3613891d9caa904581f5404146fed7b1fec
+90602,joint-motor-regulation,fixed,False,,108,2592000,31786616,4,12,2,1,erase,color|count|light,0,41,7,72,27,0ef493afe00693129d5540bd9d1c55606af50cbefa940ce11eed12e0db2f9493
+90602,joint-motor-regulation,relocated,True,,108,2592000,33027987,4,7,2,0,,book|color|count|shape,0,48,8,40,12,b44d47a8f4938e45e3f62a2d0416fb703463868bffc5b2c46fb64b393bb0aaf7
+90602,joint-quorum-window,relocated,True,,108,2592000,30485177,6,1,2,0,,post,0,48,6,11,3,ab71aca93bef825d5e752d2de9c33f97632e4e7d54da33a95c935daeb0538398
+90602,random,relocated,True,,108,2592000,30147021,5,9,2,1,count,book|erase|page|pattern|post,0,33,0,39,16,004644f6cce888a47e3b058c2f897c94011a9957d56b5bf37308fc2b0b813561
+90603,joint-motor-regulation,fixed,False,,108,2592000,34328674,5,8,3,3,count|draw|erase,,0,46,5,72,22,0c071aa97d476124e0ed6ee33ccc72be9d5b5fb6f6f142032ce1e169fec88c3b
+90603,joint-motor-regulation,relocated,True,,108,2592000,34572684,5,14,3,1,draw,book|light|page|shape,0,48,6,71,22,bfdc727794bc679e87a092b2b1fbf200799d86da3e2ab880eaca3abd8989a027
+90603,joint-quorum-window,relocated,True,,108,2592000,32774700,2,3,1,1,count,book|post,1,52,0,72,5,a367a05041260df4140e358bdf121bb1063c8cfd8ef4fbb75ea41238bc07427d
+90603,random,relocated,True,,108,2592000,29664721,3,10,2,0,,book|color|pattern|post|shape,0,36,5,49,15,c4a1d7c0a579e483f0eaf8698502e92a4c4f07c3e838e3d82978039a7b813d42
