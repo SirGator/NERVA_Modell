@@ -1,4 +1,4 @@
-//! Disable motor homeostasis on one copy while keeping the active learning rule.
+//! Compare motor homeostasis on paired checkpoint forks.
 #[path = "observe/protocol.rs"]
 #[allow(dead_code)]
 mod protocol;
@@ -17,6 +17,8 @@ use std::path::PathBuf;
 struct Experiment {
     checkpoint: PathBuf,
     observations: Vec<Input>,
+    #[serde(default)]
+    frozen_input_rate: Option<f32>,
 }
 
 fn main() -> Result<()> {
@@ -25,25 +27,33 @@ fn main() -> Result<()> {
         return Err("at least one observation is required".into());
     }
     let mut active = Model::load_checkpoint(&plan.checkpoint)?;
-    let mut paused = active.diagnostic_fork()?;
-    let mut flags = active.plasticity();
-    if !flags.homeostasis
-        || !flags.learning
-        || flags.development
-        || active.config().homeostasis_scope != HomeostasisScope::Motor
-        || active
-            .diagnostic_learning_rule()
-            .metaplasticity_config()
-            .is_none()
-    {
-        return Err(
-            "expected fixed topology with motor homeostasis and metaplastic learning".into(),
-        );
-    }
-    flags.homeostasis = false;
-    paused.set_plasticity(flags)?;
+    let mut paused = if let Some(rate) = plan.frozen_input_rate {
+        active.freeze()?;
+        let reference = active.diagnostic_fork()?;
+        active.diagnostic_motor_homeostasis(rate)?;
+        reference
+    } else {
+        let mut flags = active.plasticity();
+        if !flags.homeostasis
+            || !flags.learning
+            || flags.development
+            || active.config().homeostasis_scope != HomeostasisScope::Motor
+            || active
+                .diagnostic_learning_rule()
+                .metaplasticity_config()
+                .is_none()
+        {
+            return Err(
+                "expected fixed topology with motor homeostasis and metaplastic learning".into(),
+            );
+        }
+        let mut reference = active.diagnostic_fork()?;
+        flags.homeostasis = false;
+        reference.set_plasticity(flags)?;
+        reference
+    };
     if active.diagnostic_learning_rule() != paused.diagnostic_learning_rule() {
-        return Err("disabling homeostasis changed the learning rule".into());
+        return Err("the homeostasis comparison changed the learning rule".into());
     }
 
     let mut on = Vec::new();
@@ -60,6 +70,9 @@ fn main() -> Result<()> {
                 .map(|cell| cell.intrinsic_current())
                 .collect();
             let keys: Vec<_> = model.desktop_keys().iter().map(|key| key.qcode()).collect();
+            if plan.frozen_input_rate.is_some() && step.weight_changes != 0 {
+                return Err("weights changed during frozen replay".into());
+            }
             if !step.formed.is_empty() || !step.pruned.is_empty() {
                 return Err("topology changed during replay".into());
             }

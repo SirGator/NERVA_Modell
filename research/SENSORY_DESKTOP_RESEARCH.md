@@ -3504,3 +3504,30 @@ Fenster 600 durchgehend handlungsaktiv.
 Die Rückkehrserien im dritten Abschnitt
 lagen wieder innerhalb der dortigen
 Permutationsreferenz.
+
+Die Ablation wurde mit zwei eingefrorenen
+Kopien desselben Basischeckpoints
+wiederholt. Beide Kopien sahen dieselben
+120 wechselnden Desktopbilder ohne
+Aktionskopien. Nur in einer Kopie war
+die motorische Homöostase mit Sollwert 35
+aktiv. Die Rust-Probe verwarf jeden
+Lauf mit einer Gewichts- oder
+Topologieänderung.
+
+| Motorische Homöostase | Fenster mit Motorspikes | Motorspikes | Mittlerer Motorstrom am Ende |
+| --- | ---: | ---: | ---: |
+| Aus | 36 / 120 | 47 | −5,079526 |
+| An, Sollwert 35 | 119 / 120 | 5.131 | −3,387512 |
+
+Die gezählten Fenster enthalten
+Motorspikes und können unterhalb der
+Schwelle für eine Taste liegen.
+Der Bericht liegt als
+`baseline-1478-changing-desktop-frozen-ablation.json`
+im Ordner der Regelvergleiche. Der
+Replay-Treiber verwendet dafür
+`--windows 120 --source-observer "$observer" --frozen-input-rate 35 --without-feedback`.
+Die Probe isoliert den Effekt der
+Motorregel auf diese Bildfolge bei
+konstanten Gewichten.

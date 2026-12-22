@@ -12,12 +12,13 @@ import json
 from . import journal
 
 
-def replay(source, stimulus, binary, output, windows, *, scratch=None):
+def replay(source, stimulus, binary, output, windows, *, scratch=None, frozen_input_rate=None,
+           source_observer=None, without_feedback=False):
     if windows <= 0:
         raise ValueError("use a positive window count")
     source_meta = journal.validated(source)
     stimulus_meta = journal.validated(stimulus)
-    model = journal.native_input(source, source_meta)
+    model = journal.native_input(source, source_meta, observer=source_observer)
     rows = list(islice(journal.entries(stimulus), windows))
     if len(rows) != windows:
         raise ValueError("recording has fewer windows than requested")
@@ -29,8 +30,12 @@ def replay(source, stimulus, binary, output, windows, *, scratch=None):
             frame = frames / f"{row['image']}.ppm"
             if not frame.exists():
                 journal.restore_frame(stimulus, row["image"], frame)
-            observations.append(journal.observation(frame, row["executed"], row.get("blocked_motion")))
+            executed = [] if without_feedback else row["executed"]
+            blocked = None if without_feedback else row.get("blocked_motion")
+            observations.append(journal.observation(frame, executed, blocked))
         request = {"checkpoint": str(model), "observations": observations}
+        if frozen_input_rate is not None:
+            request["frozen_input_rate"] = frozen_input_rate
         result = json.loads(subprocess.run(
             [binary.resolve()], input=journal.compact(request), text=True,
             stdout=subprocess.PIPE, check=True,
@@ -61,6 +66,8 @@ def replay(source, stimulus, binary, output, windows, *, scratch=None):
         "stimulus_journal": stimulus_meta["journal_sha256"],
         "ablation_binary": journal.fingerprint(binary),
         "observations": sha256(journal.compact(rows).encode()).hexdigest(),
+        "frozen_input_rate": frozen_input_rate,
+        "recorded_feedback": not without_feedback,
         "results": summary,
     })
 
@@ -71,6 +78,9 @@ def main():
         parser.add_argument(name, type=Path)
     parser.add_argument("--windows", type=int, default=400)
     parser.add_argument("--scratch", type=Path, help="directory with space for decoded frames")
+    parser.add_argument("--frozen-input-rate", type=float, help="compare frozen forks at this target rate")
+    parser.add_argument("--source-observer", type=Path, help="observer binary that created the checkpoint")
+    parser.add_argument("--without-feedback", action="store_true", help="replay only the recorded images")
     replay(**vars(parser.parse_args()))
 
 
