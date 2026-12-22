@@ -2368,3 +2368,24 @@ Die Zufallskontrolle erreichte bereits mehrere
 Wiederherstellungen, aber keine Sendung des exakten
 Zieltexts. Keiner der Arme vollendete die gewertete
 Bedienfolge. Der einstündige Vergleich läuft weiter.
+
+### Halbzeit des Quorumsfensters mit und ohne Motorrückmeldung
+
+Beide Arme erreichten Schritt 12.500. Die
+Rückmeldungsvariante nutzte bisher sechs
+Funktionen, die Kontrollvariante drei.
+
+| Arm | Sichtbare Aufrufe | Unterschiedliche Funktionen | Blockierte Bewegungen |
+| --- | ---: | ---: | ---: |
+| Quorumsfenster | 2.143 | 3 | 4 |
+| Quorumsfenster mit Motorrückmeldung | 1.617 | 6 | 1.787 |
+
+Im Intervall von Schritt 10.001 bis 12.500 rief
+der Rückmeldungsarm 971-mal Form auf. Der
+Kontrollarm rief keine Funktion auf. In diesem
+Intervall war in beiden Armen keine Bewegung
+blockiert. Die größere bisherige Funktionsvielfalt
+des Rückmeldungsarms ging mit einer starken
+Konzentration auf Form im jüngsten Intervall
+einher. Der Vergleich läuft bis Schritt 25.000
+weiter.
