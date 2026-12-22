@@ -1090,18 +1090,29 @@ nach dem ersten Positionswechsel deutlich
 eingebrochen. Alle vier Journale bestanden das
 gemeinsame Audit ohne protokollierte Eingriffe.
 
-Losregel und Motoranpassung haben den Checkpoint
-bei 25.000 Schritten erreicht und im direkten Audit
-bestanden. Die Motoranpassung erreichte 8.204 Aufrufe
-über fünf Funktionen und 352 Blockaden. Sie rief die
-Zählfunktion nach der formalen Explorationsgrenze bei
-Schritt 24.999 erneut auf. Die Losregel erreichte
-acht Aufrufe über drei Funktionen und 17.832 Blockaden.
-Die eingefrorene Kontrolle ist ebenfalls bei 25.000
-Schritten. Der vollständige Vierarmbericht folgt nach
-Abschluss der Zufallskontrolle. Eine Fortsetzung aller
-vier Arme aus den geprüften Checkpoints bis
-150.000 Schritte ist eingerichtet.
+Alle vier Arme erreichten den Explorationscheckpoint
+bei 25.000 Schritten und bestanden das gemeinsame
+Audit für Seed 90602. In den Journalen sind keine
+Eingriffe verzeichnet.
+
+| Arm | Sichtbare Aufrufe | Entdeckte Funktionen | Blockierte Bewegungen |
+| --- | ---: | ---: | ---: |
+| Losregel | 8 | 3 | 17.832 |
+| Motoranpassung | 8.204 | 5 | 352 |
+| Eingefroren | 0 | 0 | 8.315 |
+| Zufall | 3.105 | 12 | 649 |
+
+Die Motoranpassung rief nach der formalen
+Explorationsgrenze bei Schritt 24.999 die
+Zählfunktion erneut auf. Der einzelne Aufruf
+belegt keine gezielte Wiederverwendung. Die
+Zufallskontrolle erreichte über die Exploration
+mehr unterschiedliche Funktionen. Alle vier
+Fortsetzungen starteten aus den geprüften
+Checkpoints bei Schritt 25.000 und laufen bis
+150.000 Schritte. Der Abschlussbericht kann das
+Intervall nach dem Explorationscheckpoint
+gesondert ausweisen.
 
 ### Leerlaufprobe wiederholen
 
