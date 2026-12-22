@@ -1922,3 +1922,25 @@ getrennte Versuche. Die lokalen Berichte liegen in
 den Verzeichnissen `baby1-note-task.uQ1yUcqc` und
 `baby1-note-symbols.OIBIlFwp` jeweils unter
 `exploration/target-checkpoint-25000.json`.
+
+### Quorumsfenster am ersten Positionswechsel
+
+In der dritten Modellminute ohne Positionswechsel
+blieben beide Arme ohne Funktionsaufruf. Der
+Fensterarm wählte weiterhin ausschließlich Taste B.
+Das nächste geprüfte Intervall von Schritt 7.501
+bis 10.000 enthält den ersten regulären
+Positionswechsel bei Schritt 8.333.
+
+| Arm | Sichtbare Aufrufe | Zuvor benutzte Funktionen | Neue Funktionen | Blockierte Bewegungen |
+| --- | ---: | --- | --- | ---: |
+| Losregel für exakte Gleichstände | 7 | keine | Zeichnen, Licht | 1.090 |
+| 15 µs Quorumsfenster | 382 | Zeichnen | Schreiben | 1.038 |
+
+Von den 382 Aufrufen im Fensterarm entfielen 349
+auf Schreiben und 33 auf Zeichnen. Im Standardarm
+entfielen sechs auf Zeichnen und einer auf Licht.
+Beide Arme nutzten nach dem Wechsel wieder
+Funktionen. Der Fensterarm kam häufiger zum Aufruf,
+blieb in diesem Intervall aber ähnlich oft an
+Bewegungsgrenzen hängen wie der Standardarm.
