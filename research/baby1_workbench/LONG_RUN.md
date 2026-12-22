@@ -3107,3 +3107,24 @@ Funktionsaufruf oder exakte Zieltextbildung. Die frühen
 bis zur achten Modellminute nicht fort. Der verifizierte
 Intervallbericht liegt als `checkpoint-20000-quorum-recovery.json`
 beim laufenden Stundenversuch.
+
+### Zieltext bei 28 Modellminuten
+
+Zwischen Schritt 60.001 und 70.000 riefen der plastische und
+der eingefrorene Arm keine Funktion auf. Der plastische Arm
+änderte 18-mal die Position und wählte 9.982 blockierte
+Bewegungen. Der eingefrorene Arm änderte die Position in allen
+10.000 Schritten, erreichte aber ebenso kein wirksames
+Klick-Quorum. Die Zufallskontrolle erreichte 1.028 Aufrufe
+über alle zwölf Funktionen und bildete den exakten Zieltext
+viermal. Keiner der drei Arme speicherte, restaurierte oder
+sendete ihn in diesem Intervall. Damit zeigt sich in diesem
+Versuch, dass Bewegungsaktivität allein keinen Funktionsaufruf
+vorhersagt. Der Bericht liegt unter
+`checkpoint-70000-quorum-controls.json`.
+
+Auch bei der getrennten Untersuchung der motorischen Rückmeldung
+blieben die Cursor zwischen Schritt 20.001 und 22.500 stehen.
+Keines der je 2.500 Klick-Quoren gelangte in das Auswahlfenster.
+Beide Arme blieben ohne Funktionsaufruf. Der Bericht liegt
+unter `checkpoint-22500-quorum-recovery.json`.
