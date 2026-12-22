@@ -56,6 +56,13 @@ def read(folder):
     return meta, rows
 
 
+def frame(root, source, record):
+    dest = root / (record["image"] + ".ppm")
+    if not dest.exists():
+        journal.restore_frame(source, record["image"], dest)
+    return str(dest)
+
+
 def prepare(root, folder, novel):
     meta, rows = read(folder)
     second, new = read(novel)
@@ -65,22 +72,16 @@ def prepare(root, folder, novel):
     if len({r["image"] for _, r in probes}) < len(probes):
         raise ValueError("identical probe frames")
 
-    def frame(source, record):
-        dest = root / (record["image"] + ".ppm")
-        if not dest.exists():
-            journal.restore_frame(source, record["image"], dest)
-        return str(dest)
-
-    history = [journal.observation(frame(folder, r), r["executed"], r.get("blocked_feedback"))
+    history = [journal.observation(frame(root, folder, r), r["executed"], r.get("blocked_feedback"))
                for r in rows]
     request = dict(history=history, checkpoints=list(range(0, len(rows)+1, meta["steps"])),
-                   horizon=4, stimuli=[frame(source, row) for source, row in probes])
+                   horizon=4, stimuli=[frame(root, source, row) for source, row in probes])
     return request, rows, meta
 
 
-def trial(target, tag, plan, rows, reference=False):
+def trial(target, tag, plan, rows, reference=False, *, binary=BINARY):
     started = time.monotonic()
-    process = subprocess.run([BINARY], input=journal.compact(plan), text=True, check=True,
+    process = subprocess.run([binary], input=journal.compact(plan), text=True, check=True,
                              stdout=subprocess.PIPE)
     results = [json.loads(line) for line in process.stdout.splitlines()]
     if [r["n"] for r in results] != list(plan["checkpoints"]):
