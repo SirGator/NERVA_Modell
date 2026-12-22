@@ -74,6 +74,57 @@ pub struct MotorDecoder {
     timing_ties: bool,
 }
 
+/// Local use and travel-limit penalties for the four desktop directions.
+/// One spike is worth sixteen score units. No position enters the readout.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "checkpoint", derive(serde::Serialize, serde::Deserialize))]
+pub struct DesktopDirectionRegulation {
+    load: [u8; 4],
+    blocked: Option<Key>,
+}
+
+impl DesktopDirectionRegulation {
+    pub fn record_limit(&mut self, key: Key, executed: &[Key]) -> Result<()> {
+        if direction_index(key).is_none() || !executed.contains(&key) {
+            return Err("blocked motion requires an executed desktop direction".into());
+        }
+        self.blocked = Some(key);
+        Ok(())
+    }
+
+    pub fn clear_limit(&mut self) {
+        self.blocked = None;
+    }
+
+    pub fn advance(&mut self, executed: &[Key]) -> Result<()> {
+        self.validate(executed)?;
+        for &key in executed {
+            if let Some(index) = direction_index(key) {
+                let cost = 3 + if self.blocked == Some(key) { 6 } else { 0 };
+                self.load[index] = (self.load[index] + cost).min(32);
+            }
+        }
+        self.load = self.load.map(|value| value.saturating_sub(1));
+        self.blocked = None;
+        Ok(())
+    }
+
+    pub fn validate(&self, executed: &[Key]) -> Result<()> {
+        if self.load.iter().any(|&value| value >= 32)
+            || executed
+                .iter()
+                .filter(|&&key| direction_index(key).is_some())
+                .count()
+                > 1
+            || self
+                .blocked
+                .is_some_and(|key| direction_index(key).is_none() || !executed.contains(&key))
+        {
+            return Err("invalid desktop direction regulation state".into());
+        }
+        Ok(())
+    }
+}
 impl MotorDecoder {
     pub fn new(window_us: u64, minimum_spikes: usize) -> Result<Self> {
         if window_us == 0 || minimum_spikes == 0 {
@@ -96,33 +147,35 @@ impl MotorDecoder {
     }
 
     fn winner(&self, counts: &[usize; Key::COUNT], include: impl Fn(Key) -> bool) -> Option<Key> {
-        if let Some(key) = unique_winner(counts, &include) {
-            return Some(key);
+        self.ranked_winner(counts, include, |key| counts[key as usize] as i128)
+    }
+
+    fn ranked_winner(
+        &self,
+        counts: &[usize; Key::COUNT],
+        include: impl Fn(Key) -> bool,
+        score: impl Fn(Key) -> i128,
+    ) -> Option<Key> {
+        let has_spikes = |key| include(key) && counts[key as usize] > 0;
+        let candidates = || Key::ALL.iter().copied().filter(|&key| has_spikes(key));
+        let maximum = candidates().map(&score).max()?;
+        let eligible = |key| has_spikes(key) && score(key) == maximum;
+        let mut leaders = candidates().filter(|&key| eligible(key));
+        let first = leaders.next()?;
+        if leaders.next().is_none() {
+            return Some(first);
         }
         if !self.timing_ties {
-            return None;
-        }
-        let maximum = Key::ALL
-            .iter()
-            .copied()
-            .filter(|&key| include(key))
-            .map(|key| counts[key as usize])
-            .max()?;
-        if maximum == 0 {
             return None;
         }
         let first = self
             .events
             .iter()
-            .filter(|pulse| {
-                Key::from_channel(pulse.channel)
-                    .is_some_and(|key| include(key) && counts[key as usize] == maximum)
-            })
+            .filter(|pulse| Key::from_channel(pulse.channel).is_some_and(&eligible))
             .map(|pulse| pulse.at_us)
             .min()?;
         let mut keys = Key::ALL.iter().copied().filter(|&key| {
-            include(key)
-                && counts[key as usize] == maximum
+            eligible(key)
                 && self
                     .events
                     .iter()
@@ -161,6 +214,26 @@ impl MotorDecoder {
         let mut keys = modifiers(&counts);
         keys.extend(self.winner(&counts, |key| !key.is_modifier() && !desktop_pointer(key)));
         keys.extend(self.winner(&counts, desktop_pointer));
+        keys
+    }
+
+    /// Directions compete with each other. Clicks and wheel events keep a
+    /// separate competition and follow the direction on the physical device.
+    pub fn regulated_desktop_keys(&self, regulation: DesktopDirectionRegulation) -> Vec<Key> {
+        let counts = self.retained_counts();
+        let mut keys = modifiers(&counts);
+        keys.extend(self.winner(&counts, |key| !key.is_modifier() && !desktop_pointer(key)));
+        keys.extend(self.ranked_winner(
+            &counts,
+            |key| direction_index(key).is_some(),
+            |key| {
+                let penalty = direction_index(key).map_or(0, |index| regulation.load[index]);
+                16 * counts[key as usize] as i128 - i128::from(penalty)
+            },
+        ));
+        keys.extend(self.winner(&counts, |key| {
+            desktop_pointer(key) && direction_index(key).is_none()
+        }));
         keys
     }
 
@@ -221,9 +294,25 @@ fn modifiers(counts: &[usize; Key::COUNT]) -> Vec<Key> {
 fn desktop_pointer(key: Key) -> bool {
     matches!(
         key,
-        Key::Numpad1 | Key::Numpad2 | Key::Numpad4 | Key::Numpad5 | Key::Numpad6
-            | Key::Numpad7 | Key::Numpad8 | Key::NumpadDecimal
+        Key::Numpad1
+            | Key::Numpad2
+            | Key::Numpad4
+            | Key::Numpad5
+            | Key::Numpad6
+            | Key::Numpad7
+            | Key::Numpad8
+            | Key::NumpadDecimal
     )
+}
+
+fn direction_index(key: Key) -> Option<usize> {
+    match key {
+        Key::Numpad2 => Some(0),
+        Key::Numpad4 => Some(1),
+        Key::Numpad6 => Some(2),
+        Key::Numpad8 => Some(3),
+        _ => None,
+    }
 }
 
 /// Stable German ISO-105 channels; the original W/A/S/D/Space retain IDs 0–4.
@@ -231,20 +320,56 @@ pub fn key_channel(key: Key) -> u64 {
     key.channel()
 }
 
-fn unique_winner(counts: &[usize; Key::COUNT], include: impl Fn(Key) -> bool) -> Option<Key> {
-    let eligible = || Key::ALL.iter().copied().filter(|key| include(*key));
-    let maximum = eligible()
-        .map(|key| counts[key as usize])
-        .max()
-        .unwrap_or(0);
-    if maximum == 0 {
-        return None;
-    }
-    let mut winners = eligible().filter(|key| counts[*key as usize] == maximum);
-    let first = winners.next()?;
-    if winners.next().is_some() {
-        None
-    } else {
-        Some(first)
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn regulated_direction_can_alternate_without_suppressing_the_wheel() -> Result<()> {
+        let mut decoder = MotorDecoder::new(50, 1)?.with_timing_ties(true);
+        let pulses = [
+            (1, Key::Numpad2),
+            (2, Key::Numpad4),
+            (3, Key::Numpad7),
+            (4, Key::Numpad2),
+            (5, Key::Numpad4),
+            (6, Key::Numpad7),
+            (7, Key::Numpad2),
+            (8, Key::Numpad7),
+            (9, Key::Numpad7),
+        ]
+        .map(|(at_us, key)| MotorPulse {
+            at_us,
+            channel: key.channel(),
+            amplitude: 1.0,
+        });
+        decoder.decode_keys(&pulses, 10)?;
+        assert_eq!(decoder.desktop_keys(), [Key::Numpad7]);
+        let mut regulation = DesktopDirectionRegulation::default();
+        assert_eq!(
+            decoder.regulated_desktop_keys(regulation),
+            [Key::Numpad2, Key::Numpad7]
+        );
+        assert!(
+            regulation
+                .record_limit(Key::Numpad6, &[Key::Numpad2])
+                .is_err()
+        );
+        for _ in 0..3 {
+            regulation.record_limit(Key::Numpad2, &[Key::Numpad2])?;
+            regulation.advance(&[Key::Numpad2])?;
+        }
+        assert_eq!(
+            decoder.regulated_desktop_keys(regulation),
+            [Key::Numpad4, Key::Numpad7]
+        );
+        for _ in 0..32 {
+            regulation.advance(&[])?;
+        }
+        assert_eq!(
+            decoder.regulated_desktop_keys(regulation),
+            [Key::Numpad2, Key::Numpad7]
+        );
+        Ok(())
     }
 }

@@ -1,7 +1,7 @@
 //! Versioned CPU model state for local storage. No input replay, QMP handles,
 //! VM data or observational logs. Raw Serde data is an implementation detail.
 
-use super::{Model, ModelKind, Result};
+use super::{DesktopDirectionRegulation, KeyboardLayout, Model, ModelKind, Result};
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::Path;
@@ -11,6 +11,7 @@ const MAGIC: &[u8; 8] = b"NERVA-VM";
 // Bump on incompatible state, enum order, channel mapping or dynamics changes
 // in any of nerva, nerva-qemu and nerva-vm. All header numbers are LE.
 const VERSION: u32 = 1;
+const REGULATED_VERSION: u32 = 2;
 const HEADER: u64 = 8 + 4 + 8 + 4;
 
 fn checksum(file: &mut File) -> Result<u32> {
@@ -119,14 +120,31 @@ impl Model {
     /// The target appears atomically and an existing file is never replaced.
     /// Use a directory on a local filesystem supporting hard links.
     pub fn save_checkpoint(&self, path: impl AsRef<Path>) -> Result<()> {
-        save(path, *MAGIC, VERSION, self)
+        match self.desktop_direction_regulation {
+            Some(regulation) => save(path, *MAGIC, REGULATED_VERSION, &(self, regulation)),
+            None => save(path, *MAGIC, VERSION, self),
+        }
     }
 
     /// Restore a trusted local checkpoint from the same model version.
     /// CRC detects accidental corruption and provides no authentication.
     /// Reattach read-only observers and the corresponding VM separately.
     pub fn load_checkpoint(path: impl AsRef<Path>) -> Result<Self> {
-        let model: Self = load(path, *MAGIC, VERSION)?;
+        let path = path.as_ref();
+        let mut file = File::open(path)?;
+        file.seek(SeekFrom::Start(MAGIC.len() as u64))?;
+        let mut version = [0; 4];
+        file.read_exact(&mut version)?;
+        let model: Self = match u32::from_le_bytes(version) {
+            VERSION => load(path, *MAGIC, VERSION)?,
+            REGULATED_VERSION => {
+                let (mut model, regulation): (Self, DesktopDirectionRegulation) =
+                    load(path, *MAGIC, REGULATED_VERSION)?;
+                model.desktop_direction_regulation = Some(regulation);
+                model
+            }
+            _ => return Err("unsupported NERVA checkpoint format or version".into()),
+        };
         model.validate_checkpoint()?;
         Ok(model)
     }
@@ -145,6 +163,12 @@ impl Model {
         construction.validate()?;
         let keys = cfg.keyboard.keys();
         let recurrent = cfg.kind == ModelKind::Recurrent;
+        if let Some(regulation) = self.desktop_direction_regulation {
+            if cfg.keyboard != KeyboardLayout::Full {
+                return Err("invalid desktop keyboard in checkpoint".into());
+            }
+            regulation.validate(&self.executed_keys)?;
+        }
         if self.simulation.current_time().0 >= self.next_start
             || self.simulation.learning_enabled() != cfg.learning
             || self.simulation.homeostasis_enabled() != cfg.homeostasis

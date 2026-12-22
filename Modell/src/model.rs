@@ -18,8 +18,9 @@ use nerva::{
     runtime::{ObservationEvent, Simulation},
 };
 use nerva_qemu::{
-    Result, capture::Frame, keyboard::Key, motor_decoder::MotorDecoder, signals::MotorPulse,
-    vision_encoder::Encoding,
+    Result, capture::Frame, keyboard::Key,
+    motor_decoder::{DesktopDirectionRegulation, MotorDecoder},
+    signals::MotorPulse, vision_encoder::Encoding,
 };
 
 pub mod area;
@@ -130,6 +131,8 @@ pub struct Model {
     spike_source: SpikeSource,
     sensory_gain: f32,
     decoder: MotorDecoder,
+    #[serde(skip)]
+    desktop_direction_regulation: Option<DesktopDirectionRegulation>,
     next_start: u64,
     pending_motor: Vec<MotorOutput>,
     config: ModelConfig,
@@ -218,6 +221,7 @@ impl Model {
             spike_source: self.spike_source.clone(),
             sensory_gain: self.sensory_gain,
             decoder: self.decoder.clone(),
+            desktop_direction_regulation: self.desktop_direction_regulation,
             next_start: self.next_start,
             pending_motor: self.pending_motor.clone(),
             config: self.config.clone(),
@@ -513,6 +517,7 @@ impl Model {
             sensory_gain: 1.0,
             decoder: MotorDecoder::new(WINDOW_US, config.keyboard.minimum_spikes())?
                 .with_timing_ties(config.motor_timing),
+            desktop_direction_regulation: None,
             next_start: 1,
             pending_motor: Vec::new(),
             area_field: area::field_for_config(&config),
@@ -619,6 +624,7 @@ impl Model {
             && self.next_start == other.next_start
             && self.sensory_gain == other.sensory_gain
             && self.pending_motor == other.pending_motor
+            && self.desktop_direction_regulation == other.desktop_direction_regulation
             && self.executed_keys == other.executed_keys
             && self.next_synapse == other.next_synapse
             && self.next_development_us == other.next_development_us
@@ -1108,7 +1114,29 @@ impl Model {
         self.executed_keys = keys.to_vec();
         self.executed_keys.sort();
         self.executed_keys.dedup();
+        if let Some(regulation) = &mut self.desktop_direction_regulation {
+            regulation.clear_limit();
+        }
         Ok(())
+    }
+
+    pub fn enable_desktop_direction_regulation(&mut self) -> Result<()> {
+        if self.config.keyboard != KeyboardLayout::Full {
+            return Err("desktop direction regulation requires the full keyboard".into());
+        }
+        self.desktop_direction_regulation.get_or_insert_default();
+        Ok(())
+    }
+
+    pub fn desktop_direction_regulation_enabled(&self) -> bool {
+        self.desktop_direction_regulation.is_some()
+    }
+
+    pub fn record_desktop_direction_limit(&mut self, key: Key) -> Result<()> {
+        self.desktop_direction_regulation
+            .as_mut()
+            .ok_or("desktop direction regulation is disabled")?
+            .record_limit(key, &self.executed_keys)
     }
 
     /// Return a local inhibitory input to the motor neuron whose executed
@@ -1313,7 +1341,10 @@ impl Model {
     /// Read the last motor window using independent desktop devices.
     /// The caller records the actually applied key and pointer channels.
     pub fn desktop_keys(&self) -> Vec<Key> {
-        self.decoder.desktop_keys()
+        match self.desktop_direction_regulation {
+            Some(regulation) => self.decoder.regulated_desktop_keys(regulation),
+            None => self.decoder.desktop_keys(),
+        }
     }
 
     /// A bounded observation interval, retaining all dynamics and pending events.
@@ -1337,6 +1368,10 @@ impl Model {
             .next_start
             .checked_add(duration_us - 1)
             .ok_or("simulation time overflow")?;
+        let mut direction_regulation = self.desktop_direction_regulation;
+        if let Some(regulation) = &mut direction_regulation {
+            regulation.advance(&self.executed_keys)?;
+        }
         if self.config.feedback {
             for key in std::mem::take(&mut self.executed_keys) {
                 let index = self
@@ -1570,6 +1605,10 @@ impl Model {
         }
         let start_us = self.next_start;
         self.next_start = end.checked_add(1).ok_or("simulation time overflow")?;
+        self.desktop_direction_regulation = direction_regulation;
+        if direction_regulation.is_some() {
+            self.executed_keys.clear();
+        }
         Ok(Step {
             action,
             keys,

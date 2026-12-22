@@ -44,6 +44,8 @@ pub struct Settings {
     #[serde(default)]
     pub split_desktop_motor: bool,
     #[serde(default)]
+    pub desktop_direction_regulation: bool,
+    #[serde(default)]
     pub blocked_motion_inhibition: Option<f32>,
     #[serde(default)]
     pub bare: bool,
@@ -93,6 +95,12 @@ impl Settings {
         } else {
             Model::with_sensor(config, sensor)
         }?;
+        if self.desktop_direction_regulation {
+            if !self.split_desktop_motor {
+                return Err("desktop direction regulation requires separate desktop motor groups".into());
+            }
+            model.enable_desktop_direction_regulation()?;
+        }
         if self.rate_correction {
             if model
                 .diagnostic_learning_rule()
@@ -122,16 +130,23 @@ pub struct Input {
 impl Input {
     pub fn apply_feedback(&self, model: &mut Model, inhibition: Option<f32>) -> Result<()> {
         let executed = feedback(&self.feedback)?;
+        let regulated = model.desktop_direction_regulation_enabled();
         let blocked = if let Some(code) = &self.blocked_motion {
-            let strength = inhibition.ok_or("blocked motion input is unavailable in this run")?;
-            let key = feedback(std::slice::from_ref(code))?[0];
-            Some((key, strength))
+            if !regulated && inhibition.is_none() {
+                return Err("blocked motion input is unavailable in this run".into());
+            }
+            Some(feedback(std::slice::from_ref(code))?[0])
         } else {
             None
         };
         model.record_executed_keys(&executed)?;
-        if let Some((key, strength)) = blocked {
-            model.record_blocked_desktop_motion(key, strength)?;
+        if let Some(key) = blocked {
+            if regulated {
+                model.record_desktop_direction_limit(key)?;
+            }
+            if let Some(strength) = inhibition {
+                model.record_blocked_desktop_motion(key, strength)?;
+            }
         }
         Ok(())
     }

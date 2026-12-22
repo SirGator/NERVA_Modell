@@ -128,3 +128,56 @@ Der zweite Arm erhält zusätzlich
 `--blocked-motion-inhibition 0.5 --match-start "$OUT/baseline/start.png"`.
 Originalbefehle, Archivvarianten und Audit der Wiederholung liegen
 privat unter `nerva-blocked-desktop-FunkJbJR`.
+
+## Getrennte Richtungsauswahl mit lokaler Regulation
+
+Im regulären Debian-Gast enthielt der festgehaltene
+Randabschnitt von Fenster 1.665 bis 1.792 genau 32
+blockierte und keine wirksame Bewegung. Die Spikefolgen
+lieferten in allen 128 Fenstern mindestens eine Richtung
+mit Ausschlag, die den Zeiger aus der Ecke bewegen könnte.
+Keine dieser Richtungen erreichte den höchsten
+Spikezählerstand der gemeinsamen Mausauswahl.
+
+Mit 32 Fenstern veränderter Bildhelligkeit änderten
+die Faktoren 0,75 und 1,5 jeweils 30 Entscheidungen
+während des Eingriffs. In den folgenden 96 unveränderten
+Fenstern wurde in beiden Armen je einmal eine wirksame
+Richtung ausgewählt. Die Vergleichsgruppe reproduzierte
+alle archivierten Motorausgaben. Die übrigen Bilddaten
+und die tatsächlichen Aktionskopien blieben gleich. Der
+Versuch stützt eine Prüfung der Auslese an derselben Stelle
+des Desktop-Laufs.
+
+| Retrospektive Auswahl auf denselben Spikefolgen | Wirksame Richtungen | Blockierte Richtungen |
+| --- | ---: | ---: |
+| Aufgezeichnete Mausauswahl | 0 | 32 |
+| Separate Richtungsgruppe | 1 | 127 |
+| Gemeinsame Mausgruppe mit Nutzungs- und Randrückmeldung | 3 | 3 |
+| Separate Richtungsgruppe mit Nutzungs- und Randrückmeldung | 74 | 54 |
+
+Die 74 Befehle wurden im Archivtest an der jeweils
+aufgezeichneten Zeigerposition bewertet. Die neue Auslese
+verwendet 16 Punkte pro beobachtetem Spike. Eine
+ausgeführte Richtung erhöht ihren lokalen Abzug um drei
+Punkte, eine blockierte Richtung um weitere sechs.
+Pro Beobachtung fällt der Abzug um einen Punkt und
+liegt bei der Auswahl zwischen null und 31.
+Zeigerpositionen gelangen nicht in diese Berechnung.
+Die getrennte Bewegung findet vor einem unabhängig
+gewählten Klick oder Radereignis statt.
+
+`--desktop-direction-regulation` aktiviert diese
+Auslese für ein absolutes Mausgerät mit
+`--split-desktop-motor`. Der optionale Zustand ist in
+Version 2 des CPU-Checkpoints enthalten. Die
+Standardauslese speichert weiterhin Version 1.
+Ein Neustart übernimmt die örtlichen Abzüge und die
+noch ausstehende Bestätigung der letzten Bewegung.
+Die archivierten Helligkeits- und Auslesevergleiche
+liegen unter `nerva-action-timing-IBUNpeiY`.
+
+```bash
+python3 -B -m observatory.pointer_audit "$ARCHIVED_BLOCK" \
+  --first 1152 --windows 128 --partial
+```

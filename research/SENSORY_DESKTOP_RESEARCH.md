@@ -335,3 +335,12 @@ selben Modellzustand alternative sensorische Eingaben
 für die Randblockade prüfen. Der rekonstruierte
 Modellzustand liegt unter
 `nerva-action-timing-IBUNpeiY/debian-stationary-1664`.
+
+Der erste vollständige Abschnitt nach der Wiederaufnahme
+endete bei Fenster 2.912 und 145,6 Sekunden kumulierter
+Modellzeit. Er enthielt 2.400 neue Beobachtungsfenster.
+Das Geräte-Audit bestätigte 418 Ortsänderungen, 542
+blockierte Bewegungen und 420 Klicks. Alle 2.400
+aufgezeichneten Entscheidungen stimmten mit dem nativen
+zweiten Modellprozess überein. Der gemeinsame Checkpoint
+ist der Ausgangspunkt für Abschnitt zwei.

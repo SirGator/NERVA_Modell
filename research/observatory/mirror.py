@@ -46,7 +46,8 @@ def check(source, dest, timeout, split=None):
             mismatch = [field for field in ("keys", "motor", "start", "end") if observed[field] != row[field]]
             check = dict(i=i, input=row["image"], executed=row["executed"], sent=row.get("sent"),
                          mismatch=mismatch, observed=observed)
-            if metadata["config"].get("blocked_motion_inhibition") is not None:
+            if (metadata["config"].get("blocked_motion_inhibition") is not None
+                    or metadata["config"].get("desktop_direction_regulation", False)):
                 check.update(blocked_feedback=blocked, blocked_motion=row.get("blocked_motion"))
             results.append(check)
             journal.store(dest / "checks.json.gz", results)

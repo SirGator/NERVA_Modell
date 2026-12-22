@@ -28,6 +28,7 @@ def model_settings(args):
                 pair_stdp=args.pair_stdp, distributed=args.distributed, motor_scale=args.motor_scale,
                 **({"rate_correction": True} if args.rate_correction else {}),
                 **({"split_desktop_motor": True} if args.split_desktop_motor else {}),
+                **({"desktop_direction_regulation": True} if args.desktop_direction_regulation else {}),
                 **({"blocked_motion_inhibition": args.blocked_motion_inhibition}
                    if args.blocked_motion_inhibition is not None else {}))
 
@@ -184,6 +185,8 @@ def run(args):
             raise ValueError("cannot add rate correction to an existing checkpoint")
         if args.split_desktop_motor and not old["config"].get("split_desktop_motor"):
             raise ValueError("cannot change the motor groups of an existing checkpoint")
+        if args.desktop_direction_regulation and not old["config"].get("desktop_direction_regulation"):
+            raise ValueError("cannot add direction regulation to an existing checkpoint")
         if (args.blocked_motion_inhibition is not None
                 and args.blocked_motion_inhibition != old["config"].get("blocked_motion_inhibition")):
             raise ValueError("cannot change blocked motion feedback on an existing checkpoint")
@@ -224,10 +227,13 @@ def run(args):
     if config.get("split_desktop_motor") and args.mode not in ("desktop", "desktop-peak"):
         raise ValueError("split desktop motor output requires desktop mouse keys")
     inhibition = config.get("blocked_motion_inhibition")
+    motion_feedback = inhibition is not None or config.get("desktop_direction_regulation", False)
+    if motion_feedback and not config.get("split_desktop_motor"):
+        raise ValueError("motion feedback requires separate desktop motor groups")
     if inhibition is not None and (
-        not config.get("split_desktop_motor") or not math.isfinite(inhibition) or inhibition <= 0
+        not math.isfinite(inhibition) or inhibition <= 0
     ):
-        raise ValueError("blocked motion requires split desktop motor and positive finite inhibition")
+        raise ValueError("blocked motion requires positive finite inhibition")
     iso = (state / "iso.sha256").read_text().split()[0]
     if parent and iso != old["iso"]:
         raise ValueError("checkpoint belongs to another guest image")
@@ -305,7 +311,7 @@ def run(args):
                 device = Device(stream, action)
                 if args.mode in ("pointer", "desktop", "desktop-peak"):
                     device.configure_pointer(old.get("pointer") if parent else None)
-                if inhibition is not None and device.pointer is None:
+                if motion_feedback and device.pointer is None:
                     raise ValueError("blocked motion feedback requires an absolute pointer")
                 recorder = None if args.decision_frames_only else Recorder(state, folder)
                 capture = nullcontext() if recorder is None else recorder.capture()
@@ -348,7 +354,7 @@ def run(args):
                                 row.update(formed=len(result["growth"]), removed=len(result["pruned"]),
                                            structure=result["structure"] is not None,
                                            identical=result.pop("identical", None))
-                                if inhibition is not None:
+                                if motion_feedback:
                                     row.update(blocked_feedback=blocked, blocked_motion=blocked_motion)
                                     blocked = blocked_motion
                                 journal.store(folder / "windows" / f"{index}.json.gz", result)
@@ -418,6 +424,8 @@ def main():
                         help="read one mouse channel and one ordinary key independently")
     parser.add_argument("--blocked-motion-inhibition", type=float,
                         help="local inhibitory pulse after a desktop direction hits the travel limit")
+    parser.add_argument("--desktop-direction-regulation", action="store_true",
+                        help="read directions separately with local use and travel-limit penalties")
     parser.add_argument("--social", choices=tuple(classroom.KEYS),
                         help="external classroom condition for task-free exploration")
     parser.add_argument("--partner-port", type=int, default=11434)

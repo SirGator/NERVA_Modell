@@ -100,7 +100,8 @@ def audit(folder):
     cursor, previous = 0, []
     pointer = [16384, 16384]
     blocked_feedback = None
-    inhibition = meta["config"].get("blocked_motion_inhibition")
+    motion_feedback = (meta["config"].get("blocked_motion_inhibition") is not None
+                       or meta["config"].get("desktop_direction_regulation", False))
     if fresh_file or continued:
         parent = Path(meta["parent"])
         if journal.fingerprint(parent / "meta.json") != meta["parent_hash"]:
@@ -151,7 +152,7 @@ def audit(folder):
                               for p, step in zip(pointer, DESKTOP_MOVES[key])]
                     if target == pointer:
                         counts["blocked_moves"] += 1
-                        if inhibition is not None:
+                        if motion_feedback:
                             blocked_motion = key
                     else:
                         counts["position_changes"] += 1
