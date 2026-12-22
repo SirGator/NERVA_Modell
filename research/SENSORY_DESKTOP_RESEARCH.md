@@ -3229,3 +3229,23 @@ Blocks. Dadurch wird der Einfluss
 des Ausgangszustands vom Einfluss
 der beiden konkret aufgezeichneten
 Eingabefolgen getrennt.
+
+Im ersten gekreuzten Replay blieb die
+positive Wirkung am späteren Zustand
+bei 706,4 Modellsekunden erhalten.
+Mit den Eingaben des früheren Blocks
+zählten die letzten 100 Fenster 4.396
+Motorspikes mit und 3.780 ohne
+Homöostase. Mit der eigenen Eingabefolge
+waren es 4.532 und 4.016. In allen
+Varianten blieben die 100 Fenster
+motorisch aktiv. Lokales Lernen und
+Metaplastizität liefen bei fester
+Topologie weiter. Die Aufzeichnung
+spielte auch die von ihr aufgezeichnete
+motorische Rückmeldung ein. Diese
+feste Rückmeldung ermöglicht einen
+Vergleich der Zustandsdynamik unter
+gleicher Eingabe. Verhalten mit
+geschlossener Rückkopplung erfordert
+einen eigenen Desktopvergleich.
