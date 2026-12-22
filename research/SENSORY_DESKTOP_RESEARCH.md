@@ -2830,3 +2830,33 @@ Die andere Vorgeschichte und
 Regelkonfiguration gegenüber Seed 54
 begrenzen die direkte Zuordnung
 eines Unterschieds zum Seed.
+
+Nach 50 Modellsekunden im zweiten
+Anschlussblock bestätigte der Geräte-Audit
+997 von 1.000 Aktionsfenstern mit
+Metaplastizität und 30 ohne. Im jüngsten
+Abschnitt sendete der adaptive Arm in allen
+200 Fenstern Aktionen und registrierte
+8.978 motorische Spikes. Der Kontrollarm
+sendete in drei Fenstern und registrierte
+acht motorische Spikes. Im adaptiven Arm
+führten 21 von 98 Zeigerbewegungen zur
+vorletzten Position zurück. Der Vergleich
+steht als `adaptive-second-paired-prefix-1000.json`
+im Ordner der Regelvergleiche.
+
+Ergänzend zum Replay aus dem früher
+gesicherten Seed-55-Checkpoint laufen
+zwei Vergleiche mit neu initialisierten
+Netzen. Seed 54 und Seed 55 erhalten
+dieselbe Modellkonfiguration und je
+160 vorgegebene Startbeobachtungen mit
+den dazugehörigen Aktionskopien. Von
+jedem so erzeugten Checkpoint laufen
+beide Regelarme über dieselben 400
+Anschlussbeobachtungen. Damit lässt
+sich der Seed-Vergleich unter einer
+gemeinsamen kurzen Vorgeschichte prüfen.
+Er bildet den wesentlich längeren
+Desktopvorlauf des ursprünglichen
+Seed-54-Checkpoints nicht nach.
