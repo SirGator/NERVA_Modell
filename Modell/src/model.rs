@@ -33,6 +33,8 @@ mod development_audit;
 mod development_policy;
 #[cfg(test)]
 mod formed_intervention_tests;
+#[cfg(test)]
+mod motor_current_tests;
 pub(crate) mod random;
 pub mod sensory;
 mod spatial;
@@ -137,6 +139,22 @@ pub fn motor_metaplasticity_config() -> nerva::learning::MetaplasticityConfig {
         reference_step: 0.00012,
         firing_tau_us: 2_000_000.0,
         firing_target_hz: 80.0,
+    }
+}
+
+fn local_homeostasis_config(enabled: bool) -> HomeostasisConfig {
+    HomeostasisConfig {
+        enabled,
+        update_interval_us: 100_000,
+        target_rate_hz: 8.0,
+        target_input_rate: 50.0,
+        intrinsic_adjustment_rate: 0.5,
+        structural_adjustment_rate: 0.002,
+        min_intrinsic_current: -10.0,
+        max_intrinsic_current: 20.0,
+        min_structural_drive: MIN_STRUCTURAL_DRIVE,
+        max_structural_drive: MAX_STRUCTURAL_DRIVE,
+        transition_width: 1.0,
     }
 }
 
@@ -379,7 +397,7 @@ impl Model {
                     cursor,
                 )
             };
-        let motor_neurons = network
+        let motor_neurons: Vec<_> = network
             .neurons()
             .filter(|neuron| neuron.role() == Some(NeuronRole::Motor))
             .map(|neuron| neuron.id())
@@ -471,21 +489,7 @@ impl Model {
         }
         let mut simulation = builder.build()?;
         {
-            let homeostasis = HomeostasisConfig {
-                enabled: config.homeostasis,
-                update_interval_us: 100_000,
-                target_rate_hz: 8.0,
-                target_input_rate: 50.0,
-                intrinsic_adjustment_rate: 0.5,
-                structural_adjustment_rate: 0.002,
-                min_intrinsic_current: -10.0,
-                max_intrinsic_current: 20.0,
-                min_structural_drive: MIN_STRUCTURAL_DRIVE,
-                max_structural_drive: MAX_STRUCTURAL_DRIVE,
-                // The maintenance response is smoothed around the local
-                // targets instead of switching abruptly.
-                transition_width: 1.0,
-            };
+            let homeostasis = local_homeostasis_config(config.homeostasis);
             homeostasis.validate()?;
             if config.homeostasis_scope != HomeostasisScope::All {
                 let population = simulation
@@ -497,6 +501,7 @@ impl Model {
                         HomeostasisScope::CoreSensor => {
                             processing.binary_search(id).is_ok() || id.0 < count
                         }
+                        HomeostasisScope::Motor => motor_neurons.contains(id),
                         HomeostasisScope::All => true,
                     })
                     .collect();
@@ -1018,6 +1023,63 @@ impl Model {
         Ok(())
     }
 
+    /// Frozen diagnostic adjustment of negative motor-cell current toward zero.
+    /// No weight, input event, topology or core-cell parameter is changed.
+    pub fn diagnostic_recover_motor_current(&mut self, fraction: f32) -> Result<usize> {
+        if self.config.learning || self.config.development || self.config.homeostasis {
+            return Err("motor current intervention requires frozen rules".into());
+        }
+        if !(0. ..=1.).contains(&fraction) {
+            return Err("motor current recovery must lie in 0..=1".into());
+        }
+        let mut changes = Vec::new();
+        for &id in &self.motor_neurons {
+            let current = self
+                .network()
+                .neuron(id)
+                .ok_or("missing motor cell")?
+                .intrinsic_current();
+            let recovered = current + fraction * (-current).max(0.);
+            if recovered != current {
+                changes.push((id, recovered));
+            }
+        }
+        if changes.is_empty() {
+            return Ok(0);
+        }
+        let mut simulation = self.simulation.diagnostic_fork()?;
+        for &(id, current) in &changes {
+            simulation.update_neuron(id, |neuron| neuron.set_intrinsic_current(current))?;
+        }
+        self.simulation = simulation;
+        Ok(changes.len())
+    }
+
+    /// Run the existing local maintenance clocks on motor cells of a frozen fork.
+    /// The zero current ceiling allows recovery from inhibition without adding tonic drive.
+    pub fn diagnostic_motor_homeostasis(&mut self, target_input_rate: f32) -> Result<()> {
+        if self.config.kind != ModelKind::Recurrent
+            || self.config.learning
+            || self.config.development
+            || self.config.homeostasis
+        {
+            return Err("motor homeostasis probe requires a frozen recurrent model".into());
+        }
+        let config = HomeostasisConfig {
+            target_input_rate,
+            max_intrinsic_current: 0.0,
+            ..local_homeostasis_config(true)
+        };
+        config.validate()?;
+        let mut simulation = self.simulation.diagnostic_fork()?;
+        simulation
+            .set_homeostasis_population(Some(self.motor_neurons.iter().copied().collect()))?;
+        self.simulation = simulation.with_homeostasis(LocalHomeostasis::new(&config))?;
+        self.config.homeostasis = true;
+        self.config.homeostasis_scope = HomeostasisScope::Motor;
+        Ok(())
+    }
+
     /// Select an existing homeostasis population at a fully frozen checkpoint.
     /// The native controller handles clock cancellation and fresh time anchors.
     pub fn set_checkpoint_homeostasis_scope(&mut self, scope: HomeostasisScope) -> Result<()> {
@@ -1041,6 +1103,7 @@ impl Model {
                                 || (n.role() == Some(NeuronRole::Sensory)
                                     && !self.action_copies.contains(&n.id()))
                         }
+                        HomeostasisScope::Motor => self.motor_neurons.contains(&n.id()),
                         HomeostasisScope::All => true,
                     })
                     .map(Neuron::id)

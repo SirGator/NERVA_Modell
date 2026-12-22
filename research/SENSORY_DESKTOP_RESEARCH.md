@@ -1112,3 +1112,77 @@ Median bei 0,928 und 0,890. In beiden Seeds wurde der
 adaptive Replay nach Fenster 320 aus dem gespeicherten
 Zustand fortgesetzt. Die physische Prüfung beider Seeds
 ist für den freigegebenen Vergleichsgast eingeplant.
+
+#### Szenenwechsel und motorische Erregbarkeit nach längerer Stille
+
+Die Gegenprobe kreuzte zwei CPU-Checkpoints desselben
+Gasts mit zwei archivierten Kamerafolgen. Jeder Zweig
+erhielt 64 Bilder ohne neue Aktionskopien. Die helle
+Firefox-Folge stammte aus dem ersten Block, die dunkle
+Abmeldefolge aus dem Anfang des dritten Blocks. Der
+späte Checkpoint mit der zugehörigen dunklen Folge
+reproduzierte alle 64 aufgezeichneten Befehle,
+Motorvektoren, Spikezahlen und Zeitgrenzen exakt.
+
+| Modellzeit am Start | Heller Firefox, aktive Fenster / Richtungsfenster | Dunkler Abmeldedialog, aktive Fenster / Richtungsfenster |
+| ---: | ---: | ---: |
+| 278,4 s | 55 / 6 | 0 / 0 |
+| 518,4 s | 18 / 0 | 0 / 0 |
+
+Eine helle Szene reaktivierte Teile der Ausgabe auch
+im späteren Zustand. Die mittlere Zahl der Sehrezeptor-
+und Kernspikes im hellen Arm blieb zwischen den
+Checkpoints ähnlich. Die Motorausgabe blieb dennoch
+schwächer. Die beobachtete Helligkeit und der
+fortgeschriebene Modellzustand tragen damit beide
+zum Aktivitätsausfall bei.
+
+Beim Checkpoint nach 518,4 Modellsekunden war der
+intrinsische Strom aller 105 Motorzellen negativ. Der
+Median lag bei −5,07 Potenzialeinheiten pro Sekunde.
+Die lokale Schätzung der Eingangsrate lag zwischen
+39,88 und 47,53. Bei geringer Ausgangsaktivität
+und einem Eingangs-Sollwert von 50 reagiert die
+vorhandene Homöostase auf diesen Bereich vor allem mit
+Strukturtrieb. Die Gegenprobe verschob nur den negativen
+Motorstrom in eingefrorenen Kopien in Richtung null.
+
+| Anteil des Stromabstands zu null | Heller Firefox, aktive Fenster / Richtungsfenster | Dunkler Abmeldedialog, aktive Fenster / Richtungsfenster |
+| ---: | ---: | ---: |
+| 0 % | 7 / 0 | 0 / 0 |
+| 12,5 % | 22 / 7 | 0 / 0 |
+| 50 % | 24 / 10 | 23 / 3 |
+| 100 % | 24 / 9 | 24 / 12 |
+
+Jeder Bildzweig lief über 24 Fenster. In einem zusätzlichen
+Zweig mit 24 schwarzen Kamerabildern blieb die
+Motorausgabe bei allen Stromeingriffen aus. Die Bilder
+wurden im Replay gehalten, die Gewichte blieben erhalten.
+Die getrennte motorische Homöostase kann mit denselben
+lokalen Uhren im eingefrorenen Modell auf einen
+niedrigeren Eingangs-Sollwert eingestellt werden. Eine
+Stromgrenze bei null begrenzt die Erholung auf den Abbau
+der Hemmung. Je Bedingung wurden 72 Fenster mit einem
+gehaltenen Dialogbild und separat 72 Fenster mit einem
+schwarzen Kontrollbild verarbeitet. Die lokalen Uhren
+liefen alle 100 ms. Der Feuerraten-Sollwert betrug 8 Hz.
+
+| Eingangs-Sollwert | Dialog, aktive Fenster / Richtungsfenster | Dialog, mittlerer Eigenstrom am Ende | Schwarz, aktive Fenster |
+| ---: | ---: | ---: | ---: |
+| 50 | 0 / 0 | −5,080 | 0 |
+| 35 | 62 / 21 | −0,483 | 0 |
+
+Bei 35 kam der erste Befehl im zehnten Fenster. Die
+Motorgewichtssumme blieb in beiden Armen bei 29,5494.
+Der Replay misst die Reaktion eines einzelnen
+fortgeschriebenen Zustands auf gehaltene Bilder. Die
+ausgegebenen Befehle wurden im Gast nicht ausgeführt.
+
+Die Kamera- und CPU-Fingerabdrücke sowie die
+Einzelantworten liegen unter
+`nerva-action-timing-IBUNpeiY/late-motor-recovery.859wlxli`.
+Aus diesem Verzeichnis lassen sich die archivierten
+JSON-Anfragen für die Gewichts- und Stromprobe direkt an
+`cargo run --locked --release --example motor_mass` im
+Verzeichnis `research` übergeben. Die Pfade in den Anfragen
+zeigen auf die erhaltenen lokalen Checkpoints und Bilder.

@@ -67,12 +67,7 @@ impl Scenario for PaddleBallRegulation {
         snapshot["protocol"] = json!("NERVA-Paddle-Ball-Regulation/1");
         if let Some((active, scope)) = regulation(&arm.name) {
             snapshot["rules"] = json!(active.map(rules));
-            snapshot["homeostasis_scope"] = json!(match scope {
-                HomeostasisScope::All => "all",
-                HomeostasisScope::Core => "core",
-                HomeostasisScope::Sensor => "sensor",
-                HomeostasisScope::CoreSensor => "core_sensor",
-            });
+            snapshot["homeostasis_scope"] = json!(scope.name());
         }
         snapshot
     }

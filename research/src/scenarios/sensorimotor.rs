@@ -82,12 +82,7 @@ fn scope_name(c: &Config) -> &'static str {
     if !c.homeostasis {
         return "off";
     }
-    match c.homeostasis_scope {
-        HomeostasisScope::All => "all",
-        HomeostasisScope::Sensor => "sensor",
-        HomeostasisScope::Core => "core",
-        HomeostasisScope::CoreSensor => "core_sensor",
-    }
+    c.homeostasis_scope.name()
 }
 
 /// Read-only homeostatic-current summaries. These never advance neuron state.
@@ -226,6 +221,7 @@ fn observe(
             HomeostasisScope::Sensor => [true, false, false, false],
             HomeostasisScope::Core => [false, true, false, false],
             HomeostasisScope::CoreSensor => [true, true, false, false],
+            HomeostasisScope::Motor => [false, false, true, false],
         }
     };
     if audit

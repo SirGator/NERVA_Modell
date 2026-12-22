@@ -445,9 +445,22 @@ Bildschirmrand blockiert.
 | Wirksame Zeigerbewegungen | 1.165 | 855 |
 | Blockierte Bewegungen | 35 | 345 |
 
-Die Startpixel waren identisch. Der physische Vergleich
-mit Seed 55 läuft. Die vollständigen Geräteprotokolle
-liegen im Unterverzeichnis `physical` des privaten Archivs.
+Der zweite gepaarte Versuch zeigte ebenfalls eine größere
+Vielfalt. Bei Seed 55 sank die Klickzahl und die Zahl der
+wirksamen Zeigerbewegungen nahm zu.
+
+| Maß für Seed 55 | Ratenkorrektur | Ratenkorrektur und Nutzungshemmung |
+| --- | ---: | ---: |
+| Verschiedene Handlungsmuster | 356 | 527 |
+| Links- und Rechtsklicks | 629 | 596 |
+| Abwärtsrollen | 7 | 198 |
+| Wirksame Zeigerbewegungen | 881 | 988 |
+| Blockierte Bewegungen | 319 | 212 |
+
+Die Startpixel waren in beiden Paaren identisch und der
+Geräte-Audit bestätigte alle 4.800 Fenster. Die vollständigen
+Geräteprotokolle liegen im Unterverzeichnis `physical` des
+privaten Archivs.
 
 | Arm | SHA-256 des Journals |
 | --- | --- |

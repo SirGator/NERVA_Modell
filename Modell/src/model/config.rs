@@ -15,6 +15,7 @@ pub enum HomeostasisScope {
     Sensor,
     Core,
     CoreSensor,
+    Motor,
 }
 
 impl HomeostasisScope {
@@ -24,6 +25,7 @@ impl HomeostasisScope {
             Self::Core => "core",
             Self::CoreSensor => "core_sensor",
             Self::Sensor => "sensor",
+            Self::Motor => "motor",
         }
     }
 }
@@ -32,10 +34,16 @@ impl std::str::FromStr for HomeostasisScope {
     type Err = &'static str;
 
     fn from_str(name: &str) -> std::result::Result<Self, Self::Err> {
-        [Self::All, Self::Core, Self::CoreSensor, Self::Sensor]
-            .into_iter()
-            .find(|scope| scope.name() == name)
-            .ok_or("homeostasis scope must be all, core, core_sensor or sensor")
+        [
+            Self::All,
+            Self::Core,
+            Self::CoreSensor,
+            Self::Sensor,
+            Self::Motor,
+        ]
+        .into_iter()
+        .find(|scope| scope.name() == name)
+        .ok_or("homeostasis scope must be all, core, core_sensor, sensor or motor")
     }
 }
 

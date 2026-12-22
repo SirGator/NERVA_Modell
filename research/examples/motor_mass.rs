@@ -23,6 +23,26 @@ struct Experiment {
     /// Optional interpolation toward each connection's initial weight.
     #[serde(default)]
     recovery: Vec<f32>,
+    /// Optional interpolation of negative motor-cell current toward zero.
+    #[serde(default)]
+    current_recovery: Vec<f32>,
+    /// Activate native motor-only maintenance with each tested adequate-input rate.
+    #[serde(default)]
+    motor_homeostasis_input_rates: Vec<f32>,
+}
+
+#[derive(Default)]
+struct Recovery<'a> {
+    weights: &'a [f32],
+    current: &'a [f32],
+    homeostasis_input_rates: &'a [f32],
+}
+
+#[derive(Clone, Copy)]
+enum Intervention {
+    Weight(f32),
+    Current(f32),
+    MotorHomeostasis(f32),
 }
 
 struct Contact {
@@ -130,7 +150,7 @@ fn panel(
     pending: &[Key],
     horizon: usize,
     split_desktop_motor: bool,
-    recovery: &[f32],
+    recovery: Recovery<'_>,
 ) -> Result<Value> {
     if images.is_empty() || horizon == 0 {
         return Err("empty probe".into());
@@ -179,21 +199,50 @@ fn panel(
     let mut arms = ["intact", "sham", "rescaled", "uniform", "initial"]
         .map(|name| (name.to_owned(), None))
         .to_vec();
-    for &fraction in recovery {
-        if !(0. < fraction && fraction < 1.) {
-            return Err("recovery fractions must be strictly between zero and one".into());
+    let doses = recovery
+        .weights
+        .iter()
+        .copied()
+        .map(Intervention::Weight)
+        .chain(recovery.current.iter().copied().map(Intervention::Current))
+        .chain(
+            recovery
+                .homeostasis_input_rates
+                .iter()
+                .copied()
+                .map(Intervention::MotorHomeostasis),
+        );
+    for intervention in doses {
+        let (prefix, value, valid) = match intervention {
+            Intervention::Weight(fraction) => {
+                ("recovery", fraction, 0. < fraction && fraction < 1.)
+            }
+            Intervention::Current(fraction) => {
+                ("current", fraction, 0. < fraction && fraction <= 1.)
+            }
+            Intervention::MotorHomeostasis(rate) => {
+                ("motor_homeostasis", rate, rate.is_finite() && rate >= 0.)
+            }
+        };
+        if !valid {
+            return Err(format!("invalid {prefix} value {value}").into());
         }
-        let name = format!("recovery_{fraction}");
+        let name = format!("{prefix}_{value}");
         if arms.iter().any(|(label, _)| label == &name) {
             return Err("duplicate recovery fraction".into());
         }
-        arms.push((name, Some(fraction)));
+        arms.push((name, Some(intervention)));
     }
-    'arms: for (arm, fraction) in arms {
+    'arms: for (arm, intervention) in arms {
+        let (weight_arm, fraction) = match intervention {
+            Some(Intervention::Weight(fraction)) => (arm.as_str(), Some(fraction)),
+            Some(Intervention::Current(_) | Intervention::MotorHomeostasis(_)) => ("intact", None),
+            None => (arm.as_str(), None),
+        };
         let mut targets = json!({});
         let mut edits = Vec::new();
         for ((key, group), state) in keys.iter().zip(&groups).zip(&local_state) {
-            match plan(&arm, group, upper, fraction) {
+            match plan(weight_arm, group, upper, fraction) {
                 Ok((weights, mut summary)) => {
                     summary["local_state"] = state.clone();
                     targets[key.qcode()] = summary;
@@ -207,11 +256,23 @@ fn panel(
             }
         }
         let mut branch = state.diagnostic_fork()?;
-        if arm != "intact" {
-            for (id, w) in edits {
-                branch.diagnostic_synapse_weight(id, w)?;
+        let changed_currents = match intervention {
+            Some(Intervention::Current(fraction)) => {
+                Some(branch.diagnostic_recover_motor_current(fraction)?)
             }
-        }
+            Some(Intervention::MotorHomeostasis(rate)) => {
+                branch.diagnostic_motor_homeostasis(rate)?;
+                None
+            }
+            _ => {
+                if arm != "intact" {
+                    for (id, w) in edits {
+                        branch.diagnostic_synapse_weight(id, w)?;
+                    }
+                }
+                None
+            }
+        };
         if arm == "sham" && !branch.same_replay_state(&state) {
             return Err("rewriting unchanged weights changed the state".into());
         }
@@ -232,11 +293,28 @@ fn panel(
                     step.keys
                 };
                 let codes: Vec<_> = selected.iter().map(|k| k.qcode()).collect();
-                sequence.push(json!({"keys":codes,"motor":motor}));
+                let mut row = json!({"keys":codes,"motor":motor});
+                if matches!(intervention, Some(Intervention::MotorHomeostasis(_))) {
+                    let current_sum: f64 = (first_motor..first_motor + keys.len())
+                        .map(|index| {
+                            probe
+                                .network()
+                                .neuron(NeuronId(index as u64))
+                                .expect("motor cell")
+                        })
+                        .map(|cell| f64::from(cell.intrinsic_current()))
+                        .sum();
+                    row["mean_motor_current"] = json!(current_sum / keys.len() as f64);
+                }
+                sequence.push(row);
             }
             responses.push(sequence);
         }
-        results[arm] = json!({"valid":true,"targets":targets,"responses":responses});
+        let mut result = json!({"valid":true,"targets":targets,"responses":responses});
+        if let Some(changed) = changed_currents {
+            result["changed_motor_currents"] = json!(changed);
+        }
+        results[arm] = result;
     }
     if results["intact"] != results["sham"] {
         return Err("sham responses diverged".into());
@@ -258,7 +336,11 @@ fn main() -> Result<()> {
         &feedback(&req.pending)?,
         req.horizon,
         req.settings.split_desktop_motor,
-        &req.recovery,
+        Recovery {
+            weights: &req.recovery,
+            current: &req.current_recovery,
+            homeostasis_input_rates: &req.motor_homeostasis_input_rates,
+        },
     )?;
     println!("{report}");
     Ok(())
@@ -318,7 +400,11 @@ mod tests {
             &[Key::A],
             2,
             false,
-            &[0.25],
+            Recovery {
+                weights: &[0.25],
+                current: &[1.0],
+                homeostasis_input_rates: &[35.0],
+            },
         )?;
         assert_eq!(result["intact"], result["sham"]);
         for name in [
@@ -328,6 +414,8 @@ mod tests {
             "uniform",
             "initial",
             "recovery_0.25",
+            "current_1",
+            "motor_homeostasis_35",
         ] {
             let arm = &result[name];
             assert_eq!(arm["valid"], true);
@@ -350,7 +438,15 @@ mod tests {
         model.diagnostic_motor_input(Key::Numpad2, 1_000, 2.)?;
         model.diagnostic_motor_input(Key::Numpad5, 2_000, 2.)?;
         let frame = Frame::new(8, 8, [0; 192].to_vec())?;
-        let result = panel(model, settings.build()?, &[frame], &[], 1, true, &[])?;
+        let result = panel(
+            model,
+            settings.build()?,
+            &[frame],
+            &[],
+            1,
+            true,
+            Recovery::default(),
+        )?;
         assert_eq!(
             result["intact"]["responses"][0][0]["keys"],
             json!(["kp_2", "kp_5"])
