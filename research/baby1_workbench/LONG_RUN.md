@@ -1768,3 +1768,29 @@ Das ist eine Aussage über gespeicherte Quorumszeiten.
 Die Wirkung einer solchen Auswahl auf nachfolgende
 Sensorbilder und lokale Gewichtsänderungen bleibt
 im geschlossenen VM-Lauf zu prüfen.
+
+## Nativer Vergleich mit 15 µs Quorumsfenster
+
+Der Arm `joint-quorum-window` verwendet dieselbe
+lokale Lernkonfiguration wie `joint-tie-break`.
+Er lost unter allen Quoren bis einschließlich
+15 µs nach dem ersten aus. Bei einem einzigen
+Kandidaten wählt er ihn direkt. Ohne Quorum wartet er.
+Der Abstand folgt aus dem vorherigen Audit des
+plastischen Arms. Der Modus verwendet bei der
+Auswahl weder Cursorposition noch Funktionsbelege.
+
+Der Vergleich verwendet Seed 90602, identische
+Gastkomponenten und denselben nativen Build für beide
+Arme. Beide Läufe zielen auf 25.000 Schritte. Das
+gepaarte Audit prüft alle 2.500 Schritte, vergleicht
+Startbild und Graphinventar und validiert die
+gewählte Aktion gegen die aufgezeichneten
+Quorumszeiten. Das lokale Versuchsverzeichnis
+`baby1-quorum-window.0rrutttj` enthält den verwendeten
+Build und beide Kommandozeilen.
+
+```sh
+python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
+  --seed 90602 --at-step 25000 --from-step 22500 --quorum-window
+```

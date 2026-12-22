@@ -7,7 +7,7 @@ from pathlib import Path
 from baby0.state import load
 from baby0.vm import require
 
-from .study import MOTOR_ADAPTATION_ARMS, audit
+from .study import MOTOR_ADAPTATION_ARMS, QUORUM_WINDOW_ARM, audit
 
 
 ARMS = ("joint-tie-break", "frozen", "random")
@@ -15,8 +15,9 @@ ARMS = ("joint-tie-break", "frozen", "random")
 
 def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptation=False,
                         include_controls=False, cycle_control=False, motor_duration=False,
-                        motor_threshold=False, from_step=None):
-    require(sum((motor_feedback, motor_adaptation, cycle_control, motor_duration, motor_threshold)) <= 1,
+                        motor_threshold=False, quorum_window=False, from_step=None):
+    require(sum((motor_feedback, motor_adaptation, cycle_control, motor_duration,
+                 motor_threshold, quorum_window)) <= 1,
             "choose one motor intervention")
     require(not include_controls or motor_adaptation, "controls require motor adaptation")
     summaries = []
@@ -27,6 +28,9 @@ def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptat
     elif motor_threshold:
         arms = [(root / "adaptation", MOTOR_ADAPTATION_ARMS[0], False),
                 (root / "slow-threshold", MOTOR_ADAPTATION_ARMS[2], False)]
+    elif quorum_window:
+        arms = [(root / "native", "joint-tie-break", False),
+                (root / "quorum-window", QUORUM_WINDOW_ARM, False)]
     elif cycle_control:
         arms = [(root / folder, "joint-motor-adaptation", False)
                 for folder in ("adaptation", "cycle-control")]
@@ -49,7 +53,7 @@ def compare_checkpoints(root, seed, step, *, motor_feedback=False, motor_adaptat
         require(summary["seed"] == seed and summary["arm"] == arm, "unexpected seed or arm")
         require(cfg.get("motor_feedback", False) is feedback,
                 "unexpected motor feedback configuration")
-        if motor_duration or motor_threshold:
+        if motor_duration or motor_threshold or quorum_window:
             require(not cfg.get("reachable_quorum") and not cfg.get("avoid_position_cycle"),
                     "motor comparison requires native actions")
         excluded = {"arm", "motor_feedback"}
@@ -100,6 +104,8 @@ def main():
                         help="compare one-step and two-step native motor adaptation")
     motors.add_argument("--motor-threshold", action="store_true",
                         help="compare default and slow intrinsic motor-threshold adaptation")
+    motors.add_argument("--quorum-window", action="store_true",
+                        help="compare exact ties with the native 15-microsecond quorum window")
     parser.add_argument("--include-controls", action="store_true",
                         help="also audit frozen and random runs alongside motor adaptation")
     args = parser.parse_args()
@@ -110,6 +116,7 @@ def main():
         motor_adaptation=args.motor_adaptation, include_controls=args.include_controls,
         cycle_control=args.cycle_control, motor_duration=args.motor_duration,
         motor_threshold=args.motor_threshold,
+        quorum_window=args.quorum_window,
         from_step=args.from_step
     ), indent=2))
 

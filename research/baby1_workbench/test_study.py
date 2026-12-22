@@ -15,7 +15,7 @@ from .motors import summarize
 from .report import compare
 from .study import (
     FOLLOWUP_ARMS, MAX_JOURNAL_BYTES, MOTOR_ADAPTATION_ARMS, STEP_US, cycle_exit_action, earliest_group,
-    reachable_action, reachable_quorum_delays, stationary_action_reentry, validate_click,
+    earliest_group, reachable_action, reachable_quorum_delays, stationary_action_reentry, validate_click,
 )
 
 from .workflow import NoteWorkflow
@@ -48,6 +48,12 @@ class ClickReceipts(unittest.TestCase):
 
 
 class ReachableQuorum(unittest.TestCase):
+    def test_quorum_window_includes_boundary_and_excludes_late_actions(self):
+        result = {"quorum_us": [100, 115, 116, None, None, None, None]}
+        self.assertEqual(earliest_group(result), ("left",))
+        self.assertEqual(earliest_group(result, window_us=15), ("left", "right"))
+        self.assertEqual(earliest_group({"quorum_us": [None] * 7}, window_us=15), ())
+
     def test_quorum_delays_distinguish_stationary_and_displacing_actions(self):
         xy = (80, 200)
         self.assertEqual(reachable_quorum_delays(

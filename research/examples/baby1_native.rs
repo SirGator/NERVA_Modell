@@ -54,6 +54,7 @@ const EFFECTORS: usize = ACTIONS.len() - 1;
 const COMPETITORS: usize = MOTOR + EFFECTORS * PER_ACTION;
 const CELLS: usize = COMPETITORS + EFFECTORS;
 const STEP_US: u64 = 24_000;
+const MOTOR_QUORUM_WINDOW_US: u64 = 15;
 const MAX_FILE: u64 = 64 * 1024 * 1024;
 const MAGIC: &[u8] = b"BABY1\x01";
 
@@ -73,6 +74,8 @@ enum Mode {
     JointMotorAdaptationTwoStep,
     #[serde(rename = "joint-motor-slow-threshold")]
     JointMotorSlowThreshold,
+    #[serde(rename = "joint-quorum-window")]
+    JointQuorumWindow,
 }
 
 impl Mode {
@@ -81,7 +84,7 @@ impl Mode {
     }
 
     fn breaks_ties(self) -> bool {
-        self == Self::JointTieBreak || self.adapts_motor()
+        matches!(self, Self::JointTieBreak | Self::JointQuorumWindow) || self.adapts_motor()
     }
 
     fn adapts_motor(self) -> bool {
@@ -424,6 +427,18 @@ impl Agent {
         let native = leading.filter(|_| early.peek().is_none()).unwrap_or(EFFECTORS);
         let selected = match self.mode {
             Mode::Random => self.draw_action(ACTIONS.len()),
+            Mode::JointQuorumWindow => {
+                let eligible: Vec<_> = motor_quorum.into_iter().enumerate()
+                    .filter(|&(_, time)| matches!((first, time), (Some(first), Some(time))
+                        if time - first <= MOTOR_QUORUM_WINDOW_US))
+                    .map(|(index, _)| index)
+                    .collect();
+                match eligible.as_slice() {
+                    [] => EFFECTORS,
+                    [only] => *only,
+                    _ => eligible[self.draw_action(eligible.len())],
+                }
+            }
             mode if mode.breaks_ties() && native == EFFECTORS && leading.is_some() =>
             {
                 let tied: Vec<_> = leading.into_iter().chain(early).collect();

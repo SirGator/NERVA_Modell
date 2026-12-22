@@ -25,20 +25,22 @@ MAX_JOURNAL_BYTES = 8 * 1024**3
 ORIGINS = ((340, 194), (340, 394), (940, 394))
 ARMS = ("joint", "frozen", "random")
 FOLLOWUP_ARMS = ("joint", "joint-tie-break", "random")
+QUORUM_WINDOW_ARM = "joint-quorum-window"
+QUORUM_WINDOW_US = 15
 MOTOR_ACTIONS = ("left", "right", "up", "down", "click", "a", "b")
 MOTOR_ADAPTATION_ARMS = (
     "joint-motor-adaptation", "joint-motor-adaptation-two-step", "joint-motor-slow-threshold",
 )
-TIE_BREAK_ARMS = {"joint-tie-break", *MOTOR_ADAPTATION_ARMS}
+TIE_BREAK_ARMS = {"joint-tie-break", QUORUM_WINDOW_ARM, *MOTOR_ADAPTATION_ARMS}
 LEARNING_ARMS = {"joint", *TIE_BREAK_ARMS}
 
 
-def earliest_group(result):
+def earliest_group(result, *, window_us=0):
     quorums = result["quorum_us"]
     require(len(quorums) == len(MOTOR_ACTIONS), "wrong motor quorum count")
     earliest = min((value for value in quorums if value is not None), default=None)
     return tuple(action for action, value in zip(MOTOR_ACTIONS, quorums, strict=True)
-                 if value is not None and value == earliest)
+                 if value is not None and value - earliest <= window_us)
 
 
 def validate_click(event):
@@ -331,7 +333,10 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                 eligible = earliest_group(result)
                 strict = eligible[0] if len(eligible) == 1 else "wait"
                 require(result["native"] == strict, "native quorum readout differs")
-                if cfg["arm"] in TIE_BREAK_ARMS and len(eligible) > 1:
+                if cfg["arm"] == QUORUM_WINDOW_ARM:
+                    candidates = earliest_group(result, window_us=QUORUM_WINDOW_US)
+                    require(action in (candidates or ("wait",)), "action escaped the quorum window")
+                elif cfg["arm"] in TIE_BREAK_ARMS and len(eligible) > 1:
                     require(action in eligible, "tie resolution escaped the earliest group")
                 elif cfg["arm"] != "random":
                     require(action == strict, "external action")
@@ -506,7 +511,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--seed", type=int, default=90601)
-    parser.add_argument("--arm", choices=tuple(dict.fromkeys((*ARMS, *FOLLOWUP_ARMS, *MOTOR_ADAPTATION_ARMS))), default="joint")
+    parser.add_argument("--arm", choices=tuple(dict.fromkeys((
+        *ARMS, *FOLLOWUP_ARMS, *MOTOR_ADAPTATION_ARMS, QUORUM_WINDOW_ARM,
+    ))), default="joint")
     parser.add_argument("--block-steps", type=int, default=12)
     parser.add_argument("--steps", type=int, default=72)
     parser.add_argument("--every", type=int, default=36)
