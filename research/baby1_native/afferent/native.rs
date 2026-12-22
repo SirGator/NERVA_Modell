@@ -99,6 +99,7 @@ impl Projection {
             random: parent.random,
             blocked_groups: [None; 2],
             motor_regulation_us: Default::default(),
+            adapting_receptors: None,
             tissue,
         })
     }

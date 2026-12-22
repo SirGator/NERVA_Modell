@@ -85,6 +85,8 @@ enum Mode {
     JointMotorRegulation,
     #[serde(rename = "joint-motor-homeostasis")]
     JointMotorHomeostasis,
+    #[serde(rename = "joint-sensory-adaptation")]
+    JointSensoryAdaptation,
 }
 
 impl Mode {
@@ -100,7 +102,7 @@ impl Mode {
         match self {
             Self::JointQuorumWindow | Self::JointBlockedQuorumRecovery
             | Self::JointBlockedQuorumRecoveryTwoStep | Self::JointMotorRegulation
-            | Self::JointMotorHomeostasis => Some(15),
+            | Self::JointMotorHomeostasis | Self::JointSensoryAdaptation => Some(15),
             Self::JointQuorumWindow22 => Some(22),
             _ => None,
         }
@@ -120,7 +122,7 @@ impl Mode {
     }
 
     fn regulates_motor(self) -> bool {
-        matches!(self, Self::JointMotorRegulation | Self::JointMotorHomeostasis)
+        matches!(self, Self::JointMotorRegulation | Self::JointMotorHomeostasis | Self::JointSensoryAdaptation)
     }
 
     fn motor_threshold_adaptation(self) -> (f32, f32) {
@@ -360,13 +362,26 @@ fn layout(sim: &Tissue) -> (usize, usize, u64) {
 
 fn transduce(rgb: &[u8], width: usize, height: usize) -> Result<Vec<(u64, usize)>> {
     let mut receptors = Receptors::new(Grid::new(8, 8)?);
+    receptor_pulses(&mut receptors, rgb, width, height, 0.0)
+}
+
+fn receptor_pulses(
+    receptors: &mut Receptors,
+    rgb: &[u8],
+    width: usize,
+    height: usize,
+    residual_gain: f32,
+) -> Result<Vec<(u64, usize)>> {
     let x = receptors.pool(rgb, width, height)?;
+    let signals = receptors.tick(&x, true).ok_or("receptors disabled")?;
     let mut pulses = Vec::new();
-    let contrast = receptors
-        .tick(&x, true)
-        .ok_or("receptors disabled")?
-        .contrast;
-    for (a, v) in contrast.into_iter().enumerate() {
+    for (a, (contrast, residual)) in signals
+        .contrast
+        .into_iter()
+        .zip(signals.centred_residual)
+        .enumerate()
+    {
+        let v = contrast + residual_gain * residual;
         if v.abs() >= 0.013 {
             let address = 2 * a + usize::from(v < 0.);
             let t = 250 + ((1. - (v.abs() / 0.20).min(1.)) * 1_150.) as u64;
@@ -384,6 +399,7 @@ const REGULATION_DECAY_US: u16 = 8;
 const REGULATION_USE_US: u16 = 48;
 const REGULATION_BLOCKED_US: u16 = 96;
 const REGULATION_LIMIT_US: u16 = 512;
+const SENSORY_RESIDUAL_GAIN: f32 = 4.0;
 
 #[derive(Serialize, Deserialize)]
 struct Agent {
@@ -395,10 +411,15 @@ struct Agent {
     blocked_groups: [Option<usize>; 2],
     #[serde(skip)]
     motor_regulation_us: [u16; EFFECTORS],
+    #[serde(skip)]
+    adapting_receptors: Option<Receptors>,
 }
 
 impl Agent {
     fn new(seed: u64, mode: Mode, competition: Competition) -> Result<Self> {
+        let adapting_receptors = (mode == Mode::JointSensoryAdaptation)
+            .then(|| Grid::new(8, 8).map(Receptors::new))
+            .transpose()?;
         Ok(Self {
             mode,
             clock: 0,
@@ -406,6 +427,7 @@ impl Agent {
             tissue: build(seed, mode, competition)?,
             blocked_groups: [None; 2],
             motor_regulation_us: [0; EFFECTORS],
+            adapting_receptors,
         })
     }
 
@@ -422,7 +444,10 @@ impl Agent {
         mut handles: impl FnMut(&ObservationEvent) -> bool,
     ) -> Result<Value> {
         let origin = self.clock.checked_mul(STEP_US).ok_or("frame clock")?;
-        let pulses = transduce(rgb, width, height)?;
+        let pulses = match &mut self.adapting_receptors {
+            Some(receptors) => receptor_pulses(receptors, rgb, width, height, SENSORY_RESIDUAL_GAIN)?,
+            None => transduce(rgb, width, height)?,
+        };
         for &(t, a) in &pulses {
             self.tissue
                 .schedule_external_input(SimTime(origin + t), nid(a), 1.125)?;
@@ -630,6 +655,7 @@ impl Agent {
             || self.tissue.network().neuron_count() != CELLS
             || self.tissue.learning_enabled() != self.mode.learns()
             || self.tissue.homeostasis_enabled() != (self.mode == Mode::JointMotorHomeostasis)
+            || self.adapting_receptors.is_some() != (self.mode == Mode::JointSensoryAdaptation)
             || self.motor_regulation_us.iter().any(|&value| {
                 value > REGULATION_LIMIT_US
                     || (value > 0 && (!self.mode.regulates_motor() || self.clock == 0))
@@ -652,9 +678,7 @@ impl Agent {
         for group in &self.blocked_groups[..self.mode.blocked_quorum_recovery_steps()] {
             data.extend(postcard::to_stdvec(group)?);
         }
-        if self.mode.regulates_motor() {
-            data.extend(postcard::to_stdvec(&self.motor_regulation_us)?);
-        }
+        self.append_regulation_state(&mut data)?;
         let mut file = OpenOptions::new().create_new(true).write(true).open(path)?;
         file.write_all(MAGIC)?;
         file.write_all(&digest(&data).to_le_bytes())?;
@@ -676,14 +700,35 @@ impl Agent {
         for group in &mut state.blocked_groups[..state.mode.blocked_quorum_recovery_steps()] {
             (*group, rest) = postcard::take_from_bytes(rest)?;
         }
-        if state.mode.regulates_motor() {
-            (state.motor_regulation_us, rest) = postcard::take_from_bytes(rest)?;
-        }
+        let rest = state.restore_regulation_state(rest)?;
         if !rest.is_empty() {
             return Err("checkpoint trailing bytes".into());
         }
         state.validate()?;
         Ok(state)
+    }
+
+    fn append_regulation_state(&self, data: &mut Vec<u8>) -> Result<()> {
+        if self.mode.regulates_motor() {
+            data.extend(postcard::to_stdvec(&self.motor_regulation_us)?);
+        }
+        if let Some(receptors) = &self.adapting_receptors {
+            data.extend(postcard::to_stdvec(receptors.history())?);
+        }
+        Ok(())
+    }
+
+    fn restore_regulation_state<'a>(&mut self, mut tail: &'a [u8]) -> Result<&'a [u8]> {
+        if self.mode.regulates_motor() {
+            (self.motor_regulation_us, tail) = postcard::take_from_bytes(tail)?;
+        }
+        if self.mode == Mode::JointSensoryAdaptation {
+            let (history, rest) = postcard::take_from_bytes(tail)?;
+            let receptors = Receptors::restore(Grid::new(8, 8)?, history, self.clock > 0)?;
+            self.adapting_receptors = Some(receptors);
+            tail = rest;
+        }
+        Ok(tail)
     }
 }
 
@@ -858,6 +903,46 @@ mod tests {
         for _ in 0..8 {
             assert_eq!(restored.observe(&frame, 8, 8, false)?, agent.observe(&frame, 8, 8, false)?);
         }
+        Ok(())
+    }
+
+    #[test]
+    fn sensory_adaptation_preserves_the_graph_and_resumes_its_local_traces() -> Result<()> {
+        let mut agent = Agent::new(90602, Mode::JointSensoryAdaptation, Competition::Baseline)?;
+        let mut control = Agent::new(90602, Mode::JointMotorRegulation, Competition::Baseline)?;
+        assert_eq!(layout(&agent.tissue), layout(&control.tissue));
+        let mut frame = [32; 192];
+        let first = agent.observe(&frame, 8, 8, false)?;
+        let baseline = control.observe(&frame, 8, 8, false)?;
+        assert_eq!(first["hashes"], baseline["hashes"]);
+        assert_eq!(first["action"], baseline["action"]);
+
+        frame[47] = 45;
+        let changed = agent.observe(&frame, 8, 8, false)?;
+        let baseline = control.observe(&frame, 8, 8, false)?;
+        assert!(changed["receptor_pulses"].as_u64() > baseline["receptor_pulses"].as_u64());
+        assert_ne!(changed["hashes"][0], baseline["hashes"][0]);
+
+        let path = std::env::temp_dir().join(format!("baby1-sensory-trace-{}.ndm", std::process::id()));
+        agent.save(&path)?;
+        let result = Agent::resume(&path);
+        std::fs::remove_file(path)?;
+        let mut restored = result?;
+        for value in [45, 37, 32, 63] {
+            frame[47] = value;
+            assert_eq!(agent.observe(&frame, 8, 8, false)?, restored.observe(&frame, 8, 8, false)?);
+        }
+
+        // The extra transient disappears under a sustained, unchanged input.
+        let receptors = agent.adapting_receptors.as_mut().unwrap();
+        let stationary = transduce(&frame, 8, 8)?;
+        let initial = receptor_pulses(receptors, &frame, 8, 8, SENSORY_RESIDUAL_GAIN)?;
+        assert_ne!(initial, stationary);
+        let mut settled = initial;
+        for _ in 0..256 {
+            settled = receptor_pulses(receptors, &frame, 8, 8, SENSORY_RESIDUAL_GAIN)?;
+        }
+        assert_eq!(settled, stationary);
         Ok(())
     }
 

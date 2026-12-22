@@ -97,19 +97,50 @@ pub struct Signals {
     pub centred_residual: Vec<f32>,
 }
 
-pub struct Receptors {
-    grid: Grid,
+#[derive(Default, serde::Deserialize, serde::Serialize)]
+pub struct ReceptorHistory {
     trace: Vec<f32>,
     previous: Vec<f32>,
+}
+
+pub struct Receptors {
+    grid: Grid,
+    history: ReceptorHistory,
 }
 
 impl Receptors {
     pub fn new(grid: Grid) -> Self {
         Self {
             grid,
-            trace: Vec::new(),
-            previous: Vec::new(),
+            history: ReceptorHistory::default(),
         }
+    }
+
+    pub fn history(&self) -> &ReceptorHistory {
+        &self.history
+    }
+
+    pub fn restore(
+        grid: Grid,
+        history: ReceptorHistory,
+        observed: bool,
+    ) -> Result<Self, &'static str> {
+        let expected = if observed {
+            grid.width * grid.height * CHANNELS
+        } else {
+            0
+        };
+        if history.trace.len() != expected
+            || history.previous.len() != expected
+            || history
+                .trace
+                .iter()
+                .chain(&history.previous)
+                .any(|x| !(0.0..=1.0).contains(x))
+        {
+            return Err("invalid receptor history");
+        }
+        Ok(Self { grid, history })
     }
 
     pub fn pool(&self, rgb: &[u8], width: usize, height: usize) -> Result<Vec<f32>, &'static str> {
@@ -119,21 +150,22 @@ impl Receptors {
     // One digital receptor sample per invocation. Discarding an emission does
     // not skip the local time step. Callers must supply the validated pool.
     pub fn tick(&mut self, input: &[f32], emit: bool) -> Option<Signals> {
-        if self.trace.is_empty() {
-            self.trace.extend_from_slice(input);
-            self.previous.extend_from_slice(input);
+        let ReceptorHistory { trace, previous } = &mut self.history;
+        if trace.is_empty() {
+            trace.extend_from_slice(input);
+            previous.extend_from_slice(input);
         }
         let output = emit.then(|| {
             let residual = input
                 .iter()
-                .zip(&self.trace)
+                .zip(trace.iter())
                 .map(|(&x, &b)| x - b)
                 .collect::<Vec<_>>();
             Signals {
                 absolute: input.to_vec(),
                 difference: input
                     .iter()
-                    .zip(&self.previous)
+                    .zip(previous.iter())
                     .map(|(&x, &last)| x - last)
                     .collect(),
                 contrast: self.grid.contrast(input),
@@ -141,10 +173,10 @@ impl Receptors {
                 residual,
             }
         });
-        for (b, &x) in self.trace.iter_mut().zip(input) {
+        for (b, &x) in trace.iter_mut().zip(input) {
             *b += ALPHA * (x - *b);
         }
-        self.previous.copy_from_slice(input);
+        previous.copy_from_slice(input);
         output
     }
 }

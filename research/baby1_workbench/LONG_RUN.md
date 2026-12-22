@@ -3406,6 +3406,39 @@ Abschnitt in keinem Arm zusammengesetzt oder gesendet. Die Wirkung
 auf Bewegungszyklen blieb sichtbar. Die Wahl der Funktionen war
 weiterhin auf einen Aufruf konzentriert.
 
+### Lokale rezeptive Adaption bei gleicher Motorregulation
+
+`joint-sensory-adaptation` kombiniert den räumlichen Kontrast mit
+dem vierfachen räumlich zentrierten Residuum der vorhandenen
+Rezeptorspur. Pro RGB-Kanal und Rasterfeld aktualisiert sich die
+Spur mit Faktor 1/16 pro Modellschritt. Die erste Beobachtung
+initialisiert die Spur, sodass sie dieselben Impulse wie der
+Kontrollarm auslöst. Die Variante verwendet den bestehenden Graphen,
+die Motorregulation und lokale Plastizität. Die Impulse stammen aus
+RGB und der eigenen Rezeptorspur. Der Checkpoint speichert die
+Spur und die letzte Beobachtung des Rezeptors.
+
+Die Sensorwahl stützt sich auf 2.500 archivierte Schritte aus
+`baby1-painted-cursor.39DZlcW9/first`. Für dieselbe Spur wurden
+echtes Folgebild und Wiederholung des Ausgangsbilds verglichen.
+Bei Verstärkung vier unterschieden sich die Impulse bei 1.617
+von 1.619 Bewegungen, gegenüber 1.607 ohne zeitliche Adaption.
+Alle 794 blockierten Bewegungen hatten in diesem Archiv identische
+Vorher-Nachher-Bilder. Die Zahl der Impulse je Bild stieg im
+Median von 100 auf 110. Die Reihe enthielt einen sichtbaren
+Funktionsaufruf und trägt daher vor allem eine Aussage zur
+sensorischen Bewegungsantwort. Rohwerte und Analyse liegen unter
+`baby1-sensory-adaptation.UFIaoBt1/archived-receptor-responses.json`.
+
+Seed 90602 wurde in zwei Offline-Gästen bis Schritt 24 ausgeführt
+und nach Schritt 12 aus den gespeicherten Zuständen fortgesetzt.
+Das native Replay reproduzierte beide Journale. In beiden Armen
+wurden drei sichtbare Funktionsaufrufe und null Sendungen des
+Zieltexts gezählt. Der Versuch prüft die technische Integration
+einschließlich Wiederaufnahme. Ein Verhaltenseffekt erfordert
+einen längeren gepaarten Lauf. Der passende Bericht verwendet
+`baby1_workbench.checkpoint_report --sensory-adaptation`.
+
 ### Gemeinsamer Zwei-Stunden-Checkpoint der Phase C
 
 Die drei Arme des Versuchs `baby1-power-manager.B0kTff1v`

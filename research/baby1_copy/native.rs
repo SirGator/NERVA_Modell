@@ -115,6 +115,7 @@ impl AcknowledgedAgent {
             random: baseline.random,
             blocked_groups: [None; 2],
             motor_regulation_us: Default::default(),
+            adapting_receptors: baseline.adapting_receptors,
             tissue,
         };
         Ok(Self {
@@ -225,6 +226,7 @@ impl AcknowledgedAgent {
             || self.base.tissue.network().neuron_count() != COPY_CELLS
             || self.base.tissue.learning_enabled() != self.base.mode.learns()
             || self.base.tissue.homeostasis_enabled() != (self.base.mode == Mode::JointMotorHomeostasis)
+            || self.base.adapting_receptors.is_some() != (self.base.mode == Mode::JointSensoryAdaptation)
             || self.base.tissue.network().synapse_count()
                 != self.first_copy_edge + COPY_COUNT * BANK
             || self
@@ -239,8 +241,8 @@ impl AcknowledgedAgent {
     fn save(&self, path: &Path) -> Result<()> {
         self.validate()?;
         let mut payload = postcard::to_stdvec(self)?;
-        if self.base.mode == Mode::JointMotorHomeostasis {
-            payload.extend(postcard::to_stdvec(&self.base.motor_regulation_us)?);
+        if matches!(self.base.mode, Mode::JointMotorHomeostasis | Mode::JointSensoryAdaptation) {
+            self.base.append_regulation_state(&mut payload)?;
         }
         let mut file = OpenOptions::new().create_new(true).write(true).open(path)?;
         file.write_all(COPY_MAGIC)?;
@@ -260,8 +262,8 @@ impl AcknowledgedAgent {
             return Err("checkpoint checksum".into());
         }
         let (mut agent, mut tail) = postcard::take_from_bytes::<Self>(payload)?;
-        if agent.base.mode == Mode::JointMotorHomeostasis {
-            (agent.base.motor_regulation_us, tail) = postcard::take_from_bytes(tail)?;
+        if matches!(agent.base.mode, Mode::JointMotorHomeostasis | Mode::JointSensoryAdaptation) {
+            tail = agent.base.restore_regulation_state(tail)?;
         }
         if !tail.is_empty() {
             return Err("checkpoint trailing bytes".into());
@@ -351,26 +353,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn action_copy_composes_with_motor_homeostasis_across_checkpoints() -> Result<()> {
-        let mut agent = AcknowledgedAgent::new(
-            90602,
-            Mode::JointMotorHomeostasis,
-            Competition::Baseline,
-            CopyPolicy::Immediate,
-        )?;
-        let frame = std::array::from_fn::<_, 192, _>(|index| (123 + index * 87) as u8);
-        for _ in 0..6 {
-            agent.observe(&frame, 8, 8, false)?;
+    fn action_copy_composes_with_regulation_across_checkpoints() -> Result<()> {
+        for mode in [Mode::JointMotorHomeostasis, Mode::JointSensoryAdaptation] {
+            let mut agent = AcknowledgedAgent::new(
+                90602,
+                mode,
+                Competition::Baseline,
+                CopyPolicy::Immediate,
+            )?;
+            let mut frame = std::array::from_fn::<_, 192, _>(|index| (123 + index * 87) as u8);
+            for value in 80..86 {
+                frame[12] = value;
+                agent.observe(&frame, 8, 8, false)?;
+            }
+            assert_eq!(agent.base.tissue.homeostasis_enabled(), mode == Mode::JointMotorHomeostasis);
+            agent.base.add_motor_regulation(1, REGULATION_USE_US);
+            let path = std::env::temp_dir().join(format!("baby1-copy-regulation-{}.ndm", std::process::id()));
+            agent.save(&path)?;
+            let result = AcknowledgedAgent::resume(&path);
+            std::fs::remove_file(path)?;
+            let mut restored = result?;
+            assert_eq!(restored.base.motor_regulation_us, agent.base.motor_regulation_us);
+            assert_eq!(restored.observe(&frame, 8, 8, false)?, agent.observe(&frame, 8, 8, false)?);
         }
-        assert!(agent.base.tissue.homeostasis_enabled());
-        agent.base.add_motor_regulation(1, REGULATION_USE_US);
-        let path = std::env::temp_dir().join(format!("baby1-copy-homeostasis-{}.ndm", std::process::id()));
-        agent.save(&path)?;
-        let result = AcknowledgedAgent::resume(&path);
-        std::fs::remove_file(path)?;
-        let mut restored = result?;
-        assert_eq!(restored.base.motor_regulation_us, agent.base.motor_regulation_us);
-        assert_eq!(restored.observe(&frame, 8, 8, false)?, agent.observe(&frame, 8, 8, false)?);
         Ok(())
     }
 }
