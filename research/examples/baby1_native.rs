@@ -79,6 +79,8 @@ enum Mode {
     JointQuorumWindow22,
     #[serde(rename = "joint-blocked-quorum-recovery")]
     JointBlockedQuorumRecovery,
+    #[serde(rename = "joint-blocked-quorum-recovery-two-step")]
+    JointBlockedQuorumRecoveryTwoStep,
 }
 
 impl Mode {
@@ -92,9 +94,18 @@ impl Mode {
 
     fn quorum_window_us(self) -> Option<u64> {
         match self {
-            Self::JointQuorumWindow | Self::JointBlockedQuorumRecovery => Some(15),
+            Self::JointQuorumWindow | Self::JointBlockedQuorumRecovery
+            | Self::JointBlockedQuorumRecoveryTwoStep => Some(15),
             Self::JointQuorumWindow22 => Some(22),
             _ => None,
+        }
+    }
+
+    fn blocked_quorum_recovery_steps(self) -> usize {
+        match self {
+            Self::JointBlockedQuorumRecovery => 1,
+            Self::JointBlockedQuorumRecoveryTwoStep => 2,
+            _ => 0,
         }
     }
 
@@ -349,7 +360,7 @@ struct Agent {
     random: u64,
     tissue: Tissue,
     #[serde(skip)]
-    blocked_group: Option<usize>,
+    blocked_groups: [Option<usize>; 2],
 }
 
 impl Agent {
@@ -359,7 +370,7 @@ impl Agent {
             clock: 0,
             random: seed ^ 0xade215,
             tissue: build(seed, mode, competition)?,
-            blocked_group: None,
+            blocked_groups: [None; 2],
         })
     }
 
@@ -469,9 +480,11 @@ impl Agent {
     }
 
     fn window_action(&mut self, mut quorums: [Option<u64>; EFFECTORS], window_us: u64) -> usize {
-        if let Some(blocked) = self.blocked_group.take() {
+        for blocked in self.blocked_groups.into_iter().flatten() {
             quorums[blocked] = None;
         }
+        let latest = self.blocked_groups[0].take();
+        self.blocked_groups[1] = latest.filter(|_| self.mode.blocked_quorum_recovery_steps() == 2);
         let Some(first) = quorums.iter().flatten().copied().min() else {
             return EFFECTORS;
         };
@@ -487,15 +500,16 @@ impl Agent {
     }
 
     fn blocked_motion(&mut self, direction: &str) -> Result<()> {
-        if !matches!(self.mode, Mode::JointTieBreak | Mode::JointQuorumWindow
-            | Mode::JointBlockedQuorumRecovery) || self.clock == 0
+        let recovery = self.mode.blocked_quorum_recovery_steps() > 0;
+        if (!recovery && !matches!(self.mode, Mode::JointTieBreak | Mode::JointQuorumWindow))
+            || self.clock == 0
         {
             return Err("blocked-motion feedback requires an active quorum-selection agent".into());
         }
         let group = ACTIONS[..4].iter().position(|&action| action == direction)
             .ok_or("blocked-motion feedback requires a movement direction")?;
-        if self.mode == Mode::JointBlockedQuorumRecovery {
-            self.blocked_group = Some(group);
+        if recovery {
+            self.blocked_groups[0] = Some(group);
             Ok(())
         } else {
             self.inhibit_motor(group, 0)
@@ -535,8 +549,10 @@ impl Agent {
         if self.clock.checked_mul(STEP_US) != Some(self.tissue.current_time().0)
             || self.tissue.network().neuron_count() != CELLS
             || self.tissue.learning_enabled() != self.mode.learns()
-            || self.blocked_group.is_some_and(|group| {
-                self.mode != Mode::JointBlockedQuorumRecovery || self.clock == 0 || group >= 4
+            || self.blocked_groups.iter().enumerate().any(|(age, group)| {
+                group.is_some_and(|group| {
+                    age >= self.mode.blocked_quorum_recovery_steps() || self.clock == 0 || group >= 4
+                })
             })
         {
             return Err("invalid Baby-1 state".into());
@@ -548,8 +564,8 @@ impl Agent {
         self.validate()?;
         let mut data = postcard::to_stdvec(self)?;
         // The extra state belongs to this mode; earlier checkpoint layouts stay readable.
-        if self.mode == Mode::JointBlockedQuorumRecovery {
-            data.extend(postcard::to_stdvec(&self.blocked_group)?);
+        for group in &self.blocked_groups[..self.mode.blocked_quorum_recovery_steps()] {
+            data.extend(postcard::to_stdvec(group)?);
         }
         let mut file = OpenOptions::new().create_new(true).write(true).open(path)?;
         file.write_all(MAGIC)?;
@@ -569,8 +585,8 @@ impl Agent {
             return Err("checkpoint checksum".into());
         }
         let (mut state, mut rest) = postcard::take_from_bytes::<Self>(payload)?;
-        if state.mode == Mode::JointBlockedQuorumRecovery {
-            (state.blocked_group, rest) = postcard::take_from_bytes(rest)?;
+        for group in &mut state.blocked_groups[..state.mode.blocked_quorum_recovery_steps()] {
+            (*group, rest) = postcard::take_from_bytes(rest)?;
         }
         if !rest.is_empty() {
             return Err("checkpoint trailing bytes".into());
@@ -692,10 +708,30 @@ mod tests {
         let result = Agent::resume(&path);
         std::fs::remove_file(path)?;
         let mut restored = result?;
-        assert_eq!(restored.blocked_group, Some(1));
+        assert_eq!(restored.blocked_groups, [Some(1), None]);
         let quorums = [None, Some(2), Some(60), None, None, None, None];
         assert_eq!(restored.window_action(quorums, 15), 2);
         assert_eq!(restored.window_action(quorums, 15), 1);
+        Ok(())
+    }
+
+    #[test]
+    fn two_step_recovery_can_leave_a_pair_of_blocked_directions() -> Result<()> {
+        let mut agent = Agent::new(90601, Mode::JointBlockedQuorumRecoveryTwoStep, Competition::Baseline)?;
+        agent.observe(&[0; 192], 8, 8, false)?;
+        let quorums = [None, Some(2), Some(60), Some(3), None, None, None];
+        agent.blocked_motion("right")?;
+        assert_eq!(agent.window_action(quorums, 15), 3);
+        agent.blocked_motion("down")?;
+        let path = std::env::temp_dir().join(format!("baby1-recovery-two-{}.ndm", std::process::id()));
+        agent.save(&path)?;
+        let result = Agent::resume(&path);
+        std::fs::remove_file(path)?;
+        let mut restored = result?;
+        assert_eq!(restored.blocked_groups, [Some(3), Some(1)]);
+        assert_eq!(restored.window_action(quorums, 15), 2);
+        assert_eq!(restored.window_action(quorums, 15), 1);
+        assert_eq!(restored.blocked_groups, [None; 2]);
         Ok(())
     }
 
