@@ -2497,3 +2497,14 @@ Mit Motorrückmeldung entstand in diesem Intervall kein
 Klick-Quorum. Die Messung unterscheidet das zeitliche
 Verdrängen eines vorhandenen Quorums vom Ausbleiben des
 Quorums selbst.
+
+Alle 8.325 Klick-Quoren im plastischen 80–90-Minuten-Intervall
+lagen genau 22 Mikrosekunden hinter dem ersten Quorum. In allen
+diesen Schritten wurde Aufwärts gewählt. Auf den aufgezeichneten
+Quoren hätte das bereits erprobte Fenster von 15 Mikrosekunden
+keines dieser Klick-Quoren erfasst. Ein Fenster ab 22 Mikrosekunden
+erfasst sie und behält gleichzeitig das frühere Aufwärts-Quorum.
+Je nach Schritt kommen weitere Richtungen hinzu. Diese Auswertung
+hält die aufgezeichneten Quoren fest. Die Aktionsfolge und das
+Lernverhalten bei einem tatsächlich veränderten Fenster bleiben
+experimentell zu prüfen.

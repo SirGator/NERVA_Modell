@@ -296,7 +296,7 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
     interval_blocked_movement_delays = []
     interval_cycle_reentries = interval_cycle_exit_options = 0
     interval_position_changes = 0
-    interval_click_quorums = interval_eligible_click_quorums = 0
+    interval_click_delays = Counter()
     click_index = MOTOR_ACTIONS.index("click")
     quorum_window = QUORUM_WINDOW_US if cfg["arm"] == QUORUM_WINDOW_ARM else 0
     stationary_actions = deque(maxlen=2)
@@ -396,11 +396,11 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                     alternating_steps = 0
                 position_tail = [*position_tail[-3:], xy]
                 if from_step is not None and from_step <= step < requested_step:
-                    if result["quorum_us"][click_index] is not None:
-                        interval_click_quorums += 1
-                        interval_eligible_click_quorums += "click" in earliest_group(
-                            result, window_us=quorum_window,
-                        )
+                    quorums = result["quorum_us"]
+                    click_quorum = quorums[click_index]
+                    if click_quorum is not None:
+                        first_quorum = min(value for value in quorums if value is not None)
+                        interval_click_delays[click_quorum - first_quorum] += 1
                     if blocked:
                         interval_blocked_actions[action] += 1
                         reachable, movement = reachable_quorum_delays(result, previous_xy)
@@ -496,8 +496,12 @@ def audit(folder, archive=None, replay_native=False, *, at_step=None, from_step=
                                 maximum=max(interval_blocked_movement_delays, default=None),
                             ),
                             position_changes=interval_position_changes,
-                            click_quorums=interval_click_quorums,
-                            eligible_click_quorums=interval_eligible_click_quorums,
+                            click_quorums=sum(interval_click_delays.values()),
+                            eligible_click_quorums=sum(
+                                count for delay, count in interval_click_delays.items()
+                                if delay <= quorum_window
+                            ),
+                            click_quorum_delays_us=dict(sorted(interval_click_delays.items())),
                             position_cycle_reentries=interval_cycle_reentries,
                             position_cycle_exit_options=interval_cycle_exit_options,
                             stationary_action_reentries=stationary_reentries,
