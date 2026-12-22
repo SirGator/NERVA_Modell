@@ -563,3 +563,15 @@ einbezogen. Dieselbe Kombination kann in mehreren
 Abschnitten vorkommen. Die Abschnittszahlen lassen
 sich daher nicht zu einer Zahl unterschiedlicher
 Kombinationen für den Gesamtlauf addieren.
+
+Die Reihenfolge wirksamer Zeigerverschiebungen
+lässt sich abschnittsweise gegen zufällig
+umgeordnete Verschiebungen prüfen. Die Eingabe
+ist ein fortgesetzter Desktopblock. Der
+Geräte-Audit prüft vor der Auswertung die
+tatsächlich gesendeten Ereignisse.
+
+```bash
+python3 -m observatory.motion_order "$block" "$report" \
+  --through 600 --chunk 200 --permutations 5000 --seed 54
+```

@@ -2778,3 +2778,15 @@ weiterhin aus einem Modellstart.
 Das Protokoll steht als
 `adaptive-second-paired-prefix-600.json`
 im Ordner der Regelvergleiche.
+
+Der reproduzierbare Permutationsaudit bestätigte
+die ersten beiden Auswertungsabschnitte. Im
+dritten Abschnitt lagen acht beobachtete
+Rückkehrbewegungen in Serien. Der Median der
+5.000 umgeordneten Folgen lag bei neun.
+Die zuvor beobachtete Häufung von Serien
+war damit im dritten Abschnitt gegenüber
+dieser Referenz nicht mehr sichtbar.
+Das Protokoll steht als
+`adaptive-second-motion-order-reproduced.json`
+im Ordner der Regelvergleiche.
