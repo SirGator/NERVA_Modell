@@ -1472,3 +1472,20 @@ Ausgabe aus. Auch das schwarze Kontrollbild erzeugte in
 keinem Arm einen Motorspike. Die Motorgewichte blieben in
 allen drei Armen erhalten. Das Ergebnis erweitert den
 Vergleich um eine spätere Blockgrenze derselben Trajektorie.
+
+Der Vierfachvergleich mit gehaltenem Mousepad-Bild wurde
+am vierten Langzeitcheckpoint nach 758,4 Modellsekunden
+wiederholt. Alle Arme nutzten dieselbe aktive STDP-Regel
+und erhielten keine neuen Aktionskopien.
+
+| Sollwert | Aktive Fenster ohne Metaplastizität | Aktive Fenster mit Metaplastizität |
+| ---: | ---: | ---: |
+| 50 | 53 / 160 | 63 / 160 |
+| 35 | 158 / 160 | 158 / 160 |
+
+Bei Sollwert 35 stieg die Zahl der Motorspikes mit
+Metaplastizität von 6.281 auf 6.844. Damit blieb der
+Sollwert auch am späteren Checkpoint der größere
+Einflussfaktor für die Anzahl aktiver Fenster.
+Die Rohdaten liegen im Unterverzeichnis `block04` von
+`nerva-action-timing-IBUNpeiY/motor-rule-interaction.8Fw5kB1N`.
