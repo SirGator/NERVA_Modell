@@ -173,6 +173,28 @@ ohne Binärabbild werden aus dem vollständigen Verlauf rekonstruiert.
 Dafür muss die gleiche ausführbare Datei verwendet werden. Über
 `NERVA_OBSERVER_BINARY` lässt sie sich nach einem Neubau auswählen.
 
+Für längere freie Exploration arbeitet der Treiber auf einem einzelnen
+gemeinsamen Checkpoint weiter. Sechs Abschnitte mit je 12.000 Fenstern
+zu 50 ms ergeben eine Stunde Modellzeit. Die Hostzeit hängt von der
+Bildaufnahme, den Geräteintervallen und dem neuronalen Schritt ab.
+
+```bash
+python3 -m observatory.continuous "$STATE" "$START_CHECKPOINT" "$CAMPAIGN" \
+  --blocks 6 --windows 12000 --delay 0.4
+python3 -m observatory.exploration "$START_CHECKPOINT" "$CAMPAIGN/block-01" \
+  --block-windows 1200 --live
+```
+
+Jeder abgeschlossene Abschnitt liefert einen eigenen Gast- und
+Modellcheckpoint. Der Treiber prüft die Modelluhr, Prüfsummen und
+die Abstammung vor dem nächsten Abschnitt. Befehle und Logs liegen
+im Laufverzeichnis. Nach einer Unterbrechung kann der letzte gültige
+Abschnitt als Start für die verbleibenden Fenster in einem neuen
+Laufverzeichnis verwendet werden. Eine laufende Auswertung mit
+`--live` liest nur vollständig geschriebene Journalzeilen.
+Bei mehreren Abschnitten werden alle aufeinanderfolgenden Verzeichnisse
+in zeitlicher Reihenfolge angegeben.
+
 Für einen neuen Gast mit demselben Netz genügt `--save-model`. Der
 Folgelauf verwendet `--carry-model` und eine neue Aufgabe. Das Netz
 übernimmt auch die ausstehende Kopie der letzten tatsächlich gesendeten

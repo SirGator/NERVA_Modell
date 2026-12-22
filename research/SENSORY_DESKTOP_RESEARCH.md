@@ -200,11 +200,60 @@ Zeitschritte, Spikezählungen pro Motor und gesendeten Kanäle überein.
 Die Quellenkennung im Laufjournal entsprach der Prüfsumme des
 schreibgeschützten Mediums.
 
-Der kontrollierte Randversuch hält Auswahlgruppen, Startbilder und
-Interaktionsbudgets gleich. Er prüft eine lokale Rückmeldung bei
-blockierter Bewegung. Die primären Messwerte sind blockierte
-Wiederholungen, Ortsänderungen und die Vielfalt der tatsächlich
-ausgeführten Aktionen. Quellenzugriff und Wiederverwendung
-werden separat als spätere Entwicklungsschritte erfasst.
 Private Journale, Aufnahmen und Quellenkennung liegen unter
-`nerva-desktop-library-V0eEt8Wj`.
+`nerva-desktop-library-V0eEt8Wj`. Die [Randversuche](observatory/DESKTOP_MOTOR.md)
+prüfen davon ausgehend eine optionale lokale Rückmeldung bei
+blockierter Bewegung.
+
+## Gegenprobe zur frühen Wahrnehmung
+
+Zwei Wiederholungen erhielten dieselben 512 archivierten Bilder
+und ausgeführten Aktionskopien aus dem Bibliothekslauf mit Seed 54.
+Eine Wiederholung lernte lokal, die andere blieb vom Start an
+eingefroren. Die plastische Wiederholung reproduzierte in allen
+512 Fenstern die archivierten Spikezählungen der Motorkanäle
+und die ausgewählten Tasten. Nach 0, 128, 384 und 512 Fenstern wurden Kopien
+beider Zustände eingefroren und dieselben zwei Archivbilder aus
+dem Desktop und Thunar für je vier Fenster vorgelegt. Jede
+Bildprobe begann mit einer frischen Kopie desselben Zustands.
+Ein Kontrolllauf ohne Eingriff stimmte an allen acht Verzweigungen
+mit der intakten Probe überein.
+
+| Vorgeschichte (Modellzeit) | Abweichende Ausgaben zwischen den Bildern, plastische Vorgeschichte | Abweichende Ausgaben zwischen den Bildern, eingefrorene Vorgeschichte | Abweichende Ausgaben zwischen beiden Vorgeschichten |
+| ---: | ---: | ---: | ---: |
+| 0 s | 4/4 | 4/4 | 0/8 |
+| 6,4 s | 3/4 | 3/4 | 8/8 |
+| 19,2 s | 3/4 | 4/4 | 8/8 |
+| 25,6 s | 4/4 | 3/4 | 8/8 |
+
+Die Sensorbilder änderten die Motorausgabe bereits im Ausgangsnetz.
+Die Ausgaben am Ende unterschieden sich sowohl mit als auch ohne
+Lernen von den Ausgaben am Anfang. Die plastische Vorgeschichte
+änderte die Antwort auf dieselben Bilder gegenüber der zeitgleichen
+eingefrorenen Kontrolle. In diesem Arm entstanden 768 Kontakte.
+Das zeigt einen Einfluss der Plastizität unter identischer
+Vorgeschichte. Eine erlernte Zuordnung zu einer bestimmten Wirkung,
+gezielte Wiederverwendung und Gedächtniserhalt nach längerer
+Unterbrechung bleiben offen. Der Versuch umfasst einen Seed, zwei
+Bilder und 25,6 Sekunden Vorgeschichte.
+
+Die privaten Pläne und Ergebnisse liegen in
+`nerva-blocked-desktop-FunkJbJR/sensory-forks`.
+Die Offline-Pläne lassen sich mit
+`cargo run --release --example intervene < plan.json` wiederholen.
+
+## Fortlaufende freie Erkundung
+
+Die einstündige Erkundung setzt den Bibliothekslauf im selben
+Debian-Gast mit demselben Netz fort. Sechs Abschnitte mit je
+12.000 Beobachtungsfenstern ergeben eine Stunde zusätzliche
+Modellzeit. Die lokale Randrückmeldung ist in dieser Reihe
+deaktiviert. Das erste Ziel sind beobachtbare spontane Interaktionen
+und Veränderungen der ausgeführten Handlungsmuster. Der Vergleich
+späterer Erinnerungsproben mit eingefrorenen Kontrollen prüft
+die Dauerhaftigkeit solcher Veränderungen.
+
+Die laufende Serie befindet sich unter
+`nerva-library-continuous-95tIVN94`.
+Das [Beobachtungsprotokoll](observatory/README.md) beschreibt den
+Fortsetzungstreiber und die intervallweise Auswertung.
