@@ -12,18 +12,25 @@ from . import continuous, journal
 
 
 class ContinuousTests(unittest.TestCase):
-    def test_refuses_a_child_with_a_different_display_profile(self):
+    def test_refuses_a_child_with_changed_experiment_settings(self):
         with tempfile.TemporaryDirectory() as work:
             parent = Path(work)
             journal.store(parent / "meta.json", {})
-            previous = dict(native=dict(offset=512), display_awake="first image")
-            current = dict(
-                native=dict(offset=632), display_awake="changed image", observations=120,
+            previous = dict(native=dict(offset=512), display_awake="first image",
+                            motor_homeostasis_input_rate=35.0, motor_homeostasis_current_limit=1.0)
+            current = previous | dict(
+                native=dict(offset=632), observations=120,
                 parent=str(parent), parent_hash=journal.fingerprint(parent / "meta.json"),
             )
             with patch.object(continuous, "checkpoint", return_value=current):
-                with self.assertRaisesRegex(ValueError, "expected continuation"):
-                    continuous.continuation(parent / "child", parent, previous, 120)
+                self.assertEqual(continuous.continuation(parent / "child", parent, previous, 120), current)
+            for key, value in (("display_awake", "changed image"),
+                               ("motor_homeostasis_current_limit", 0.5)):
+                with self.subTest(key=key):
+                    changed = current | {key: value}
+                    with patch.object(continuous, "checkpoint", return_value=changed):
+                        with self.assertRaisesRegex(ValueError, "expected continuation"):
+                            continuous.continuation(parent / "child", parent, previous, 120)
 
     def test_blocks_follow_the_last_verified_checkpoint(self):
         with tempfile.TemporaryDirectory() as work:

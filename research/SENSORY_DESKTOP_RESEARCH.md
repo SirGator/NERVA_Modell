@@ -1847,3 +1847,28 @@ Replay. Ein nachhaltiger Nutzen und die Wechselwirkung
 mit Metaplastizität bleiben offen.
 Die Rohdaten stehen als `extended-0.json` und
 `extended-1.json` neben den Berichten des kurzen Replays.
+
+Der Vierfachvergleich ergänzt die beiden Eigenstromarme
+um dieselbe lokale Metaplastizität. Alle Arme verwenden
+Sollwert 35, laufende STDP, denselben Modellstart sowie
+dieselben aufgezeichneten Bilder und Aktionskopien.
+
+| Eigenstromgrenze | Metaplastizität | Motoraktive Fenster im 600-Fenster-Anschluss |
+| --- | --- | ---: |
+| 0 | aus | 287 |
+| 1 | aus | 319 |
+| 0 | an | 600 |
+| 1 | an | 600 |
+
+Mit Metaplastizität waren alle sechs 100-Fenster-
+Abschnitte durchgehend motoraktiv. In beiden Armen
+betrug die Summe der Motorvektorwerte im Anschluss
+27.158. In den ersten 160 Fenstern wurde in beiden
+Armen maximal Eigenstrom 0 beobachtet. Die höhere
+Obergrenze brachte hier keinen sichtbaren Zusatznutzen
+für die gemessene Aktivität. Für den laufenden
+Desktop fehlen weiterhin der Interaktionsvergleich
+und die Prüfung von Handlungsvielfalt und
+Schleifenbildung.
+Die Einzelberichte stehen als `extended-meta-0.json`
+und `extended-meta-1.json` neben den übrigen Replay-Daten.
