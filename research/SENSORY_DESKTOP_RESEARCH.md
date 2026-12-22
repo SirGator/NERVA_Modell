@@ -918,14 +918,26 @@ Gewichte hatten zu Beginn dieselbe Summe von 125,76.
 
 Die lokale Ratenkorrektur erhielt in diesem Netzstart die
 erregende Projektion. Die Handlungsvielfalt sank und
-Radereignisse abwärts wurden häufiger. Die Auswertung
-von Seed 55 und die Übertragung auf längere freie
-Sitzungen bleiben offen. Die zwei nativen CPU-Zustände
-und der Vergleich liegen unter
+Radereignisse abwärts wurden häufiger. Die Übertragung
+auf längere freie Sitzungen bleibt offen. Der native Vergleich
+liegt unter
 `motor-projection.PIrXMuId/physical-rate-minute/projection-report.json`
 im selben privaten Archiv. Der erste Lauf ist mit dem
 früheren [plastischen Kontrolllauf](observatory/DESKTOP_MOTOR.md#gepaarter-minutenvergleich-der-lernregime)
 gepaart.
+
+Die Wiederholung mit Seed 55 bestätigte den Erhalt der
+Motorgewichte und den Rückgang der Handlungsmuster. Der
+Eingriff verschob die Ausgaben diesmal auf Rechtsklicks
+und Aufwärtsrollen. Der Geräte-Audit prüfte erneut alle
+1.200 Fenster je Arm.
+
+| Maß für Seed 55 | Bisherige lokale Lernregel | Mit lokaler Ratenkorrektur |
+| --- | ---: | ---: |
+| Summe der Motorgewichte im CPU-Checkpoint | 92,25 | 132,72 |
+| Verschiedene Handlungsmuster | 583 | 356 |
+| Wirksame Zeigerbewegungen | 1.166 | 881 |
+| Blockierte Bewegungen | 34 | 319 |
 
 #### Getrennte Plastizität für motorische Verstärkung und Abschwächung
 
@@ -961,3 +973,30 @@ aus lokaler Erfahrung anpassen, bleibt die nächste
 Forschungsfrage. Lean prüft den Einheitsbereich des
 Produkts und die Schranken der Änderung bei festem
 Lernvorschlag. [Formale Plastizitätsschranken](https://github.com/SirGator/NERVA_Math/commit/57f8523)
+
+Nach den ersten 320 Fenstern reproduzierte der Kontrollarm
+in beiden Seeds die aufgezeichneten Befehle, Motorvektoren
+und Modellzeiten exakt. Beide Kandidaten behielten mit der
+abgeschwächten motorischen LTD eine höhere Gewichtssumme.
+Die Zahl verschiedener Ausgaben stieg bei Seed 54 und
+sank bei Seed 55. Die Zahl der vorhergesagten Klickfenster
+stieg in beiden Fällen.
+
+| Seed | Summe der Motorgewichte bisher → LTD 0,5 | Verschiedene Muster bisher → LTD 0,5 | Klickfenster bisher → LTD 0,5 |
+| ---: | ---: | ---: | ---: |
+| 54 | 118,50 → 127,21 | 150 → 181 | 43 → 58 |
+| 55 | 120,11 → 129,57 | 199 → 187 | 144 → 185 |
+
+Die Vorschläge aus dem Replay wurden nicht an den Gast
+gesendet. Die Daten und CPU-Zwischenstände liegen privat
+unter `nerva-action-timing-IBUNpeiY/motor-metaplasticity.h2uuy7MO`.
+Der Vergleich setzt die Spuren für beide Seeds bis Fenster
+1.200 fort.
+
+Dass der bisherige Pfad lesbar bleibt, wurde am privaten
+CPU-Checkpoint des Bibliotheksgasts geprüft. Der neue
+Beobachter speicherte das vorhandene Modell der Version 3
+bytegenau und reproduzierte danach 128 Beobachtungen
+einschließlich der Motorvektoren, Spikezahlen und
+Modellzeiten. Der Vollbild-Gastlauf verwendet weiterhin
+seine eigene Checkpoint-Kette.

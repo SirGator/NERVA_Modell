@@ -419,6 +419,18 @@ und `--desktop-direction-regulation` gesetzt. Die
 Replay-Protokolle liegen unter
 `nerva-action-timing-IBUNpeiY/button-regulation.HQwFzm1Y`.
 
+Im ersten physischen Ausschnitt mit Seed 54 waren die
+Startpixel identisch. Für beide Varianten bestätigte der
+Geräte-Audit alle 192 Fenster. Gegenüber der Minute mit
+Ratenkorrektur allein nahm Abwärtsrollen von 155 auf 88
+ab. Die Klicks stiegen von 21 auf 69 und die Zahl der
+verschiedenen Handlungsmuster von 126 auf 158. Zugleich
+sanken die wirksamen Zeigerbewegungen von 187 auf 155.
+Der reale Bilderstrom kann sich durch die anderen Klicks
+und Radaktionen ändern und damit die Richtungswahl in
+späteren Fenstern beeinflussen. Die ganze Modellminute
+und der zweite Netzstart werden separat ausgewertet.
+
 | Arm | SHA-256 des Journals |
 | --- | --- |
 | 54 Basis | `17660114682f99cfee280fd205dd970244935fb893b07112777d47cc8a7d6abc` |
