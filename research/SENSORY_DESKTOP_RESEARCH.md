@@ -2591,3 +2591,24 @@ Die visuelle Population emittierte 9.260.986
 Spikes. Bis zur Wiederverknüpfung gilt
 1.118,4 Modellsekunden als letzter gemeinsam
 verifizierter Stand des Basislaufs.
+
+Der erste adaptive Anschlussblock ist bei
+706,4 kumulierten Modellsekunden wiederhergestellt.
+Das vollständige Replay prüfte alle 1.200 Fenster.
+Der Geräte-Audit bestätigte in jedem Fenster eine
+gesendete Aktion. Die sechs Abschnitte mit je
+200 Fenstern enthielten 171, 172, 158, 170,
+173 und 170 verschiedene Tastenkombinationen.
+Der Kontrollarm sendete in den entsprechenden
+Abschnitten in 158, 56, 22, 16, 14 und 13
+Fenstern Aktionen.
+
+Der zweite adaptive Anschlussblock wurde aus
+dem verifizierten Gast- und Modellcheckpoint
+gestartet. Sein nativer Header übernimmt
+Modellzeit, Aktionskopie und aktive
+Metaplastizität. Der vollständige
+Geräte- und Verhaltensvergleich des ersten
+Blocks steht als
+`adaptive-long-paired-complete-1200.json`
+im Ordner der Regelvergleiche.
