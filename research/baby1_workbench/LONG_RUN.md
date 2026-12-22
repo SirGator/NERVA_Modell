@@ -911,12 +911,19 @@ Der Prüfbericht lässt sich mit dem obigen Befehl und
 ## Gastoberfläche bei langen Phasen ohne wirksame Eingabe
 
 Der Vergleichsarm der Motoranpassung verlor die
-Gastoberfläche nach einem Neustart. Das letzte
-gültige Bild vor dem Abbruch war bei Schritt 7.055
-unverändert und lag rund 612 Sekunden nach Beginn
-der protokollierten Laufzeit. Der gesicherte
-Checkpoint blieb bei Schritt 5.000. Die genaue
-Ursache der Abschaltung ist offen.
+Gastoberfläche bei zwei Fortsetzungen des älteren
+Gasts. Im erhaltenen Journal des ersten Versuchs
+war das letzte gültige Bild bei Schritt 7.055 und
+611,730 Sekunden protokollierter Laufzeit. Beim
+zweiten Versuch war es bei Schritt 7.023 und
+609,591 Sekunden. Beide letzten Bilder stimmen
+bytegenau mit dem Bild-Hash des Checkpoints bei
+Schritt 5.000 überein. Die letzte Bewegung war
+jeweils am Rand blockiert. Beide Prozesse endeten
+mit `lost active GTK surface`. Der gemeinsame
+Checkpoint blieb bei Schritt 5.000. Die ähnliche
+Laufzeit stützt die Vermutung einer zeitabhängigen
+Abschaltung. Ihre genaue Ursache bleibt offen.
 
 Der Standardstart des privaten Offline-Gasts
 übernimmt jetzt die deaktivierten Autostarts
@@ -940,8 +947,8 @@ erreichte Schritt 12, stellte den modell- und
 gastseitigen Checkpoint wieder her und setzte bis
 Schritt 24 fort. Das Audit bestätigte den Neustart
 und das fortgesetzte Journal. Die Leerlaufprobe
-ist beim ersten geprüften Zwischenstand bis
-Sekunde 60 gültig. Die Prüfung nach Sekunde 600
+lieferte bis zum geprüften Zwischenstand bei
+Sekunde 360 gültige Bilder. Die Prüfung nach Sekunde 600
 steht noch aus.
 
 ## Gemeinsamer Kontrollpunkt nach 23 Modellminuten
