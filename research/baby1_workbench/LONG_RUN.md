@@ -2794,3 +2794,20 @@ bei 2.482 blockierten Bewegungen und löste keine Funktion aus.
 Die Zufallskontrolle erreichte 266 sichtbare Aufrufe.
 Keiner der drei Arme erzeugte in diesem Intervall
 durch Tippen oder Löschen den exakten Zieltext.
+
+Der erste gemeinsame Checkpoint nach der Wiederaufnahme
+liegt bei Schritt 27.500. Im Intervall seit Schritt
+25.000 rief der Host-Kontrollarm 28-mal eine sichtbare
+Funktion auf, der native Arm elfmal. Beide verwendeten
+je drei zuvor entdeckte Funktionen erneut.
+
+| Arm | Sichtbare Aufrufe | Positionswechsel | Wiedereintritte in Positionszyklen | Blockierte Bewegungen |
+| --- | ---: | ---: | ---: | ---: |
+| Native Motoranpassung | 11 | 2.446 | 2.410 | 9 |
+| Motoranpassung mit Hostregeln | 28 | 80 | 7 | 0 |
+
+Im Kontrollarm änderte der Host 571 Entscheidungen
+nach dem Explorationscheckpoint. Ein Eingriff kam von
+der Pendelregel. Die Ergebnisse beziehen sich auf die
+erste Minute des Wiederverwendungsintervalls und
+Seed 90602. Der vollständige Stundenvergleich läuft.
