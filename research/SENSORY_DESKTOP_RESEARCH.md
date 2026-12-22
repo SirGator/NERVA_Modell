@@ -2040,3 +2040,23 @@ verantwortliche synaptische Kette.
 Das Protokoll steht als
 `adaptive-35-visual-strip-spikes.json` im Ordner der
 Regelvergleiche.
+
+Die Bildschirmaufnahmen identifizieren die 18-Pixel-
+Linie als Einfügemarke am Anfang der leeren
+Mousepad-Zeile. Im ersten Start war sie in den
+Fenstern 1 und 3 sichtbar und in Fenster 2
+ausgeblendet. Beim zweiten Start war sie in allen
+drei Fenstern sichtbar. Die tatsächlich gesendeten
+Aktionen stimmten bis einschließlich Fenster 6
+überein. Vor dem abweichenden Kamerabild gab es
+in beiden Läufen noch keine gesendete Aktion.
+
+Damit ist der frühe Reizunterschied in diesem Paar
+eine sichtbare Änderung des Editorzustands, wie sie
+beim Blinken der Einfügemarke entsteht. Die erste
+spätere Abweichung der Aktionen lässt sich daher
+nicht als unmittelbarer Effekt eines zuvor anders
+ausgeführten Befehls werten. Der Bild- und
+Aktionsvergleich steht als
+`adaptive-35-caret-audit.json` im Ordner der
+Regelvergleiche.
