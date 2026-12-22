@@ -872,35 +872,29 @@ Die Langzeitmessungen selbst bleiben ausstehend.
 
 ## Zieltextaufgabe nach zehn Modellminuten
 
-Beide plastischen Zieltextläufe und ihre eingefrorenen
-Kontrollen erreichten den 25.000-Schritte-Checkpoint
-für Seed 90602. Das Journal-Audit bestätigte in allen
-vier Armen null Eingriffe.
+Beide Zieltextoberflächen wurden für Seed 90602 mit
+plastischem, eingefrorenem und zufälligem Arm bis
+25.000 Schritte geprüft. Das Journal-Audit bestätigte
+null Eingriffe in allen sechs Armen.
 
-| Oberfläche | Arm | Sichtbare Aufrufe | Entdeckte Funktionen | Zieltext `ab` gesendet |
-| --- | --- | ---: | ---: | ---: |
-| Text | Plastisch | 5.871 | 1 | 0 |
-| Text | Eingefroren | 0 | 0 | 0 |
-| Farbfelder | Plastisch | 1.439 | 2 | 0 |
-| Farbfelder | Eingefroren | 1.110 | 5 | 0 |
+| Oberfläche | Arm | Sichtbare Aufrufe | Entdeckte Funktionen | Zieltext `ab` gesendet | Zieltext nach Wiederherstellung gesendet |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Text | Plastisch | 5.871 | 1 | 0 | 0 |
+| Text | Eingefroren | 0 | 0 | 0 | 0 |
+| Text | Zufall | 3.108 | 12 | 5 | 0 |
+| Farbfelder | Plastisch | 1.439 | 2 | 0 | 0 |
+| Farbfelder | Eingefroren | 1.110 | 5 | 0 | 0 |
+| Farbfelder | Zufall | 3.101 | 12 | 5 | 0 |
 
-Kein Arm stellte den Zieltext aus einer Notiz wieder
-her. Die eingefrorene Kontrolle mit Farbfeldern rief
-die Zählfunktion in einem späteren Block erneut auf.
-Damit können Funktionsvielfalt und wiederholte
-Aufrufe in dieser Umgebung auch ohne Gewichtsänderungen
-auftreten.
-
-Das gemeinsame Audit der Textoberfläche bei 25.000
-Schritten schließt jetzt die Zufallskontrolle ein.
-Sie erreichte 3.108 sichtbare Aufrufe über alle zwölf
-Funktionen und sendete den Zieltext fünfmal. Kein
-Zieltext wurde nach dem Wiederherstellen aus einer
-Notiz gesendet. Die fünf Treffer zeigen, dass der
-Zieltext allein auch durch Zufall entstehen kann.
-Der plastische Arm blieb bei null Zieltexttreffern.
-Für die Farbfeldoberfläche läuft die Zufallskontrolle
-noch bis zum gemeinsamen Endpunkt.
+Die eingefrorene Farbfeldkontrolle rief die
+Zählfunktion in einem späteren Block erneut auf.
+Wiederholte Aufrufe können damit auch ohne
+Gewichtsänderungen auftreten. Die Zufallskontrollen
+stellten jeweils 84 Notizen wieder her und sendeten
+jeweils fünfmal den Zieltext. Kein Zieltexttreffer
+folgte auf eine passende Wiederherstellung. Die
+Farbfelder verbesserten das definierte Aufgaben-
+ergebnis des plastischen Arms in diesem Seed nicht.
 
 ## Native Motoranpassung nach zwei Modellminuten
 
