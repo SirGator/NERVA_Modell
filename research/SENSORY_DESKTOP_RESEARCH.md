@@ -563,3 +563,26 @@ Gegenprobe zur Abdunkelung. Bericht und Checkpoints liegen
 unter `nerva-action-timing-IBUNpeiY/visual-exposure-modal-live-archive`.
 Der Endcheckpoint der angepassten Variante hat SHA-256
 `5ae0c186e917540af865912a5932704df46c61b31667dbd2957ce69649cf3650`.
+Die formale Schranke für die Verstärkung gilt in reeller
+Arithmetik. [Lean-Beweis](https://github.com/SirGator/NERVA_Math/commit/a24ae8f)
+
+#### Zweiter gemeinsamer Fortsetzungscheckpoint
+
+Der zweite vollständige Fortsetzungsblock endete bei
+Fenster 5.312 und 265,6 Sekunden kumulierter Modellzeit.
+Der Geräte-Audit bestätigte in 2.400 Fenstern 71
+Ortsänderungen, 164 blockierte Bewegungen und 52 Klicks.
+1.049 Fenster enthielten eine tatsächlich ausgeführte
+Aktion. Alle Entscheidungen stimmten im Live-Vergleich
+mit dem zweiten Modellprozess überein.
+
+Nach 211,3 Modellsekunden gab das Modell zum letzten Mal
+einen Radbefehl aus. Danach sah es überwiegend den
+gewöhnlichen dunkleren Xfce-Desktop. In den letzten
+1.085 Fenstern gab es keine Ausgabe. Dieser Verlauf
+liefert neben der Abdunkelung im Firefox-Dialog einen
+zweiten Fall für die Gegenprobe zur lokalen
+Helligkeitsanpassung. Der Stundenlauf hat den nächsten
+Block vom gemeinsamen Gast- und Modellcheckpoint aus
+begonnen. Der CPU-Checkpoint hat SHA-256
+`8725d501f6310dd99302c0dc32e5dba83c203ea2492ef78fd3f537e96ecfcc88`.
