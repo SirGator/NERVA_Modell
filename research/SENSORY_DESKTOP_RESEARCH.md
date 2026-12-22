@@ -1967,3 +1967,31 @@ Die Rohzählung steht als
 `adaptive-35-restart-comparison.json` im Ordner der
 Regelvergleiche. Der gemeinsame Checkpoint des
 zweiten Starts wurde noch geschrieben.
+
+Eine Pixelintervention im Replay isolierte die frühe
+Abweichung der beiden Starts mit Metaplastizität.
+Beide Originalsequenzen reproduzierten in ihren
+ersten 16 Fenstern die aufgezeichneten Motorvektoren,
+Befehle und Modellzeitgrenzen. Im Eingriff blieb die
+erste Sequenz einschließlich ihrer Aktionskopien
+erhalten. Nur das Kamerabild in Fenster 2 wurde
+durch das Bild aus dem zweiten Start ersetzt.
+
+| Eingabe im Replay | Erste abweichende Motorausgabe | Fenster mit abweichender Motorausgabe |
+| --- | ---: | ---: |
+| Originalsequenz | keine | 0 von 16 |
+| Nur Bild 2 ersetzt | 5 | 12 von 16 |
+| Bilder 2–5 ersetzt | 5 | 12 von 16 |
+| Zweite Originalsequenz mit eigenen Aktionskopien | 5 | 12 von 16 |
+
+In diesem Startpaar genügte das zweite Kamerabild,
+um bei unveränderten Aktionskopien ab Fenster 5 die
+neuronale Ausgabe zu verändern. Übereinstimmende
+Zählwerte bedeuten keine identischen Motorvektoren
+zwischen den Eingriffen. Der Versuch misst den
+Einfluss der visuellen Eingabe auf den Modellverlauf.
+Er lokalisiert weder die entscheidenden Pixel noch
+die Ursache des Bildunterschieds im Gast.
+Das Protokoll steht als
+`adaptive-35-visual-prefix-substitution.json` im
+Ordner der Regelvergleiche.
