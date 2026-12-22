@@ -926,3 +926,38 @@ und der Vergleich liegen unter
 im selben privaten Archiv. Der erste Lauf ist mit dem
 früheren [plastischen Kontrolllauf](observatory/DESKTOP_MOTOR.md#gepaarter-minutenvergleich-der-lernregime)
 gepaart.
+
+#### Getrennte Plastizität für motorische Verstärkung und Abschwächung
+
+Die lokale STDP-Regel kann die vorgeschlagene positive
+Gewichtsänderung und die vorgeschlagene negative Änderung
+einer motorischen Afferenz getrennt skalieren. Die Faktoren
+liegen zwischen null und eins. Die Skalierung findet vor
+der Gewichtsbegrenzung und dem numerischen Übertrag statt.
+Die lokale Regel für intrinsischen Strom und Strukturtrieb
+bleibt separat. Die synaptische Übertragung verwendet
+weiterhin das tatsächlich gespeicherte Gewicht.
+
+```bash
+python3 -B -m observatory.live "$STATE" "$OUT" "${OPTIONS[@]}" \
+  --motor-ltp-scale 1.0 --motor-ltd-scale 0.5
+```
+
+Der erste Vergleich hält nur die Abschwächung an motorischen
+Afferenzen auf dem halben Ausgangsniveau. Für beide Netzstarts
+bleiben die aufgezeichneten Bilder und Geräteausgaben im
+Replay gleich. Geprüft werden die Gesamtstärke der Projektion,
+die Ausgaben und die Vielfalt der Handlungsmuster. Der
+Beobachter speichert beide Faktoren in der nativen Lernregel
+und prüft sie beim Wiederanlauf. Die Faktorwerte sind
+Versuchseinstellungen.
+
+Das Framework kann Faktoren pro Vorzeichen multiplizieren.
+Damit ist die Rechenregel für kombinierte synaptische,
+zelluläre und regionale Einflüsse vorhanden. Der erste
+Versuch setzt einen festen Faktor am motorischen Ziel.
+Wie einzelne Synapsen, Zellen und Regionen ihre Faktoren
+aus lokaler Erfahrung anpassen, bleibt die nächste
+Forschungsfrage. Lean prüft den Einheitsbereich des
+Produkts und die Schranken der Änderung bei festem
+Lernvorschlag. [Formale Plastizitätsschranken](https://github.com/SirGator/NERVA_Math/commit/57f8523)

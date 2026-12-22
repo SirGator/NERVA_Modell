@@ -110,6 +110,8 @@ pub struct PlasticitySettings {
 pub enum LearningRule {
     Automatic,
     PairStdp,
+    /// Scale local pair updates of motor afferents by the sign of the update.
+    PairStdpWithMotorPlasticity(nerva::learning::PlasticityScale),
     ThreeFactor,
     /// Same three-factor timing with synapse-local f64 publication carry.
     ThreeFactorAccumulated,
@@ -380,7 +382,7 @@ impl Model {
             LearningRule::Automatic => {
                 config.neuromodulation || config.architecture == Architecture::Hippocampal
             }
-            LearningRule::PairStdp => false,
+            LearningRule::PairStdp | LearningRule::PairStdpWithMotorPlasticity(_) => false,
             LearningRule::ThreeFactor
             | LearningRule::ThreeFactorAccumulated
             | LearningRule::ThreeFactorConstantPositive
@@ -411,6 +413,12 @@ impl Model {
             rule
         };
         let rule = match learning_rule {
+            LearningRule::PairStdpWithMotorPlasticity(scale) => rule.with_contribution_filter(
+                nerva::learning::WeightContribution::PostsynapticRole {
+                    role: NeuronRole::Motor,
+                    scale,
+                },
+            ),
             LearningRule::ThreeFactorGain64 => rule.with_learning_signal_gain(64.)?,
             LearningRule::ThreeFactorPotentiatingOnly => {
                 rule.with_contribution_filter(nerva::learning::WeightContribution::PotentiatingOnly)

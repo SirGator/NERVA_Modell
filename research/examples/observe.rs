@@ -3,9 +3,9 @@
 //! Optional host-only --load-model PATH and --save-model NEW_PATH restore at startup
 //! and save at clean EOF. The next frame still needs the last applied feedback.
 use nerva::{
-    core::{NeuronId, Polarity},
+    core::{NeuronId, NeuronRole, Polarity},
     debug::Observer,
-    learning::{ThreeFactorConfig, WeightUpdateMode},
+    learning::{ThreeFactorConfig, WeightContribution, WeightUpdateMode},
     metrics::RegionWindow,
     runtime::ObservationEvent,
 };
@@ -300,6 +300,12 @@ fn check_settings(model: &Model, settings: &Settings) -> Result<()> {
     let three_factor = ((settings.neuromodulation || architecture == Architecture::Hippocampal)
         && !settings.pair_stdp)
         .then(ThreeFactorConfig::default);
+    let contribution = settings.motor_plasticity.map_or(WeightContribution::All, |scale| {
+        WeightContribution::PostsynapticRole {
+            role: NeuronRole::Motor,
+            scale,
+        }
+    });
     let rule = model.diagnostic_learning_rule();
     if model.config() != &expected
         || model.sensor_config() != sensor
@@ -307,6 +313,7 @@ fn check_settings(model: &Model, settings: &Settings) -> Result<()> {
         || model.desktop_button_regulation_enabled() != settings.desktop_button_regulation
         || model.visual_exposure_enabled() != settings.visual_exposure
         || rule.three_factor_config() != three_factor
+        || rule.contribution_filter() != contribution
         || rule.rate_correction_tau_us()
             != settings.rate_correction.then_some(protocol::RATE_TAU_US)
         || rule.weight_update_mode() != WeightUpdateMode::DirectF32
@@ -718,6 +725,27 @@ mod tests {
     }
 
     #[test]
+    fn motor_plasticity_is_preserved_in_native_checkpoints() -> Result<()> {
+        use nerva::learning::PlasticityScale;
+
+        let mut config: Settings = serde_json::from_value(settings())?;
+        config.motor_plasticity = Some(PlasticityScale::new(1.0, 0.1)?);
+        let mut model = config.build()?;
+        let frame = Frame::new(8, 8, [16, 8, 128].repeat(64))?;
+        model.step(&frame)?;
+        let path = std::env::temp_dir().join(format!("nerva-motor-plasticity-{}.nvm", std::process::id()));
+        model.save_checkpoint(&path)?;
+        let result = Model::load_checkpoint(&path);
+        std::fs::remove_file(path)?;
+        let restored = result?;
+        check_settings(&restored, &config)?;
+        assert!(model.same_replay_state(&restored));
+        config.motor_plasticity = None;
+        assert!(check_settings(&restored, &config).is_err());
+        Ok(())
+    }
+
+    #[test]
     fn restored_exposure_uses_the_previous_frame_and_keeps_motor_feedback() -> Result<()> {
         let mut settings: Settings = serde_json::from_value(settings())?;
         settings.keyboard = "full".into();
@@ -780,6 +808,7 @@ mod tests {
                 architecture: "cortical".into(),
                 pair_stdp: false,
                 rate_correction: false,
+                motor_plasticity: None,
                 neuromodulation: false,
                 distributed: false,
                 motor_scale: None,

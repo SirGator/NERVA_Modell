@@ -42,6 +42,8 @@ fn pools(state: &Model, fresh: &Model) -> Result<Vec<Vec<Contact>>> {
             != fresh.diagnostic_learning_rule().rate_correction_tau_us()
         || state.diagnostic_learning_rule().three_factor_config()
             != fresh.diagnostic_learning_rule().three_factor_config()
+        || state.diagnostic_learning_rule().contribution_filter()
+            != fresh.diagnostic_learning_rule().contribution_filter()
     {
         return Err("settings differ from checkpoint".into());
     }

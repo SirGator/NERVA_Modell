@@ -1,6 +1,6 @@
 //! The live model receives construction settings, full frames, motor copies
 //! and optional physical pointer-limit feedback.
-use nerva::math::Position3D;
+use nerva::{learning::PlasticityScale, math::Position3D};
 use nerva_qemu::{Result, keyboard::Key};
 use nerva_vm::model::{
     Architecture, KeyboardLayout, LearningRule, Model, ModelConfig, SensorConfig, SensorMode,
@@ -35,6 +35,8 @@ pub struct Settings {
     pub neuromodulation: bool,
     #[serde(default)]
     pub rate_correction: bool,
+    #[serde(default)]
+    pub motor_plasticity: Option<PlasticityScale>,
     #[serde(default)]
     pub distributed: bool,
     #[serde(default)]
@@ -94,11 +96,19 @@ impl Settings {
             coding: self.coding.parse()?,
             ..SensorConfig::default()
         };
-        let mut model = if self.pair_stdp {
-            Model::with_sensor_and_learning(config, sensor, LearningRule::PairStdp)
-        } else {
-            Model::with_sensor(config, sensor)
-        }?;
+        let learning = match self.motor_plasticity {
+            Some(scale) => {
+                if !self.pair_stdp
+                    && (self.neuromodulation || config.architecture == Architecture::Hippocampal)
+                {
+                    return Err("motor plasticity scaling requires pair STDP".into());
+                }
+                LearningRule::PairStdpWithMotorPlasticity(scale)
+            }
+            None if self.pair_stdp => LearningRule::PairStdp,
+            None => LearningRule::Automatic,
+        };
+        let mut model = Model::with_sensor_and_learning(config, sensor, learning)?;
         if self.desktop_direction_regulation {
             if !self.split_desktop_motor {
                 return Err("desktop direction regulation requires separate desktop motor groups".into());

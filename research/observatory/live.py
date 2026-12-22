@@ -23,12 +23,13 @@ def versions():
             for name in ("NERVA", "NERVA_Modell", "NERVA_Math") if (root / name / ".git").exists()}
 
 
-def model_settings(args):
+def model_settings(args, motor_plasticity):
     return dict(seed=args.seed, cells=args.cells, resolution=args.resolution, coding=args.coding,
                 rgb=args.rgb, keyboard=args.keyboard, plastic=not args.frozen, feedback=not args.no_feedback,
                 fanout=args.fanout, architecture=args.architecture, verify=args.verify,
                 pair_stdp=args.pair_stdp, distributed=args.distributed, motor_scale=args.motor_scale,
                 **({"rate_correction": True} if args.rate_correction else {}),
+                **({"motor_plasticity": motor_plasticity} if motor_plasticity is not None else {}),
                 **({"split_desktop_motor": True} if args.split_desktop_motor else {}),
                 **({"desktop_direction_regulation": True} if args.desktop_direction_regulation else {}),
                 **({"desktop_button_regulation": True} if args.desktop_button_regulation else {}),
@@ -171,6 +172,12 @@ def run(args):
         raise ValueError("expected a positive interval and number of observations")
     if not 1 <= args.act_every <= args.steps:
         raise ValueError("a session must include at least one release opportunity")
+    scales = [args.motor_ltp_scale, args.motor_ltd_scale]
+    motor_plasticity = None
+    if any(scale is not None for scale in scales):
+        motor_plasticity = [1.0 if scale is None else scale for scale in scales]
+        if not all(0.0 <= scale <= 1.0 for scale in motor_plasticity):
+            raise ValueError("motor LTP and LTD scales must lie in 0..=1")
     if args.act_every > 1 and (args.mode != "tap" or not args.preopened):
         raise ValueError("periodic actuation is a preopened tap-only development condition")
     if not (state / "machine.qcow2").is_file() or not (state / "iso.sha256").is_file():
@@ -190,6 +197,8 @@ def run(args):
             raise ValueError("continue using the same motor mode")
         if args.rate_correction and not old["config"].get("rate_correction"):
             raise ValueError("cannot add rate correction to an existing checkpoint")
+        if motor_plasticity is not None and motor_plasticity != old["config"].get("motor_plasticity"):
+            raise ValueError("cannot change motor plasticity on an existing checkpoint")
         if args.split_desktop_motor and not old["config"].get("split_desktop_motor"):
             raise ValueError("cannot change the motor groups of an existing checkpoint")
         if args.desktop_direction_regulation and not old["config"].get("desktop_direction_regulation"):
@@ -212,7 +221,7 @@ def run(args):
             raise ValueError("a new environment needs a saved model and a task, classroom or independent desktop")
         config = dict(old["config"], visual_exposure=True) if enable_exposure else old["config"]
     else:
-        config = model_settings(args)
+        config = model_settings(args, motor_plasticity)
     education = classroom.configuration(args, state, config) if args.social else None
     if args.glyph_session:
         if parent or args.apps or args.task or args.mode != "tap" or config["keyboard"] != "ad":
@@ -243,6 +252,9 @@ def run(args):
         raise ValueError("split desktop motor output requires desktop mouse keys")
     if config.get("visual_exposure") and config["coding"] == "on_off":
         raise ValueError("visual exposure requires a brightness-based encoder")
+    if (config.get("motor_plasticity") is not None and config["architecture"] == "hippocampal"
+            and not config["pair_stdp"]):
+        raise ValueError("motor plasticity scaling requires pair STDP")
     inhibition = config.get("blocked_motion_inhibition")
     motion_feedback = inhibition is not None or config.get("desktop_direction_regulation", False)
     if motion_feedback and not config.get("split_desktop_motor"):
@@ -443,6 +455,10 @@ def main():
     parser.add_argument("--pair-stdp", action="store_true", help="hold pair STDP fixed across architectures")
     parser.add_argument("--rate-correction", action="store_true",
                         help="use the existing local pair rate estimator with a two-second time constant")
+    parser.add_argument("--motor-ltp-scale", type=float,
+                        help="scale potentiation of motor afferents between zero and one")
+    parser.add_argument("--motor-ltd-scale", type=float,
+                        help="scale depression of motor afferents between zero and one")
     parser.add_argument("--distributed", action="store_true", help="cover all core cells and balance motor pool sizes")
     parser.add_argument("--motor-scale", type=float, help="multiplier on initial motor projection weights")
     parser.add_argument("--coding", choices=["poisson", "on_off", "deterministic"], default="poisson")
