@@ -1433,3 +1433,22 @@ damit auch unterschiedliche Rückkopplungen. Der
 Gastvergleich misst das Verhalten mit diesen
 Rückkopplungen. Die Zahl der Gewichtsänderungen allein
 belegt keinen Lernvorteil.
+
+Im gekreuzten Replay mit aktiver STDP erhielt jeder Sollwert
+beide aufgezeichneten Folgen aus je 160 Bildern und
+Aktionskopien. Alle vier Arme begannen am selben
+Modellcheckpoint. Die beiden Replays mit ursprünglichem
+Sollwert reproduzierten Befehle, Motorvektoren und Zeitgrenzen
+ihrer Gastläufe. Bei gekreuztem Sollwert wurden die
+aufgezeichneten Aktionskopien weiter eingespielt.
+
+| Aufgezeichnete Folge | Aktive Fenster bei Sollwert 50 | Aktive Fenster bei Sollwert 35 |
+| --- | ---: | ---: |
+| Gastlauf mit Sollwert 50 | 55 | 159 |
+| Gastlauf mit Sollwert 35 | 52 | 159 |
+
+Der Unterschied der Motorausgabe blieb bei jeweils gleicher
+Eingabefolge erhalten. Dieser Vergleich prüft die Reaktion
+auf die aufgezeichnete Folge ohne neue Gastinteraktion.
+Das Protokoll liegt unter
+`nerva-action-timing-IBUNpeiY/motor-rule-interaction.8Fw5kB1N/crossed-mousepad-feedback.json`.
