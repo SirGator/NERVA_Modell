@@ -1615,3 +1615,15 @@ die Motorspikes pro Abschnitt von 1.846 auf 50. Diese
 Endmessungen zeigen, dass der Median allein den Rückgang
 der Motorausgabe nicht abbildet. Sie erfassen keine
 kurzzeitigen Spannungsspitzen innerhalb eines Fensters.
+
+Der Replay mit zielzellgenauer Ankunftsmessung reproduzierte
+die Befehle, Motorvektoren und Zeitgrenzen der ersten 360
+Fenster. In den ersten 40 Fenstern und den Fenstern 321
+bis 360 trafen 40.228 beziehungsweise 40.218 synaptische
+Ereignisse an den Motorzellen ein. In beiden Ausschnitten
+gab es keine zwei Ankünfte zur selben Mikrosekunde an
+derselben Zielzelle. Die Zahl der Motorspikes sank von
+1.248 auf 26. Der Unterschied lässt sich damit nicht
+durch wegfallende exakt gleichzeitige Ankünfte erklären.
+Zeitliche Summation über mehrere Mikrosekunden bleibt
+eine offene Erklärung.
