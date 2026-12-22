@@ -3106,3 +3106,36 @@ Die Berichte stehen als
 `matched-seed-54-aged-report.json`
 und `matched-seed-55-aged-report.json`
 im Ordner der Regelvergleiche.
+
+Der zweite adaptive Anschlussblock
+ist bei 766,4 kumulierten
+Modellsekunden gesichert. Der
+vollständige Geräte-Audit bestätigte
+1.197 gesendete Aktionsfenster von
+1.200 gegenüber 33 im gepaarten
+Kontrollblock. In den beiden langen
+adaptiven Blöcken zusammen wurden
+damit in 2.397 von 2.400 Fenstern
+Aktionen gesendet. Im Kontrollarm
+waren es 312 von 2.400.
+Der native Checkpoint des zweiten
+Blocks wurde vor der Fortsetzung
+geprüft. Der Lauf über acht weitere
+Ein-Minuten-Blöcke ist gestartet.
+Die vollständige Auswertung steht
+als `adaptive-second-paired-complete-1200.json`
+im Ordner der Regelvergleiche.
+
+Der laufende Homöostasevergleich
+wurde zudem am früheren Checkpoint
+nach den 160 Startfenstern
+angesetzt. Jeweils dieselben
+400 Eingaben werden innerhalb
+eines Paars mit aktiver und
+ausgeschalteter Homöostase geprüft.
+Die Eingabefolge stammt einmal
+aus dem adaptiven und einmal aus
+dem Kontrollarm. Dies prüft, ob
+die Wirkung des Abschaltens
+bereits vor Ablauf der ersten
+Modellminute sichtbar ist.
