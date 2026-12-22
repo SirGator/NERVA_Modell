@@ -3199,3 +3199,33 @@ Modellsekunden gesichert. Der
 Geräte-Audit bestätigte alle
 2.400 Fenster ohne gesendete
 Aktion. Die Fortsetzung läuft.
+
+Die ersten 400 Fenster der verlängerten
+Kampagne enthalten 399 Aktionsfenster,
+162 wirksame Zeigerbewegungen und 24
+blockierte Bewegungen. Die beiden
+200-Fenster-Abschnitte zeigten 174
+beziehungsweise 163 verschiedene
+Tastenkombinationen. Davon traten
+zehn beziehungsweise acht im bisher
+aufgezeichneten Anschlussverlauf
+erstmals auf. In beiden Abschnitten
+wurden 25 Rückkehrbewegungen gezählt.
+Die Neuheitszählung beginnt am ersten
+langen Anschlussblock und bleibt über
+die Modellcheckpoint-Grenzen erhalten.
+Die Rohdaten stehen als
+`adaptive-extended-prefix-400.json`
+im Ordner der Regelvergleiche.
+
+Der Homöostase-Abschaltversuch wurde
+außerdem als gekreuzter Vergleich
+gestartet. Der frühe Modellzustand
+erhält dieselbe Eingabefolge wie
+zuvor der spätere Zustand. Umgekehrt
+erhält der spätere Zustand die
+Eingabefolge des frühen adaptiven
+Blocks. Dadurch wird der Einfluss
+des Ausgangszustands vom Einfluss
+der beiden konkret aufgezeichneten
+Eingabefolgen getrennt.
