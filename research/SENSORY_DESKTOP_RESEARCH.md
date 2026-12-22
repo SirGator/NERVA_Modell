@@ -840,3 +840,59 @@ mit derselben Programmdatei, identischer Ausgangsansicht
 und derselben Motorrichtungsauswahl. Neben den ausgeführten
 Handlungen werden die Motorgewichte am Blockende gemessen.
 Der fortlaufende Bibliotheksgast bleibt ein eigener Lauf.
+
+#### Vollständiger 120-Sekunden-Block und dosierte Motorprobe
+
+Der erste Fortsetzungsblock erreichte 398,4 Sekunden
+kumulierte Modellzeit. Der Geräte-Audit bestätigte alle
+2.400 Fenster und die Übereinstimmung mit dem zweiten
+Modellprozess. Nach der Ausgabe bei Index 586 folgten
+1.178 Fenster ohne Aktion. Bei Index 1.765 und 1.851
+gab das Modell noch F4 beziehungsweise einen Schrägstrich
+aus. Ortsänderungen und Klicks traten ab Index 586
+über den gesamten verbleibenden Block nicht mehr auf.
+Der Folgelauf lädt denselben abgeschlossenen Gast- und
+CPU-Checkpoint. Das CPU-Modell hat SHA-256
+`d2050cd9bddc3e0d59d844baa86b64a60d389f29df30a610bc6e2151dd83856f`.
+
+In je 128 Fenstern direkt vor und nach dem Abmeldedialog
+sanken die gemessenen Ankünfte vom Kern an den Motorzellen
+von im Mittel 1.003 auf 969 je Fenster. Die mittlere Summe
+der positiven Ankunftsamplituden sank von 246,40 auf 237,89.
+Die Summe der Motorgewichte lag in beiden Intervallen nahe
+29,55. Die Zahl der Motorspikes sank im selben Vergleich
+von 66 auf fünf über das jeweilige Intervall. Der
+Übergang traf also eine bereits schwache Projektion und
+bewirkte einen wesentlich stärkeren Ausfall am Ausgang
+als in der Summe der motorischen Ankünfte.
+
+Für eine weitere eingefrorene Gegenprobe wurde jedes
+Gewicht um einen Anteil seines Abstands zum eigenen
+Anfangswert angehoben. Der kleinere Anteil von 1,1 Prozent
+orientierte sich am beobachteten Abfall der positiven
+Ankunftsamplitude um rund 3,5 Prozent relativ zum dunklen
+Intervall. Als Näherung diente die repräsentative
+Gewichtssumme der ganzen Motorprojektion. Abweichende
+Ankunftszeiten und Anteile einzelner Verbindungen sind
+in dieser Kalibrierung nicht modelliert.
+
+| Checkpoint | Motorspikes im Abmeldedialog ohne Eingriff | 1,1 % des Abstands | 12,5 % des Abstands | Ganze Anfangsgewichte |
+| ---: | ---: | ---: | ---: | ---: |
+| 278,4 s | 0 | 219 | 1.235 | 3.315 |
+| 307,7 s | 1 | 183 | 1.242 | 3.329 |
+| 398,4 s | 0 | 87 | 1.189 | 3.257 |
+
+Jede Bildprobe umfasst acht Fenster. Mit 1,1 Prozent
+gab jede der vier Szenen an allen drei Prüfpunkten in
+jedem Fenster einen Befehl aus. Am späten Prüfpunkt
+entstand im Abmeldedialog dabei kein Richtungsbefehl.
+Eine quantitative Erholung der Ausgaben lässt damit
+offen, ob das Modell den Dialog durch eigene Aktion
+verlassen kann.
+
+Die Rohdaten des Geräte-Audits liegen unter
+`desktop-keep-awake-carried/first-complete-block-audit.json`.
+Die Routenstatistik und die dosierten Gegenproben liegen
+unter `motor-projection.PIrXMuId` im selben privaten Archiv.
+Das Diagnoseprogramm nimmt die zusätzlichen Anteile als
+JSON-Feld `"recovery": [0.011, 0.125]` entgegen.
