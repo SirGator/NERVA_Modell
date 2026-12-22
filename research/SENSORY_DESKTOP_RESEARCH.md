@@ -1738,3 +1738,25 @@ dem Verzeichnis `research`:
 NERVA_OBSERVER_BINARY="$audit_observer" python3 -m observatory.motor_gain \
   "$mousepad_block" "$parent_observer" "${gain_report}.json"
 ```
+
+Die getrennte Zählung von Motorvektor, dekodierten
+Befehlen und tatsächlich gesendeten Aktionen lokalisiert
+den erneuten Aktivitätsverlust im zweiten Mousepad-Block.
+
+| Fenster | Motorvektor null | Motoraktivität ohne dekodierten Befehl | Dekodiert, aber ohne gesendete Aktion | Aktion gesendet |
+| --- | ---: | ---: | ---: | ---: |
+| Block 1, 1–200 | 22 | 12 | 8 | 158 |
+| Block 2, 1–500 | 471 | 5 | 0 | 24 |
+
+Der Geräte-Audit bestätigte alle 700 Aktionskopien.
+Im späteren Intervall führten 24 von 29 Fenstern mit
+Motoraktivität zu einer gesendeten Aktion. Zugleich
+lief die lokale Gewichtsplastizität weiter. Das Journal
+zählte dort rund 73,63 Mio. Potenzierungen und 35,07 Mio.
+Abschwächungen im Gesamtnetz. In diesem Abschnitt erklärt
+vor allem die seltene motorische Aktivität die geringe
+Zahl beobachteter Handlungen. Die Zählung belegt weder
+erlernte Handlungseffekte noch, welche lokalen Updates
+den Motorikzustand verursachten.
+Die Rohzählung liegt unter
+`nerva-action-timing-IBUNpeiY/action-reuse.kMi1thsi/continuation-command-attrition.json`.
