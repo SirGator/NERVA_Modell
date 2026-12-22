@@ -3287,3 +3287,21 @@ auf der SSD. Seine Zusammenfassung
 liegt unter
 `adaptive-homeostasis-crossed-early.json`
 im Ordner der Regelvergleiche.
+
+Die gekreuzten Bedingungen lassen sich aus
+versiegelten Eingabejournalen und nativen
+Checkpoints erneut ausführen. Aus `research/`
+mit dem zur Kampagne passenden Observer-Binary
+und der zugehörigen Rust-Ablation:
+
+```bash
+NERVA_OBSERVER_BINARY="$observer" python3 -m observatory.homeostasis_replay \
+  "$checkpoint" "$recording" "$ablation" "$report" --windows 400
+```
+
+Der Bericht enthält die Prüfsummen von
+Checkpoint, Eingabejournal und Ablationsbinary
+sowie die Ergebnisse in Abschnitten von 100
+Fenstern. Standardmäßig werden die Frames neben
+dem Bericht entpackt. Mit `--scratch` kann ein
+anderer Datenträger angegeben werden.

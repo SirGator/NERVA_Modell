@@ -1,0 +1,77 @@
+"""Replay a sealed desktop recording against a fixed-topology motor checkpoint."""
+
+import argparse
+from hashlib import sha256
+from itertools import islice
+from pathlib import Path
+from statistics import mean
+import subprocess
+from tempfile import TemporaryDirectory
+import json
+
+from . import journal
+
+
+def replay(source, stimulus, binary, output, windows, *, scratch=None):
+    if windows <= 0:
+        raise ValueError("use a positive window count")
+    source_meta = journal.validated(source)
+    stimulus_meta = journal.validated(stimulus)
+    model = journal.native_input(source, source_meta)
+    rows = list(islice(journal.entries(stimulus), windows))
+    if len(rows) != windows:
+        raise ValueError("recording has fewer windows than requested")
+
+    with TemporaryDirectory(dir=scratch or output.parent, prefix="homeostasis-frames-") as directory:
+        frames = Path(directory)
+        observations = []
+        for row in rows:
+            frame = frames / f"{row['image']}.ppm"
+            if not frame.exists():
+                journal.restore_frame(stimulus, row["image"], frame)
+            observations.append(journal.observation(frame, row["executed"], row.get("blocked_motion")))
+        request = {"checkpoint": str(model), "observations": observations}
+        result = json.loads(subprocess.run(
+            [binary.resolve()], input=journal.compact(request), text=True,
+            stdout=subprocess.PIPE, check=True,
+        ).stdout)
+
+    offset = source_meta["native"]["offset"]
+    if set(result) != {"active", "disabled"}:
+        raise ValueError("missing homeostasis comparison arms")
+    summary = {}
+    for arm, data in result.items():
+        if len(data) != windows or any(
+                row["end"] != (offset + index + 1) * 50_000 for index, row in enumerate(data)):
+            raise ValueError(f"{arm} replay has the wrong model clock")
+        summary[arm] = []
+        for start in range(0, windows, 100):
+            chunk = data[start:start + 100]
+            summary[arm].append({
+                "windows": len(chunk),
+                "motor_active": sum(any(row["motor"]) for row in chunk),
+                "motor_spikes": sum(sum(row["motor"]) for row in chunk),
+                "final_mean_current": mean(chunk[-1]["current"]),
+                "weight_changes": sum(row["weight_changes"] for row in chunk),
+            })
+
+    journal.store(output, {
+        "source": source_meta["native"]["sha256"],
+        "stimulus_journal": stimulus_meta["journal_sha256"],
+        "ablation_binary": journal.fingerprint(binary),
+        "observations": sha256(journal.compact(rows).encode()).hexdigest(),
+        "results": summary,
+    })
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("source", "stimulus", "binary", "output"):
+        parser.add_argument(name, type=Path)
+    parser.add_argument("--windows", type=int, default=400)
+    parser.add_argument("--scratch", type=Path, help="directory with space for decoded frames")
+    replay(**vars(parser.parse_args()))
+
+
+if __name__ == "__main__":
+    main()
