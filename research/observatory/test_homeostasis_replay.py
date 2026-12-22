@@ -1,5 +1,6 @@
 """Verify the replay driver keeps the checkpoint clock and the recording inputs separate."""
 
+import gzip
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -36,6 +37,9 @@ class HomeostasisReplayTests(unittest.TestCase):
             def execute(command, *, input, **options):
                 self.assertEqual(command, [binary])
                 request = json.loads(input)
+                if request.get("include_core_events"):
+                    active[0]["core_events"] = [[13, 5_000_001]]
+                    active[1]["core_events"] = []
                 self.assertEqual(request["checkpoint"], str(source / "model.nvm"))
                 frame = request["observations"][0]["frame"]
                 self.assertEqual(request["observations"], [
@@ -53,10 +57,12 @@ class HomeostasisReplayTests(unittest.TestCase):
                   patch.object(journal, "restore_frame", side_effect=restore) as frames,
                   patch.object(homeostasis_replay.subprocess, "run", side_effect=execute)):
                 trace = root / "trace.json.gz"
-                homeostasis_replay.replay(source, stimulus, binary, output, windows=2, trace=trace)
+                homeostasis_replay.replay(source, stimulus, binary, output, windows=2, trace=trace, core_events=True)
                 self.assertEqual(frames.call_count, 1)
                 report = json.loads(output.read_text())
                 self.assertEqual(report["trace_sha256"], journal.fingerprint(trace))
+                with gzip.open(trace, "rt") as stream:
+                    self.assertEqual(json.load(stream)["active"][0]["core_events"], [[13, 5_000_001]])
                 self.assertEqual(report["source"], "checkpoint")
                 self.assertEqual(report["stimulus_journal"], "recording")
                 self.assertEqual(report["results"]["active"], [{

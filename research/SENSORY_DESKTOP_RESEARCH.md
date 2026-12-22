@@ -3814,3 +3814,30 @@ dem 95. Perzentil der
 Permutationsreferenz und in den
 beiden folgenden Abschnitten
 innerhalb der Referenzgrenzen.
+
+Mit `--trace` und `--core-events`
+kann der Replay-Treiber die exakten
+Kernspikes als Zellkennung und
+Modellzeit je Fenster archivieren.
+Der 120-Fenster-Vergleich am
+adaptiven Checkpoint bei 886,4
+Sekunden ergab je Homöostase-Arm
+auch bei dieser feineren Auflösung
+dieselbe Folge aller 294.271
+Kernspikes mit und ohne
+aufgezeichnete Aktionskopien.
+Die Spuren enthalten 696 bzw.
+null Aktionskopie-Ankünfte.
+Membranpotenziale zwischen
+Spikes und einzelne Gewichte
+wurden dabei nicht verglichen.
+Die Archive heißen
+`adaptive-886-feedback-events-trace.json.gz`
+und `adaptive-886-visual-events-trace.json.gz`.
+
+Bis zum 800. Fenster des dritten
+adaptiven Desktopblocks bestätigte
+der Geräte-Audit 799 Aktionsfenster,
+409 Positionswechsel und vollständige
+Übereinstimmung mit der parallelen
+Kontrollinstanz.

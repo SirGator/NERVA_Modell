@@ -19,6 +19,8 @@ struct Experiment {
     observations: Vec<Input>,
     #[serde(default)]
     frozen_input_rate: Option<f32>,
+    #[serde(default)]
+    include_core_events: bool,
 }
 
 fn main() -> Result<()> {
@@ -76,12 +78,16 @@ fn main() -> Result<()> {
             if !step.formed.is_empty() || !step.pruned.is_empty() {
                 return Err("topology changed during replay".into());
             }
-            rows.push(json!({
+            let mut row = json!({
                 "motor":step.motor_counts,"keys":keys,"current":current,
                 "start":step.start_us,"end":step.end_us,"weight_changes":step.weight_changes,
                 "action_copy_arrivals":step.action_copy_arrivals,
                 "core_counts":step.core_counts,
-            }));
+            });
+            if plan.include_core_events {
+                row["core_events"] = json!(step.core_events);
+            }
+            rows.push(row);
         }
     }
     let result: Value = json!({"active":on,"disabled":off});

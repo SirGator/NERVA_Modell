@@ -13,9 +13,12 @@ from . import journal
 
 
 def replay(source, stimulus, binary, output, windows, *, scratch=None, frozen_input_rate=None,
-           source_observer=None, without_feedback=False, allow_pending_source=False, trace=None):
+           source_observer=None, without_feedback=False, allow_pending_source=False, trace=None,
+           core_events=False):
     if trace is not None and trace.resolve() == output.resolve():
         raise ValueError("use different paths for the report and trace")
+    if core_events and trace is None:
+        raise ValueError("use --trace to retain core events")
     if windows <= 0:
         raise ValueError("use a positive window count")
     source_meta = journal.validated(source, allow_pending_snapshot=allow_pending_source)
@@ -38,6 +41,8 @@ def replay(source, stimulus, binary, output, windows, *, scratch=None, frozen_in
         request = {"checkpoint": str(model), "observations": observations}
         if frozen_input_rate is not None:
             request["frozen_input_rate"] = frozen_input_rate
+        if core_events:
+            request["include_core_events"] = True
         result = json.loads(subprocess.run(
             [binary.resolve()], input=journal.compact(request), text=True,
             stdout=subprocess.PIPE, check=True,
@@ -51,6 +56,8 @@ def replay(source, stimulus, binary, output, windows, *, scratch=None, frozen_in
         if len(data) != windows or any(
                 row["end"] != (offset + index + 1) * 50_000 for index, row in enumerate(data)):
             raise ValueError(f"{arm} replay has the wrong model clock")
+        if core_events and any("core_events" not in row for row in data):
+            raise ValueError(f"{arm} replay omitted requested core events")
         summary[arm] = []
         for start in range(0, windows, 100):
             chunk = data[start:start + 100]
@@ -107,6 +114,7 @@ def main():
     parser.add_argument("--allow-pending-source", action="store_true",
                         help="allow a verified native source while its guest snapshot is pending")
     parser.add_argument("--trace", type=Path, help="retain the per-window native output, optionally as .json.gz")
+    parser.add_argument("--core-events", action="store_true", help="retain exact core spike times in the trace")
     replay(**vars(parser.parse_args()))
 
 
