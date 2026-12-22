@@ -1685,3 +1685,36 @@ eine Zunahme refraktär blockierter Eingänge in diesem
 Vergleich aus.
 Das Protokoll liegt unter
 `nerva-action-timing-IBUNpeiY/action-reuse.kMi1thsi/continuation-motor-integration.json`.
+
+Für dieselben Integrationen wurde außerhalb der
+Refraktärzeit gezählt, wann das aufgezeichnete Potenzial
+plus der mit einem Faktor multiplizierte summierte Eingang
+die aufgezeichnete Schwelle erreicht. Die Originalfaktoren
+reproduzierten die tatsächlichen Spike-Zahlen in beiden
+Abschnitten.
+
+| Eingangsfaktor | Fenster 1–40 | Fenster 321–360 |
+| --- | ---: | ---: |
+| 1,000 | 1.248 | 26 |
+| 1,010 | 2.215 | 143 |
+| 1,025 | 4.092 | 744 |
+| 1,050 | 7.945 | 3.613 |
+| 1,100 | 15.164 | 16.956 |
+
+Jede Rechnung verwendet den aufgezeichneten Zustand vor
+dem jeweiligen Ereignis. Ein zusätzlicher
+Schwellenübertritt verändert daher weder spätere Zustände
+noch Lernspuren oder Gastaktionen. Die Werte zeigen die
+Empfindlichkeit der Integrationen gegenüber einer
+Eingangsverstärkung. Sie erlauben keine Aussage über
+motorische Vielfalt, anhaltende Aktivität oder geeignete
+Verstärkungsfaktoren im geschlossenen Regelkreis.
+Das Protokoll liegt unter
+`nerva-action-timing-IBUNpeiY/action-reuse.kMi1thsi/continuation-motor-input-gain.json`.
+
+Die Hardware-Ereignisse des sechsten Blocks im
+unveränderten Basislauf zeigen in den ersten 2.399
+Fenstern weiterhin keine motorische Ausgabe. Die letzte
+aufgezeichnete Beobachtung begrenzt das vorletzte Fenster
+für die Geräteprüfung. Der gemeinsame Checkpoint dieses
+Blocks wurde zu diesem Zeitpunkt noch geschrieben.
