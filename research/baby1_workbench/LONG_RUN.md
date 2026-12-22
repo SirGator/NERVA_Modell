@@ -1306,3 +1306,19 @@ nicht ableiten.
 python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
   --seed 90602 --at-step 25000 --cycle-control
 ```
+
+### Kontrolllauf bei Modellminute eins
+
+Beide Arme bestanden das gemeinsame Audit bei Schritt 2.500
+mit identischem Startbild und gleicher Netzwerktopologie.
+
+| Arm | Sichtbare Aufrufe | Beobachtete Funktionen | Blockierte Bewegungen | Längster Positionswechselzyklus |
+| --- | ---: | ---: | ---: | ---: |
+| Motoranpassung | 1.036 | 4 | 5 | 5 |
+| Motoranpassung mit Hostregeln | 12 | 1 | 0 | 3 |
+
+Die neun Eingriffe der Hostregel waren Erreichbarkeitskorrekturen.
+Die Pendelregel löste noch keinen Eingriff aus. Die beobachtete
+Abnahme der Funktionsaufrufe fällt damit bereits vor dem ersten
+expliziten Ausweichen aus einem Positionszyklus an. Der
+Kontrolllauf läuft bis zur gemeinsamen Explorationsgrenze weiter.
