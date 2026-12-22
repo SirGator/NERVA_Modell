@@ -1174,9 +1174,13 @@ liefen alle 100 ms. Der Feuerraten-Sollwert betrug 8 Hz.
 
 Bei 35 kam der erste Befehl im zehnten Fenster. Die
 Motorgewichtssumme blieb in beiden Armen bei 29,5494.
-Der Replay misst die Reaktion eines einzelnen
-fortgeschriebenen Zustands auf gehaltene Bilder. Die
-ausgegebenen Befehle wurden im Gast nicht ausgeführt.
+Im Checkpoint nach 398,4 Modellsekunden ergab dasselbe
+Bild bei 35 in 66 von 72 Fenstern eine Ausgabe, davon 34
+mit Richtung. Bei 50 und mit schwarzem Kontrollbild blieb
+die Ausgabe aus. Beide Checkpoints stammen aus derselben
+Trajektorie. Die Replays messen die Reaktion auf gehaltene
+Bilder. Die ausgegebenen Befehle wurden im Gast nicht
+ausgeführt.
 
 Die Kamera- und CPU-Fingerabdrücke sowie die
 Einzelantworten liegen unter
