@@ -1014,6 +1014,26 @@ python3 -B -m baby1_workbench.checkpoint_report "$WORK" \
   --seed 90602 --at-step 25000 --motor-adaptation --include-controls
 ```
 
+Das gemeinsame Audit bei Schritt 2.500 bestätigte
+identische Startbilder und anfänglich 1.539 Neuronen
+sowie 26.852 Verbindungen in allen vier Armen.
+
+| Arm | Sichtbare Aufrufe | Entdeckte Funktionen | Blockierte Bewegungen |
+| --- | ---: | ---: | ---: |
+| Losregel | 1 | 1 | 2.451 |
+| Motoranpassung | 1.036 | 4 | 5 |
+| Eingefroren | 0 | 0 | 0 |
+| Zufall | 321 | 6 | 36 |
+
+Die Motoranpassung erzielte mehr Aufrufe als Zufall,
+während Zufall mehr unterschiedliche Funktionen
+erreichte. Kein Arm erfüllte am ersten Messpunkt
+das Kriterium für Wiederverwendung. Die höhere
+Aufrufzahl allein belegt daher keine breitere
+Exploration oder einen Lernvorteil gegenüber Zufall.
+Der gemeinsame Explorationsendpunkt bleibt Schritt
+25.000.
+
 ### Leerlaufprobe wiederholen
 
 Aus `research` mit vorbereitetem Offline-Gast ausführen.
