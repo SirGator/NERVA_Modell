@@ -989,6 +989,18 @@ protokollierter Laufzeit noch ein gültiges Bild
 und überschritt damit beide früheren Ausfallzeiten
 auch im laufenden Modellversuch.
 
+Beide Arme speicherten und bestanden das Audit
+bei Schritt 7.500, drei Minuten Modellzeit. Für die
+Losregel ist das der erste gesicherte Messpunkt
+jenseits der beiden früheren Abbrüche. Sie erreichte
+einen sichtbaren Aufruf und 7.451 Blockaden. Die
+Motoranpassung erreichte 3.536 sichtbare Aufrufe
+und blieb bei fünf Blockaden. Seit Schritt 5.000
+kamen in diesem Arm genau 1.250 Klicks und 1.250
+Tastenaktionen hinzu. Die Zahl der entdeckten
+Funktionen blieb bei vier. Gezielte Wiederverwendung
+wurde weiterhin in keinem Arm beobachtet.
+
 ### Leerlaufprobe wiederholen
 
 Aus `research` mit vorbereitetem Offline-Gast ausführen.
