@@ -1174,13 +1174,23 @@ liefen alle 100 ms. Der Feuerraten-Sollwert betrug 8 Hz.
 
 Bei 35 kam der erste Befehl im zehnten Fenster. Die
 Motorgewichtssumme blieb in beiden Armen bei 29,5494.
-Im Checkpoint nach 398,4 Modellsekunden ergab dasselbe
-Bild bei 35 in 66 von 72 Fenstern eine Ausgabe, davon 34
-mit Richtung. Bei 50 und mit schwarzem Kontrollbild blieb
-die Ausgabe aus. Beide Checkpoints stammen aus derselben
-Trajektorie. Die Replays messen die Reaktion auf gehaltene
-Bilder. Die ausgegebenen Befehle wurden im Gast nicht
-ausgeführt.
+Der Vergleich mit demselben Dialogbild wurde an allen drei
+gesicherten Blockgrenzen wiederholt. Bei 50 und mit schwarzem
+Kontrollbild blieb die Ausgabe an jeder Blockgrenze aus.
+
+| Modellsekunden am Start | Sollwert 35, aktive Dialogfenster / Richtungsfenster |
+| ---: | ---: |
+| 398,4 | 66 / 34 |
+| 518,4 | 62 / 21 |
+| 638,4 | 63 / 26 |
+
+Alle drei Checkpoints stammen aus derselben Trajektorie.
+Die Replays messen die Reaktion auf gehaltene Bilder. Die
+ausgegebenen Befehle wurden im Gast nicht ausgeführt.
+Der unveränderte physische Lauf blieb im zweiten und dritten
+Block über insgesamt 4.800 geprüfte Fenster stumm. Nach
+638,4 Modellsekunden wurde der dritte Gast- und Modellstand
+gemeinsam gesichert und der vierte Block gestartet.
 
 Die Kamera- und CPU-Fingerabdrücke sowie die
 Einzelantworten liegen unter
