@@ -2688,3 +2688,33 @@ nach dem Neustart an.
 Das Protokoll steht als
 `adaptive-second-block-weights-current-200.json`
 im Ordner der Regelvergleiche.
+
+In den ersten 400 Fenstern des zweiten
+Anschlussblocks bestätigte der Geräte-Audit
+397 Aktionsfenster mit Metaplastizität und
+17 ohne. Im adaptiven Arm kamen 293
+unterschiedliche Tastenkombinationen vor.
+Davon waren 232 bereits im ersten
+Anschlussblock beobachtet worden und 61
+dort noch nicht. In 318 der 397
+Aktionsfenster verwendete das Modell
+eine schon im ersten Block beobachtete
+Kombination.
+
+Die effektive Zahl der Kombinationen
+blieb zwischen den beiden ersten
+200-Fenster-Abschnitten mit 139,86
+und 141,12 ähnlich. Gleichzeitig stieg
+der Anteil von Rückkehrbewegungen
+innerhalb des aktuellen Blocks von
+25 unter 91 auf 30 unter 83
+Positionswechseln. Die Wiederkehr
+bekannter Kombinationen umfasst
+damit weiterhin ein breites Repertoire
+und geht mit wiederholten Bewegungen
+einher. Die Zahlen beziehen sich
+auf die ersten 20 Modellsekunden
+des laufenden zweiten Blocks.
+Das Protokoll steht als
+`adaptive-second-paired-prefix-400.json`
+im Ordner der Regelvergleiche.
