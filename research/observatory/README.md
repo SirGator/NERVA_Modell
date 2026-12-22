@@ -188,10 +188,25 @@ python3 -m observatory.exploration "$START_CHECKPOINT" "$CAMPAIGN/block-01" \
 Jeder abgeschlossene Abschnitt liefert einen eigenen Gast- und
 Modellcheckpoint. Der Treiber prüft die Modelluhr, Prüfsummen und
 die Abstammung vor dem nächsten Abschnitt. Befehle und Logs liegen
-im Laufverzeichnis. Nach einer Unterbrechung kann der letzte gültige
-Abschnitt als Start für die verbleibenden Fenster in einem neuen
-Laufverzeichnis verwendet werden. Eine laufende Auswertung mit
-`--live` liest nur vollständig geschriebene Journalzeilen.
+im Laufverzeichnis. Der geplante Gesamtumfang und der Fingerabdruck
+des Startcheckpoints stehen in `campaign.json`.
+
+Sobald der Gast nach einem Ausfall wieder per QMP erreichbar ist,
+lädt derselbe Aufruf mit `--resume` den gespeicherten Plan.
+Abgeschlossene Abschnitte werden geprüft. Der erste fehlende
+Abschnitt setzt vom letzten gültigen Gast- und Modellcheckpoint
+fort. Teiljournale und Logs bleiben im bisherigen Verzeichnis.
+Ein neuer Versuch erhält das Suffix `-retry-1` oder die nächste
+freie Nummer. Der aktive Versuchsprozess hält die Sperre auch,
+wenn sein Treiber unterbrochen wird.
+
+```bash
+python3 -m observatory.continuous "$STATE" "$START_CHECKPOINT" "$CAMPAIGN" \
+  --blocks 6 --windows 12000 --delay 0.4 --resume
+```
+
+Eine laufende Auswertung mit `--live` liest nur vollständig
+geschriebene Journalzeilen.
 Bei mehreren Abschnitten werden alle aufeinanderfolgenden Verzeichnisse
 in zeitlicher Reihenfolge angegeben.
 Der Geräte-Audit prüft abgeschlossene Abschnitte einer freien

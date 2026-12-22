@@ -1,7 +1,9 @@
 """Check multi-block coordination without opening a guest."""
 
+import fcntl
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -23,12 +25,12 @@ class ContinuousTests(unittest.TestCase):
             save(source, 512)
             parents = []
 
-            def execute(command, *, stdout, stderr, check):
+            def execute(command, *, stdout, stderr, check, pass_fds):
                 child = Path(command[5])
                 parent = Path(command[command.index("--resume") + 1])
                 parents.append(parent)
                 child.mkdir()
-                save(child, 512 + 120 * len(parents), observations=120, parent=str(parent),
+                save(child, 512 + 120 * len(parents), completed=True, observations=120, parent=str(parent),
                      parent_hash=journal.fingerprint(parent / "meta.json"))
 
             def status(folder):
@@ -40,6 +42,9 @@ class ContinuousTests(unittest.TestCase):
                 self.assertEqual(parents, [source, output / "block-01"])
                 with self.assertRaises(FileExistsError):
                     continuous.extend(root / "guest", source, output, blocks=2, windows=120, delay=0.4)
+                continuous.extend(root / "guest", source, output, blocks=2, windows=120, delay=0.4,
+                                  resume=True)
+                self.assertEqual(len(parents), 2)
 
     def test_refuses_to_continue_after_a_child_with_the_wrong_clock(self):
         with tempfile.TemporaryDirectory() as work:
@@ -48,10 +53,55 @@ class ContinuousTests(unittest.TestCase):
             source.mkdir()
             journal.store(source / "meta.json", {})
             parent = {"native": {"offset": 512}, "mode": "desktop-peak"}
-            child = {"native": {"offset": 633}, "observations": 120, "parent": str(source),
+            child = {"native": {"offset": 633}, "mode": "desktop-peak",
+                     "observations": 120, "parent": str(source),
                      "parent_hash": journal.fingerprint(source / "meta.json")}
             with patch.object(continuous, "checkpoint", side_effect=[parent, child]), \
                     patch.object(continuous.subprocess, "run") as process:
                 with self.assertRaisesRegex(ValueError, "expected continuation"):
                     continuous.extend(root / "guest", source, output, blocks=2, windows=120, delay=0.4)
                 self.assertEqual(process.call_count, 1)
+
+    def test_resume_reuses_verified_sections_and_archives_the_failed_attempt(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            source, output = root / "source", root / "session"
+            source.mkdir()
+            journal.store(source / "meta.json", {"native": {"offset": 512}, "mode": "desktop-peak"})
+            started = []
+
+            def execute(command, **_):
+                child = Path(command[5])
+                parent = Path(command[command.index("--resume") + 1])
+                started.append(child)
+                child.mkdir()
+                if child.name == "block-02":
+                    journal.store(child / "meta.json", {"completed": False})
+                    raise subprocess.CalledProcessError(1, command)
+                earlier = json.loads((parent / "meta.json").read_text())
+                journal.store(child / "meta.json", dict(
+                    native=dict(offset=earlier["native"]["offset"] + 120), mode="desktop-peak",
+                    parent=str(parent), parent_hash=journal.fingerprint(parent / "meta.json"),
+                    completed=True, observations=120,
+                ))
+
+            def checkpoint(folder):
+                return json.loads((folder / "meta.json").read_text())
+
+            settings = dict(blocks=2, windows=120, delay=0.4)
+            with (patch.object(continuous, "checkpoint", side_effect=checkpoint),
+                  patch.object(continuous.subprocess, "run", side_effect=execute)):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    continuous.extend(root / "guest", source, output, **settings)
+                with (output / "campaign.lock").open("a") as owner:
+                    fcntl.flock(owner, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    with self.assertRaises(BlockingIOError):
+                        continuous.extend(root / "guest", source, output, resume=True, **settings)
+                with self.assertRaisesRegex(ValueError, "campaign plan differs"):
+                    continuous.extend(root / "guest", source, output, resume=True,
+                                      **(settings | {"windows": 240}))
+                continuous.extend(root / "guest", source, output, resume=True, **settings)
+                self.assertEqual([path.name for path in started],
+                                 ["block-01", "block-02", "block-02-retry-1"])
+                self.assertFalse(checkpoint(output / "block-02")["completed"])
+                self.assertEqual(checkpoint(output / "block-02-retry-1")["native"]["offset"], 752)
