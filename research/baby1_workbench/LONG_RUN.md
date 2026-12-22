@@ -2458,3 +2458,26 @@ in der Hälfte der Schritte und erreichte keine sichtbare Funktion.
 Die Zufallskontrolle erzeugte eine exakte Zielsendung ohne
 Wiederherstellung. In keinem Arm wurde die vollständige
 Zielsequenz im Intervall beobachtet. Der Stundenlauf läuft weiter.
+
+### Gemeinsamer Messpunkt bei 90 Modellminuten
+
+Die Sechs-Stunden-Fortsetzung erreichte in allen drei Armen
+Schritt 225.000. Die Tabelle umfasst die 25.000 Schritte seit
+dem Messpunkt bei 80 Modellminuten.
+
+| Arm | Sichtbare Aufrufe | Zuvor benutzte Funktionen im Intervall | Cursorwechsel | Blockierte Bewegungen |
+| --- | ---: | ---: | ---: | ---: |
+| Plastisch mit Losregel | 0 | 0 | 7.201 | 17.799 |
+| Eingefroren | 0 | 0 | 4.165 | 8.314 |
+| Zufall | 2.998 | 12 | 11.739 | 684 |
+
+Die beiden Modellarme bewegten den Cursor während des
+Intervalls wiederholt. Beide erzeugten null Klicks. Die
+Zufallskontrolle erzeugte 3.158 Klicks und rief alle zwölf
+bereits beobachteten Funktionen auf.
+
+Im separaten Quorumsversuch zwischen Modellminute acht
+und neun blieb der Cursor erneut in beiden Armen stehen.
+Der Kontrollarm rief 1.253-mal Radieren auf. Der Arm mit
+Motorrückmeldung drückte zum zweiten Mal in Folge an allen
+2.500 Schritten B und erzielte keinen sichtbaren Aufruf.
