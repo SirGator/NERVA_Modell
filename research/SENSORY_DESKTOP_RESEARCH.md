@@ -1462,3 +1462,13 @@ erzeugten dagegen in den Blöcken 2 bis 5 jeweils rund 5,42,
 bestand somit bei weiterhin aktiver zentraler Verarbeitung.
 Der gemeinsame Gast- und Modellcheckpoint des fünften Blocks
 war zum Messzeitpunkt noch nicht abgeschlossen.
+
+Die Probe mit gehaltenen Bildern wurde am vierten gesicherten
+Checkpoint nach 758,4 Modellsekunden wiederholt. Beim
+archivierten Abmeldedialog ergab Sollwert 35 in 62 von
+72 Fenstern eine Ausgabe, davon 23 mit Richtung. Bei
+Sollwert 50 sowie in der unveränderten Kopie blieb die
+Ausgabe aus. Auch das schwarze Kontrollbild erzeugte in
+keinem Arm einen Motorspike. Die Motorgewichte blieben in
+allen drei Armen erhalten. Das Ergebnis erweitert den
+Vergleich um eine spätere Blockgrenze derselben Trajektorie.
