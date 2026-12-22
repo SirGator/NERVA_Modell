@@ -4323,3 +4323,46 @@ beobachtete Handlungsfolgen, nicht
 deren erlernten Abruf. Die
 Markerprüfsummen und Fenster stehen
 unter `adaptive-firefox-context-conditioned.json`.
+
+Die Auswahl von F7 nahm im
+sichtbaren Firefox-Kontext über
+die drei abgeschlossenen adaptiven
+Blöcke nicht monoton zu.
+Die Raten betrugen 3 von 353,
+8 von 396 und 2 von 280
+Gelegenheiten mit sichtbarer
+Werkzeugleiste ohne Dialog.
+
+Eine eingefrorene Vergleichsprobe
+verwendete dieselben 36 archivierten,
+verschiedenen Bilder für die
+Checkpoints bei 646,4, 826,4 und
+946,4 Modellsekunden. Je 18 Bilder
+enthielten beziehungsweise verfehlten
+den Toolbar-Marker. Keines enthielt
+den Dialogmarker. Die Stichprobe
+wurde pro Aufnahmeblock gleichmäßig
+über die verfügbaren Bilder
+verteilt, ohne Tastenausgaben für
+die Auswahl zu verwenden. Jedes
+Bild startete auf einer neuen
+Kopie des eingefrorenen Checkpoints.
+Es wurde vier Fenster lang ohne
+Aktionskopien gezeigt.
+
+In allen 432 Prüffenstern gab das
+Modell Tasten aus. Kein Modell
+gab F7 in einem der insgesamt
+216 Fenster mit Toolbar-Marker
+aus. Der mittlere Checkpoint
+gab F7 in zwei Fenstern ohne
+sichtbaren Marker aus. Die Probe
+ergab somit keinen Hinweis auf
+einen stabilen F7-Abruf anhand
+der geprüften statischen
+Kontextbilder. Die Anfrage und
+die Einzelfenster stehen unter
+`firefox-choice-panel-request.json`
+und `firefox-choice-panel-results.json.gz`.
+Das Rust-Beispiel heißt
+`firefox_choice_panel`.
