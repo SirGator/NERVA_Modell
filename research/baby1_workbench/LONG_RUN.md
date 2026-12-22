@@ -2550,3 +2550,21 @@ Intervall kein Klick-Quorum. Er wählte 7.500-mal B. Die
 zusätzlichen Entdeckungen des Rückmeldungsarms gingen
 mit weniger sichtbaren Aufrufen und Stillstand gegen Ende
 der Exploration einher. Der Vergleich umfasst Seed 90602.
+
+### Zieltext-Aufgabe nach neun Modellminuten
+
+Zwischen Schritt 17.501 und 22.500 blieb der plastische Arm
+an der Positionsgrenze. In allen 5.000 Schritten bildete
+er ein Klick-Quorum. Je 2.500-mal lag es 154 beziehungsweise
+167 Mikrosekunden hinter dem ersten Quorum. Deshalb wäre
+auch mit dem 22-Mikrosekunden-Fenster auf diesen aufgezeichneten
+Schritten kein Klick in die Auswahl gekommen.
+
+Der eingefrorene Arm bewegte den Cursor 2.500-mal. Seine
+1.250 Klick-Quoren folgten mit 45 beziehungsweise 120
+Mikrosekunden Abstand. Beide Modellarme erzeugten in diesem
+Intervall null sichtbare Funktionsaufrufe. Die Zufallskontrolle
+erreichte 597 Aufrufe. Keiner der drei Arme sendete in diesem
+Intervall den exakten Zieltext. Die Messung betrifft den
+vorher begonnenen Dreiarm-Lauf. Der neue Vergleich der beiden
+Fensterbreiten verwendet eigene VM-Instanzen.
