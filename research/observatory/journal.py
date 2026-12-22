@@ -117,9 +117,13 @@ def entries(folder, *, partial=False):
             yield row
 
 
-def validated(folder):
+def validated(folder, *, allow_pending_snapshot=False):
     data = json.loads((folder / "meta.json").read_text())
-    if not data.get("completed") or data.get("journal_sha256") != fingerprint(folder / "journal.jsonl"):
+    pending = (allow_pending_snapshot and data.get("guest_snapshot_pending") is True
+               and data.get("protocol") == "independent-desktop" and data.get("snapshot")
+               and data.get("native") and not data.get("stop"))
+    if (not (data.get("completed") or pending)
+            or data.get("journal_sha256") != fingerprint(folder / "journal.jsonl")):
         raise ValueError("incomplete or changed journal")
     planned = data["steps"] * len(data["apps"])
     observed = data["observations"]

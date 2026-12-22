@@ -66,5 +66,33 @@ class HomeostasisReplayTests(unittest.TestCase):
                 self.assertEqual(json.loads(output.read_text()), report)
 
 
+    def test_pending_source_requires_an_explicit_opt_in_and_matching_native_boundary(self):
+        with TemporaryDirectory() as work:
+            folder = Path(work)
+            model = folder / "model.nvm"
+            model.write_bytes(b"checkpoint")
+            log = folder / "journal.jsonl"
+            log.write_text(journal.compact({"i": 0, "end": 50_000, "sent": []}) + "\n")
+            manifest = {
+                "protocol": "independent-desktop", "snapshot": "run123", "guest_snapshot_pending": True,
+                "native": {"offset": 1, "last_sent": [], "sha256": journal.fingerprint(model)},
+                "steps": 1, "observations": 1, "apps": ["continue"],
+                "journal_sha256": journal.fingerprint(log), "binary": journal.fingerprint(model),
+            }
+            journal.store(folder / "meta.json", manifest)
+
+            with self.assertRaisesRegex(ValueError, "incomplete or changed journal"):
+                journal.validated(folder)
+            pending = journal.validated(folder, allow_pending_snapshot=True)
+            self.assertEqual(journal.native_input(folder, pending, observer=model), model)
+
+            pending["native"]["offset"] = 2
+            with self.assertRaisesRegex(ValueError, "saved time or action copy"):
+                journal.native_input(folder, pending, observer=model)
+            log.write_text("{}\n")
+            with self.assertRaisesRegex(ValueError, "incomplete or changed journal"):
+                journal.validated(folder, allow_pending_snapshot=True)
+
+
 if __name__ == "__main__":
     unittest.main()

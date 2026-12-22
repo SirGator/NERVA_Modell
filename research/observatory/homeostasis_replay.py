@@ -13,10 +13,10 @@ from . import journal
 
 
 def replay(source, stimulus, binary, output, windows, *, scratch=None, frozen_input_rate=None,
-           source_observer=None, without_feedback=False):
+           source_observer=None, without_feedback=False, allow_pending_source=False):
     if windows <= 0:
         raise ValueError("use a positive window count")
-    source_meta = journal.validated(source)
+    source_meta = journal.validated(source, allow_pending_snapshot=allow_pending_source)
     stimulus_meta = journal.validated(stimulus)
     model = journal.native_input(source, source_meta, observer=source_observer)
     rows = list(islice(journal.entries(stimulus), windows))
@@ -64,6 +64,7 @@ def replay(source, stimulus, binary, output, windows, *, scratch=None, frozen_in
 
     journal.store(output, {
         "source": source_meta["native"]["sha256"],
+        "source_snapshot_pending": not bool(source_meta.get("completed")),
         "stimulus_journal": stimulus_meta["journal_sha256"],
         "ablation_binary": journal.fingerprint(binary),
         "observations": sha256(journal.compact(rows).encode()).hexdigest(),
@@ -82,6 +83,8 @@ def main():
     parser.add_argument("--frozen-input-rate", type=float, help="compare frozen forks at this target rate")
     parser.add_argument("--source-observer", type=Path, help="observer binary that created the checkpoint")
     parser.add_argument("--without-feedback", action="store_true", help="replay only the recorded images")
+    parser.add_argument("--allow-pending-source", action="store_true",
+                        help="allow a verified native source while its guest snapshot is pending")
     replay(**vars(parser.parse_args()))
 
 

@@ -3659,3 +3659,29 @@ Die frühzeitige native Sicherung
 liegt vor. Der QEMU-Snapshot und
 die abschließende Geräteprüfung
 des dritten Blocks stehen noch aus.
+
+Der Replay-Treiber kann den früh
+gesicherten nativen Zustand mit
+`--allow-pending-source` verwenden,
+während QEMU den Gast-Snapshot schreibt.
+Er prüft weiterhin die Prüfsummen,
+den aufgezeichneten Beobachtungsumfang,
+die Modellzeit und die letzte
+Aktionskopie. Der Bericht weist den
+ausstehenden Gast-Snapshot aus.
+Der Geräte-Audit und die Fortsetzung
+des Gasts setzen weiterhin den
+versiegelten Block voraus.
+
+Die erste Probe daraus verwendete den
+adaptiven Modellzustand bei 886,4
+Sekunden und die ersten 120 Beobachtungen
+der bisherigen gekreuzten Eingabefolge.
+Mit motorischer Homöostase entstanden
+5.457 Motorspikes, ohne 5.443. In beiden
+Armen gab die Motorauslese in allen
+120 Fenstern Tasten aus. Das kurze
+Replay zeigt für diesen Zustand nur
+einen kleinen Unterschied in der
+Spikezahl. Der Bericht liegt unter
+`adaptive-886-crossed-homeostasis.json`.
