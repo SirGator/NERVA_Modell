@@ -35,6 +35,7 @@ struct Trial {
     radius: f32,
     matched: bool,
     strength: Option<f32>,
+    timing: bool,
 }
 
 impl Trial {
@@ -111,7 +112,19 @@ impl Trial {
             }
             let before = model.token_activities(ports)?;
             let previous = counts(model);
-            let step = model.step_for(&image(class, omit, light)?, 50_000)?;
+            let frame = image(class, omit, light)?;
+            let mut prefixes = Vec::new();
+            let step = if self.timing {
+                let offsets: [u64; 9] = std::array::from_fn(|i| (i as u64 + 1) * 5_000);
+                model.step_with_network_prefixes(&frame, &offsets, |graph, now| {
+                    let spikes: [u64; 4] = std::array::from_fn(|i| {
+                        graph.neuron(ports.outputs()[i]).unwrap().spike_count() - previous[i]
+                    });
+                    prefixes.push((ports.spike_traces(graph, now), spikes));
+                })?
+            } else {
+                model.step_for(&frame, 50_000)?
+            };
             let input = read_spike_traces(model.network(), ports.inputs(), SimTime(step.end_us))?;
             let output = model.token_activities(ports)?;
             let spikes = counts(model);
@@ -125,6 +138,20 @@ impl Trial {
             }
             for i in 0..4 {
                 write!(row, "\t{}", spikes[i] - previous[i]).unwrap();
+            }
+            if self.timing {
+                for (i, (xs, counts)) in prefixes.into_iter().enumerate() {
+                    row.push(if i == 0 { '\t' } else { '/' });
+                    for x in xs? {
+                        write!(row, "{x},").unwrap();
+                    }
+                    write!(
+                        row,
+                        "{},{},{},{}",
+                        counts[0], counts[1], counts[2], counts[3]
+                    )
+                    .unwrap();
+                }
             }
             println!("{row}");
         }
@@ -181,7 +208,9 @@ impl Trial {
 }
 
 pub(super) fn run(args: &[String]) -> Result<()> {
+    let timing = args.first().is_some_and(|s| s == "--timing");
     let (radius, matched, amount, args) = match args {
+        [flag, rest @ ..] if flag == "--timing" => (1., false, Some(1.5), rest),
         [flag, amount, rest @ ..] if flag == "--strength" => {
             let sum = amount.parse::<f32>()?;
             if !matches!(sum, 0.5 | 0.75 | 1. | 1.5 | 2.) {
@@ -209,6 +238,11 @@ pub(super) fn run(args: &[String]) -> Result<()> {
     {
         return Err("unsupported contact or pause budget".into());
     }
+    if timing
+        && (rounds != 32 || gap_ms != 50 || !matches!(series.as_str(), "development" | "timing"))
+    {
+        return Err("timing requires 32 contacts, 50 ms gap and its own series".into());
+    }
     let mut cycle = CYCLE;
     let seeds = match series.as_str() {
         "development" => 15071..15081,
@@ -224,10 +258,15 @@ pub(super) fn run(args: &[String]) -> Result<()> {
             cycle.reverse();
             15121..15141
         }
+        "timing" if timing => {
+            cycle.reverse();
+            15141..15161
+        }
         _ => return Err("unknown four-way series".into()),
     };
     println!(
-        "seed\tswap\tarm\tindex\tclass\tomit\tlight\tstart_us\tend_us\tbefore0\tbefore1\tbefore2\tbefore3\tin0\tin1\tin2\tin3\tout0\tout1\tout2\tout3\tspikes0\tspikes1\tspikes2\tspikes3"
+        "seed\tswap\tarm\tindex\tclass\tomit\tlight\tstart_us\tend_us\tbefore0\tbefore1\tbefore2\tbefore3\tin0\tin1\tin2\tin3\tout0\tout1\tout2\tout3\tspikes0\tspikes1\tspikes2\tspikes3{}",
+        if timing { "\tprefixes" } else { "" }
     );
     eprintln!("seed\tswap\tarm\tports\tcontacts_per_round");
     for seed in seeds {
@@ -240,6 +279,7 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                 rounds,
                 radius,
                 matched,
+                timing,
                 strength: amount.map(|sum| sum / rounds as f32),
             }
             .run()?;
@@ -270,7 +310,7 @@ mod tests {
 
     #[test]
     fn anatomical_pairs_exist_without_seed_filtering() -> Result<()> {
-        for seed in 15071..15141 {
+        for seed in 15071..15161 {
             let (_, ports) = with_ports(seed, true, true, 4)?;
             assert_eq!(ports.outputs().len(), 4);
         }
