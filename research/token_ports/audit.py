@@ -19,7 +19,7 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def audit(directory, seeds, arms=ARMS, limit=4):
+def audit(directory, seeds, arms=ARMS, limit=4, *, paired_baseline=False):
     conditions = set(product(seeds, range(2), arms))
     images = list(product(range(2), range(2, 8), (190, 235)))
     ports, contacts, scores = {}, {}, {}
@@ -50,7 +50,7 @@ def audit(directory, seeds, arms=ARMS, limit=4):
         scores[key, frame] = a
     require(set(scores) == set(product(conditions, images)), "incomplete frame grid")
     for seed, frame in product(seeds, images):
-        for arm in ("base", "silent"):
+        for arm in (("silent",) if paired_baseline else ("base", "silent")):
             require(scores[(seed, 0, arm), frame] == scores[(seed, 1, arm), frame],
                     "symbol-free branch changed under relabeling")
     metrics = {}

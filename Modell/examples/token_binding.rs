@@ -1,5 +1,7 @@
 //! Reversible image-symbol pairing. Runs exclusively on in-memory frames.
 //! See research/token_ports/protocol.md for the fixed exposure schedule.
+#[path = "token_binding/continuous.rs"]
+mod continuous;
 #[path = "token_binding/evidence.rs"]
 mod evidence;
 use nerva::{
@@ -174,13 +176,7 @@ fn present_symbol(
     Ok(SimTime(step.end_us))
 }
 
-fn observe(
-    model: &Model,
-    ports: &TokenPorts,
-    swap: usize,
-    mode: Exposure,
-    config: Presentation,
-) -> Result<SpikeFormation> {
+fn observer(model: &Model, ports: &TokenPorts) -> Result<SpikeFormation> {
     let targets: Vec<_> = ports
         .inputs()
         .iter()
@@ -193,7 +189,7 @@ fn observe(
     });
     let candidates = sources.flat_map(|id| targets.iter().map(move |&target| (id, target)));
     let (radius, weight, delay_us) = model.diagnostic_formation_geometry();
-    let mut evidence = SpikeFormation::from_candidates(
+    let evidence = SpikeFormation::from_candidates(
         model.network(),
         candidates,
         ActivityFormationConfig {
@@ -206,6 +202,17 @@ fn observe(
             max_new_synapses: targets.len(),
         },
     )?;
+    Ok(evidence)
+}
+
+fn observe(
+    model: &Model,
+    ports: &TokenPorts,
+    swap: usize,
+    mode: Exposure,
+    config: Presentation,
+) -> Result<SpikeFormation> {
+    let mut evidence = observer(model, ports)?;
     let blank = picture(0, 0, 0)?;
     for repeat in 0..2 {
         for side in 0..2 {
@@ -237,6 +244,16 @@ fn develop(
     limit: usize,
 ) -> Result<(Model, Vec<Vec<Contact>>)> {
     let mut graph = model.diagnostic_fork()?;
+    let rounds = apply(&mut graph, evidence, budget, limit)?;
+    Ok((graph, rounds))
+}
+
+fn apply(
+    graph: &mut Model,
+    evidence: &SpikeFormation,
+    budget: Option<&[Vec<Contact>]>,
+    limit: usize,
+) -> Result<Vec<Vec<Contact>>> {
     let mut rounds = Vec::new();
     for r in 0..limit {
         let plan = evidence.plan(graph.network(), SynapseId(0), 4)?;
@@ -259,17 +276,16 @@ fn develop(
         graph.diagnostic_insert_formed_synapses(&edges)?;
         rounds.push(edges);
     }
-    Ok((graph, rounds))
+    Ok(rounds)
 }
 
-fn evaluate(
-    graph: &Model,
+fn report_structure(
     ports: &TokenPorts,
     seed: u64,
     swap: usize,
     arm: &str,
     rounds: &[Vec<Contact>],
-) -> Result<()> {
+) {
     let ids = ports
         .inputs()
         .iter()
@@ -290,6 +306,17 @@ fn evaluate(
         .join("/");
     let edges = if edges.is_empty() { "-" } else { &edges };
     eprintln!("{seed}\t{swap}\t{arm}\t{ids}\t{edges}");
+}
+
+fn evaluate(
+    graph: &Model,
+    ports: &TokenPorts,
+    seed: u64,
+    swap: usize,
+    arm: &str,
+    rounds: &[Vec<Contact>],
+) -> Result<()> {
+    report_structure(ports, seed, swap, arm, rounds);
     for side in 0..2 {
         for omit in 2..8 {
             for light in [190, 235] {
@@ -309,6 +336,11 @@ fn evaluate(
 
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if let [flag, rest @ ..] = args.as_slice()
+        && flag == "--continuous"
+    {
+        return continuous::run(rest);
+    }
     if args == ["--evidence"] {
         return evidence::run();
     }

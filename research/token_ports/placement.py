@@ -22,7 +22,9 @@ def measure(directory, parameters):
             child.returncode = os.waitstatus_to_exitcode(status)
             if child.returncode:
                 raise subprocess.CalledProcessError(child.returncode, cmd)
-        print("elapsed_s", time.monotonic() - start, "peak_KiB", usage.ru_maxrss)
+        elapsed = time.monotonic() - start
+        print("elapsed_s", elapsed, "peak_KiB", usage.ru_maxrss)
+        return elapsed, usage.ru_maxrss
 
 
 def trial(directory, series, layout, run):
