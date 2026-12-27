@@ -1,0 +1,248 @@
+//! Reversible image-symbol pairing. Runs exclusively on in-memory frames.
+//! See research/token_ports/protocol.md for the fixed exposure schedule.
+use nerva::{
+    core::{NeuronId, NeuronRole, Polarity, SimTime, SynapseId},
+    development::{ActivityFormationConfig, FormationSelection, SpikeFormation},
+    ports::{TokenPorts, read_spike_traces},
+    primitives::Weight,
+};
+use nerva_qemu::capture::Frame;
+use nerva_vm::{
+    Result,
+    model::{KeyboardLayout, Model, ModelConfig, SensorConfig, SpikeCoding},
+};
+use std::collections::BTreeSet;
+
+type Contact = (NeuronId, NeuronId, f32);
+
+fn tissue(seed: u64) -> Result<(Model, TokenPorts)> {
+    let model = Model::with_sensor(
+        ModelConfig {
+            seed,
+            keyboard: KeyboardLayout::Ad,
+            processing_neurons: 512,
+            feedback: false,
+            balanced_visual_inputs: true,
+            sensory_weight_scale: 2.,
+            core_membrane_tau_us: 35000.,
+            ..ModelConfig::default()
+        }
+        .frozen(),
+        SensorConfig {
+            resolution: 8,
+            coding: SpikeCoding::Deterministic,
+            ..Default::default()
+        },
+    )?;
+    let net = model.network();
+    let eligible = |id| {
+        let n = net.neuron(id).unwrap();
+        n.role() == Some(NeuronRole::Processing)
+            && n.polarity() == Polarity::Excitatory
+            && net.incoming_synapse_ids(id).iter().all(|&edge| {
+                let source = net.synapse(edge).unwrap().pre();
+                net.neuron(source).unwrap().role() != Some(NeuronRole::Sensory)
+            })
+    };
+    let mut inputs = Vec::new();
+    let mut outputs = Vec::new();
+    for edge in net.synapses() {
+        let (i, o) = (edge.pre(), edge.post());
+        if i != o
+            && [i, o]
+                .into_iter()
+                .all(|id| eligible(id) && !inputs.contains(&id) && !outputs.contains(&id))
+        {
+            inputs.push(i);
+            outputs.push(o);
+            if inputs.len() == 2 {
+                break;
+            }
+        }
+    }
+    if inputs.len() != 2 {
+        return Err("two anatomical port pairs required".into());
+    }
+    let ports = model.bind_token_ports(inputs, outputs)?;
+    Ok((model, ports))
+}
+
+fn picture(side: usize, omit: usize, light: u8) -> Result<Frame> {
+    let mut pixels = vec![0; 8 * 8 * 3];
+    for y in 0..8 {
+        if y != omit {
+            let start = 3 * (y * 8 + 4 * side);
+            pixels[start..start + 12].fill(light);
+        }
+    }
+    Frame::new(8, 8, pixels)
+}
+
+#[derive(Clone, Copy)]
+enum Exposure {
+    Paired,
+    Independent,
+    Silent,
+}
+
+fn observe(
+    model: &Model,
+    ports: &TokenPorts,
+    swap: usize,
+    mode: Exposure,
+) -> Result<SpikeFormation> {
+    let targets: Vec<_> = ports
+        .inputs()
+        .iter()
+        .chain(ports.outputs())
+        .copied()
+        .collect();
+    let sources = model.processing_ids().iter().copied().filter(|&id| {
+        !targets.contains(&id)
+            && model.network().neuron(id).unwrap().polarity() == Polarity::Excitatory
+    });
+    let candidates = sources.flat_map(|id| targets.iter().map(move |&target| (id, target)));
+    let (radius, weight, delay_us) = model.diagnostic_formation_geometry();
+    let mut evidence = SpikeFormation::from_candidates(
+        model.network(),
+        candidates,
+        ActivityFormationConfig {
+            radius,
+            initial_weight: Weight::new(weight)?,
+            delay_us,
+            candidates_per_target: model.processing_ids().len(),
+            min_samples: 16,
+            min_covariance: 0.01,
+            max_new_synapses: targets.len(),
+        },
+    )?;
+    let blank = picture(0, 0, 0)?;
+    for repeat in 0..2 {
+        for side in 0..2 {
+            for omit in 0..2 {
+                for light in [210, 255] {
+                    let mut trial = model.diagnostic_fork()?;
+                    let first = trial.step_for(&picture(side, omit, light)?, 24000)?;
+                    evidence.sample(trial.network(), SimTime(first.end_us))?;
+                    let token = match mode {
+                        Exposure::Paired => Some(side ^ swap),
+                        Exposure::Independent => Some(side ^ swap ^ repeat),
+                        Exposure::Silent => None,
+                    };
+                    if let Some(token) = token {
+                        for i in 0..6 {
+                            trial.schedule_token(ports, token, 5100 * i, 1.5)?;
+                        }
+                    }
+                    let second = trial.step_for(&blank, 35000)?;
+                    evidence.sample(trial.network(), SimTime(second.end_us))?;
+                    evidence.end_recording();
+                }
+            }
+        }
+    }
+    assert_eq!(evidence.samples(), 16);
+    Ok(evidence)
+}
+
+fn develop(
+    model: &Model,
+    evidence: &SpikeFormation,
+    budget: Option<&[Vec<Contact>]>,
+) -> Result<(Model, Vec<Vec<Contact>>)> {
+    let mut graph = model.diagnostic_fork()?;
+    let mut rounds = Vec::new();
+    for r in 0..4 {
+        let plan = evidence.plan(graph.network(), SynapseId(0), 4)?;
+        let receivers = budget.map(|schedule| {
+            schedule[r]
+                .iter()
+                .map(|edge| edge.1)
+                .collect::<BTreeSet<_>>()
+        });
+        let mut edges: Vec<_> = plan
+            .synapses
+            .iter()
+            .filter(|s| receivers.as_ref().is_none_or(|ids| ids.contains(&s.post())))
+            .map(|s| (s.pre(), s.post(), s.weight().get()))
+            .collect();
+        if let Some(ids) = receivers {
+            assert_eq!(ids.len(), edges.len());
+        }
+        edges.sort_by_key(|edge| edge.1);
+        graph.diagnostic_insert_formed_synapses(&edges)?;
+        rounds.push(edges);
+    }
+    Ok((graph, rounds))
+}
+
+fn evaluate(
+    graph: &Model,
+    ports: &TokenPorts,
+    seed: u64,
+    swap: usize,
+    arm: &str,
+    rounds: &[Vec<Contact>],
+) -> Result<()> {
+    let ids = ports
+        .inputs()
+        .iter()
+        .chain(ports.outputs())
+        .map(|id| id.0.to_string())
+        .collect::<Vec<_>>()
+        .join(",");
+    let edges = rounds
+        .iter()
+        .map(|batch| {
+            batch
+                .iter()
+                .map(|(i, j, _)| format!("{}>{}", i.0, j.0))
+                .collect::<Vec<_>>()
+                .join(",")
+        })
+        .collect::<Vec<_>>()
+        .join("/");
+    let edges = if edges.is_empty() { "-" } else { &edges };
+    eprintln!("{seed}\t{swap}\t{arm}\t{ids}\t{edges}");
+    for side in 0..2 {
+        for omit in 2..8 {
+            for light in [190, 235] {
+                let mut trial = graph.diagnostic_fork()?;
+                let run = trial.step(&picture(side, omit, light)?)?;
+                let a = read_spike_traces(trial.network(), ports.inputs(), SimTime(run.end_us))?;
+                let b = trial.token_activities(ports)?;
+                println!(
+                    "{seed}\t{swap}\t{arm}\t{side}\t{omit}\t{light}\t{}\t{}\t{}\t{}",
+                    a[0], a[1], b[0], b[1]
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+fn main() -> Result<()> {
+    println!("seed\tswap\tarm\tside\tomit\tlight\tin0\tin1\tout0\tout1");
+    eprintln!("seed\tswap\tarm\tports\tcontacts_per_round");
+    for seed in 15001..=15010 {
+        let (model, ports) = tissue(seed)?;
+        for swap in 0..2 {
+            evaluate(&model, &ports, seed, swap, "base", &[])?;
+            let paired = observe(&model, &ports, swap, Exposure::Paired)?;
+            let (graph, edges) = develop(&model, &paired, None)?;
+            evaluate(&graph, &ports, seed, swap, "paired", &edges)?;
+            let random = paired.with_selection(FormationSelection::Random { seed });
+            let (graph, control) = develop(&model, &random, Some(&edges))?;
+            evaluate(&graph, &ports, seed, swap, "random", &control)?;
+            for (name, mode) in [
+                ("independent", Exposure::Independent),
+                ("silent", Exposure::Silent),
+            ] {
+                let evidence = observe(&model, &ports, swap, mode)?;
+                let (graph, edges) = develop(&model, &evidence, None)?;
+                evaluate(&graph, &ports, seed, swap, name, &edges)?;
+            }
+        }
+    }
+    Ok(())
+}

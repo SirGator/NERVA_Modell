@@ -18,3 +18,32 @@ cargo test --locked --release --test token_ports
 ```
 
 Drei Tests mit synthetischen 8×8-Bildern prüfen Fehler ohne Nebeneffekte, gemeinsame Zeitachse mit zwei Symbolen und identische Fortsetzung nach einem Checkpoint. Es ist keine virtuelle Maschine erforderlich.
+
+## Erste Zuordnung zwischen Bild und Symbol
+
+Der [vorab festgelegte Versuch](protocol.md) verwendet vier feste Portzellen im bereits existierenden Sensory-Kern. Wir lernen zwei entgegengesetzte Wörterbücher in getrennten Kopien desselben Ausgangsgraphen. Eine Bildantwort zählt als erfolgreiche Umkehr, wenn unter beiden Wörterbüchern jeweils das richtige Neuron strikt gewinnt. Das Netz sieht zur Prüfung ausschließlich ein Bild. Zehn Graphen mit je 24 neuen Bildern ergeben 240 solche Vergleiche. Die Bilder eines Graphen sind keine unabhängigen Wiederholungen des Trainings.
+
+| Bedingung | Neue Synapsen gesamt | Richtiger Ausgang /480 | Beide Ausgänge still /480 | Richtige Umkehr am Ausgang /240 | Richtige Umkehr am Eingang /240 |
+|---|---:|---:|---:|---:|---:|
+| Unverändert | 0 | 8 | 464 | 0 | 0 |
+| Bild gefolgt von zugehörigem Symbol | 156 | 191 | 264 | 57 | 55 |
+| Zufällige Quellen bei gleichen Empfängern | 156 | 68 | 359 | 3 | 8 |
+| Je Bild abwechselnd beide Symbole | 76 | 85 | 300 | 0 | 0 |
+| Bild allein im Training | 0 | 8 | 464 | 0 | 0 |
+
+**Das Kriterium ist verfehlt.** Es waren mindestens 168 richtige Umkehrungen und ein Vorteil vor der Zufallskontrolle auf acht Graphen verlangt. An beiden Ports gab es nur auf fünf Graphen einen Vorteil. H110 und H111 des gemeinsamen Plans bleiben offen.
+
+Eine nachträgliche Aufteilung liefert eine Spur für den nächsten Versuch. Bei 192 Einzelabfragen hatte das erwartete Ausgangsneuron keine einzige neue Verbindung. Es gewann dabei nie. Mit vier neuen Kontakten gewann es in 165 von ebenfalls 192 Fällen. Die Kontakthäufigkeit hängt von der anfänglichen Lage und Erregbarkeit ab. Diese Aufteilung isoliert ihre kausale Wirkung noch nicht.
+
+Der Aufruf des kompilierten Programms dauerte 6,54 s mit 11.760 KiB Spitzen-RSS auf einem CPU-Kern. Es gab 960 unabhängige Trainingsepisoden aus einem gemeinsamen Ausgangszustand pro Seed und insgesamt 2.400 Bildantworten einschließlich Kontrollen. Die Zufallskontrolle übernimmt die Empfänger der gelernten Version. Sie erhält damit auch die Information, welche Zellen überhaupt neue Kontakte bekommen.
+
+```sh
+cd Modell
+cargo build --locked --release --example token_binding
+target/release/examples/token_binding > /tmp/answers.tsv 2> /tmp/edges.tsv
+cmp /tmp/answers.tsv ../research/token_ports/results.tsv
+cmp /tmp/edges.tsv ../research/token_ports/edges.tsv
+python3 -B ../research/token_ports/audit.py
+```
+
+[Quellcode](../../Modell/examples/token_binding.rs) · [Antworten](results.tsv) · [Zell-IDs und alle Wachstumsrunden](edges.tsv) · [Unabhängige Auszählung](audit.py). Benötigt [NERVA 0303d90](https://github.com/SirGator/NERVA/commit/0303d90) oder einen kompatiblen Folgestand.
