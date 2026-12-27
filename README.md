@@ -1,5 +1,7 @@
 # Modell- und Versuchscode
 
+[Gemeinsame neuronale Tokenports](research/token_ports/README.md)
+
 [NERVA Sensory auf dem Debian-Desktop](research/SENSORY_DESKTOP_RESEARCH.md)
 
 [LR-0090-I · Erwerb vorhersagbarer Tastaturwirkungen](research/LR-0090-I.md)

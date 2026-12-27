@@ -38,6 +38,7 @@ mod motor_current_tests;
 pub(crate) mod random;
 pub mod sensory;
 mod spatial;
+mod token_ports;
 mod topology;
 pub use area::{Architecture, AreaField, AreaWeights};
 pub use config::{HomeostasisScope, ModelConfig, ModelKind};
