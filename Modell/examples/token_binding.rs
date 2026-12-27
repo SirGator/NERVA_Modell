@@ -188,10 +188,16 @@ fn present_symbol(
 }
 
 fn observer(model: &Model, ports: &TokenPorts) -> Result<SpikeFormation> {
-    observe_within(model, ports, model.diagnostic_formation_geometry().0)
+    let (radius, weight, _) = model.diagnostic_formation_geometry();
+    observe_within(model, ports, radius, weight)
 }
 
-fn observe_within(model: &Model, ports: &TokenPorts, radius: f32) -> Result<SpikeFormation> {
+fn observe_within(
+    model: &Model,
+    ports: &TokenPorts,
+    radius: f32,
+    weight: f32,
+) -> Result<SpikeFormation> {
     let targets: Vec<_> = ports
         .inputs()
         .iter()
@@ -203,7 +209,7 @@ fn observe_within(model: &Model, ports: &TokenPorts, radius: f32) -> Result<Spik
             && model.network().neuron(id).unwrap().polarity() == Polarity::Excitatory
     });
     let candidates = sources.flat_map(|id| targets.iter().map(move |&target| (id, target)));
-    let (_, weight, delay_us) = model.diagnostic_formation_geometry();
+    let delay_us = model.diagnostic_formation_geometry().2;
     let evidence = SpikeFormation::from_candidates(
         model.network(),
         candidates,

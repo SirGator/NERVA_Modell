@@ -30,10 +30,10 @@ def winner(trace):
     return trace.index(maximum) if trace.count(maximum) == 1 else None
 
 
-def audit(directory, series, key, *, by_graph=None):
-    confirm = series in ("confirmation", "reach")
+def audit(directory, series, key, *, by_graph=None, net_score=None):
+    confirm = series != "development"
     seeds = {"development": range(15071, 15081), "confirmation": range(15081, 15101),
-             "reach": range(15101, 15121)}[series]
+             "reach": range(15101, 15121), "strength": range(15121, 15141)}[series]
     cycle = CYCLE[::-1] if confirm else CYCLE
     classes = cycle * 3
     require(Counter(zip(classes[-1:] + classes, classes)) == Counter(
@@ -114,6 +114,9 @@ def audit(directory, series, key, *, by_graph=None):
                         confusion["previous"] += 1
             counts.update(frame)
             histogram[frame["active"]] += 1
+            if arm == "paired" and net_score is not None:
+                net_score[seed] += (frame["active"] == 4) - (frame["active"] == 0)
+                net_score["single"] += frame["active"]
             for name in ("input", "strict", "active"):
                 counts[name + "_all"] += frame[name] == 4
             graph[seed] += frame["active"] == 4

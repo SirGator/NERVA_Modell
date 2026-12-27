@@ -34,6 +34,7 @@ struct Trial {
     rounds: usize,
     radius: f32,
     matched: bool,
+    strength: Option<f32>,
 }
 
 impl Trial {
@@ -48,7 +49,10 @@ impl Trial {
             pulses: 9,
             rounds: self.rounds,
         };
-        let mut evidence = observe_within(model, ports, self.radius)?;
+        let birth = self
+            .strength
+            .unwrap_or_else(|| model.diagnostic_formation_geometry().1);
+        let mut evidence = observe_within(model, ports, self.radius, birth)?;
         let mut native = self.matched.then(|| observer(model, ports)).transpose()?;
         let blank = image(0, 0, 0)?;
         let start = model.next_observation_us();
@@ -177,7 +181,14 @@ impl Trial {
 }
 
 pub(super) fn run(args: &[String]) -> Result<()> {
-    let (radius, matched, args) = match args {
+    let (radius, matched, amount, args) = match args {
+        [flag, amount, rest @ ..] if flag == "--strength" => {
+            let sum = amount.parse::<f32>()?;
+            if !matches!(sum, 0.5 | 0.75 | 1. | 1.5 | 2.) {
+                return Err("unsupported weight budget".into());
+            }
+            (1., false, Some(sum), rest)
+        }
         [flag, distance, budget, rest @ ..] if flag == "--radius" => {
             let r = distance.parse::<f32>()?;
             if !matches!(r, 0.25 | 0.375 | 0.5 | 1.)
@@ -185,16 +196,17 @@ pub(super) fn run(args: &[String]) -> Result<()> {
             {
                 return Err("expected radius and open or matched budget".into());
             }
-            (r, budget == "matched", rest)
+            (r, budget == "matched", None, rest)
         }
-        _ => (0.25, false, args),
+        _ => (0.25, false, None, args),
     };
     let [series, limit, pause] = args else {
         return Err("expected --four SERIES ROUNDS PAUSE_MS".into());
     };
     let rounds = limit.parse()?;
     let gap_ms = pause.parse()?;
-    if !matches!(rounds, 8 | 16) || !matches!(gap_ms, 0 | 50) {
+    if !(matches!(rounds, 8 | 16) || rounds == 32 && amount.is_some()) || !matches!(gap_ms, 0 | 50)
+    {
         return Err("unsupported contact or pause budget".into());
     }
     let mut cycle = CYCLE;
@@ -207,6 +219,10 @@ pub(super) fn run(args: &[String]) -> Result<()> {
         "reach" => {
             cycle.reverse();
             15101..15121
+        }
+        "strength" => {
+            cycle.reverse();
+            15121..15141
         }
         _ => return Err("unknown four-way series".into()),
     };
@@ -224,6 +240,7 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                 rounds,
                 radius,
                 matched,
+                strength: amount.map(|sum| sum / rounds as f32),
             }
             .run()?;
         }
@@ -253,7 +270,7 @@ mod tests {
 
     #[test]
     fn anatomical_pairs_exist_without_seed_filtering() -> Result<()> {
-        for seed in 15071..15121 {
+        for seed in 15071..15141 {
             let (_, ports) = with_ports(seed, true, true, 4)?;
             assert_eq!(ports.outputs().len(), 4);
         }
