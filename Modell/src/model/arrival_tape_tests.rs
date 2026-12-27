@@ -194,7 +194,7 @@ fn arrival_tape_blocks_native_inputs_and_delivers_ordered_external_events() {
 
 #[test]
 fn indexed_ports_match_visual_arrivals_and_passive_motor_observation() {
-    use nerva::io::{
+    use nerva::ports::{
         indexed_neuron_drive, read_neuron_activities, resolve_neuron_port_rows,
         validate_indexed_neuron_ports,
     };
