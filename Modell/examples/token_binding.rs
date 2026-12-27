@@ -4,6 +4,8 @@
 mod continuous;
 #[path = "token_binding/evidence.rs"]
 mod evidence;
+#[path = "token_binding/four.rs"]
+mod four;
 use nerva::{
     core::{NeuronId, NeuronRole, Polarity, SimTime, SynapseId},
     development::{ActivityFormationConfig, FormationSelection, SpikeFormation},
@@ -23,6 +25,15 @@ use std::{
 type Contact = (NeuronId, NeuronId, f32);
 
 fn tissue(seed: u64, coverage: bool, strong: bool) -> Result<(Model, TokenPorts)> {
+    with_ports(seed, coverage, strong, 2)
+}
+
+fn with_ports(
+    seed: u64,
+    coverage: bool,
+    strong: bool,
+    width: usize,
+) -> Result<(Model, TokenPorts)> {
     let model = Model::with_sensor(
         ModelConfig {
             seed,
@@ -105,13 +116,13 @@ fn tissue(seed: u64, coverage: bool, strong: bool) -> Result<(Model, TokenPorts)
         {
             inputs.push(i);
             outputs.push(o);
-            if inputs.len() == 2 {
+            if inputs.len() == width {
                 break;
             }
         }
     }
-    if inputs.len() != 2 {
-        return Err("two anatomical port pairs required".into());
+    if inputs.len() != width {
+        return Err("not enough disjoint anatomical port pairs".into());
     }
     let ports = model.bind_token_ports(inputs, outputs)?;
     Ok((model, ports))
@@ -256,7 +267,8 @@ fn apply(
 ) -> Result<Vec<Vec<Contact>>> {
     let mut rounds = Vec::new();
     for r in 0..limit {
-        let plan = evidence.plan(graph.network(), SynapseId(0), 4)?;
+        // The observer already limits each round to one synapse per port.
+        let plan = evidence.plan(graph.network(), SynapseId(0), usize::MAX)?;
         let receivers = budget.map(|schedule| {
             schedule[r]
                 .iter()
@@ -340,6 +352,11 @@ fn main() -> Result<()> {
         && flag == "--continuous"
     {
         return continuous::run(rest);
+    }
+    if let [flag, rest @ ..] = args.as_slice()
+        && flag == "--four"
+    {
+        return four::run(rest);
     }
     if args == ["--evidence"] {
         return evidence::run();

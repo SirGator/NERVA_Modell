@@ -19,14 +19,13 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def audit(directory, seeds, arms=ARMS, limit=4, *, paired_baseline=False):
-    conditions = set(product(seeds, range(2), arms))
-    images = list(product(range(2), range(2, 8), (190, 235)))
-    ports, contacts, scores = {}, {}, {}
+def structures(directory, seeds, arms, limit, width):
+    conditions = set(product(seeds, range(width), arms))
+    ports, contacts = {}, {}
     for r in rows(directory / "edges.tsv"):
         seed, swap, arm = key = int(r["seed"]), int(r["swap"]), r["arm"]
         ids = tuple(map(int, r["ports"].split(",")))
-        require(len(set(ids)) == len(ids) == 4 and ports.setdefault(seed, ids) == ids,
+        require(len(set(ids)) == len(ids) == 2 * width and ports.setdefault(seed, ids) == ids,
                 "changed port assignments")
         rounds = [tuple(tuple(map(int, edge.split(">"))) for edge in group.split(",") if edge)
                   for group in r["contacts_per_round"].removeprefix("-").split("/")]
@@ -39,8 +38,16 @@ def audit(directory, seeds, arms=ARMS, limit=4, *, paired_baseline=False):
         require(all(len(set(targets)) == len(targets) for targets in per_round), "receiver repeated")
         contacts[key] = per_round
     require(set(contacts) == conditions, "incomplete graph series")
-    for seed, swap in product(seeds, range(2)):
+    for seed, swap in product(seeds, range(width)):
         require(contacts[seed, swap, "random"] == contacts[seed, swap, "paired"], "unmatched budget")
+    return ports, contacts
+
+
+def audit(directory, seeds, arms=ARMS, limit=4, *, paired_baseline=False):
+    conditions = set(product(seeds, range(2), arms))
+    images = list(product(range(2), range(2, 8), (190, 235)))
+    ports, contacts = structures(directory, seeds, arms, limit, 2)
+    scores = {}
     for r in rows(directory / "results.tsv"):
         key = (int(r["seed"]), int(r["swap"]), r["arm"])
         frame = tuple(int(r[k]) for k in ("side", "omit", "light"))
