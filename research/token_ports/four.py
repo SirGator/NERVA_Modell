@@ -30,11 +30,11 @@ def winner(trace):
     return trace.index(maximum) if trace.count(maximum) == 1 else None
 
 
-def audit(directory, series, key, *, by_graph=None, net_score=None):
+def audit(directory, series, key, *, by_graph=None, net_score=None, train_gap_ms=0):
     confirm = series != "development"
     seeds = {"development": range(15071, 15081), "confirmation": range(15081, 15101),
              "reach": range(15101, 15121), "strength": range(15121, 15141),
-             "timing": range(15141, 15161)}[series]
+             "timing": range(15141, 15161), "appearance": range(15161, 15181)}[series]
     cycle = CYCLE[::-1] if confirm else CYCLE
     classes = cycle * 3
     require(Counter(zip(classes[-1:] + classes, classes)) == Counter(
@@ -48,7 +48,7 @@ def audit(directory, series, key, *, by_graph=None, net_score=None):
         require(0 <= index < 48 and tag in contacts and (tag, index) not in observations,
                 "unknown, missing or repeated example")
         visits = classes[:index].count(classes[index])
-        start = 1 + 64 * 98000 + index * 50000 + (index + 1) * gap * 1000
+        start = 1 + 64 * 98000 + 63 * train_gap_ms * 1000 + index * 50000 + (index + 1) * gap * 1000
         expected = classes[index], 2 + visits // 2, (190, 235)[visits % 2], start, start + 49999
         observed = tuple(int(row[k]) for k in ("class", "omit", "light", "start_us", "end_us"))
         require(expected == observed, "time or stimulus changed")

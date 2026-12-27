@@ -7,22 +7,48 @@ use super::{
 
 const CYCLE: [usize; 16] = [0, 0, 1, 0, 2, 0, 3, 1, 1, 2, 1, 3, 2, 2, 3, 3];
 
-fn image(class: usize, omit: usize, light: u8) -> Result<Frame> {
+fn half(class: usize, light: u8, omit: impl Fn(usize, usize) -> bool) -> Result<Frame> {
     let mut pixels = vec![0; 8 * 8 * 3];
     for line in 0..8 {
-        if line != omit {
-            for j in 0..4 {
-                let col = 4 * (class % 2) + j;
-                let index = if class < 2 {
-                    line * 8 + col
-                } else {
-                    col * 8 + line
-                };
-                pixels[3 * index..3 * index + 3].fill(light);
+        for j in 0..4 {
+            if omit(line, j) {
+                continue;
             }
+            let col = 4 * (class % 2) + j;
+            let index = if class < 2 {
+                line * 8 + col
+            } else {
+                col * 8 + line
+            };
+            pixels[3 * index..3 * index + 3].fill(light);
         }
     }
     Frame::new(8, 8, pixels)
+}
+
+fn image(class: usize, omit: usize, light: u8) -> Result<Frame> {
+    half(class, light, |i, _| i == omit)
+}
+
+#[derive(Clone, Copy, Default)]
+enum Appearance {
+    #[default]
+    Line,
+    Scatter,
+    Full,
+    Dim,
+}
+
+impl Appearance {
+    fn frame(self, class: usize, ordinal: usize) -> Result<Frame> {
+        let light = [210, 255][ordinal % 2];
+        match self {
+            Self::Line => image(class, ordinal / 2, light),
+            Self::Scatter => half(class, light, |line, j| line == (ordinal + 2 * j) % 8),
+            Self::Full => half(class, light, |_, _| false),
+            Self::Dim => half(class, [184, 223][ordinal % 2], |_, _| false),
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -36,6 +62,8 @@ struct Trial {
     matched: bool,
     strength: Option<f32>,
     timing: bool,
+    appearance: Appearance,
+    train_gap_ms: u64,
 }
 
 impl Trial {
@@ -63,7 +91,12 @@ impl Trial {
             for class in self.cycle {
                 let ordinal = visits[class];
                 visits[class] += 1;
-                let frame = image(class, ordinal / 2, [210, 255][ordinal % 2])?;
+                if model.next_observation_us() != start {
+                    for _ in 0..self.train_gap_ms / 50 {
+                        model.step_for(&blank, 50_000)?;
+                    }
+                }
+                let frame = self.appearance.frame(class, ordinal)?;
                 let early = model.step_for(&frame, config.picture_us)?;
                 for data in std::iter::once(&mut evidence).chain(&mut native) {
                     data.sample(model.network(), SimTime(early.end_us))?;
@@ -87,7 +120,10 @@ impl Trial {
             assert_eq!(joint, [[1; 4]; 16]);
         }
         assert_eq!(evidence.samples(), 64);
-        assert_eq!(model.next_observation_us() - start, 64 * 98_000);
+        assert_eq!(
+            model.next_observation_us() - start,
+            64 * 98_000 + 63 * self.train_gap_ms * 1000
+        );
         Ok((evidence, native))
     }
 
@@ -209,7 +245,24 @@ impl Trial {
 
 pub(super) fn run(args: &[String]) -> Result<()> {
     let timing = args.first().is_some_and(|s| s == "--timing");
+    let mut appearance = Appearance::Line;
+    let mut train_gap_ms = 0;
+    let varied = args.first().is_some_and(|s| s == "--appearance");
     let (radius, matched, amount, args) = match args {
+        [flag, kind, gap, rest @ ..] if flag == "--appearance" => {
+            appearance = match kind.as_str() {
+                "line" => Appearance::Line,
+                "scatter" => Appearance::Scatter,
+                "full" => Appearance::Full,
+                "dim" => Appearance::Dim,
+                _ => return Err("unsupported training image".into()),
+            };
+            train_gap_ms = gap.parse()?;
+            if !matches!(train_gap_ms, 0 | 50 | 200) {
+                return Err("unsupported training gap".into());
+            }
+            (1., false, Some(1.5), rest)
+        }
         [flag, rest @ ..] if flag == "--timing" => (1., false, Some(1.5), rest),
         [flag, amount, rest @ ..] if flag == "--strength" => {
             let sum = amount.parse::<f32>()?;
@@ -243,6 +296,13 @@ pub(super) fn run(args: &[String]) -> Result<()> {
     {
         return Err("timing requires 32 contacts, 50 ms gap and its own series".into());
     }
+    if varied
+        && (rounds != 32
+            || gap_ms != 50
+            || !matches!(series.as_str(), "development" | "appearance"))
+    {
+        return Err("appearance requires 32 contacts, 50 ms test gap and its own series".into());
+    }
     let mut cycle = CYCLE;
     let seeds = match series.as_str() {
         "development" => 15071..15081,
@@ -262,6 +322,10 @@ pub(super) fn run(args: &[String]) -> Result<()> {
             cycle.reverse();
             15141..15161
         }
+        "appearance" if varied => {
+            cycle.reverse();
+            15161..15181
+        }
         _ => return Err("unknown four-way series".into()),
     };
     println!(
@@ -280,6 +344,8 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                 radius,
                 matched,
                 timing,
+                appearance,
+                train_gap_ms,
                 strength: amount.map(|sum| sum / rounds as f32),
             }
             .run()?;
@@ -291,6 +357,39 @@ pub(super) fn run(args: &[String]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn changing_learning_masks_preserves_test_images_and_brightness_budgets() -> Result<()> {
+        for class in 0..4 {
+            for i in 0..4 {
+                let light = [210u8, 255][i % 2];
+                let line = Appearance::Line.frame(class, i)?;
+                assert_eq!(line, image(class, i / 2, light)?);
+                let dots = Appearance::Scatter.frame(class, i)?;
+                assert_ne!(line, dots);
+                let sum = |x: &Frame| {
+                    x.rgb()
+                        .iter()
+                        .step_by(3)
+                        .map(|&c| u32::from(c))
+                        .sum::<u32>()
+                };
+                assert_eq!(sum(&line), 28 * u32::from(light));
+                assert_eq!(sum(&dots), sum(&line));
+                assert_eq!(
+                    sum(&Appearance::Full.frame(class, i)?),
+                    32 * u32::from(light)
+                );
+                assert!(sum(&Appearance::Dim.frame(class, i)?).abs_diff(sum(&line)) <= 8);
+                for omit in 2..8 {
+                    let test = image(class, omit, light)?;
+                    assert_ne!(dots, test);
+                    assert_ne!(line, test);
+                }
+            }
+        }
+        Ok(())
+    }
+
     #[test]
     fn both_series_balance_every_ordered_transition() {
         for mut cycle in [CYCLE, {
@@ -310,7 +409,7 @@ mod tests {
 
     #[test]
     fn anatomical_pairs_exist_without_seed_filtering() -> Result<()> {
-        for seed in 15071..15161 {
+        for seed in 15071..15181 {
             let (_, ports) = with_ports(seed, true, true, 4)?;
             assert_eq!(ports.outputs().len(), 4);
         }
