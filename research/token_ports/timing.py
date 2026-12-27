@@ -1,7 +1,6 @@
 """Recompute early sensory decisions using only the prefix available at each time."""
 import argparse
 from collections import Counter
-from itertools import product
 from math import exp, isfinite
 from pathlib import Path
 import subprocess
@@ -113,7 +112,9 @@ def study(root, run=False):
     if run:
         collect(root / "timing", "timing")
     final = evaluate(root / "timing", "timing", tuple(dict.fromkeys((BASE, fixed, adaptive))))
-    for old, new in ((BASE, fixed), (BASE, adaptive), (fixed, adaptive)):
+    for old, new in dict.fromkeys(((BASE, fixed), (BASE, adaptive), (fixed, adaptive))):
+        if old == new:
+            continue
         gain, hits = [final[new][i] - final[old][i] for i in range(2)]
         wins = sum(final[new][3][i] > final[old][3][i] for i in range(15141, 15161))
         print(old, "to", new, "points", gain, "singles", hits, "wins", wins,

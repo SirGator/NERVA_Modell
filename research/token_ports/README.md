@@ -246,3 +246,36 @@ Mit 32 Kontakten blieben bei einem von 3.840 Bildern alle vier Ausgänge still, 
 python3 -B research/token_ports/strength.py
 python3 -B research/token_ports/strength.py --run /tmp/new-strength --jobs 4
 ~~~
+
+## Frühe Ausgaben auf derselben Trajektorie
+
+Die [neue Beobachtung innerhalb eines Bildes](../../Modell/src/model.rs)
+verfolgt die vier Ausgabeneuronen alle 5 ms, bevor die späteren Ereignisse
+eintreffen. Die Kontaktlisten und alle Endwerte der zehn Entwicklungsgraphen
+stimmen mit dem archivierten Stärkeversuch überein. Nach dem
+[Protokoll](timing-protocol.md) gewinnt unter den festen Zeiten die bisherige
+Ablesung bei 50 ms mit 155 von 480 vollständigen Antworten. Eine adaptive
+Ablesung ab einem Vorsprung von 0,25 unter den aktuellen Ausgangsspuren
+erreicht dort 182 von 480.
+
+| 20 neue Graphen | Zeit im Modell | Einzelne Treffer / 3.840 | 0 von 4 | 4 von 4 | Punkte |
+|---|---:|---:|---:|---:|---:|
+| Fest | 50 ms | 2.553 | 86 | 386 | 300 |
+| Adaptiv | 29,23 ms | 2.600 | 74 | 398 | 324 |
+
+Auf 2.946 von 3.840 Bildern lag die adaptive Entscheidung vor dem Ende
+des Reizes. Die Simulation verarbeitete in allen Fällen das gesamte Bild.
+Die frühere Ausgabe spart in diesem Aufbau keine Rechenzeit ein.
+Der kleine Gewinn von 24 Punkten mit Vorsprung auf 10 der 20 Graphen
+verfehlt beide vorab festgelegten Anforderungen von 96 Punkten und
+15 Graphen. Auch 398 von 960 vollständigen Treffern liegen weiter unter
+dem Ziel von 70 %. Keine der drei Kontrollen erzielte bei der Bestätigung
+einen vollständigen Treffer. Der Prozess brauchte für die Auswahl 50,00 s
+und für die Bestätigung 102,37 s bei höchstens 16.608 KiB RSS.
+
+[Messungen](timing) · [Prüfung](timing.py)
+
+~~~bash
+python3 -B research/token_ports/timing.py
+python3 -B research/token_ports/timing.py --run /tmp/new-timing
+~~~
