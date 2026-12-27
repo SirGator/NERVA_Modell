@@ -279,3 +279,50 @@ und für die Bestätigung 102,37 s bei höchstens 16.608 KiB RSS.
 python3 -B research/token_ports/timing.py
 python3 -B research/token_ports/timing.py --run /tmp/new-timing
 ~~~
+
+## Der Einfluss der Lücken im Lernbild
+
+Die vorab gewählte Variante mit vier verteilten Lücken und 50 ms
+Zusatzpause hat die Zahl vollständiger Fehler bei 960 Bildern von
+110 auf 34 verringert. Die Zahl der vollständig richtigen Bilder
+stieg dabei nur von 387 auf 388. Der [Versuch](appearance-protocol.md)
+trennt die Wirkung der Lernreize und der Pausen bei unverändertem
+Test auf vier Zuordnungen.
+
+| Lernbild | Punkte ohne Pause | Mit 50 ms | Mit 200 ms |
+|---|---:|---:|---:|
+| Querlinie fehlt | 125 | 83 | 92 |
+| Vier verteilte Pixel fehlen | 196 | **206** | **206** |
+| Volle Hälfte | 138 | 112 | 119 |
+| Gedimmte volle Hälfte | 152 | 81 | 69 |
+
+Auf den zehn Entwicklungsgraphen gaben bei gleicher Punktzahl
+1.491 gegenüber 1.489 richtigen Einzelentscheidungen den Ausschlag
+für die kürzere der beiden Zusatzpausen. Die Simulationszeit für
+64 Lernpaare betrug 6,272 s ohne Zusatzpause, 9,422 s bei 50 ms
+und 18,872 s bei 200 ms. Die wiederholte ursprüngliche Bedingung
+reproduzierte alle 7.680 Beobachtungen und 160 Kontaktpläne.
+
+| 20 neue Graphen | Einzelne Treffer / 3.840 | 0 von 4 | 4 von 4 | Punkte |
+|---|---:|---:|---:|---:|
+| Querlinie, 0 ms | 2.466 | 110 | 387 | 277 |
+| Verteilt, 0 ms | 2.900 | 14 | 392 | 378 |
+| Querlinie, 50 ms | 2.340 | 149 | 388 | 239 |
+| Verteilt, 50 ms | 2.808 | 34 | 388 | 354 |
+
+Der ausgewählte Versuch erreicht 77 zusätzliche Punkte und gewinnt auf
+12 von 20 Graphen. Damit verfehlt er die geforderten 96 Punkte und
+15 Graphen. Der einzeln gemessene Wechsel der Bildform ohne Pause fällt
+auf dieser Stichprobe günstiger aus. Die Verbesserung konzentriert sich
+auf die Vermeidung vollständiger Fehler. Keine Variante erreicht 70 %
+vollständige Treffer. Die unabhängige Beschriftung erzielte je nach
+Variante ein bis vier vollständige Treffer, die beiden anderen Kontrollen
+jeweils null. Die 15 neuen Prozesse brauchten zusammen 1.049,36 s
+bei bis zu 27.864 KiB RSS je Prozess.
+
+[Messungen](appearance) · [Prüfung](appearance.py)
+
+~~~bash
+python3 -B research/token_ports/appearance.py
+python3 -B research/token_ports/appearance.py --run /tmp/new-appearance --jobs 3
+~~~
