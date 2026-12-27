@@ -30,9 +30,10 @@ def winner(trace):
     return trace.index(maximum) if trace.count(maximum) == 1 else None
 
 
-def audit(directory, series, key):
-    confirm = series == "confirmation"
-    seeds = range(15081, 15101) if confirm else range(15071, 15081)
+def audit(directory, series, key, *, by_graph=None):
+    confirm = series in ("confirmation", "reach")
+    seeds = {"development": range(15071, 15081), "confirmation": range(15081, 15101),
+             "reach": range(15101, 15121)}[series]
     cycle = CYCLE[::-1] if confirm else CYCLE
     classes = cycle * 3
     require(Counter(zip(classes[-1:] + classes, classes)) == Counter(
@@ -63,24 +64,31 @@ def audit(directory, series, key):
             require(observations[tag, i - 1][2] == observations[tag, i][0], "trace discontinuity")
     # Each current spike contributes a factor between exp(-dt/tau) and 1.
     # All four outputs have tau = 50 ms, the duration of one test window.
-    silent = changes = 0
+    silent = changes = near_ties = 0
     worst = 0.0
     for before, _, after, counts in observations.values():
         for i, n in enumerate(counts):
             fresh = after[i] - exp(-1) * before[i]
             worst = max(worst, n * exp(-1) - fresh, fresh - n)
         pred = winner(after)
-        if not any(counts):
-            silent += 1
-            require(pred == winner(before), "winner changed in silence")
-        if pred is not None and before[pred] < max(before):
-            changes += 1
-            require(counts[pred] > 0, "winner overtook a rival without a spike")
+        silent += not any(counts)
+        overtook = pred is not None and before[pred] < max(before)
+        changes += overtook
+        if ((not any(counts) and pred != winner(before))
+                or (overtook and counts[pred] == 0)):
+            # An FP32 trace can round to or from a tie, even in silence.
+            # Only the consistency check permits rounding. The reported
+            # decisions below always require the original strict comparison.
+            old = sorted(before, reverse=True)
+            new = sorted(after, reverse=True)
+            require(old[0] - old[1] < 2e-6 and new[0] - new[1] < 2e-6,
+                    "material change of winner without a spike")
+            near_ties += 1
     require(worst < 1e-5, "activity inconsistent with the observed spike counts")
-    print(series, *key, "silent", silent, "changes", changes, "roundoff", worst)
+    print(series, *key, "silent", silent, "changes", changes, "roundoff", worst, "near_ties", near_ties)
     total = {}
     for arm in ARMS:
-        counts, confusion, graph = Counter(), Counter(), Counter()
+        counts, confusion, graph, histogram = Counter(), Counter(), Counter(), Counter()
         for seed, i in product(seeds, range(48)):
             c = classes[i]
             frame = Counter()
@@ -105,6 +113,7 @@ def audit(directory, series, key):
                     if inferred != c and inferred == classes[i - 1]:
                         confusion["previous"] += 1
             counts.update(frame)
+            histogram[frame["active"]] += 1
             for name in ("input", "strict", "active"):
                 counts[name + "_all"] += frame[name] == 4
             graph[seed] += frame["active"] == 4
@@ -115,6 +124,9 @@ def audit(directory, series, key):
         print(arm, dict(counts), "contacts", sum(len(batch) for tag, batches in contacts.items()
                                                   if tag[2] == arm for batch in batches))
         if arm == "paired":
+            if by_graph is not None:
+                by_graph.update(graph)
+            print("active histogram", [histogram[i] for i in range(5)])
             print("class errors", dict(confusion), "by graph", list(graph.values()))
     size = 48 * len(seeds)
     passed = (10 * total["paired"] >= 7 * size and

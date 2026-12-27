@@ -197,3 +197,26 @@ Fünf CPU-Läufe benötigen zusammen 300,68 s und maximal 24.744 KiB RSS je Proz
 python3 -B research/token_ports/four.py
 python3 -B research/token_ports/four.py --run /tmp/new-four --jobs 4
 ~~~
+
+## Einfluss der Reichweite neuer Kontakte
+
+Der [Radiusversuch](radius-protocol.md) zeigt eine Verlagerung der Fehler. Mit dem größeren Radius gelingen auf den zwanzig neuen Graphen **mehr Bilder unter allen vier Zuordnungen**. Zugleich scheitern mehr Bilder in jeder einzelnen Zuordnung. Beide Beobachtungen gehören zusammen.
+
+| Radius und Budget | Kontakte | Einzelne aktive Treffer / 3.840 | 0 von 4 | 1 von 4 | 2 von 4 | 3 von 4 | 4 von 4 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0,25 Referenz | 4.328 | 2.260 | 32 | 164 | 315 | 330 | 119 |
+| 1,0 gleiche Empfänger je Runde | 4.328 | 2.313 | 80 | 170 | 228 | 241 | 241 |
+| 1,0 bis zu acht pro Empfänger | 5.120 | 2.224 | 166 | 152 | 165 | 166 | 311 |
+
+Bei identischer Kontaktzahl pro Empfänger gewinnt der größere Radius auf 19 von 20 Graphen und verbessert die vollständigen Bilder um 12,71 Prozentpunkte. Mit zusätzlichen Kontakten sind es 20 von 20 und 20,00 Punkte. Damit erfüllen beide die Kriterien für einen Radius-Effekt. Die Gesamtanforderung von 70 % bleibt verfehlt. Der einzelne aktive Treffer wird im offenen Fall sogar etwas seltener. Die größere Übereinstimmung der vier Durchläufe kann richtige und falsche Entscheidungen gleichermaßen betreffen. Von den 1.616 fehlenden strikten Maxima im offenen Fall sind 1.603 Verwechslungen mit überlappenden Hälften. Die stärkste Kontrolle erreicht zwei vollständige Bilder.
+
+Die zehn Entwicklungsgraphen erreichten bei den Radien 0,25 / 0,375 / 0,5 / 1,0 in der Reihenfolge **50 / 74 / 63 / 102** vollständige Bilder bei gleichen Empfängern und **50 / 77 / 70 / 129** bei offenem Budget. In den neun neuen Läufen betrug die Summe der Laufzeiten 572,77 s, die größte Prozess-RSS 30.764 KiB. Der vorhandene Entwicklungswert bei 0,25 wird wiederverwendet.
+
+Die Konsistenzprüfung fand vier nahezu gleiche Maxima in der Entwicklung und eines in der Bestätigung, bei denen Rundung einen stillen Gleichstand auflöste, erzeugte oder die Reihenfolge wechselte. Sie zählt diese Fälle separat, wenn vor und nach dem Bild weniger als 0,000002 zwischen den höchsten Spuren liegen. Das ursprüngliche strikte Trefferkriterium mit neuem Spike bleibt unverändert. Alle Texteingaben sind künstliche Symbole, die Bilder laufen ausschließlich im Speicher.
+
+[Messungen](radius) · [Prüfung](radius.py)
+
+~~~bash
+python3 -B research/token_ports/radius.py
+python3 -B research/token_ports/radius.py --run /tmp/new-radius --jobs 4
+~~~

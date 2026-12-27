@@ -1,6 +1,7 @@
 """Recompute decision and structural controls with only the Python standard library."""
 import argparse
 import csv
+import gzip
 from collections import Counter
 from itertools import product
 from math import isfinite
@@ -10,7 +11,12 @@ ARMS = ("base", "paired", "random", "independent", "silent")
 
 
 def rows(path):
-    with path.open(encoding="utf-8", newline="") as stream:
+    packed = path.with_suffix(path.suffix + ".gz")
+    if path.exists() and packed.exists():
+        raise ValueError(f"duplicate archive for {path}")
+    handle = (gzip.open(packed, "rt", encoding="utf-8", newline="") if packed.exists()
+              else path.open(encoding="utf-8", newline=""))
+    with handle as stream:
         yield from csv.DictReader(stream, delimiter="\t")
 
 
