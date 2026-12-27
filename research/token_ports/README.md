@@ -134,3 +134,40 @@ cd Modell
 cargo run --locked --release --example token_binding -- --evidence > /tmp/paired.tsv
 python3 -B ../research/token_ports/evidence.py /tmp/paired.tsv
 ```
+
+## Alle Lern- und Testbilder ohne Zurücksetzen
+
+Auf 20 neuen Graphen gelingen **449 von 480 Umkehrungen** direkt nacheinander. Jede Umkehrung verlangt zum selben Bild unter zwei getrennt gelernten Wörterbüchern jeweils das richtige Ausgangsneuron. Das sind 928 von 960 richtigen Einzelentscheidungen. Die Bestätigung erfüllt die [vorgegebenen Kriterien](continuous-protocol.md). Bei Wiederholung der Seite gelingen 238 von 240 Umkehrungen, bei einem Wechsel 211 von 240. Der nächste Engpass betrifft vor allem die Reaktion auf Veränderungen.
+
+Je Graph, Wörterbuch und Bedingung läuft das Modell von der ersten Aufnahme bis zur letzten Antwort durch. Es verarbeitet 16 Bild-Symbol-Folgen, bildet einmal die ausgewählten Kontakte und verarbeitet anschließend 24 bisher ungesehene Bilder. Die Kontrollbedingungen ändern die Kopplung der Symbole oder die Auswahl der Kontakte. Die Uhr läuft über 2.768 ms simulierte Zeit je Durchgang ohne zusätzlichen Leerraum. Die Statistikerfassung berücksichtigt jeweils die Spur nach dem Bild und die Spur nach der Symbolphase. Die Eingrenzung dieses Messfensters setzt keinen Zustand des Netzwerks zurück.
+
+| Bedingung | Strikte Umkehr /480 | Zusätzlich neues Feuern /480 | Abstand über 0,01 /480 | Kein Ausgangsspike /960 |
+|---|---:|---:|---:|---:|
+| Bild und Symbol gekoppelt | **449** | **447** | **449** | 7 |
+| Gleiche Symbole, unveränderter Graph | 103 | 0 | 0 | 858 |
+| Quellen zufällig, gleiche Zielzellen und Anzahl | 62 | 58 | 61 | 53 |
+| Beide Symbole je Bild gleich oft | 102 | 77 | 94 | 87 |
+| Ohne Symbolreiz | 0 | 0 | 0 | 732 |
+
+Die letzten drei Spalten sind nachträgliche Kontrollen. Eine noch so kleine Restspur kann eine strikte Rangfolge erzeugen, selbst wenn während des Bildes keine der beiden Zellen feuert. In der zweiten Spalte für Umkehrungen muss der korrekte Gewinner auch während des Bildes neu feuern. In der dritten muss seine Spur in beiden Wörterbüchern um mehr als 0,01 über der anderen liegen. Am Eingang gelingen mit gekoppelten Reizen 418 Umkehrungen. Der getrennte Vergleich über die reine Anzahl neuer Ausgangsspikes ergibt 234 richtige Umkehrungen bei Wiederholung und 218 bei Wechsel.
+
+### Was die Pausen verändern
+
+Auf den zehn Entwicklungsgraphen prüften wir alle neun Kombinationen. Die Werte sind Umkehrungen von 240.
+
+| Pause beim Lernen | Test ohne Pause | Test mit 50 ms Pause | Test mit 200 ms Pause |
+|---|---:|---:|---:|
+| Keine | 216 | 236 | 237 |
+| 50 ms | 218 | 236 | 237 |
+| 200 ms | 218 | 236 | 237 |
+
+Ohne Pause erreicht das Modell genau die geforderte Untergrenze von 216. Deshalb wurde nach dem vorab definierten Zeitkriterium nur dieser Betrieb auf 20 neuen Graphen mit vertauschten Bildseiten bestätigt. Die längeren Pausen in der Tabelle sind explorativ. Ein direkter Vergleich der Bestätigungsquote mit den früheren 474 von 480 aus Ruhe enthält auch andere Ausgangsgraphen. Dies sind weiterhin zwei vereinfachte Bildklassen und zwei Symbole. Die übrigen Lernregeln sind zur Isolation des Kontaktschritts deaktiviert.
+
+Die zehn CPU-Läufe benötigen zusammen 109,14 Prozesslaufsekunden bei höchstens 19.448 KiB Spitzen-RSS pro Prozess. Der isolierte Vorversuch ohne Pause reproduziert die beiden Tabellen für denselben Lauf. Die frühere Auswertung aus Ruhe für 48 ms, neun Impulse und acht Kontakte ist nach der Umstellung bytegenau reproduziert.
+
+[Implementierung](../../Modell/examples/token_binding/continuous.rs) · [Tabellen einschließlich Zeitpunkten](continuous) · [Prüfung](continuous.py)
+
+~~~bash
+python3 -B research/token_ports/continuous.py
+python3 -B research/token_ports/continuous.py --run /tmp/new-continuous --jobs 4
+~~~
