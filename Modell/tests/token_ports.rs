@@ -114,3 +114,67 @@ fn pending_token_and_cell_order_survive_sensory_checkpoint() -> nerva_vm::Result
     assert!(copy.same_replay_state(&m));
     Ok(())
 }
+
+#[test]
+fn observing_prefixes_is_causal_and_keeps_all_future_events() -> nerva_vm::Result<()> {
+    let mut m = model()?;
+    m.enable_visual_exposure()?;
+    let ids = m.processing_ids();
+    let ports = m.bind_token_ports(vec![ids[0], ids[1]], vec![ids[2], ids[3]])?;
+    let frame = Frame::new(8, 8, vec![192; 8 * 8 * 3])?;
+    let reference = m.diagnostic_fork()?;
+    for bad in [
+        &[0][..],
+        &[5, 5],
+        &[1, 200, 150],
+        &[1, WINDOW_US],
+        &[u64::MAX],
+    ] {
+        assert!(
+            m.step_with_network_prefixes(&frame, bad, |_, _| panic!())
+                .is_err()
+        );
+        assert!(m.same_replay_state(&reference));
+    }
+
+    let mut reference = reference;
+    for _ in 0..5 {
+        let start = m.next_observation_us();
+        for model in [&mut m, &mut reference] {
+            model.schedule_token(&ports, 0, 0, 1.5)?;
+            model.schedule_token(&ports, 1, 25_000, 1.5)?;
+            model.schedule_token(&ports, 0, WINDOW_US - 1, 1.5)?;
+        }
+        let mut events = Vec::new();
+        let expected = reference.step_observed(&frame, WINDOW_US, |event| {
+            if let ObservationEvent::SpikeEmitted(spike) = event {
+                events.push((spike.time.0, spike.neuron_id));
+            }
+        })?;
+        let prior = ports
+            .inputs()
+            .iter()
+            .map(|&id| m.network().neuron(id).unwrap().spike_count())
+            .collect::<Vec<_>>();
+        let times = [1, 1000, 25_000, 25_001, WINDOW_US - 1];
+        let mut callbacks = 0;
+        let result = m.step_with_network_prefixes(&frame, &times, |network, now| {
+            assert_eq!(now.0, start + times[callbacks] - 1);
+            callbacks += 1;
+            for (&id, &count) in ports.inputs().iter().zip(&prior) {
+                let due = events
+                    .iter()
+                    .filter(|&&(t, i)| t <= now.0 && i == id)
+                    .count() as u64;
+                assert_eq!(network.neuron(id).unwrap().spike_count(), count + due);
+            }
+            assert!(ports.spike_traces(network, now).is_ok());
+        })?;
+        assert_eq!(callbacks, times.len());
+        assert_eq!(result, expected);
+        assert!(m.same_replay_state(&reference));
+        m.record_executed_keys(&result.keys)?;
+        reference.record_executed_keys(&expected.keys)?;
+    }
+    Ok(())
+}

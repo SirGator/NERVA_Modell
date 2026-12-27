@@ -1589,12 +1589,52 @@ impl Model {
         &mut self,
         frame: &Frame,
         prefix_us: u64,
-        on_prefix: impl FnMut(&[MotorPulse], u64),
+        mut on_prefix: impl FnMut(&[MotorPulse], u64),
     ) -> Result<Step> {
         if !(1..WINDOW_US).contains(&prefix_us) {
             return Err("motor prefix must be strictly inside the observation window".into());
         }
-        self.step_with_readout(frame, WINDOW_US, |_| {}, Some(prefix_us), on_prefix)
+        self.step_with_readout(
+            frame,
+            WINDOW_US,
+            |_| {},
+            |model| {
+                let horizon = model.next_start + (prefix_us - 1);
+                model.simulation.run_until(SimTime(horizon))?;
+                on_prefix(&model.motor_prefix(horizon)?, horizon);
+                Ok(())
+            },
+        )
+    }
+
+    /// Observe the running network at strictly increasing offsets inside one
+    /// held frame. Each callback sees all events through start + offset - 1,
+    /// before later events run. The sensor, feedback and motor decoder still
+    /// advance once for the complete frame. Use the returned step for its end.
+    pub fn step_with_network_prefixes(
+        &mut self,
+        frame: &Frame,
+        offsets_us: &[u64],
+        mut observe: impl FnMut(&Network, SimTime),
+    ) -> Result<Step> {
+        if offsets_us.iter().any(|t| !(1..WINDOW_US).contains(t))
+            || offsets_us.windows(2).any(|p| p[0] >= p[1])
+        {
+            return Err("expected increasing offsets inside the observation window".into());
+        }
+        self.step_with_readout(
+            frame,
+            WINDOW_US,
+            |_| {},
+            |model| {
+                for &offset in offsets_us {
+                    let horizon = SimTime(model.next_start + (offset - 1));
+                    model.simulation.run_until(horizon)?;
+                    observe(model.network(), horizon);
+                }
+                Ok(())
+            },
+        )
     }
 
     fn motor_prefix(&self, horizon: u64) -> Result<Vec<MotorPulse>> {
@@ -1623,7 +1663,7 @@ impl Model {
         duration_us: u64,
         observe: impl FnMut(&ObservationEvent),
     ) -> Result<Step> {
-        self.step_with_readout(frame, duration_us, observe, None, |_, _| {})
+        self.step_with_readout(frame, duration_us, observe, |_| Ok(()))
     }
 
     fn step_with_readout(
@@ -1631,8 +1671,7 @@ impl Model {
         frame: &Frame,
         duration_us: u64,
         mut observe: impl FnMut(&ObservationEvent),
-        prefix_us: Option<u64>,
-        mut on_prefix: impl FnMut(&[MotorPulse], u64),
+        run_prefixes: impl FnOnce(&mut Self) -> Result<()>,
     ) -> Result<Step> {
         if duration_us == 0 || duration_us > WINDOW_US {
             return Err("observation interval must be 1..=50000 us".into());
@@ -1729,11 +1768,7 @@ impl Model {
             self.simulation.set_dynamics_auditing(true);
         }
         let run_result = (|| -> Result<()> {
-            if let Some(prefix_us) = prefix_us {
-                let horizon = self.next_start + (prefix_us - 1);
-                self.simulation.run_until(SimTime(horizon))?;
-                on_prefix(&self.motor_prefix(horizon)?, horizon);
-            }
+            run_prefixes(self)?;
             self.simulation.run_until(SimTime(end))?;
             Ok(())
         })();
