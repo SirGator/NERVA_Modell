@@ -12,22 +12,26 @@ MODEL = HERE.parent.parent / "Modell"
 LAYOUTS = ("base", "coverage", "strong", "both")
 
 
+def measure(directory, parameters):
+    directory.mkdir(parents=True, exist_ok=False)
+    with (directory / "results.tsv").open("x") as output, (directory / "edges.tsv").open("x") as graph:
+        start = time.monotonic()
+        cmd = [MODEL / "target/release/examples/token_binding", *parameters]
+        with subprocess.Popen(cmd, stdout=output, stderr=graph) as child:
+            _, status, usage = os.wait4(child.pid, 0)
+            child.returncode = os.waitstatus_to_exitcode(status)
+            if child.returncode:
+                raise subprocess.CalledProcessError(child.returncode, cmd)
+        print("elapsed_s", time.monotonic() - start, "peak_KiB", usage.ru_maxrss)
+
+
 def trial(directory, series, layout, run):
     if (series, layout) == ("development", "base"):
         directory = HERE
     else:
         directory = directory / series / layout
         if run:
-            directory.mkdir(parents=True, exist_ok=False)
-            with (directory / "results.tsv").open("x") as output, (directory / "edges.tsv").open("x") as graph:
-                start = time.monotonic()
-                cmd = [MODEL / "target/release/examples/token_binding", layout, series]
-                with subprocess.Popen(cmd, stdout=output, stderr=graph) as child:
-                    _, status, usage = os.wait4(child.pid, 0)
-                    child.returncode = os.waitstatus_to_exitcode(status)
-                    if child.returncode:
-                        raise subprocess.CalledProcessError(child.returncode, cmd)
-                print("elapsed_s", time.monotonic() - start, "peak_KiB", usage.ru_maxrss)
+            measure(directory, [layout,series])
     print(series, layout, flush=True)
     first = 15001 if series == "development" else 15011
     return audit(directory, range(first, first + 10))["output", "paired"]

@@ -125,6 +125,31 @@ fn picture(side: usize, omit: usize, light: u8) -> Result<Frame> {
 }
 
 #[derive(Clone, Copy)]
+struct Presentation {
+    picture_us: u64,
+    pulses: u64,
+    rounds: usize,
+}
+
+impl Presentation {
+    fn parse(args: &[String]) -> Result<Self> {
+        let (picture_ms, pulses, rounds) = match args {
+            [] => (24, 6, 4),
+            [a, b, c] => (a.parse::<u64>()?, b.parse::<u64>()?, c.parse::<usize>()?),
+            _ => return Err("expected PICTURE_MS PULSES ROUNDS".into()),
+        };
+        if !matches!(picture_ms, 24 | 48) || !matches!(pulses, 6 | 9) || !matches!(rounds, 4 | 8) {
+            return Err("unsupported timing or contact limit".into());
+        }
+        Ok(Self {
+            picture_us: 1000 * picture_ms,
+            pulses,
+            rounds,
+        })
+    }
+}
+
+#[derive(Clone, Copy)]
 enum Exposure {
     Paired,
     Independent,
@@ -136,6 +161,7 @@ fn observe(
     ports: &TokenPorts,
     swap: usize,
     mode: Exposure,
+    config: Presentation,
 ) -> Result<SpikeFormation> {
     let targets: Vec<_> = ports
         .inputs()
@@ -168,7 +194,7 @@ fn observe(
             for omit in 0..2 {
                 for light in [210, 255] {
                     let mut trial = model.diagnostic_fork()?;
-                    let first = trial.step_for(&picture(side, omit, light)?, 24000)?;
+                    let first = trial.step_for(&picture(side, omit, light)?, config.picture_us)?;
                     evidence.sample(trial.network(), SimTime(first.end_us))?;
                     let token = match mode {
                         Exposure::Paired => Some(side ^ swap),
@@ -176,11 +202,12 @@ fn observe(
                         Exposure::Silent => None,
                     };
                     if let Some(token) = token {
-                        for i in 0..6 {
+                        for i in 0..config.pulses {
                             trial.schedule_token(ports, token, 5100 * i, 1.5)?;
                         }
                     }
-                    let second = trial.step_for(&blank, 35000)?;
+                    let second =
+                        trial.step_for(&blank, if config.pulses == 6 { 35000 } else { 50000 })?;
                     evidence.sample(trial.network(), SimTime(second.end_us))?;
                     evidence.end_recording();
                 }
@@ -195,10 +222,11 @@ fn develop(
     model: &Model,
     evidence: &SpikeFormation,
     budget: Option<&[Vec<Contact>]>,
+    limit: usize,
 ) -> Result<(Model, Vec<Vec<Contact>>)> {
     let mut graph = model.diagnostic_fork()?;
     let mut rounds = Vec::new();
-    for r in 0..4 {
+    for r in 0..limit {
         let plan = evidence.plan(graph.network(), SynapseId(0), 4)?;
         let receivers = budget.map(|schedule| {
             schedule[r]
@@ -271,17 +299,19 @@ fn main() -> Result<()> {
     println!("seed\tswap\tarm\tside\tomit\tlight\tin0\tin1\tout0\tout1");
     eprintln!("seed\tswap\tarm\tports\tcontacts_per_round");
     let args: Vec<_> = std::env::args().skip(1).collect();
-    let (layout, start) = match args.as_slice() {
-        [] => ("base", 15001),
-        [layout, series] => (
+    let (layout, start, config) = match args.as_slice() {
+        [] => ("base", 15001, Presentation::parse(&[])?),
+        [layout, series, extra @ ..] => (
             layout.as_str(),
             match series.as_str() {
                 "development" => 15001,
                 "confirmation" => 15011,
+                "exposure" => 15021,
                 _ => return Err("unknown graph series".into()),
             },
+            Presentation::parse(extra)?,
         ),
-        _ => return Err("expected [base|coverage|strong|both development|confirmation]".into()),
+        _ => return Err("expected [LAYOUT SERIES [PICTURE_MS PULSES ROUNDS]]".into()),
     };
     let (coverage, strong) = match layout {
         "base" => (false, false),
@@ -290,22 +320,23 @@ fn main() -> Result<()> {
         "both" => (true, true),
         _ => return Err("unknown port selection".into()),
     };
-    for seed in start..start + 10 {
+    let count = if start == 15021 { 20 } else { 10 };
+    for seed in start..start + count {
         let (model, ports) = tissue(seed, coverage, strong)?;
         for swap in 0..2 {
             evaluate(&model, &ports, seed, swap, "base", &[])?;
-            let paired = observe(&model, &ports, swap, Exposure::Paired)?;
-            let (graph, edges) = develop(&model, &paired, None)?;
+            let paired = observe(&model, &ports, swap, Exposure::Paired, config)?;
+            let (graph, edges) = develop(&model, &paired, None, config.rounds)?;
             evaluate(&graph, &ports, seed, swap, "paired", &edges)?;
             let random = paired.with_selection(FormationSelection::Random { seed });
-            let (graph, control) = develop(&model, &random, Some(&edges))?;
+            let (graph, control) = develop(&model, &random, Some(&edges), config.rounds)?;
             evaluate(&graph, &ports, seed, swap, "random", &control)?;
             for (name, mode) in [
                 ("independent", Exposure::Independent),
                 ("silent", Exposure::Silent),
             ] {
-                let evidence = observe(&model, &ports, swap, mode)?;
-                let (graph, edges) = develop(&model, &evidence, None)?;
+                let evidence = observe(&model, &ports, swap, mode, config)?;
+                let (graph, edges) = develop(&model, &evidence, None, config.rounds)?;
                 evaluate(&graph, &ports, seed, swap, name, &edges)?;
             }
         }

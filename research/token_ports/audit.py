@@ -19,7 +19,7 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def audit(directory, seeds, arms=ARMS):
+def audit(directory, seeds, arms=ARMS, limit=4):
     conditions = set(product(seeds, range(2), arms))
     images = list(product(range(2), range(2, 8), (190, 235)))
     ports, contacts, scores = {}, {}, {}
@@ -30,7 +30,7 @@ def audit(directory, seeds, arms=ARMS):
                 "changed port assignments")
         rounds = [tuple(tuple(map(int, edge.split(">"))) for edge in group.split(",") if edge)
                   for group in r["contacts_per_round"].removeprefix("-").split("/")]
-        require(key not in contacts and (len(rounds) == 4 if arm != "base" else rounds == [()]),
+        require(key not in contacts and (len(rounds) == limit if arm != "base" else rounds == [()]),
                 "missing or repeated contact schedule")
         flat = [edge for batch in rounds for edge in batch]
         require(len(flat) == len(set(flat)) and all(i not in ids and j in ids for i, j in flat),
