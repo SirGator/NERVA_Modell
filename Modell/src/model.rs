@@ -840,6 +840,21 @@ impl Model {
         &mut self,
         edges: &[(NeuronId, NeuronId, f32)],
     ) -> Result<Vec<SynapseId>> {
+        self.diagnostic_insert_formed_synapses_within(edges, self.formation.candidate_search.radius)
+    }
+
+    /// Check a single frozen intervention against an explicit candidate radius.
+    /// The anatomical search policy of the model and its later insertions is unchanged.
+    pub fn diagnostic_insert_formed_synapses_within(
+        &mut self,
+        edges: &[(NeuronId, NeuronId, f32)],
+        radius: f32,
+    ) -> Result<Vec<SynapseId>> {
+        CandidateSearchConfig {
+            radius,
+            ..self.formation.candidate_search
+        }
+        .validate()?;
         if self.config.kind != ModelKind::Recurrent
             || self.config.learning
             || self.config.development
@@ -874,10 +889,8 @@ impl Model {
             {
                 return Err("formed synapses require Core endpoints".into());
             }
-            if source.position().distance_to(target.position())
-                > self.formation.candidate_search.radius
-            {
-                return Err("formed synapse exceeds native formation radius".into());
+            if source.position().distance_to(target.position()) > radius {
+                return Err("formed synapse exceeds formation radius".into());
             }
             if !pairs.insert((pre, post)) {
                 return Err("duplicate formed-synapse endpoint pair".into());

@@ -220,3 +220,43 @@ fn formed_intervention_preserves_native_rest_profiles_and_operative_replay() {
         rejects_unchanged(&mut model, &pairs);
     }
 }
+
+#[test]
+fn diagnostic_radius_is_checked_and_scoped_to_one_insertion() {
+    let mut model = frozen(Architecture::Cortical);
+    let native = model.diagnostic_formation_geometry();
+    let local = missing_local_pairs(&model);
+    let before = model.diagnostic_fork().unwrap();
+    for radius in [-1., f32::NAN, f32::INFINITY, 0.] {
+        assert!(
+            model
+                .diagnostic_insert_formed_synapses_within(&local, radius)
+                .is_err()
+        );
+        assert!(model.same_replay_state(&before));
+    }
+    let distant: Vec<_> = model
+        .processing_ids()
+        .iter()
+        .flat_map(|&i| {
+            let net = model.network();
+            model.processing_ids().iter().filter_map(move |&j| {
+                let distance = net
+                    .neuron(i)
+                    .unwrap()
+                    .position()
+                    .distance_to(net.neuron(j).unwrap().position());
+                (distance > native.0 && !net.outgoing_synapses(i).unwrap().any(|e| e.post() == j))
+                    .then_some((i, j, native.1))
+            })
+        })
+        .take(2)
+        .collect();
+    assert_eq!(distant.len(), 2);
+    rejects_unchanged(&mut model, &distant);
+    model
+        .diagnostic_insert_formed_synapses_within(&distant[..1], 10.)
+        .unwrap();
+    assert_eq!(model.diagnostic_formation_geometry(), native);
+    rejects_unchanged(&mut model, &distant[1..]);
+}

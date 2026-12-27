@@ -1,7 +1,8 @@
 //! Cyclic relabelling of overlapping half-fields on a single trajectory per arm.
 use super::{
     Exposure, FormationSelection, Frame, Model, Presentation, Result, SimTime, SpikeFormation,
-    TokenPorts, apply, observer, present_symbol, read_spike_traces, report_structure, with_ports,
+    TokenPorts, apply, apply_within, observe_within, observer, present_symbol, read_spike_traces,
+    report_structure, with_ports,
 };
 
 const CYCLE: [usize; 16] = [0, 0, 1, 0, 2, 0, 3, 1, 1, 2, 1, 3, 2, 2, 3, 3];
@@ -31,6 +32,8 @@ struct Trial {
     seed: u64,
     gap_ms: u64,
     rounds: usize,
+    radius: f32,
+    matched: bool,
 }
 
 impl Trial {
@@ -39,13 +42,14 @@ impl Trial {
         model: &mut Model,
         ports: &TokenPorts,
         mode: Exposure,
-    ) -> Result<SpikeFormation> {
+    ) -> Result<(SpikeFormation, Option<SpikeFormation>)> {
         let config = Presentation {
             picture_us: 48_000,
             pulses: 9,
             rounds: self.rounds,
         };
-        let mut evidence = observer(model, ports)?;
+        let mut evidence = observe_within(model, ports, self.radius)?;
+        let mut native = self.matched.then(|| observer(model, ports)).transpose()?;
         let blank = image(0, 0, 0)?;
         let start = model.next_observation_us();
         let mut joint = [[0; 4]; 16];
@@ -56,7 +60,9 @@ impl Trial {
                 visits[class] += 1;
                 let frame = image(class, ordinal / 2, [210, 255][ordinal % 2])?;
                 let early = model.step_for(&frame, config.picture_us)?;
-                evidence.sample(model.network(), SimTime(early.end_us))?;
+                for data in std::iter::once(&mut evidence).chain(&mut native) {
+                    data.sample(model.network(), SimTime(early.end_us))?;
+                }
                 let label_shift = match mode {
                     Exposure::Paired => 0,
                     Exposure::Independent => repeat,
@@ -65,8 +71,10 @@ impl Trial {
                 let token = (class + self.swap + label_shift) % 4;
                 joint[4 * class + ordinal][token] += 1;
                 let late = present_symbol(model, &blank, ports, Some(token), config)?;
-                evidence.sample(model.network(), late)?;
-                evidence.end_recording();
+                for data in std::iter::once(&mut evidence).chain(&mut native) {
+                    data.sample(model.network(), late)?;
+                    data.end_recording();
+                }
             }
             assert_eq!(visits, [4; 4]);
         }
@@ -75,7 +83,7 @@ impl Trial {
         }
         assert_eq!(evidence.samples(), 64);
         assert_eq!(model.next_observation_us() - start, 64 * 98_000);
-        Ok(evidence)
+        Ok((evidence, native))
     }
 
     fn evaluate(self, model: &mut Model, ports: &TokenPorts, arm: &str) -> Result<()> {
@@ -129,18 +137,32 @@ impl Trial {
             ("independent", Exposure::Independent),
         ] {
             let (mut model, ports) = with_ports(self.seed, true, true, 4)?;
-            let evidence = self.acquire(&mut model, &ports, exposure)?;
+            let (evidence, native) = self.acquire(&mut model, &ports, exposure)?;
             let now = model.next_observation_us();
             let traces = model.token_activities(&ports)?;
             let rounds = match arm {
                 "base" => vec![],
-                "random" => apply(
+                "random" => apply_within(
                     &mut model,
                     &evidence.with_selection(FormationSelection::Random { seed: self.seed }),
                     Some(&budget),
                     self.rounds,
+                    self.radius,
                 )?,
-                _ => apply(&mut model, &evidence, None, self.rounds)?,
+                _ => {
+                    let limits = native
+                        .map(|local| {
+                            apply(&mut model.diagnostic_fork()?, &local, None, self.rounds)
+                        })
+                        .transpose()?;
+                    apply_within(
+                        &mut model,
+                        &evidence,
+                        limits.as_deref(),
+                        self.rounds,
+                        self.radius,
+                    )?
+                }
             };
             if arm == "paired" {
                 budget = rounds.clone();
@@ -155,6 +177,18 @@ impl Trial {
 }
 
 pub(super) fn run(args: &[String]) -> Result<()> {
+    let (radius, matched, args) = match args {
+        [flag, distance, budget, rest @ ..] if flag == "--radius" => {
+            let r = distance.parse::<f32>()?;
+            if !matches!(r, 0.25 | 0.375 | 0.5 | 1.)
+                || !matches!(budget.as_str(), "matched" | "open")
+            {
+                return Err("expected radius and open or matched budget".into());
+            }
+            (r, budget == "matched", rest)
+        }
+        _ => (0.25, false, args),
+    };
     let [series, limit, pause] = args else {
         return Err("expected --four SERIES ROUNDS PAUSE_MS".into());
     };
@@ -170,6 +204,10 @@ pub(super) fn run(args: &[String]) -> Result<()> {
             cycle.reverse();
             15081..15101
         }
+        "reach" => {
+            cycle.reverse();
+            15101..15121
+        }
         _ => return Err("unknown four-way series".into()),
     };
     println!(
@@ -184,6 +222,8 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                 cycle,
                 gap_ms,
                 rounds,
+                radius,
+                matched,
             }
             .run()?;
         }
@@ -213,7 +253,7 @@ mod tests {
 
     #[test]
     fn anatomical_pairs_exist_without_seed_filtering() -> Result<()> {
-        for seed in 15071..15101 {
+        for seed in 15071..15121 {
             let (_, ports) = with_ports(seed, true, true, 4)?;
             assert_eq!(ports.outputs().len(), 4);
         }

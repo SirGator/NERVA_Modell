@@ -188,6 +188,10 @@ fn present_symbol(
 }
 
 fn observer(model: &Model, ports: &TokenPorts) -> Result<SpikeFormation> {
+    observe_within(model, ports, model.diagnostic_formation_geometry().0)
+}
+
+fn observe_within(model: &Model, ports: &TokenPorts, radius: f32) -> Result<SpikeFormation> {
     let targets: Vec<_> = ports
         .inputs()
         .iter()
@@ -199,7 +203,7 @@ fn observer(model: &Model, ports: &TokenPorts) -> Result<SpikeFormation> {
             && model.network().neuron(id).unwrap().polarity() == Polarity::Excitatory
     });
     let candidates = sources.flat_map(|id| targets.iter().map(move |&target| (id, target)));
-    let (radius, weight, delay_us) = model.diagnostic_formation_geometry();
+    let (_, weight, delay_us) = model.diagnostic_formation_geometry();
     let evidence = SpikeFormation::from_candidates(
         model.network(),
         candidates,
@@ -265,6 +269,22 @@ fn apply(
     budget: Option<&[Vec<Contact>]>,
     limit: usize,
 ) -> Result<Vec<Vec<Contact>>> {
+    apply_within(
+        graph,
+        evidence,
+        budget,
+        limit,
+        graph.diagnostic_formation_geometry().0,
+    )
+}
+
+fn apply_within(
+    graph: &mut Model,
+    evidence: &SpikeFormation,
+    budget: Option<&[Vec<Contact>]>,
+    limit: usize,
+    radius: f32,
+) -> Result<Vec<Vec<Contact>>> {
     let mut rounds = Vec::new();
     for r in 0..limit {
         // The observer already limits each round to one synapse per port.
@@ -285,7 +305,7 @@ fn apply(
             assert_eq!(ids.len(), edges.len());
         }
         edges.sort_by_key(|edge| edge.1);
-        graph.diagnostic_insert_formed_synapses(&edges)?;
+        graph.diagnostic_insert_formed_synapses_within(&edges, radius)?;
         rounds.push(edges);
     }
     Ok(rounds)
