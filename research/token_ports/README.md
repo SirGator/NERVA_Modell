@@ -47,3 +47,33 @@ python3 -B ../research/token_ports/audit.py
 ```
 
 [Quellcode](../../Modell/examples/token_binding.rs) · [Antworten](results.tsv) · [Zell-IDs und alle Wachstumsrunden](edges.tsv) · [Unabhängige Auszählung](audit.py). Benötigt [NERVA 0303d90](https://github.com/SirGator/NERVA/commit/0303d90) oder einen kompatiblen Folgestand.
+
+## Einfluss der Lage und Übertragungsstärke
+
+Mit [zwei anatomischen Kriterien](placement-protocol.md) kommen auf zehn **neuen** Graphen **155 von 240** richtige Umkehrungen zustande. Die Referenz erreicht dort **27 von 240**. Der Vorsprung beträgt 53,3 Prozentpunkte. Alle zehn Graphen schlagen die Kontrolle mit zufälligen Quellen. Das Kriterium von 168 Umkehrungen am Ausgang bleibt verfehlt. An den Eingängen gelingt die Umkehr 185-mal und erfüllt dort alle drei Kriterien. Die reaktivierten Eingangszellen und die getrennten Ausgangszellen sind unterschiedlich zuverlässig.
+
+| Entwicklungsgraphen | Zahl neuer Kanten | Richtige Umkehr am Ausgang /240 | Beide Ausgänge still /480 |
+|---|---:|---:|---:|
+| Erste geeignete Kanten | 156 | 57 | 264 |
+| Viele erreichbare visuell innervierte Nachbarn | 238 | 44 | 256 |
+| Vorhandene Portkante mit Gewicht ≥0,25 | 208 | 123 | 149 |
+| Beide Kriterien | 293 | 136 | 85 |
+
+Die reine Nachbarschaftswahl verschlechtert das Ergebnis. Die stärkere Portkante wirkt sich in beiden Gruppen günstig aus. Die Zahl neuer Kontakte verändert sich mit, daher schätzt der Versuch den Gesamteffekt der Platzierung. Im gemeinsamen Modell braucht die Zuordnung keine bildspezifische Portwahl.
+
+| Neue Graphen, beide Kriterien | Richtige Umkehr am Ausgang /240 | Richtige Einzelantworten /480 | Stille /480 |
+|---|---:|---:|---:|
+| Gepaart | 155 | 390 | 66 |
+| Zufällige Quellen, gleiche 310 neue Kanten nach Empfänger und Runde | 0 | 111 | 263 |
+| Abwechselnd beide Symbole | 0 | 104 | 270 |
+| Nur Bild | 0 | 22 | 436 |
+| Keine Entwicklung | 0 | 22 | 436 |
+
+Das gemeinsame Kriterium verbessert die Aktivität erheblich. Es bleiben 24 Einzelabfragen ohne neue Synapse am erwarteten Ausgang. Selbst bei vier neuen Synapsen sind nur 390 von 456 Antworten richtig. Die separat gewählte Mindeststärke der Portkante beeinflusst, ob beim Hören ein Ausgang mit aktiv wird. Als Nächstes lohnt die Prüfung einer längeren und gleichmäßiger verteilten **sensorischen Erfahrung** bei unverändertem Modell.
+
+Die drei neuen Entwicklungs- und zwei Bestätigungsläufe dauerten summiert 29,51 s bei höchstens 17.852 KiB RSS je CPU-Prozess. Die wiederholte Ausgangsbedingung auf den Entwicklungsgraphen reproduzierte beide alten Tabellen bytegenau. [Neue Daten](placement) · [Auswahl und Prüfung](placement.py)
+
+```sh
+python3 -B research/token_ports/placement.py
+python3 -B research/token_ports/placement.py --run /tmp/new-placement
+```

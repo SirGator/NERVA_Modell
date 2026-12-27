@@ -53,6 +53,7 @@ def audit(directory, seeds, arms=ARMS):
         for arm in ("base", "silent"):
             require(scores[(seed, 0, arm), frame] == scores[(seed, 1, arm), frame],
                     "symbol-free branch changed under relabeling")
+    metrics = {}
     for pos, group in [(0, "input"), (2, "output")]:
         exposure, correct = Counter(), Counter()
         for seed, swap in product(seeds, range(2)):
@@ -84,6 +85,7 @@ def audit(directory, seeds, arms=ARMS):
                     both += hits == 2
                 paired.append(both)
             reversals[arm] = paired
+            metrics[group, arm] = (sum(paired), counts["silent"])
             total = sum(len(batch) for k, sched in contacts.items() if k[2] == arm for batch in sched)
             print(group, arm, "edges", total, dict(counts), "both", sum(paired), paired)
         best = sum(reversals["paired"])
@@ -92,6 +94,8 @@ def audit(directory, seeds, arms=ARMS):
         n = len(images) * len(seeds)
         print(group, "wins", wins, "margin", margin, "pass",
               best * 10 >= 7 * n and margin * 5 >= n and 5 * wins >= 4 * len(seeds))
+
+    return metrics
 
 
 if __name__ == "__main__":

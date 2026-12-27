@@ -11,11 +11,14 @@ use nerva_vm::{
     Result,
     model::{KeyboardLayout, Model, ModelConfig, SensorConfig, SpikeCoding},
 };
-use std::collections::BTreeSet;
+use std::{
+    cmp::Reverse,
+    collections::{BTreeMap, BTreeSet},
+};
 
 type Contact = (NeuronId, NeuronId, f32);
 
-fn tissue(seed: u64) -> Result<(Model, TokenPorts)> {
+fn tissue(seed: u64, coverage: bool, strong: bool) -> Result<(Model, TokenPorts)> {
     let model = Model::with_sensor(
         ModelConfig {
             seed,
@@ -44,14 +47,57 @@ fn tissue(seed: u64) -> Result<(Model, TokenPorts)> {
                 net.neuron(source).unwrap().role() != Some(NeuronRole::Sensory)
             })
     };
+    let mut pairs: Vec<_> = net
+        .synapses()
+        .filter(|edge| {
+            edge.pre() != edge.post()
+                && eligible(edge.pre())
+                && eligible(edge.post())
+                && (!strong || edge.weight().get() >= 0.25)
+        })
+        .collect();
+    if coverage {
+        // Count anatomical access without examining a single pixel value,
+        // spatial channel index, task label or neural response.
+        let sources: Vec<_> = model
+            .processing_ids()
+            .iter()
+            .copied()
+            .filter(|&id| {
+                !eligible(id) && net.neuron(id).unwrap().polarity() == Polarity::Excitatory
+            })
+            .collect();
+        let radius = model.diagnostic_formation_geometry().0;
+        let mut available = BTreeMap::new();
+        for id in pairs.iter().flat_map(|edge| [edge.pre(), edge.post()]) {
+            available.entry(id).or_insert_with(|| {
+                let target = net.neuron(id).unwrap().position();
+                let present: BTreeSet<_> = net
+                    .incoming_synapse_ids(id)
+                    .iter()
+                    .map(|&s| net.synapse(s).unwrap().pre())
+                    .collect();
+                sources
+                    .iter()
+                    .filter(|&&other| {
+                        !present.contains(&other)
+                            && target.distance_to(net.neuron(other).unwrap().position()) <= radius
+                    })
+                    .count()
+            });
+        }
+        pairs.sort_unstable_by_key(|edge| {
+            let (i, o) = (available[&edge.pre()], available[&edge.post()]);
+            (Reverse(i.min(o)), Reverse(i + o), edge.id())
+        });
+    }
     let mut inputs = Vec::new();
     let mut outputs = Vec::new();
-    for edge in net.synapses() {
+    for edge in pairs {
         let (i, o) = (edge.pre(), edge.post());
-        if i != o
-            && [i, o]
-                .into_iter()
-                .all(|id| eligible(id) && !inputs.contains(&id) && !outputs.contains(&id))
+        if [i, o]
+            .into_iter()
+            .all(|id| !inputs.contains(&id) && !outputs.contains(&id))
         {
             inputs.push(i);
             outputs.push(o);
@@ -224,8 +270,28 @@ fn evaluate(
 fn main() -> Result<()> {
     println!("seed\tswap\tarm\tside\tomit\tlight\tin0\tin1\tout0\tout1");
     eprintln!("seed\tswap\tarm\tports\tcontacts_per_round");
-    for seed in 15001..=15010 {
-        let (model, ports) = tissue(seed)?;
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let (layout, start) = match args.as_slice() {
+        [] => ("base", 15001),
+        [layout, series] => (
+            layout.as_str(),
+            match series.as_str() {
+                "development" => 15001,
+                "confirmation" => 15011,
+                _ => return Err("unknown graph series".into()),
+            },
+        ),
+        _ => return Err("expected [base|coverage|strong|both development|confirmation]".into()),
+    };
+    let (coverage, strong) = match layout {
+        "base" => (false, false),
+        "coverage" => (true, false),
+        "strong" => (false, true),
+        "both" => (true, true),
+        _ => return Err("unknown port selection".into()),
+    };
+    for seed in start..start + 10 {
+        let (model, ports) = tissue(seed, coverage, strong)?;
         for swap in 0..2 {
             evaluate(&model, &ports, seed, swap, "base", &[])?;
             let paired = observe(&model, &ports, swap, Exposure::Paired)?;
