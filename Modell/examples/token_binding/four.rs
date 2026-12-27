@@ -63,6 +63,7 @@ struct Trial {
     strength: Option<f32>,
     timing: bool,
     appearance: Appearance,
+    ranking: FormationSelection,
     train_gap_ms: u64,
 }
 
@@ -205,6 +206,7 @@ impl Trial {
         ] {
             let (mut model, ports) = with_ports(self.seed, true, true, 4)?;
             let (evidence, native) = self.acquire(&mut model, &ports, exposure)?;
+            let evidence = evidence.with_selection(self.ranking);
             let now = model.next_observation_us();
             let traces = model.token_activities(&ports)?;
             let rounds = match arm {
@@ -247,8 +249,20 @@ pub(super) fn run(args: &[String]) -> Result<()> {
     let timing = args.first().is_some_and(|s| s == "--timing");
     let mut appearance = Appearance::Line;
     let mut train_gap_ms = 0;
+    let mut ranking = FormationSelection::Covariance;
+    let ranked = args.first().is_some_and(|s| s == "--ranking");
     let varied = args.first().is_some_and(|s| s == "--appearance");
     let (radius, matched, amount, args) = match args {
+        [flag, kind, rest @ ..] if flag == "--ranking" => {
+            ranking = match kind.as_str() {
+                "covariance" => FormationSelection::Covariance,
+                "correlation" => FormationSelection::Correlation,
+                "weighted" => FormationSelection::WeightedCovariance,
+                _ => return Err("unsupported formation ranking".into()),
+            };
+            appearance = Appearance::Scatter;
+            (1., false, Some(1.5), rest)
+        }
         [flag, kind, gap, rest @ ..] if flag == "--appearance" => {
             appearance = match kind.as_str() {
                 "line" => Appearance::Line,
@@ -303,6 +317,13 @@ pub(super) fn run(args: &[String]) -> Result<()> {
     {
         return Err("appearance requires 32 contacts, 50 ms test gap and its own series".into());
     }
+    if ranked
+        && (rounds != 32
+            || gap_ms != 50
+            || !matches!(series.as_str(), "development" | "correlation"))
+    {
+        return Err("ranking requires 32 contacts, 50 ms test gap and its own series".into());
+    }
     let mut cycle = CYCLE;
     let seeds = match series.as_str() {
         "development" => 15071..15081,
@@ -326,6 +347,10 @@ pub(super) fn run(args: &[String]) -> Result<()> {
             cycle.reverse();
             15161..15181
         }
+        "correlation" if ranked => {
+            cycle.reverse();
+            15181..15201
+        }
         _ => return Err("unknown four-way series".into()),
     };
     println!(
@@ -345,6 +370,7 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                 matched,
                 timing,
                 appearance,
+                ranking,
                 train_gap_ms,
                 strength: amount.map(|sum| sum / rounds as f32),
             }
