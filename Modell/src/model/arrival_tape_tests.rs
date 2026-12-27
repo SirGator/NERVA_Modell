@@ -191,3 +191,90 @@ fn arrival_tape_blocks_native_inputs_and_delivers_ordered_external_events() {
     assert!(!events.iter().any(|event| matches!(event, ObservationEvent::SynapticArrival { target: id, .. } if *id == target)));
     assert!(events.iter().any(|event| matches!(event, ObservationEvent::ExternalInput { target: id, .. } if *id == receiver)));
 }
+
+#[test]
+fn indexed_ports_match_visual_arrivals_and_passive_motor_observation() {
+    use nerva::io::{
+        indexed_neuron_drive, read_neuron_activities, resolve_neuron_port_rows,
+        validate_indexed_neuron_ports,
+    };
+
+    let config = ModelConfig {
+        processing_neurons: 257,
+        keyboard: KeyboardLayout::Ad,
+        distributed_io: true,
+        ..ModelConfig::default()
+    };
+    let mut model = Model::with_pixel_resolution(config.frozen(), 8).unwrap();
+    model.enable_audit(audit::AuditOptions {
+        raw_events: true,
+        input_spikes: true,
+    });
+    let frame = Frame::new(8, 8, vec![76; 8 * 8 * 3]).unwrap();
+    let step = model.step(&frame).unwrap();
+    let audit = model.take_audit().unwrap();
+    let before = model.diagnostic_fork().unwrap();
+
+    // Action copies can also be sensory neurons. Only use mapped visual fibers.
+    let root = model.sensory_root.root();
+    let fibers: Vec<_> = root
+        .channels
+        .iter()
+        .map(|c| model.mapping.sensory_fiber(root.id, c.channel).unwrap())
+        .collect();
+    let inputs: Vec<_> = fibers.iter().map(|fiber| fiber.neuron).collect();
+    let outputs = &model.motor_neurons;
+    validate_indexed_neuron_ports(model.network(), &inputs, outputs).unwrap();
+    assert_eq!((inputs.len(), outputs.len()), (64, 2));
+
+    // The transport gain and delay belong to the fibers, not to the port API.
+    let mut expected = Vec::new();
+    for spike in audit.input_spikes {
+        let index = spike.channel.0 as usize;
+        let fiber = fibers[index];
+        let time = spike.at.0 + fiber.delay_us;
+        if time <= step.end_us {
+            let (id, value) =
+                indexed_neuron_drive(&inputs, index, spike.amplitude * fiber.gain).unwrap();
+            expected.push((time, id, value.to_bits()));
+        }
+    }
+    let mut actual = Vec::new();
+    for event in audit.raw_events {
+        if let ObservationEvent::ExternalInput {
+            time,
+            target,
+            amplitude,
+        } = event
+        {
+            actual.push((time.0, target, amplitude.to_bits()));
+        }
+    }
+    expected.sort_unstable();
+    actual.sort_unstable();
+    assert!(!expected.is_empty());
+    assert_eq!(actual, expected);
+
+    let now = model.simulation.current_time();
+    let (layout, activity): (Vec<_>, Vec<_>) = model
+        .network()
+        .neurons()
+        .map(|n| (n.id(), n.activity_trace_at(now)))
+        .unzip();
+    let rows = resolve_neuron_port_rows(&layout, outputs).unwrap();
+    let observed = read_neuron_activities(&activity, &rows).unwrap();
+    assert!(observed.iter().any(|&value| value > 0.0));
+    for (i, &id) in outputs.iter().enumerate() {
+        let routed = Routing::motor(&model.mapping, id, now).unwrap();
+        assert_eq!(routed.len(), 1);
+        assert_eq!(
+            routed[0].channel,
+            ChannelId(model.config.keyboard.keys()[i].channel())
+        );
+        assert_eq!(
+            observed[i],
+            model.network().neuron(id).unwrap().activity_trace_at(now)
+        );
+    }
+    assert!(model.same_replay_state(&before));
+}
