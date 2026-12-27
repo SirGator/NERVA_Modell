@@ -220,3 +220,29 @@ Die Konsistenzprüfung fand vier nahezu gleiche Maxima in der Entwicklung und ei
 python3 -B research/token_ports/radius.py
 python3 -B research/token_ports/radius.py --run /tmp/new-radius --jobs 4
 ~~~
+
+## Viele schwächere Verbindungen
+
+Von den 15 [vorab gewählten Einstellungen](strength-protocol.md) erzielte ein Budget von 32 neuen Synapsen pro Port mit Anfangsgewicht 0,046875 den höchsten Entwicklungswert. Für die Auswahl zählte die Zahl der vollständig gelösten Bilder abzüglich der Zahl der Bilder, die unter allen Zuordnungen scheiterten.
+
+| Runden | Summe 0,5 | Summe 0,75 | Summe 1 | Summe 1,5 | Summe 2 |
+|---|---:|---:|---:|---:|---:|
+| 8 | −153 | 7 | 95 | 98 | 39 |
+| 16 | −178 | 16 | 83 | 106 | 15 |
+| 32 | −190 | 14 | 84 | **125** | −27 |
+
+Die ausgewählte Konfiguration übertrifft auf 19 von 20 neuen Graphen die Ausgangseinstellung mit acht Kontakten und Gewicht 0,25. Die Differenz von 175 Punkten bei 960 Bildern und 355 zusätzlichen richtigen Einzelentscheidungen erfüllt alle drei Verbesserungskriterien. Beide Faktoren haben sich gegenüber dem Ausgangspunkt geändert. Die Ergebnisse für die einzelnen Gewichtssummen aus der Entwicklung sind explorativ.
+
+| Bestätigung | Kontakte | Aktive Einzelentscheidungen / 3.840 | 0 von 4 | 1 | 2 | 3 | 4 von 4 | Punkte |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 8 mit 0,25 | 5.120 | 2.128 | 151 | 179 | 184 | 203 | 243 | 92 |
+| 32 mit 0,046875 | 20.480 | 2.483 | 84 | 148 | 200 | 177 | 351 | 267 |
+
+Mit 32 Kontakten blieben bei einem von 3.840 Bildern alle vier Ausgänge still, gegenüber null in der Referenz. 1.346 der 1.357 fehlenden Einzelmaxima verwechselten überlappende Bildteile. Die drei Kontrollen erzielten jeweils null vollständige Viererentscheidungen. Mit **351/960** liegt die Zuordnung weiter unter der Schwelle von 70 %. Die Summe der Laufzeiten der 16 neuen Prozesse betrug 996,72 s bei bis zu 32.440 KiB RSS je Prozess. Die Referenz aus der Entwicklung bei Radius 1,0 und acht Runden geht unverändert in den Vergleich ein.
+
+[Messungen](strength) · [Prüfung](strength.py)
+
+~~~bash
+python3 -B research/token_ports/strength.py
+python3 -B research/token_ports/strength.py --run /tmp/new-strength --jobs 4
+~~~
