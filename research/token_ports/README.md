@@ -77,3 +77,36 @@ Die drei neuen Entwicklungs- und zwei Bestätigungsläufe dauerten summiert 29,5
 python3 -B research/token_ports/placement.py
 python3 -B research/token_ports/placement.py --run /tmp/new-placement
 ```
+
+## Bestätigung der Bild-Symbol-Assoziation
+
+**474 von 480 richtigen Umkehrungen am Ausgang** auf 20 neuen Graphen. Dafür muss bei demselben Testbild in beiden getrennt gelernten Wörterbüchern die jeweils richtige der beiden Ausgangszellen strikter Sieger sein. Bei zufällig gewählten Quellen gelingt das 33-mal. Das gewählte Verfahren liegt auf allen 20 Graphen vor dieser Kontrolle und erfüllt die [vorab gesetzten Kriterien](exposure-protocol.md). 18 der 20 Graphen lösen alle 24 Bildpaare. Die beiden übrigen lösen 22 und 20.
+
+| Dauer Bild | Symbolimpulse | Bis zu 4 Kontakte | Bis zu 8 Kontakte |
+|---|---:|---:|---:|
+| 24 ms | 6 | 136 | 186 |
+| 24 ms | 9 | 163 | 223 |
+| 48 ms | 6 | 136 | 174 |
+| 48 ms | 9 | 171 | **225** |
+
+Die Tabelle zeigt richtige Umkehrungen von 240 auf den zehn Entwicklungsgraphen. Mehr mögliche Kontakte helfen in allen vier Vergleichen. Die längere Bildphase bringt bei neun Impulsen und acht Kontakten nur zwei zusätzliche Fälle. Die längere Symbolphase erhöht auch die Zahl der Impulse. Ihre beiden Wirkungen lassen sich hier nicht trennen.
+
+| Neue Graphen 15021–15040 | Neue Kanten | Richtige Umkehr /480 | Richtige Einzelantworten /960 | Stille /960 |
+|---|---:|---:|---:|---:|
+| Bisherige Referenz mit anatomischer Portwahl | 606 | 348 | 816 | 138 |
+| Gewählte Variante 48 ms, 9 Impulse, 8 Kontakte | 1.066 | **474** | **954** | **6** |
+| Gleiche Empfänger je Runde, zufällige Quellen | 1.066 | 33 | 345 | 309 |
+| Abwechselnd beide Symbole | 332 | 0 | 260 | 428 |
+| Bild allein im Training | 20 | 0 | 24 | 912 |
+| Unverändert | 0 | 0 | 16 | 928 |
+
+Mit der gewählten Variante sind auch an den **Eingängen** 469 Umkehrungen richtig. Die sechs Fehler der Ausgänge sind stille Antworten. Gegenüber der vorherigen Konfiguration steigt der Anteil korrekter Umkehrungen um 26,25 Prozentpunkte. Auf diesen neuen Seeds übertrifft auch die frühere Referenz mit 348 Umkehrungen die Schwelle 336. Ihre frühere Unterschreitung bleibt dokumentiert. Die Gruppierung nach Netzwerkstart ist für eine Einschätzung der Unsicherheit wichtig.
+
+Der lokale Zusammenhang zwischen Bild und folgendem Symbol reicht in diesem Aufbau für das spätere Feuern separater Ausgangszellen. Die Kontakte sind bleibend, die einzelnen Episoden starten aus Ruhe und die Netze für die beiden Wörterbücher sind getrennt. Dies prüft eine eng begrenzte Form von H111 des gemeinsamen Plans. Neue Bildklassen, längere Ereignisfolgen, Umlernen, freie Sprache und ein allgemeiner Vorteil der Regel in NERVA Token bleiben offen. Die Anzahl unterschiedlicher Trainingsbilder, die Paare und die Beobachtungszeit im Test sind unverändert. Das Simulationsbudget pro Paarung steigt von 59 auf 98 ms. Die Laufzeit aller neun zusätzlichen Messungen auf einem CPU-Kern betrug zusammen 79,59 s bei höchstens 20.084 KiB RSS.
+
+[Entwicklung](exposure/development) · [Bestätigung](exposure/exposure) · [Auswahl und Prüfung](exposure.py)
+
+```sh
+python3 -B research/token_ports/exposure.py
+python3 -B research/token_ports/exposure.py --run /tmp/new-exposure
+```
