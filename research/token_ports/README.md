@@ -326,3 +326,41 @@ bei bis zu 27.864 KiB RSS je Prozess.
 python3 -B research/token_ports/appearance.py
 python3 -B research/token_ports/appearance.py --run /tmp/new-appearance --jobs 3
 ~~~
+
+## Bringen gleichmäßiger korrelierte Signalquellen einen Vorteil?
+
+Die gemeinsame Bildung von Synapsen im [Framework](https://github.com/SirGator/NERVA/blob/51f4526/docs/research/shared-foundation.md)
+kann für die Auswahl der Signalquellen auch die Korrelation
+berücksichtigen. Im [Vergleich](correlation-protocol.md) erzielte die
+bisherige Kovarianz sowohl auf den zehn Entwicklungsgraphen als auch
+auf den 20 neuen Graphen das beste Ergebnis der geprüften Varianten.
+
+| Auswahl | Einzelne Treffer | 0 von 4 | 4 von 4 | Punkte |
+|---|---:|---:|---:|---:|
+| Kovarianz, Entwicklung | 1.446 / 1.920 | 17 | 213 / 480 | 196 |
+| Korrelation, Entwicklung | 1.402 / 1.920 | 11 | 174 / 480 | 163 |
+| Produkt, Entwicklung | 1.436 / 1.920 | 15 | 203 / 480 | 188 |
+| Kovarianz, neue Graphen | 2.955 / 3.840 | 18 | **411 / 960** | **393** |
+| Produkt, neue Graphen | 2.913 / 3.840 | 16 | 391 / 960 | 375 |
+
+Die ausgewählte Alternative verlor 18 Punkte und 42 Einzelentscheidungen
+und erreichte auf neun der 20 Graphen mehr Punkte. Kein Verfahren löste
+70 % der neuen Bilder unter allen Beschriftungen. Von 885 falschen
+Einzelentscheidungen der Kovarianzregel entfielen 871 auf eine
+überlappende Bildhälfte und nur 14 auf die gegenüberliegende. Die
+Fehler bleiben stark von der räumlichen Ähnlichkeit abhängig.
+
+Das vorherige Ergebnis mit verteilten Lücken ohne Lernpause ließ sich
+einschließlich aller Kontaktpläne reproduzieren. In jedem Vergleich
+blieben die Empfänger je Runde sowie die Antworten ohne Umbau und
+mit zufälligen Quellen identisch. Bei unabhängigen Beschriftungen
+gelangen auf den neuen Graphen ein bzw. sechs vollständige Treffer.
+Die fünf Prozesse benötigten zusammen 441,86 s bei höchstens
+48.020 KiB RSS je Prozess.
+
+[Messungen](correlation) · [Prüfung](correlation.py)
+
+~~~bash
+python3 -B research/token_ports/correlation.py
+python3 -B research/token_ports/correlation.py --run /tmp/new-correlation --jobs 2
+~~~
