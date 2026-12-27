@@ -171,3 +171,29 @@ Die zehn CPU-Läufe benötigen zusammen 109,14 Prozesslaufsekunden bei höchsten
 python3 -B research/token_ports/continuous.py
 python3 -B research/token_ports/continuous.py --run /tmp/new-continuous --jobs 4
 ~~~
+
+## Wie viele überlappende Bilder lassen sich unterscheiden?
+
+Die [vorab festgelegte Prüfung](four-protocol.md) mit vier statt zwei Zeichen scheitert an der geforderten Zuverlässigkeit. Der Anteil vollständiger Zuordnungen auf zwanzig neuen Graphen beträgt **82 von 960 Bildern (8,54 %)**. Die Schwelle lag bei 70 %. Jedes der vier Ausgangsneuronen musste für dasselbe Bild unter der jeweils zugehörigen Lernerfahrung gewinnen und neu feuern. Die stärkste Kontrolle schafft ein vollständiges Bild.
+
+Auf den zehn Entwicklungsgraphen gewannen acht Wachstumsrunden mit 50 ms Pause vor jedem Testbild. Bei 0 und 50 ms Pause waren es mit acht Runden 34 und 50 vollständige Bilder von 480, mit 16 Runden 31 und 46. Alle 30 Graphen lieferten die vier nötigen anatomischen Portpaare.
+
+| Bedingung der Bestätigung | Neue Kontakte insgesamt | Einzelne aktive Treffer / 3.840 | Vier Maxima / 960 | Vier aktive Treffer / 960 |
+|---|---:|---:|---:|---:|
+| Gekoppelte Erfahrung | 4.342 | 2.150 | 83 | 82 |
+| Zufällige Quellen, gleiche Ziele | 4.342 | 1.004 | 0 | 0 |
+| Gleiche Erfahrung ohne Wachstum | 0 | 50 | 87 | 0 |
+| Alle Beschriftungen pro Lernbild | 3.677 | 908 | 3 | 1 |
+
+Bei den 1.685 fehlenden strikten Einzelmaxima der gekoppelten Variante entfallen 1.637 auf die beiden überlappenden Hälften, 43 auf die gegenüberliegende und fünf auf Gleichstand. Weitere fünf Maxima hatten keinen neuen Spike. Auf Einzelebene erkennt das Netz häufiger die richtige Klasse als unter allen Kontrollen. Bei einem Wechsel des Bildes sind 65/720, bei einer Wiederholung 17/240 vollständige Zuordnungen richtig. Je Graph gelingen zwischen null und zehn der 48 Bilder.
+
+Eine reine Spurentscheidung würde die Kontrollgruppe ohne Wachstum mit 87/960 sogar über die gekoppelte Variante setzen. In allen vier Armen der Bestätigung zusammen blieben bei 4.424 Bildern alle Ausgänge still. Dabei änderte sich kein Gewinner. Bei allen 5.605 Überholvorgängen mit vorherigem Rückstand feuerte der neue Gewinner. Bei 50 ms Zeitkonstante und gleich langem Fenster liegt der frische Spurenanteil mit n Spikes zwischen n/e und n. Die größte numerische Grenzüberschreitung lag bei 1,02 · 10⁻⁷. Die [Lean-Rechnung](https://github.com/SirGator/NERVA_Math/blob/main/src/NERVA/Dynamics/SpikeDecision.lean) betrachtet dieselbe Beobachtung unter exakter reeller Arithmetik.
+
+Fünf CPU-Läufe benötigen zusammen 300,68 s und maximal 24.744 KiB RSS je Prozess. Die vier Verschiebungen auf einem Graphen teilen sich denselben Startzustand. Die 3.840 Einzelentscheidungen sind deshalb keine unabhängigen Wiederholungen.
+
+[Code](../../Modell/examples/token_binding/four.rs) · [Tabellen](four) · [Prüfung](four.py)
+
+~~~bash
+python3 -B research/token_ports/four.py
+python3 -B research/token_ports/four.py --run /tmp/new-four --jobs 4
+~~~

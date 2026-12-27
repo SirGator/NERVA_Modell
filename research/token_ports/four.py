@@ -3,7 +3,7 @@ import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from itertools import product
-from math import isfinite
+from math import exp, isfinite
 from pathlib import Path
 import subprocess
 
@@ -61,7 +61,23 @@ def audit(directory, series, key):
             require(len(set(first)) == 1, "paired initial state changed")
         for tag, i in product(contacts, range(1, 48)):
             require(observations[tag, i - 1][2] == observations[tag, i][0], "trace discontinuity")
-    print(series, *key)
+    # Each current spike contributes a factor between exp(-dt/tau) and 1.
+    # All four outputs have tau = 50 ms, the duration of one test window.
+    silent = changes = 0
+    worst = 0.0
+    for before, _, after, counts in observations.values():
+        for i, n in enumerate(counts):
+            fresh = after[i] - exp(-1) * before[i]
+            worst = max(worst, n * exp(-1) - fresh, fresh - n)
+        pred = winner(after)
+        if not any(counts):
+            silent += 1
+            require(pred == winner(before), "winner changed in silence")
+        if pred is not None and before[pred] < max(before):
+            changes += 1
+            require(counts[pred] > 0, "winner overtook a rival without a spike")
+    require(worst < 1e-5, "activity inconsistent with the observed spike counts")
+    print(series, *key, "silent", silent, "changes", changes, "roundoff", worst)
     total = {}
     for arm in ARMS:
         counts, confusion, graph = Counter(), Counter(), Counter()
