@@ -110,3 +110,27 @@ Der lokale Zusammenhang zwischen Bild und folgendem Symbol reicht in diesem Aufb
 python3 -B research/token_ports/exposure.py
 python3 -B research/token_ports/exposure.py --run /tmp/new-exposure
 ```
+
+## Mathematische Kontrolle der einzelnen Kontakte
+
+Wir prüfen die [in Lean hergeleitete Identität](https://github.com/SirGator/NERVA_Math/blob/f0e67fa/src/NERVA/Development/PairedEvidence.lean) auf den 20 Bestätigungsgraphen mit der gewählten Reizdauer. Für jede der acht unterschiedlichen Präsentationen eines Graphen lesen wir die frühe Spur einer Quelle als \(x_i\). Aus diesem Zustand verzweigt das Modell in die zwei möglichen Symbolreize. Die gemessene Differenz der späteren Empfängerspuren ist \(d_i\). Das Vorzeichen bleibt erhalten.
+
+Die beiden festen Zuordnungen wiederholen ihre jeweils acht Präsentationen zweimal. Die neutrale Zuordnung enthält beide Antworten einmal pro Bild. Ihre zentrierten Produktsummen seien \(P,R,B\). Dann gilt
+
+\[
+P-B = B-R = \sum_{i=1}^{8}(x_i-\bar x)d_i.
+\]
+
+Eine bildunabhängige Antwortdifferenz liefert rechts null. Auch die neutrale Summe kann eine positive Kovarianz aufweisen, wenn das Bild selbst den Empfänger beeinflusst. Das erklärt, warum unter abwechselnden Symbolen Kontakte entstehen können. Die Gleichung garantiert keinen bestimmten Gewinner am Ausgang.
+
+Der [passive Framework-Zugriff](https://github.com/SirGator/NERVA/commit/74895b0) liefert die Produktsummen vor der Rangfolge. Ein getrennter Durchgang berechnet die rechte Seite aus den Spike-Spuren. Die größte absolute Differenz der beiden Identitäten beträgt **7,11 × 10⁻¹⁵** über alle **1.715 Kandidaten**. 547 erreichen die Schwelle nur unter der ersten Zuordnung, 591 nur unter der umgekehrten und 577 unter keiner. Nach Rangfolge und Kontaktgrenze reproduziert die unabhängige Auszählung die Quellen aller 517 und 549 gebildeten Kontakte sowie 166 des neutralen Durchgangs. Die zweite neutrale Wiederholung aus der vollständigen Tabelle wird hier nicht nochmals gezählt.
+
+Der zusätzliche CPU-Lauf dauerte 2,81 s bei 11.976 KiB Spitzen-RSS. Die formale Herleitung gilt in reeller Arithmetik. Die numerische Übereinstimmung betrifft diese Beobachtungen und setzt identische frühe Zustände voraus.
+
+[Messdaten](evidence.tsv) · [Prüfung der Rangfolge](evidence.py) · [Gegenüberstellung der beiden Zweige](../../Modell/examples/token_binding/evidence.rs)
+
+```sh
+cd Modell
+cargo run --locked --release --example token_binding -- --evidence > /tmp/paired.tsv
+python3 -B ../research/token_ports/evidence.py /tmp/paired.tsv
+```

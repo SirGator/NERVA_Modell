@@ -1,5 +1,7 @@
 //! Reversible image-symbol pairing. Runs exclusively on in-memory frames.
 //! See research/token_ports/protocol.md for the fixed exposure schedule.
+#[path = "token_binding/evidence.rs"]
+mod evidence;
 use nerva::{
     core::{NeuronId, NeuronRole, Polarity, SimTime, SynapseId},
     development::{ActivityFormationConfig, FormationSelection, SpikeFormation},
@@ -156,6 +158,22 @@ enum Exposure {
     Silent,
 }
 
+fn present_symbol(
+    trial: &mut Model,
+    blank: &Frame,
+    ports: &TokenPorts,
+    token: Option<usize>,
+    config: Presentation,
+) -> Result<SimTime> {
+    if let Some(token) = token {
+        for i in 0..config.pulses {
+            trial.schedule_token(ports, token, 5100 * i, 1.5)?;
+        }
+    }
+    let step = trial.step_for(blank, if config.pulses == 6 { 35000 } else { 50000 })?;
+    Ok(SimTime(step.end_us))
+}
+
 fn observe(
     model: &Model,
     ports: &TokenPorts,
@@ -201,14 +219,8 @@ fn observe(
                         Exposure::Independent => Some(side ^ swap ^ repeat),
                         Exposure::Silent => None,
                     };
-                    if let Some(token) = token {
-                        for i in 0..config.pulses {
-                            trial.schedule_token(ports, token, 5100 * i, 1.5)?;
-                        }
-                    }
-                    let second =
-                        trial.step_for(&blank, if config.pulses == 6 { 35000 } else { 50000 })?;
-                    evidence.sample(trial.network(), SimTime(second.end_us))?;
+                    let second = present_symbol(&mut trial, &blank, ports, token, config)?;
+                    evidence.sample(trial.network(), second)?;
                     evidence.end_recording();
                 }
             }
@@ -296,9 +308,12 @@ fn evaluate(
 }
 
 fn main() -> Result<()> {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    if args == ["--evidence"] {
+        return evidence::run();
+    }
     println!("seed\tswap\tarm\tside\tomit\tlight\tin0\tin1\tout0\tout1");
     eprintln!("seed\tswap\tarm\tports\tcontacts_per_round");
-    let args: Vec<_> = std::env::args().skip(1).collect();
     let (layout, start, config) = match args.as_slice() {
         [] => ("base", 15001, Presentation::parse(&[])?),
         [layout, series, extra @ ..] => (
