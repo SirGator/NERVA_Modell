@@ -357,6 +357,11 @@ fn order(seed: u64) -> Result<()> {
 
 pub(super) fn run(args: &[String]) -> Result<()> {
     if let [cmd, tail @ ..] = args
+        && cmd == "sources"
+    {
+        return variety::sources::run(tail);
+    }
+    if let [cmd, tail @ ..] = args
         && cmd == "variety"
     {
         return variety::run(tail);

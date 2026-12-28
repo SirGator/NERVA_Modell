@@ -1,5 +1,7 @@
 //! Change only the distribution of the pictures presented during practice.
 use super::*;
+#[path = "sources.rs"]
+pub(super) mod sources;
 
 const LIGHTS: [(&str, [u8; 2]); 4] = [
     ("old", [210, 255]),

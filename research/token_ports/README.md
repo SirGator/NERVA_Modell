@@ -18,6 +18,8 @@ Weiter geprüft wurden das [lokale Signal nach der Bildantwort](refinement-event
 die [Zeitpunkte der Kontaktbildung](refinement-maturation.md),
 die [Stabilität bei weiterer Übung](refinement-consolidation.md)
 und [unterschiedliche Trainingsbilder](refinement-variety.md).
+Die [gezielten Sperren und Ersetzungen](refinement-sources.md)
+trennen die Wirkung der Hemmung von der Auswahl hemmender Quellen.
 Der Beispielcode verwendet das Framework ab
 [36bd191](https://github.com/SirGator/NERVA/commit/36bd191) benötigt.
 
