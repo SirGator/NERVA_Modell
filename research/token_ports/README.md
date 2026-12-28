@@ -409,3 +409,10 @@ benötigten zusammen 866,41 s und maximal 47.268 KiB RSS je Prozess.
 python3 -B research/token_ports/integration.py
 python3 -B research/token_ports/integration.py --run /tmp/new-integration --jobs 2
 ~~~
+
+Die [Zellbeobachtung](separation.md) lokalisiert einen Verlust zwischen
+den Quellen der neu gebildeten Kontakte und der tatsächlichen Ausgabe.
+Unter allen vier Benennungen führt die nachträgliche Summe der neuen
+Quellspikes in 835 von 960 Bildern zum richtigen Rang. Die vollständige
+neuronale Entscheidung erreicht 417. Die Summe ist ausschließlich eine
+Diagnose für den Signalweg.

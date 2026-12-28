@@ -6,6 +6,8 @@ mod continuous;
 mod evidence;
 #[path = "token_binding/four.rs"]
 mod four;
+#[path = "token_binding/separation.rs"]
+mod separation;
 use nerva::{
     core::{NeuronId, NeuronRole, Polarity, SimTime, SynapseId},
     development::{ActivityFormationConfig, FormationSelection, SpikeFormation},

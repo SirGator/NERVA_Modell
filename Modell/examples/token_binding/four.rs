@@ -1,9 +1,11 @@
 //! Cyclic relabelling of overlapping half-fields on a single trajectory per arm.
+use super::separation::Observation;
 use super::{
     Exposure, FormationSelection, Frame, Model, Presentation, Result, SimTime, SpikeFormation,
     TokenPorts, VisualParameters, apply, apply_within, observe_within, observer, present_symbol,
     read_spike_traces, report_structure, with_visual_parameters,
 };
+use std::io::{BufWriter, Write};
 
 const CYCLE: [usize; 16] = [0, 0, 1, 0, 2, 0, 3, 1, 1, 2, 1, 3, 2, 2, 3, 3];
 
@@ -129,7 +131,17 @@ impl Trial {
         Ok((evidence, native))
     }
 
-    fn evaluate(self, model: &mut Model, ports: &TokenPorts, arm: &str) -> Result<()> {
+    fn evaluate(
+        self,
+        model: &mut Model,
+        ports: &TokenPorts,
+        arm: &str,
+        recording: Option<&mut BufWriter<std::fs::File>>,
+    ) -> Result<()> {
+        let mut observations = recording
+            .filter(|_| matches!(arm, "paired" | "base"))
+            .map(|writer| Observation::start(model, ports, self.seed, self.swap, arm, writer))
+            .transpose()?;
         let blank = image(0, 0, 0)?;
         let counts = |m: &Model| -> [u64; 4] {
             std::array::from_fn(|i| {
@@ -151,6 +163,9 @@ impl Trial {
             let before = model.token_activities(ports)?;
             let previous = counts(model);
             let frame = image(class, omit, light)?;
+            if let Some(obs) = &mut observations {
+                obs.before(model);
+            }
             let mut prefixes = Vec::new();
             let step = if self.timing {
                 let offsets: [u64; 9] = std::array::from_fn(|i| (i as u64 + 1) * 5_000);
@@ -163,6 +178,9 @@ impl Trial {
             } else {
                 model.step_for(&frame, 50_000)?
             };
+            if let Some(obs) = &mut observations {
+                obs.after(model, SimTime(step.end_us))?;
+            }
             let input = read_spike_traces(model.network(), ports.inputs(), SimTime(step.end_us))?;
             let output = model.token_activities(ports)?;
             let spikes = counts(model);
@@ -197,7 +215,7 @@ impl Trial {
         Ok(())
     }
 
-    fn run(self) -> Result<()> {
+    fn run(self, recording: &mut Option<BufWriter<std::fs::File>>) -> Result<()> {
         let mut budget = Vec::new();
         for (arm, exposure) in [
             ("paired", Exposure::Paired),
@@ -240,13 +258,17 @@ impl Trial {
             assert_eq!(now, model.next_observation_us());
             assert_eq!(traces, model.token_activities(&ports)?);
             report_structure(&ports, self.seed, self.swap, arm, &rounds);
-            self.evaluate(&mut model, &ports, arm)?;
+            self.evaluate(&mut model, &ports, arm, recording.as_mut())?;
         }
         Ok(())
     }
 }
 
 pub(super) fn run(args: &[String]) -> Result<()> {
+    let (path, args) = match args {
+        [flag, path, tail @ ..] if flag == "--separation" => (Some(path), tail),
+        _ => (None, args),
+    };
     let timing = args.first().is_some_and(|s| s == "--timing");
     let mut appearance = Appearance::Line;
     let mut train_gap_ms = 0;
@@ -380,6 +402,18 @@ pub(super) fn run(args: &[String]) -> Result<()> {
         }
         _ => return Err("unknown four-way series".into()),
     };
+    let mut recording = match path {
+        Some(file)
+            if integrated
+                && series == "integration"
+                && visual.gain == 2.
+                && visual.membrane_ms == 35 =>
+        {
+            Some(BufWriter::new(std::fs::File::create_new(file)?))
+        }
+        Some(_) => return Err("separation requires the original integration reference".into()),
+        None => None,
+    };
     println!(
         "seed\tswap\tarm\tindex\tclass\tomit\tlight\tstart_us\tend_us\tbefore0\tbefore1\tbefore2\tbefore3\tin0\tin1\tin2\tin3\tout0\tout1\tout2\tout3\tspikes0\tspikes1\tspikes2\tspikes3{}",
         if timing { "\tprefixes" } else { "" }
@@ -402,8 +436,11 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                 visual,
                 strength: amount.map(|sum| sum / rounds as f32),
             }
-            .run()?;
+            .run(&mut recording)?;
         }
+    }
+    if let Some(mut out) = recording {
+        out.flush()?;
     }
     Ok(())
 }
