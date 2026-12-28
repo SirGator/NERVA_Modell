@@ -35,7 +35,7 @@ def validate(path, seeds, arms):
         for arm in arms:
             if arm not in ("base", "random", "independent"):
                 require(edges[s, d, arm] == edges[s, d, "fixed"], "changed sources")
-        for arm in ("block-e", "block-i"):
+        for arm in ("block-e", "block-i") if "local" in arms else ():
             require(saved[s, d, arm] == saved[s, d, "local"], "intervention affected training")
     return stats
 

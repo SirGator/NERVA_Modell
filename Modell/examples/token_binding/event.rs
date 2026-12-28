@@ -1,6 +1,8 @@
 //! Existing paired input/output neurons supply the two local observations.
 //! Only the independent diagnostic below knows the training assignments.
 use super::*;
+#[path = "voltage.rs"]
+pub(super) mod voltage;
 
 const SOURCES: [&str; 3] = ["own", "paired", "burst"];
 #[derive(Clone, Copy)]
@@ -32,6 +34,7 @@ pub(super) struct Cue {
     source: &'static str,
     pub(super) statistic: &'static str,
     pub(super) rule: PairingRule,
+    adjusted: Vec<(f32, f32)>,
 }
 impl Cue {
     fn responses(&self, later: &[f32]) -> [bool; 3] {
@@ -41,7 +44,15 @@ impl Cue {
             later[self.input] > 2.,
         ]
     }
-    pub(super) fn events(&self, image: &[f32], later: &[f32]) -> (f32, f32) {
+    pub(super) fn response(&self, k: usize, image: &[f32], later: &[f32]) -> (f32, f32) {
+        if self.adjusted.is_empty() {
+            self.events(image, later)
+        } else {
+            self.adjusted[k]
+        }
+    }
+
+    fn events(&self, image: &[f32], later: &[f32]) -> (f32, f32) {
         let response = self.responses(later);
         let selected = match self.source {
             "own" => response[0],
@@ -83,6 +94,7 @@ impl Feedback {
                 source: setting.source,
                 statistic: setting.statistic,
                 rule,
+                adjusted: vec![],
             });
         }
         Ok(Self(map))
@@ -235,6 +247,7 @@ fn later_events_have_distinct_local_sources_and_strict_thresholds() -> Result<()
         source: "own",
         statistic: "raw",
         rule,
+        adjusted: vec![],
     };
     let now = [0.3, 1., 8.];
     let later = [0.25, 2., 9.];

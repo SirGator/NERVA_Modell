@@ -70,6 +70,17 @@ impl Series {
         shift: usize,
         render: impl Fn(usize, usize) -> Result<Frame>,
     ) -> Result<Vec<Sample>> {
+        self.present_observed(trial, ports, shift, render, |_, _| Ok(()))
+    }
+
+    fn present_observed(
+        &mut self,
+        trial: Trial,
+        ports: &TokenPorts,
+        shift: usize,
+        render: impl Fn(usize, usize) -> Result<Frame>,
+        mut observe: impl FnMut(&Model, SimTime) -> Result<()>,
+    ) -> Result<Vec<Sample>> {
         let blank = image(0, 0, 0)?;
         let mut visits = [0; 4];
         let show = Presentation {
@@ -85,6 +96,7 @@ impl Series {
             let x = self
                 .field
                 .increment(&self.graph, SimTime(early.end_us), 48_000)?;
+            observe(&self.graph, SimTime(early.end_us))?;
             let label = (class + trial.swap + shift) % 4;
             let late = present_symbol(&mut self.graph, &blank, ports, Some(label), show)?;
             let z = self.field.increment(&self.graph, late, 50_000)?;
@@ -135,10 +147,10 @@ impl Series {
             };
             let mut raw = PairingEvidence::default();
             let mut centered = CenteredPairing::default();
-            for (image, later) in samples {
+            for (k, (image, later)) in samples.iter().enumerate() {
                 let x = image[p.x];
                 let (f, z) = if let Some(c) = cue {
-                    c.events(image, later)
+                    c.response(k, image, later)
                 } else {
                     (image[p.y], factor * later[p.y])
                 };
@@ -356,6 +368,11 @@ fn order(seed: u64) -> Result<()> {
 }
 
 pub(super) fn run(args: &[String]) -> Result<()> {
+    if let [cmd, tail @ ..] = args
+        && cmd == "voltage"
+    {
+        return event::voltage::run(tail);
+    }
     if let [cmd, tail @ ..] = args
         && cmd == "sources"
     {
