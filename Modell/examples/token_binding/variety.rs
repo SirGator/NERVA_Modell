@@ -132,6 +132,7 @@ pub(super) fn run(args: &[String]) -> Result<()> {
     if let [cmd, s] = args {
         match cmd.as_str() {
             "combination" => return combination(s.parse()?),
+            "polarity" => return imprint::polarity::run(s.parse()?),
             "imprint" => return imprint::run(s.parse()?),
             _ => {}
         }

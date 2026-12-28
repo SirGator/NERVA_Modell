@@ -35,8 +35,12 @@ Beim [Austausch der zuerst gebildeten Kontakte](refinement-imprint.md)
 erreicht die Wiederholung vor der abwechslungsreichen Übung 830 Bilder,
 die Abwechslung von Anfang an 625 von 960. Die Quelleffekte und der
 übrige Graphzustand sind getrennt geprüft.
+Der [Kontrollversuch mit gleichen Vorzeichen](refinement-polarity.md)
+führt den Unterschied vor allem auf die Verteilung der Polaritäten
+pro Empfänger zurück. Zwei gelernte Quelllisten mit der gleichen
+Verteilung lösen 798 und 807 Bilder, Zufallsquellen 61.
 Der Beispielcode verwendet das Framework ab
-[7bb5700](https://github.com/SirGator/NERVA/commit/7bb5700).
+[acad010](https://github.com/SirGator/NERVA/commit/acad010).
 
 ## Schnittstellen
 

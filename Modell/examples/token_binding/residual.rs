@@ -44,6 +44,20 @@ fn subtract(responses: &mut [(f32, f32)], x: &[f32], gain: f32, shift: usize) ->
 }
 
 fn choose(field: &Field, plan: Option<Setting>, shift: usize) -> Result<Vec<Contact>> {
+    recruit(field, plan, shift, None)
+}
+
+pub(super) fn matched(field: &Field, signs: &[Vec<Polarity>]) -> Result<Vec<Contact>> {
+    assert_eq!(field.sites.len(), signs.len());
+    recruit(field, Some(Setting::parse("all-16")?), 0, Some(signs))
+}
+
+fn recruit(
+    field: &Field,
+    plan: Option<Setting>,
+    shift: usize,
+    signs: Option<&[Vec<Polarity>]>,
+) -> Result<Vec<Contact>> {
     let window = field.record.as_ref().ok_or("training window missing")?;
     assert_eq!(window.len(), 64);
     let rule = PairingRule::new(window.len(), 0.01, 1e-6, 1., Weight::new(WEIGHT)?)?;
@@ -66,12 +80,13 @@ fn choose(field: &Field, plan: Option<Setting>, shift: usize) -> Result<Vec<Cont
             .collect();
         let post = field.ids[site.row];
         if shift == 0 {
-            let ids = rule.select_complementary(
-                &r,
-                missing.iter().map(|(i, p, x)| (*i, *p, x.as_slice())),
-                ROUNDS,
-                gain,
-            )?;
+            let candidates = missing.iter().map(|(i, p, x)| (*i, *p, x.as_slice()));
+            let ids = match signs {
+                None => rule.select_complementary(&r, candidates, ROUNDS, gain)?,
+                Some(pattern) => {
+                    rule.select_complementary_matched(&r, candidates, &pattern[j], gain)?
+                }
+            };
             edges.extend(ids.into_iter().map(|id| (id, post, WEIGHT)));
             continue;
         }

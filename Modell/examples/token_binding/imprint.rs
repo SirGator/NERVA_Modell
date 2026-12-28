@@ -1,5 +1,7 @@
 //! Cross proposed contacts with the acquisition state before any new edge is active.
 use super::*;
+#[path = "polarity.rs"]
+pub(super) mod polarity;
 
 const PRACTICE: Pictures = Pictures {
     light: LIGHTS[0].1,
