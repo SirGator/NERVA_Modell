@@ -1,6 +1,8 @@
 //! Visual receptor depression vs unchanged transmission with static gain.
 //! Nothing outside the native synapse updates at individual spikes.
 use super::*;
+#[path = "partner.rs"]
+pub(crate) mod partner;
 use nerva::core::ShortTermConfig;
 
 const STATIC: [u32; 6] = [20, 19, 18, 17, 16, 15];
