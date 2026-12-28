@@ -140,6 +140,7 @@ pub(super) fn run(args: &[String]) -> Result<()> {
             "polarity" => return imprint::polarity::run(s.parse()?),
             "repeat" => return imprint::repeat::run(s.parse()?),
             "probe" => return imprint::repeat::probe(s.parse()?),
+            "neighbor" => return imprint::neighbor::run(s.parse()?),
             "imprint" => return imprint::run(s.parse()?),
             _ => {}
         }

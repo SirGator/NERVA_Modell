@@ -1,7 +1,7 @@
 //! Repeat the same check in the trained and an independent class order.
 use super::*;
 
-fn permutation(seed: u64) -> [usize; 16] {
+pub(super) fn permutation(seed: u64) -> [usize; 16] {
     let mut cycle = CYCLE;
     let mut rng = seed ^ 0x84b9dd00b1c75eef;
     for n in (1..16).rev() {
