@@ -23,8 +23,36 @@ fn inhibition(s: &Series, p: &TokenPorts) -> [Vec<SynapseId>; 4] {
 }
 
 fn paired(t: Trial, s: &Series, p: &TokenPorts) -> Result<()> {
+    let [none, input, output, both] = inhibition(s, p);
+    measure(
+        t,
+        s,
+        p,
+        "trained",
+        "reference",
+        &[
+            ("on", none),
+            ("input", input),
+            ("output", output),
+            ("both", both),
+        ],
+        true,
+    )
+}
+
+/// Each image starts from the same unaltered history across interventions.
+/// The first group must be the intact trajectory.
+pub(super) fn measure(
+    t: Trial,
+    s: &Series,
+    p: &TokenPorts,
+    description: &str,
+    reference: &str,
+    groups: &[(&str, Vec<SynapseId>)],
+    skip_extreme_singles: bool,
+) -> Result<()> {
+    assert!(!groups.is_empty() && groups[0].1.is_empty());
     let mut main = s.graph.diagnostic_fork()?;
-    let groups = inhibition(s, p);
     let mut visits = [0; 4];
     let mut cancelled = vec![];
     let blank = image(0, 0, 0)?;
@@ -42,8 +70,11 @@ fn paired(t: Trial, s: &Series, p: &TokenPorts) -> Result<()> {
                 omit,
                 light,
             };
-            for (arm, group) in ["on", "input", "output", "both"].into_iter().zip(&groups) {
-                if matches!(light, 160 | 255) && matches!(arm, "input" | "output") {
+            for (g, &(arm, ref group)) in groups.iter().enumerate() {
+                if skip_extreme_singles
+                    && matches!(light, 160 | 255)
+                    && matches!(arm, "input" | "output")
+                {
                     continue;
                 }
                 let mut fork = main.diagnostic_fork()?;
@@ -57,7 +88,7 @@ fn paired(t: Trial, s: &Series, p: &TokenPorts) -> Result<()> {
                 }
                 let line = t.response(&mut fork, p, arm, view, None)?;
                 println!("{line}");
-                if light == ordinary && arm == "on" {
+                if light == ordinary && g == 0 {
                     assert!(keep.replace(fork).is_none());
                 }
             }
@@ -65,9 +96,9 @@ fn paired(t: Trial, s: &Series, p: &TokenPorts) -> Result<()> {
         main = keep.ok_or("missing unchanged sensory branch")?;
     }
     assert_eq!(visits, [12; 4]);
-    let mut reference = s.graph.diagnostic_fork()?;
-    t.evaluate(&mut reference, p, "reference", None)?;
-    assert!(postcard::to_stdvec(&main)? == postcard::to_stdvec(&reference)?);
+    let mut ordinary = s.graph.diagnostic_fork()?;
+    t.evaluate(&mut ordinary, p, reference, None)?;
+    assert!(postcard::to_stdvec(&main)? == postcard::to_stdvec(&ordinary)?);
     let weights = s
         .paths
         .iter()
@@ -86,7 +117,7 @@ fn paired(t: Trial, s: &Series, p: &TokenPorts) -> Result<()> {
         &s.graph,
         p,
         t,
-        "trained",
+        description,
         &s.edges,
         &format!("\t{weights}\t{}", cancelled.join(",")),
     );

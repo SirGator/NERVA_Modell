@@ -57,6 +57,10 @@ unveränderter Regel. Bei [gleicher Maske und gleicher Vorgeschichte](refinement
 gewinnt das Modell durch neue Hemmung bei Helligkeit 235 insgesamt
 137 vollständige Benennungen, bei 190 nur 16. An den Randstufen
 160 und 255 dominieren fehlende Zielspikes bzw. aktive Konkurrenten.
+Die [Reihenfolge der Helligkeiten](refinement-order-light.md)
+erreicht keinen gesicherten Vorteil. Bei gleicher Bildvorgeschichte
+kostet die Sperre neuer hemmender Kontakte im gewählten Modell
+565 von 7.680 vollständig benannten Positionen.
 Der Beispielcode verwendet das Framework ab
 [bffdffb](https://github.com/SirGator/NERVA/commit/bffdffb).
 

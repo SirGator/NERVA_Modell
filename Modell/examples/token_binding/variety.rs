@@ -135,6 +135,11 @@ pub(super) fn run(args: &[String]) -> Result<()> {
         return imprint::level::run(tail);
     }
     if let [cmd, tail @ ..] = args
+        && cmd == "order-light"
+    {
+        return imprint::neighbor::order_light::run(tail);
+    }
+    if let [cmd, tail @ ..] = args
         && cmd == "update"
     {
         return imprint::neighbor::update::run(tail);

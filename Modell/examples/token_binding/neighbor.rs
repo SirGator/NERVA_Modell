@@ -3,6 +3,8 @@
 use super::*;
 #[path = "light.rs"]
 pub(in super::super) mod light;
+#[path = "order_light.rs"]
+pub(in super::super) mod order_light;
 #[path = "update.rs"]
 pub(in super::super) mod update;
 
