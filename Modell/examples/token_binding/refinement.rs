@@ -344,6 +344,11 @@ fn order(seed: u64) -> Result<()> {
 
 pub(super) fn run(args: &[String]) -> Result<()> {
     if let [cmd, tail @ ..] = args
+        && cmd == "consolidation"
+    {
+        return maturation::consolidate(tail);
+    }
+    if let [cmd, tail @ ..] = args
         && cmd == "maturation"
     {
         return maturation::run(tail);
