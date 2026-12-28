@@ -87,3 +87,38 @@ fn shuffled_probe_and_lesion_preserve_the_learned_state() -> Result<()> {
     assert!(postcard::to_stdvec(&learned.graph)? == before);
     Ok(())
 }
+
+/// Passive replay of the initial 64 presentations. The class-to-token
+/// assignment is only reconstructed offline when auditing these measurements.
+pub(in super::super) fn probe(seed: u64) -> Result<()> {
+    if !(22051..=22090).contains(&seed) {
+        return Err("unplanned diagnostic seed".into());
+    }
+    let mut cycle = CYCLE;
+    cycle.reverse();
+    println!("seed\tswap\tpair\tindex\timage_input\tlater_input\timage_output\tlater_output");
+    eprintln!("seed\tswap\tarm\tports\tweight\tcontacts\told");
+    for shift in 0..4 {
+        let t = trial(cycle, shift, seed);
+        let (mut model, ports) = with_visual_parameters(seed, true, true, 4, t.visual)?;
+        let mut f = Field::new(&model, &ports)?;
+        f.record = Some(Vec::with_capacity(64));
+        t.acquire(&mut model, &ports, Exposure::Paired, Some(&mut f))?;
+        let old = retention::modify(&mut model, &ports, &f, retention::Mode::parse("all-half")?)?;
+        let contacts = residual::level(&f, 1. / 16.)?;
+        describe(&model, &ports, t, "probe", &contacts, &old);
+        for pair in 0..4 {
+            let i = f.sites[pair].row;
+            let j = f.sites[pair + 4].row;
+            assert_eq!(f.ids[i], ports.inputs()[pair]);
+            assert_eq!(f.ids[j], ports.outputs()[pair]);
+            for (index, (x, z)) in f.record.as_ref().unwrap().iter().enumerate() {
+                println!(
+                    "{seed}\t{shift}\t{pair}\t{index}\t{}\t{}\t{}\t{}",
+                    x[i], z[i], x[j], z[j]
+                );
+            }
+        }
+    }
+    Ok(())
+}
