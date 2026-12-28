@@ -14,7 +14,11 @@ Verbindungen. Wir prüfen auch die [Reihenfolge der Bilder](refinement_order.md)
 und die [Regulation der Ausgangszellen](refinement-current.md).
 Die [Normierung der neuen Gewichte](refinement-scale.md) erfasst auch
 die Streuung der gleichen Referenz auf 60 Graphen.
-Für letztere und den aktuellen Beispielcode wird das Framework ab
+Weiter geprüft wurden das [lokale Signal nach der Bildantwort](refinement-event.md),
+die [Zeitpunkte der Kontaktbildung](refinement-maturation.md),
+die [Stabilität bei weiterer Übung](refinement-consolidation.md)
+und [unterschiedliche Trainingsbilder](refinement-variety.md).
+Der Beispielcode verwendet das Framework ab
 [36bd191](https://github.com/SirGator/NERVA/commit/36bd191) benötigt.
 
 ## Schnittstellen

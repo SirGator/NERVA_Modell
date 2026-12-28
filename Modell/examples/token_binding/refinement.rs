@@ -8,6 +8,8 @@ mod event;
 mod maturation;
 #[path = "scale.rs"]
 mod scale;
+#[path = "variety.rs"]
+mod variety;
 use crate::SynapseId;
 
 type Sample = (Vec<f32>, Vec<f32>);
@@ -57,6 +59,17 @@ impl Series {
     }
 
     fn present(&mut self, trial: Trial, ports: &TokenPorts, shift: usize) -> Result<Vec<Sample>> {
+        self.present_with(trial, ports, shift, |class, visit| {
+            trial.appearance.frame(class, visit)
+        })
+    }
+    fn present_with(
+        &mut self,
+        trial: Trial,
+        ports: &TokenPorts,
+        shift: usize,
+        render: impl Fn(usize, usize) -> Result<Frame>,
+    ) -> Result<Vec<Sample>> {
         let blank = image(0, 0, 0)?;
         let mut visits = [0; 4];
         let show = Presentation {
@@ -66,7 +79,7 @@ impl Series {
         };
         let mut samples = Vec::with_capacity(16);
         for class in trial.cycle {
-            let frame = trial.appearance.frame(class, visits[class])?;
+            let frame = render(class, visits[class])?;
             visits[class] += 1;
             let early = self.graph.step_for(&frame, show.picture_us)?;
             let x = self
@@ -343,6 +356,11 @@ fn order(seed: u64) -> Result<()> {
 }
 
 pub(super) fn run(args: &[String]) -> Result<()> {
+    if let [cmd, tail @ ..] = args
+        && cmd == "variety"
+    {
+        return variety::run(tail);
+    }
     if let [cmd, tail @ ..] = args
         && cmd == "consolidation"
     {
