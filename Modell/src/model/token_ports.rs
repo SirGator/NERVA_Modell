@@ -41,6 +41,30 @@ impl Model {
         Ok(())
     }
 
+    /// For an experiment on previously formed processing contacts. This is
+    /// an explicit intervention that resets only the listed release states.
+    /// The simulation validates the whole batch before committing it.
+    pub fn diagnostic_contact_release(
+        &mut self,
+        changes: &[(SynapseId, Option<nerva::core::ShortTermConfig>)],
+    ) -> Result<()> {
+        if self.config.learning || self.config.development || self.config.homeostasis {
+            return Err(
+                "contact release intervention requires frozen native learning rules".into(),
+            );
+        }
+        for &(id, _) in changes {
+            let edge = self
+                .network()
+                .synapse(id)
+                .ok_or("unknown processing contact")?;
+            if !self.is_core(edge.pre()) || !self.is_core(edge.post()) {
+                return Err("expected processing contacts".into());
+            }
+        }
+        Ok(self.simulation.set_short_term_profiles(changes)?)
+    }
+
     /// Assign a whole window of weight proposals in one framework transaction.
     /// Only plain processing contacts without accumulated learning carry are
     /// eligible. A travelling arrival keeps its emission-time amplitude.

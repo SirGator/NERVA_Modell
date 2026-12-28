@@ -6,7 +6,7 @@ use nerva::core::ShortTermConfig;
 const STATIC: [u32; 6] = [20, 19, 18, 17, 16, 15];
 const DYNAMIC: [u32; 7] = [4, 6, 8, 10, 12, 16, 24];
 
-fn profile(ms: u32) -> ShortTermConfig {
+pub(super) fn profile(ms: u32) -> ShortTermConfig {
     ShortTermConfig {
         utilization: 1.,
         recovery_tau_us: ms as f32 * 1000.,

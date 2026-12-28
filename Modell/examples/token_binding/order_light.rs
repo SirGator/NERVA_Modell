@@ -1,6 +1,8 @@
 //! Change only the light levels in the frames presented in the practice phase.
 //! Neither brightness nor a class label enters the synapse update.
 use super::*;
+#[path = "formed.rs"]
+pub(crate) mod formed;
 #[path = "release.rs"]
 pub(crate) mod release;
 
@@ -44,7 +46,10 @@ impl Schedule {
 }
 
 fn learn(t: Trial, g: &Model, p: &TokenPorts, links: &[Contact], plan: Schedule) -> Result<Series> {
-    let mut s = Series::new(g, links, p)?;
+    practise_series(Series::new(g, links, p)?, t, p, plan)
+}
+
+fn practise_series(mut s: Series, t: Trial, p: &TokenPorts, plan: Schedule) -> Result<Series> {
     for k in 0..16 {
         let mut xs = s.present_with(t, p, 0, |class, visit| plan.frame(class, visit, k))?;
         Response::Neighbor.apply(&mut xs, &s.field.sites);
