@@ -25,7 +25,7 @@ fn train(
     contacts: &[Contact],
     name: &str,
 ) -> Result<Series> {
-    train_with(t, model, ports, contacts, name, |_, _| {})
+    train_with(t, model, ports, contacts, name, [0.; 2], |_, _| {})
 }
 
 fn train_with(
@@ -34,16 +34,24 @@ fn train_with(
     ports: &TokenPorts,
     contacts: &[Contact],
     name: &str,
+    levels: [f32; 2],
     adjust: impl Fn(&mut [Sample], &Field),
 ) -> Result<Series> {
     let mut series = Series::new(model, contacts, ports)?;
+    let receivers: Vec<_> = series.field.sites[4..].iter().map(|s| s.row).collect();
     for k in 0..16 {
         let shift = if name == "independent" { k % 4 } else { 0 };
         let mut samples = series.present_with(t, ports, shift, |class, visit| {
             PRACTICE.frame(class, visit, k)
         })?;
         adjust(&mut samples, &series.field);
-        series.update(&samples, "centered", 10, None)?;
+        series.update_by(&samples, "centered", 10, None, |p| {
+            if receivers.contains(&p.y) {
+                levels[usize::from(p.sign == Polarity::Inhibitory)]
+            } else {
+                0.
+            }
+        })?;
     }
     Ok(series)
 }

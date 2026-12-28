@@ -1,6 +1,8 @@
 //! Compare two local signals at two learning stages. Only the observations
 //! provided to the local rule change. No symbol is presented during testing.
 use super::*;
+#[path = "update.rs"]
+pub(in super::super) mod update;
 
 #[derive(Clone, Copy)]
 enum Response {
@@ -72,7 +74,7 @@ pub(in super::super) fn run(seed: u64) -> Result<()> {
         let delayed = Delayed.recruit(&mut f)?;
         let random = f.randomized(&g, &paired, seed ^ ((shift as u64) << 32));
         let check = |arm: &str, g: &Model, contacts: &[Contact], signal: Response| -> Result<()> {
-            let s = train_with(t, g, &p, contacts, arm, |xs, field| {
+            let s = train_with(t, g, &p, contacts, arm, [0.; 2], |xs, field| {
                 signal.apply(xs, &field.sites)
             })?;
             s.evaluate(probe, &p, arm, 16)?;

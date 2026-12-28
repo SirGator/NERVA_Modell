@@ -134,6 +134,11 @@ pub(super) fn run(args: &[String]) -> Result<()> {
     {
         return imprint::level::run(tail);
     }
+    if let [cmd, tail @ ..] = args
+        && cmd == "update"
+    {
+        return imprint::neighbor::update::run(tail);
+    }
     if let [cmd, s] = args {
         match cmd.as_str() {
             "combination" => return combination(s.parse()?),

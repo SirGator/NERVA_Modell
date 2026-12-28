@@ -46,6 +46,14 @@ Wiederholung erreicht das Verfahren zunächst 852 von 960. Die
 erreicht in der ursprünglichen Reihenfolge 1.483 von 1.920,
 bei neuer Reihenfolge 1.461. Bei fünf schwachen Graphen bleibt
 jeweils eine bestimmte Ausgangszelle häufig stumm.
+Die [Messung der ersten Antworten](refinement-probe.md) findet solche
+Unterschiede schon vor Einbau der Kontakte. Mit der [späteren Antwort
+des zugehörigen Eingangs](refinement-neighbor.md) gelingen auf
+40 neuen Graphen 1.652 von 1.920 vollständigen Benennungen. Wird nur
+das Signal zeitlich verschoben, bleiben drei. Die [Anpassung der
+Gewichte mit einem Teil des mittleren Fehlers](refinement-update.md)
+gewinnt auf weiteren 40 Graphen drei Bilder gegenüber 1.685 mit
+unveränderter Regel.
 Der Beispielcode verwendet das Framework ab
 [bffdffb](https://github.com/SirGator/NERVA/commit/bffdffb).
 

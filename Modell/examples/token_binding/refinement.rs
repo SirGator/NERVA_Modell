@@ -131,6 +131,17 @@ impl Series {
         rate: u32,
         feedback: Option<&event::Feedback>,
     ) -> Result<()> {
+        self.update_by(samples, variant, rate, feedback, |_| 0.)
+    }
+
+    fn update_by(
+        &mut self,
+        samples: &[Sample],
+        variant: &str,
+        rate: u32,
+        feedback: Option<&event::Feedback>,
+        level: impl Fn(&Path) -> f32,
+    ) -> Result<()> {
         let default = PairingRule::new(16, 0.01, 1e-6, rate as f32 / 1000., Weight::new(0.25)?)?;
         let mut proposed = Vec::new();
         let mut sums = vec![0f64; self.field.ids.len()];
@@ -164,7 +175,7 @@ impl Series {
             let window = if variant == "raw" {
                 raw
             } else {
-                centered.evidence()
+                centered.evidence_with_level(level(p))?
             };
             assert_eq!(window.samples(), 16);
             let new = rule.updated(p.sign, window, w).get();
