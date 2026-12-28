@@ -1,4 +1,6 @@
 //! Cyclic relabelling of overlapping half-fields on a single trajectory per arm.
+#[path = "local.rs"]
+mod local;
 use super::competition::{self, Competition};
 use super::separation::Observation;
 use super::{
@@ -77,6 +79,7 @@ impl Trial {
         model: &mut Model,
         ports: &TokenPorts,
         mode: Exposure,
+        mut fields: Option<&mut local::Field>,
     ) -> Result<(SpikeFormation, Option<SpikeFormation>)> {
         let config = Presentation {
             picture_us: 48_000,
@@ -103,6 +106,9 @@ impl Trial {
                 }
                 let frame = self.appearance.frame(class, ordinal)?;
                 let early = model.step_for(&frame, config.picture_us)?;
+                if let Some(data) = fields.as_mut() {
+                    data.image(model, SimTime(early.end_us))?;
+                }
                 for data in std::iter::once(&mut evidence).chain(&mut native) {
                     data.sample(model.network(), SimTime(early.end_us))?;
                 }
@@ -114,6 +120,9 @@ impl Trial {
                 let token = (class + self.swap + label_shift) % 4;
                 joint[4 * class + ordinal][token] += 1;
                 let late = present_symbol(model, &blank, ports, Some(token), config)?;
+                if let Some(data) = fields.as_mut() {
+                    data.symbol(model, late)?;
+                }
                 for data in std::iter::once(&mut evidence).chain(&mut native) {
                     data.sample(model.network(), late)?;
                     data.end_recording();
@@ -232,7 +241,7 @@ impl Trial {
             let original = intervention
                 .as_ref()
                 .map(|_| competition::incoming(&model, &ports));
-            let (evidence, native) = self.acquire(&mut model, &ports, exposure)?;
+            let (evidence, native) = self.acquire(&mut model, &ports, exposure, None)?;
             let evidence = evidence.with_selection(self.ranking);
             let now = model.next_observation_us();
             let traces = model.token_activities(&ports)?;
@@ -282,6 +291,11 @@ impl Trial {
 }
 
 pub(super) fn run(args: &[String]) -> Result<()> {
+    if let [flag, rest @ ..] = args
+        && flag == "--local"
+    {
+        return local::run(rest);
+    }
     let (path, args) = match args {
         [flag, path, tail @ ..] if flag == "--separation" => (Some(path), tail),
         _ => (None, args),
@@ -455,10 +469,7 @@ pub(super) fn run(args: &[String]) -> Result<()> {
         Some(_) => return Err("separation requires the original integration reference".into()),
         None => None,
     };
-    println!(
-        "seed\tswap\tarm\tindex\tclass\tomit\tlight\tstart_us\tend_us\tbefore0\tbefore1\tbefore2\tbefore3\tin0\tin1\tin2\tin3\tout0\tout1\tout2\tout3\tspikes0\tspikes1\tspikes2\tspikes3{}",
-        if timing { "\tprefixes" } else { "" }
-    );
+    print_header(timing);
     eprintln!("seed\tswap\tarm\tports\tcontacts_per_round");
     for seed in seeds {
         for swap in 0..4 {
@@ -575,4 +586,11 @@ mod tests {
         }
         Ok(())
     }
+}
+
+fn print_header(timing: bool) {
+    println!(
+        "seed\tswap\tarm\tindex\tclass\tomit\tlight\tstart_us\tend_us\tbefore0\tbefore1\tbefore2\tbefore3\tin0\tin1\tin2\tin3\tout0\tout1\tout2\tout3\tspikes0\tspikes1\tspikes2\tspikes3{}",
+        if timing { "\tprefixes" } else { "" }
+    );
 }
