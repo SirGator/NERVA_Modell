@@ -4,6 +4,8 @@ use super::*;
 mod current;
 #[path = "event.rs"]
 mod event;
+#[path = "maturation.rs"]
+mod maturation;
 #[path = "scale.rs"]
 mod scale;
 use crate::SynapseId;
@@ -341,6 +343,11 @@ fn order(seed: u64) -> Result<()> {
 }
 
 pub(super) fn run(args: &[String]) -> Result<()> {
+    if let [cmd, tail @ ..] = args
+        && cmd == "maturation"
+    {
+        return maturation::run(tail);
+    }
     if let [cmd, tail @ ..] = args
         && cmd == "event"
     {

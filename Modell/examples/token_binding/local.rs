@@ -148,21 +148,36 @@ impl Field {
     }
 
     fn choose(&self, variant: &str) -> Result<Vec<Contact>> {
+        self.select_missing(variant, 64, ROUNDS, &[])
+    }
+
+    fn select_missing(
+        &self,
+        variant: &str,
+        samples: usize,
+        slots: usize,
+        connected: &[Contact],
+    ) -> Result<Vec<Contact>> {
+        let occupied = connected
+            .iter()
+            .map(|e| (e.0, e.1))
+            .collect::<BTreeSet<_>>();
         // Only selection is enabled. Keep the same birth weight as the reference.
-        let rule = PairingRule::new(64, 0.01, 1e-6, 1., Weight::new(WEIGHT)?)?;
+        let rule = PairingRule::new(samples, 0.01, 1e-6, 1., Weight::new(WEIGHT)?)?;
         let mut contacts = Vec::new();
         for site in &self.sites {
             let mut missing: Vec<_> = site
                 .sources
                 .iter()
+                .filter(|src| !occupied.contains(&(self.ids[src.row], self.ids[site.row])))
                 .filter(|src| variant != "excitation" || src.polarity == Polarity::Excitatory)
                 .map(|src| {
                     let window = src.window(variant);
-                    assert_eq!(window.samples(), 64);
+                    assert_eq!(window.samples(), samples);
                     (self.ids[src.row], src.polarity, window)
                 })
                 .collect();
-            for _ in 0..ROUNDS {
+            for _ in 0..slots {
                 let Some(id) = rule.select(missing.iter().copied()) else {
                     break;
                 };
