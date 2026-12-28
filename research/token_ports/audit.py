@@ -2,6 +2,7 @@
 import argparse
 import csv
 import gzip
+import lzma
 from collections import Counter
 from itertools import product
 from math import isfinite
@@ -11,11 +12,14 @@ ARMS = ("base", "paired", "random", "independent", "silent")
 
 
 def rows(path):
-    packed = path.with_suffix(path.suffix + ".gz")
-    if path.exists() and packed.exists():
+    available = [(f, opener) for ext, opener in (("", open), (".gz", gzip.open), (".xz", lzma.open))
+                 if (f := path.with_suffix(path.suffix + ext)).exists()]
+    if not available:
+        raise FileNotFoundError(path)
+    if len(available) != 1:
         raise ValueError(f"duplicate archive for {path}")
-    handle = (gzip.open(packed, "rt", encoding="utf-8", newline="") if packed.exists()
-              else path.open(encoding="utf-8", newline=""))
+    (source, opener), = available
+    handle = opener(source, "rt", encoding="utf-8", newline="")
     with handle as stream:
         yield from csv.DictReader(stream, delimiter="\t")
 

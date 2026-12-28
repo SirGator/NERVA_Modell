@@ -65,6 +65,10 @@ Die [kurzfristige Abschwächung der visuellen Übertragung](refinement-release.m
 bringt bei 6 ms Erholungszeit 318 vollständige Positionen zusätzlich.
 Das verfehlt das Kriterium von 384. Allein während der Prüfung
 eingesetzt kostet sie 1.235 Positionen gegenüber der Referenz.
+Die [Abschwächung an neu gebildeten Kontakten](refinement-formed.md)
+erreicht mit 8 ms Erholung 5.013 vollständige Positionen gegenüber
+5.041 bei statischer Übertragung. Die Sperre der neuen Hemmung
+kostet auf demselben Netz 473 Positionen.
 Der Beispielcode verwendet das Framework ab
 [bffdffb](https://github.com/SirGator/NERVA/commit/bffdffb).
 

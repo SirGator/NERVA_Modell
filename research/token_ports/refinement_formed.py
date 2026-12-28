@@ -72,7 +72,7 @@ def report(path, choice=None):
 def run_phase(folder, jobs, chosen=None):
     extra = [] if not chosen else [chosen]
     collect(folder, TEST if chosen else DEV, lambda seed: [
-        "--four", "--local", "refinement", "variety", "formed", str(seed), *extra], jobs)
+        "--four", "--local", "refinement", "variety", "formed", str(seed), *extra], jobs, compact=True)
 
 
 if __name__ == "__main__":

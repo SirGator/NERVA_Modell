@@ -6,6 +6,8 @@ from itertools import product
 from math import exp
 from pathlib import Path
 import gzip
+import hashlib
+import lzma
 import subprocess
 
 from audit import require, rows
@@ -18,7 +20,7 @@ FRESH = range(15241, 15261)
 CONTROLS = ("local", "base", "random", "independent", "block-e", "block-i")
 
 
-def collect(path, seeds, command, jobs):
+def collect(path, seeds, command, jobs, *, compact=False):
     path.mkdir(parents=True, exist_ok=False)
 
     def simulate(seed):
@@ -31,17 +33,37 @@ def collect(path, seeds, command, jobs):
         records = list(pool.map(simulate, seeds))
     (path / "resources.tsv").write_text("seed\telapsed_s\tpeak_KiB\n" + "".join(records))
     for name in ("results.tsv", "edges.tsv"):
-        combined = b""
+        pack(path, seeds, name, compact)
+
+
+def pack(path, seeds, name, compact):
+    """Stream each seed once, then check the complete decoded archive."""
+    archive = path / (name + (".xz" if compact else ".gz"))
+    source_hash = hashlib.sha256()
+    opener = lzma.open if compact else gzip.open
+    writer = (lzma.open(archive, "xb", preset=5) if compact
+              else gzip.GzipFile(archive, "xb", mtime=0))
+    header = None
+    with writer as output:
         for seed in seeds:
-            raw = (path / str(seed) / name).read_bytes()
-            header, data = raw.split(b"\n", 1)
-            if not combined:
-                combined = header + b"\n"
-            require(combined.startswith(header + b"\n") and data.endswith(b"\n"), "broken batch")
-            combined += data
-        archive = path / (name + ".gz")
-        archive.write_bytes(gzip.compress(combined, mtime=0))
-        require(gzip.decompress(archive.read_bytes()) == combined, "bad archive")
+            with (path / str(seed) / name).open("rb") as f:
+                columns = f.readline()
+                if header is None:
+                    header = columns
+                    source_hash.update(columns)
+                    output.write(columns)
+                require(columns == header and columns.endswith(b"\n"), "broken batch header")
+                last = None
+                while data := f.read(1 << 20):
+                    source_hash.update(data)
+                    output.write(data)
+                    last = data[-1:]
+                require(last == b"\n", "broken batch")
+    with opener(archive, "rb") as f:
+        digest = hashlib.sha256()
+        while data := f.read(1 << 20):
+            digest.update(data)
+    require(source_hash.digest() == digest.digest(), "bad archive")
 
 
 def trial(path, dev, choice, jobs):
