@@ -53,7 +53,10 @@ des zugehörigen Eingangs](refinement-neighbor.md) gelingen auf
 das Signal zeitlich verschoben, bleiben drei. Die [Anpassung der
 Gewichte mit einem Teil des mittleren Fehlers](refinement-update.md)
 gewinnt auf weiteren 40 Graphen drei Bilder gegenüber 1.685 mit
-unveränderter Regel.
+unveränderter Regel. Bei [gleicher Maske und gleicher Vorgeschichte](refinement-light.md)
+gewinnt das Modell durch neue Hemmung bei Helligkeit 235 insgesamt
+137 vollständige Benennungen, bei 190 nur 16. An den Randstufen
+160 und 255 dominieren fehlende Zielspikes bzw. aktive Konkurrenten.
 Der Beispielcode verwendet das Framework ab
 [bffdffb](https://github.com/SirGator/NERVA/commit/bffdffb).
 

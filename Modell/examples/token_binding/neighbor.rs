@@ -1,6 +1,8 @@
 //! Compare two local signals at two learning stages. Only the observations
 //! provided to the local rule change. No symbol is presented during testing.
 use super::*;
+#[path = "light.rs"]
+pub(in super::super) mod light;
 #[path = "update.rs"]
 pub(in super::super) mod update;
 

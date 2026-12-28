@@ -73,6 +73,14 @@ struct Trial {
     visual: VisualParameters,
 }
 
+#[derive(Clone, Copy)]
+struct Portrait {
+    index: usize,
+    class: usize,
+    omit: usize,
+    light: u8,
+}
+
 impl Trial {
     fn acquire(
         self,
@@ -166,14 +174,6 @@ impl Trial {
             .map(|writer| Observation::start(model, ports, self.seed, self.swap, arm, writer))
             .transpose()?;
         let blank = image(0, 0, 0)?;
-        let counts = |m: &Model| -> [u64; 4] {
-            std::array::from_fn(|i| {
-                m.network()
-                    .neuron(ports.outputs()[i])
-                    .unwrap()
-                    .spike_count()
-            })
-        };
         let mut visits = [0; 4];
         for (index, class) in self.cycle.into_iter().cycle().take(48).enumerate() {
             let ordinal = visits[class];
@@ -183,59 +183,91 @@ impl Trial {
             if self.gap_ms > 0 {
                 model.step_for(&blank, self.gap_ms * 1000)?;
             }
-            let before = model.token_activities(ports)?;
-            let previous = counts(model);
-            let frame = image(class, omit, light)?;
-            if let Some(obs) = &mut observations {
-                obs.before(model);
-            }
-            let mut prefixes = Vec::new();
-            let step = if self.timing {
-                let offsets: [u64; 9] = std::array::from_fn(|i| (i as u64 + 1) * 5_000);
-                model.step_with_network_prefixes(&frame, &offsets, |graph, now| {
-                    let spikes: [u64; 4] = std::array::from_fn(|i| {
-                        graph.neuron(ports.outputs()[i]).unwrap().spike_count() - previous[i]
-                    });
-                    prefixes.push((ports.spike_traces(graph, now), spikes));
-                })?
-            } else {
-                model.step_for(&frame, 50_000)?
+            let view = Portrait {
+                index,
+                class,
+                omit,
+                light,
             };
-            if let Some(obs) = &mut observations {
-                obs.after(model, SimTime(step.end_us))?;
-            }
-            let input = read_spike_traces(model.network(), ports.inputs(), SimTime(step.end_us))?;
-            let output = model.token_activities(ports)?;
-            let spikes = counts(model);
-            let mut row = format!(
-                "{}\t{}\t{arm}\t{index}\t{class}\t{omit}\t{light}\t{}\t{}",
-                self.seed, self.swap, step.start_us, step.end_us
-            );
-            use std::fmt::Write;
-            for x in before.iter().chain(&input).chain(&output) {
-                write!(row, "\t{x}").unwrap();
-            }
-            for i in 0..4 {
-                write!(row, "\t{}", spikes[i] - previous[i]).unwrap();
-            }
-            if self.timing {
-                for (i, (xs, counts)) in prefixes.into_iter().enumerate() {
-                    row.push(if i == 0 { '\t' } else { '/' });
-                    for x in xs? {
-                        write!(row, "{x},").unwrap();
-                    }
-                    write!(
-                        row,
-                        "{},{},{},{}",
-                        counts[0], counts[1], counts[2], counts[3]
-                    )
-                    .unwrap();
-                }
-            }
+            let row = self.response(model, ports, arm, view, observations.as_mut())?;
             println!("{row}");
         }
         assert_eq!(visits, [12; 4]);
         Ok(())
+    }
+
+    fn response(
+        self,
+        model: &mut Model,
+        ports: &TokenPorts,
+        arm: &str,
+        view: Portrait,
+        mut observations: Option<&mut Observation<'_>>,
+    ) -> Result<String> {
+        let Portrait {
+            index,
+            class,
+            omit,
+            light,
+        } = view;
+        let counts = |m: &Model| -> [u64; 4] {
+            std::array::from_fn(|i| {
+                m.network()
+                    .neuron(ports.outputs()[i])
+                    .unwrap()
+                    .spike_count()
+            })
+        };
+        let before = model.token_activities(ports)?;
+        let previous = counts(model);
+        let frame = image(class, omit, light)?;
+        if let Some(obs) = &mut observations {
+            obs.before(model);
+        }
+        let mut prefixes = Vec::new();
+        let step = if self.timing {
+            let offsets: [u64; 9] = std::array::from_fn(|i| (i as u64 + 1) * 5_000);
+            model.step_with_network_prefixes(&frame, &offsets, |graph, now| {
+                let spikes: [u64; 4] = std::array::from_fn(|i| {
+                    graph.neuron(ports.outputs()[i]).unwrap().spike_count() - previous[i]
+                });
+                prefixes.push((ports.spike_traces(graph, now), spikes));
+            })?
+        } else {
+            model.step_for(&frame, 50_000)?
+        };
+        if let Some(obs) = &mut observations {
+            obs.after(model, SimTime(step.end_us))?;
+        }
+        let input = read_spike_traces(model.network(), ports.inputs(), SimTime(step.end_us))?;
+        let output = model.token_activities(ports)?;
+        let spikes = counts(model);
+        let mut row = format!(
+            "{}\t{}\t{arm}\t{index}\t{class}\t{omit}\t{light}\t{}\t{}",
+            self.seed, self.swap, step.start_us, step.end_us
+        );
+        use std::fmt::Write;
+        for x in before.iter().chain(&input).chain(&output) {
+            write!(row, "\t{x}").unwrap();
+        }
+        for i in 0..4 {
+            write!(row, "\t{}", spikes[i] - previous[i]).unwrap();
+        }
+        if self.timing {
+            for (i, (xs, counts)) in prefixes.into_iter().enumerate() {
+                row.push(if i == 0 { '\t' } else { '/' });
+                for x in xs? {
+                    write!(row, "{x},").unwrap();
+                }
+                write!(
+                    row,
+                    "{},{},{},{}",
+                    counts[0], counts[1], counts[2], counts[3]
+                )
+                .unwrap();
+            }
+        }
+        Ok(row)
     }
 
     fn run(
