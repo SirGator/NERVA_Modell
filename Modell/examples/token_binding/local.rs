@@ -1,6 +1,8 @@
 //! Pair spike traces within the two adjacent windows. Only the stimulus
 //! generator sees the class and assignment. Selection uses local activity.
 use super::*;
+#[path = "retention.rs"]
+mod retention;
 use crate::{Contact, NeuronId, Polarity, Weight};
 use nerva::{
     development::{CenteredPairing, PairingEvidence, PairingRule},
@@ -35,6 +37,7 @@ impl Source {
 struct Site {
     row: usize,
     sources: Vec<Source>,
+    existing: Vec<retention::Existing>,
 }
 
 pub(super) struct Field {
@@ -82,6 +85,7 @@ impl Field {
             sites.push(Site {
                 row: ids.iter().position(|&i| i == id).unwrap(),
                 sources,
+                existing: retention::existing(model, &ids, id)?,
             });
         }
         let now = SimTime(model.next_observation_us() - 1);
@@ -128,6 +132,9 @@ impl Field {
         let image = std::mem::take(&mut self.image);
         for site in &mut self.sites {
             let (f, z) = (image[site.row], paired[site.row]);
+            for old in &mut site.existing {
+                old.observe(&image, &paired, [f, z])?;
+            }
             for src in &mut site.sources {
                 let x = image[src.row];
                 src.raw.observe(x, f, z)?;
@@ -197,7 +204,14 @@ impl Field {
     }
 }
 
-fn describe(model: &Model, ports: &TokenPorts, trial: Trial, arm: &str, contacts: &[Contact]) {
+fn describe(
+    model: &Model,
+    ports: &TokenPorts,
+    trial: Trial,
+    arm: &str,
+    contacts: &[Contact],
+    info: &str,
+) {
     let ids = ports
         .inputs()
         .iter()
@@ -219,7 +233,7 @@ fn describe(model: &Model, ports: &TokenPorts, trial: Trial, arm: &str, contacts
         .collect::<Vec<_>>()
         .join(",");
     eprintln!(
-        "{}\t{}\t{arm}\t{ids}\t{WEIGHT}\t{}",
+        "{}\t{}\t{arm}\t{ids}\t{WEIGHT}\t{}{info}",
         trial.seed,
         trial.swap,
         if edges.is_empty() { "-" } else { &edges }
@@ -228,7 +242,22 @@ fn describe(model: &Model, ports: &TokenPorts, trial: Trial, arm: &str, contacts
 
 impl Trial {
     fn probe(self, origin: &Model, ports: &TokenPorts, arm: &str, edges: &[Contact]) -> Result<()> {
+        self.probe_with(origin, ports, arm, edges, None)
+    }
+
+    fn probe_with(
+        self,
+        origin: &Model,
+        ports: &TokenPorts,
+        arm: &str,
+        edges: &[Contact],
+        retention: Option<(&Field, retention::Mode)>,
+    ) -> Result<()> {
         let mut fork = origin.diagnostic_fork()?;
+        let info = match retention {
+            Some((field, mode)) => retention::modify(&mut fork, ports, field, mode)?,
+            None => String::new(),
+        };
         let ids = fork.diagnostic_insert_formed_synapses_within(edges, RADIUS)?;
         assert_eq!(ids.len(), edges.len());
         let block = match arm {
@@ -253,7 +282,7 @@ impl Trial {
             origin.token_activities(ports)?,
             fork.token_activities(ports)?
         );
-        describe(origin, ports, self, arm, edges);
+        describe(origin, ports, self, arm, edges, &info);
         self.evaluate(&mut fork, ports, arm, None)
     }
 
@@ -266,7 +295,7 @@ impl Trial {
             .into_iter()
             .flatten()
             .collect::<Vec<_>>();
-        describe(&model, &ports, self, "reference", &edges);
+        describe(&model, &ports, self, "reference", &edges, "");
         self.evaluate(&mut reference, &ports, "reference", None)?;
         if let Some(variant) = choice {
             let edges = field.choose(variant)?;
@@ -296,6 +325,11 @@ impl Trial {
 }
 
 pub(super) fn run(args: &[String]) -> Result<()> {
+    if let [flag, tail @ ..] = args
+        && flag == "retention"
+    {
+        return retention::run(tail);
+    }
     let (seed, choice) = match args {
         [series, seed] if series == "development" => (seed.parse::<u64>()?, None),
         [series, seed, choice]
@@ -321,25 +355,7 @@ pub(super) fn run(args: &[String]) -> Result<()> {
     print_header(false);
     eprintln!("seed\tswap\tarm\tports\tweight\tcontacts");
     for swap in 0..4 {
-        Trial {
-            cycle,
-            swap,
-            seed,
-            gap_ms: 50,
-            rounds: ROUNDS,
-            radius: RADIUS,
-            matched: false,
-            strength: Some(WEIGHT),
-            timing: false,
-            appearance: Appearance::Scatter,
-            ranking: FormationSelection::Covariance,
-            train_gap_ms: 0,
-            visual: VisualParameters {
-                gain: 2.,
-                membrane_ms: 35,
-            },
-        }
-        .local(choice)?;
+        trial(cycle, swap, seed).local(choice)?;
     }
     Ok(())
 }
@@ -390,4 +406,25 @@ fn same_presentations_leave_original_graph_and_reference_evidence_unchanged() ->
         apply_within(&mut observed, &recorded, None, ROUNDS, RADIUS)?
     );
     Ok(())
+}
+
+fn trial(cycle: [usize; 16], swap: usize, seed: u64) -> Trial {
+    Trial {
+        cycle,
+        swap,
+        seed,
+        gap_ms: 50,
+        rounds: ROUNDS,
+        radius: RADIUS,
+        matched: false,
+        strength: Some(WEIGHT),
+        timing: false,
+        appearance: Appearance::Scatter,
+        ranking: FormationSelection::Covariance,
+        train_gap_ms: 0,
+        visual: VisualParameters {
+            gain: 2.,
+            membrane_ms: 35,
+        },
+    }
 }
