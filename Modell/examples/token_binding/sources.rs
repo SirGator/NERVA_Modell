@@ -15,25 +15,34 @@ const DRAWS: [&str; 6] = [
 struct Trained {
     run: Series,
     means: Vec<f64>,
+    cycles: usize,
 }
 
-fn learn(t: Trial, ports: &TokenPorts, mut s: Series) -> Result<Trained> {
+fn learn(t: Trial, ports: &TokenPorts, mut s: Series, complementary: bool) -> Result<Trained> {
     let pictures = Pictures {
         light: LIGHTS[3].1,
         varied: true,
     };
     let mut means = vec![0.; s.field.ids.len()];
-    for k in 0..32 {
-        let samples =
-            s.present_with(t, ports, 0, |class, visit| pictures.frame(class, visit, k))?;
+    let cycles = if complementary { 16 } else { 32 };
+    for k in 0..cycles {
+        let samples = if complementary {
+            s.present(t, ports, 0)?
+        } else {
+            s.present_with(t, ports, 0, |class, visit| pictures.frame(class, visit, k))?
+        };
         for (x, _) in &samples {
             for (m, &v) in means.iter_mut().zip(x) {
-                *m += f64::from(v) / 512.;
+                *m += f64::from(v) / (16 * cycles) as f64;
             }
         }
         s.update(&samples, "centered", 10, None)?;
     }
-    Ok(Trained { run: s, means })
+    Ok(Trained {
+        run: s,
+        means,
+        cycles,
+    })
 }
 
 impl Trained {
@@ -174,7 +183,10 @@ impl Trained {
         for id in &blocked {
             assert!(!fork.network().synapse(*id).unwrap().is_enabled());
         }
-        assert_eq!(fork.next_observation_us(), 1 + 576 * 98_000);
+        assert_eq!(
+            fork.next_observation_us(),
+            1 + (64 + 16 * self.cycles as u64) * 98_000
+        );
         assert_eq!(
             fork.token_activities(ports)?,
             s.graph.token_activities(ports)?
@@ -200,18 +212,25 @@ impl Trained {
             t,
             &arm,
             &edges,
-            &format!("\t32\t{cancelled}\t{w}\t{off}\t{meta}"),
+            &format!("\t{}\t{cancelled}\t{w}\t{off}\t{meta}", self.cycles),
         );
         t.evaluate(&mut fork, ports, &arm, None)
     }
 }
 
 pub(in super::super) fn run(args: &[String]) -> Result<()> {
-    let [seed] = args else {
-        return Err("expected sources SEED".into());
+    let (seed, complementary) = match args {
+        [s] => (s, false),
+        [cmd, s] if cmd == "residual" => (s, true),
+        _ => return Err("expected sources [residual] SEED".into()),
     };
     let seed = seed.parse::<u64>()?;
-    if !(15461..=15480).contains(&seed) {
+    let range = if complementary {
+        15541..=15560
+    } else {
+        15461..=15480
+    };
+    if !range.contains(&seed) {
         return Err("invalid sources seed".into());
     }
     print_header(false);
@@ -222,8 +241,13 @@ pub(in super::super) fn run(args: &[String]) -> Result<()> {
     cycle.reverse();
     for swap in 0..4 {
         let t = trial(cycle, swap, seed);
-        let (g, p, _, edges) = acquire(t, Exposure::Paired)?;
-        let trained = learn(t, &p, Series::new(&g, &edges, &p)?)?;
+        let (g, p, edges) = if complementary {
+            residual::selected(t)?
+        } else {
+            let (g, p, _, edges) = acquire(t, Exposure::Paired)?;
+            (g, p, edges)
+        };
+        let trained = learn(t, &p, Series::new(&g, &edges, &p)?, complementary)?;
         for name in SINGLE {
             trained.probe(t, &p, name, 0)?;
         }
@@ -250,7 +274,7 @@ fn replacements_do_not_mutate_training_or_existing_port_connections() -> Result<
             assert!(!ports.inputs().contains(&i) && !ports.outputs().contains(&i));
         }
     }
-    let trained = learn(t, &ports, s)?;
+    let trained = learn(t, &ports, s, false)?;
     let baseline = trained.run.graph.diagnostic_fork()?;
     assert!(!old.same_replay_state(&baseline));
     for name in ["matched", "shuffle", "replace-e", "block-in", "block-out"] {

@@ -61,36 +61,47 @@ fn choose(field: &Field, plan: Option<Setting>, shift: usize) -> Result<Vec<Cont
             .iter()
             .map(|src| {
                 let series: Vec<_> = window.iter().map(|(x, _)| x[src.row]).collect();
-                (
-                    field.ids[src.row],
-                    src.polarity,
-                    src.centered.evidence(),
-                    series,
-                )
+                (field.ids[src.row], src.polarity, series)
             })
             .collect();
-        for index in 0..ROUNDS {
-            if index != 0 && gain > 0. {
-                for (_, _, e, series) in &mut missing {
-                    let mut w = CenteredPairing::default();
-                    for (&x, &(f, z)) in series.iter().zip(&r) {
-                        w.observe(x, f, z)?;
-                    }
-                    *e = w.evidence();
-                }
-            }
-            let Some(id) = rule.select(missing.iter().map(|c| (c.0, c.1, c.2))) else {
+        let post = field.ids[site.row];
+        if shift == 0 {
+            let ids = rule.select_complementary(
+                &r,
+                missing.iter().map(|(i, p, x)| (*i, *p, x.as_slice())),
+                ROUNDS,
+                gain,
+            )?;
+            edges.extend(ids.into_iter().map(|id| (id, post, WEIGHT)));
+            continue;
+        }
+        // Only the misaligned negative control alters the time order of
+        // the estimated contribution between individual choices.
+        for _ in 0..ROUNDS {
+            let ids = rule.select_complementary(
+                &r,
+                missing.iter().map(|(i, p, x)| (*i, *p, x.as_slice())),
+                1,
+                0.,
+            )?;
+            let Some(&id) = ids.first() else {
                 break;
             };
             let which = missing.iter().position(|v| v.0 == id).unwrap();
-            let (_, _, _, x) = missing.swap_remove(which);
-            edges.push((id, field.ids[site.row], WEIGHT));
-            if gain > 0. && index + 1 < ROUNDS {
+            let (_, _, x) = missing.swap_remove(which);
+            edges.push((id, post, WEIGHT));
+            if gain > 0. {
                 subtract(&mut r, &x, gain, shift)?;
             }
         }
     }
     Ok(edges)
+}
+
+pub(super) fn selected(t: Trial) -> Result<(Model, TokenPorts, Vec<Contact>)> {
+    let (origin, ports, field, _) = acquire_observed(t, Exposure::Paired, true)?;
+    let edges = choose(&field, Some(Setting::parse("all-16")?), 0)?;
+    Ok((origin, ports, edges))
 }
 
 fn fit(t: Trial, model: &Model, ports: &TokenPorts, edges: &[Contact], arm: &str) -> Result<()> {

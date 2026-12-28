@@ -12,6 +12,7 @@ from local import HERE, MODEL, CYCLE, layout, score, resources, collect
 from refinement_maturation import lights
 
 TEST = range(15461, 15481)
+COMPLEMENTARY = range(15541, 15561)
 SINGLES = "fixed", "block-e", "block-i", "block-in", "block-out"
 DRAWS = "replace-i", "replace-in", "replace-out", "replace-e", "matched", "shuffle"
 ARMS = {a: (a, 0) for a in SINGLES}
@@ -81,13 +82,13 @@ def reconstruct(seed, swap, arm, ports, original, weights, cells, pools):
     return edges, w, disabled, shifts
 
 
-def validate(path):
-    ports, edges = layout(path, TEST, ARMS)
+def validate(path, seeds, cycles):
+    ports, edges = layout(path, seeds, ARMS)
     shifts = defaultdict(list)
     reference = {}
     for r in rows(path / "edges.tsv"):
         s, d, arm = k = int(r["seed"]), int(r["swap"]), r["arm"]
-        require(int(r["cycles"]) == 32 and int(r["cancelled"]) == 0, "timeline")
+        require(int(r["cycles"]) == cycles and int(r["cancelled"]) == 0, "timeline")
         weights = list(map(float, r["weights"].split(",")))
         blocked = list(map(int, r["blocked"].split(","))) if r["blocked"] else []
         if arm == "fixed":
@@ -107,9 +108,9 @@ def validate(path):
         print("rates", name, len(shifts[name]), *means)
 
 
-def report(path):
-    validate(path)
-    result, _ = score(path, TEST, ARMS, CYCLE[::-1], dict.fromkeys(ARMS, 32))
+def report(path, seeds=TEST, cycles=32):
+    validate(path, seeds, cycles)
+    result, _ = score(path, seeds, ARMS, CYCLE[::-1], dict.fromkeys(ARMS, cycles))
     _, missing, other = lights(path)
     reference, per_graph = result["fixed"]
     print("arm points full singles missing extra gain wins passes")
@@ -117,24 +118,29 @@ def report(path):
         arms = [arm for arm, (base, _) in ARMS.items() if base == name]
         stats = [mean(values) for values in zip(*(result[a][0] for a in arms))]
         gap = reference[0] - stats[0]
-        wins = sum(per_graph[s][0] > mean(result[a][1][s][0] for a in arms) for s in TEST)
+        wins = sum(per_graph[s][0] > mean(result[a][1][s][0] for a in arms) for s in seeds)
         spikes = [mean(x[a, 190] + x[a, 235] for a in arms) for x in (missing, other)]
         print(name, *stats, *spikes, gap, wins, gap >= 48 and wins >= 14 and reference[2] >= stats[2])
-    resources(path, TEST)
+    if seeds == COMPLEMENTARY:
+        print("quality", reference[1] >= 672)
+    resources(path, seeds)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", type=Path)
-    parser.add_argument("--report", type=Path, default=HERE / "refinement_sources")
+    parser.add_argument("--report", type=Path)
+    parser.add_argument("--residual", action="store_true")
     parser.add_argument("--jobs", type=int, default=4)
     args = parser.parse_args()
+    seeds, cycles, extra, archive = ((COMPLEMENTARY, 16, ["residual"], "refinement_residual_sources")
+                                      if args.residual else (TEST, 32, [], "refinement_sources"))
     if args.run:
         subprocess.run(["cargo", "build", "--release", "--locked", "--example", "token_binding"],
                        cwd=MODEL, check=True)
-        collect(args.run, TEST, lambda seed: [
-            "--four", "--local", "refinement", "sources", str(seed)], args.jobs)
-    report(args.run or args.report)
+        collect(args.run, seeds, lambda seed: [
+            "--four", "--local", "refinement", "sources", *extra, str(seed)], args.jobs)
+    report(args.run or args.report or HERE / archive, seeds, cycles)
 
 
 if __name__ == "__main__":

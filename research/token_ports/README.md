@@ -25,8 +25,11 @@ das Membranpotential als Ergänzung zur lokalen Spike-Spur.
 Mit der [Auswahl ergänzender Kontakte](refinement-residual.md)
 gelingt die Benennung bei allen vier Zuordnungen für 716 von 960
 Testbildern, gegenüber 578 bei bisheriger Auswahl auf denselben Graphen.
+Eine [erneute Prüfung der hemmenden Quellen](refinement-residual-sources.md)
+unter dieser Regel erreicht 776 von 960 auf weiteren Graphen. Durch
+Ersatz mit ähnlich aktiven Quellen sinkt die Zahl auf im Mittel 588,5.
 Der Beispielcode verwendet das Framework ab
-[36bd191](https://github.com/SirGator/NERVA/commit/36bd191).
+[7bb5700](https://github.com/SirGator/NERVA/commit/7bb5700).
 
 ## Schnittstellen
 
