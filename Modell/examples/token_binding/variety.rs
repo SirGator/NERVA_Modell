@@ -138,6 +138,7 @@ pub(super) fn run(args: &[String]) -> Result<()> {
         match cmd.as_str() {
             "combination" => return combination(s.parse()?),
             "polarity" => return imprint::polarity::run(s.parse()?),
+            "repeat" => return imprint::repeat::run(s.parse()?),
             "imprint" => return imprint::run(s.parse()?),
             _ => {}
         }

@@ -88,13 +88,18 @@ def layout(path, seeds, arms):
 
 
 def score(path, seeds, arms, cycle, extra_cycles=None):
-    classes_by_arm = {arm: (cycle[arm] if isinstance(cycle, dict) else cycle) * 3 for arm in arms}
+    def classes_for(seed, arm):
+        if callable(cycle):
+            return cycle(seed, arm)
+        return cycle[arm] if isinstance(cycle, dict) else cycle
+
+    classes_by_run = {(s, a): classes_for(s, a) * 3 for s, a in product(seeds, arms)}
     observations = {}
     raw = []
     for r in rows(path / "results.tsv"):
         seed, swap, arm, index = k = int(r["seed"]), int(r["swap"]), r["arm"], int(r["index"])
         require(k not in observations and index in range(48), "repeated or invalid test")
-        classes = classes_by_arm[arm]
+        classes = classes_by_run[seed, arm]
         visits = classes[:index].count(classes[index])
         training = 64 + 16 * (extra_cycles[arm] if extra_cycles else 0)
         start = 1 + training * 98000 + 50000 + index * 100000

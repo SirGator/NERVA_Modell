@@ -39,8 +39,15 @@ Der [Kontrollversuch mit gleichen Vorzeichen](refinement-polarity.md)
 führt den Unterschied vor allem auf die Verteilung der Polaritäten
 pro Empfänger zurück. Zwei gelernte Quelllisten mit der gleichen
 Verteilung lösen 798 und 807 Bilder, Zufallsquellen 61.
+Bei [teilweiser Berücksichtigung der mittleren Antwort](refinement-level.md)
+steigt die Zahl nach früher Variation von 634 auf 777. Nach früher
+Wiederholung erreicht das Verfahren zunächst 852 von 960. Die
+[unabhängige Prüfung auf 40 Graphen](refinement-repeat.md)
+erreicht in der ursprünglichen Reihenfolge 1.483 von 1.920,
+bei neuer Reihenfolge 1.461. Bei fünf schwachen Graphen bleibt
+jeweils eine bestimmte Ausgangszelle häufig stumm.
 Der Beispielcode verwendet das Framework ab
-[acad010](https://github.com/SirGator/NERVA/commit/acad010).
+[bffdffb](https://github.com/SirGator/NERVA/commit/bffdffb).
 
 ## Schnittstellen
 

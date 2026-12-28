@@ -4,6 +4,8 @@ use super::*;
 pub(super) mod level;
 #[path = "polarity.rs"]
 pub(super) mod polarity;
+#[path = "repeat.rs"]
+pub(super) mod repeat;
 
 const PRACTICE: Pictures = Pictures {
     light: LIGHTS[0].1,
@@ -14,13 +16,13 @@ fn varied(class: usize, visit: usize, repeat: usize) -> Result<Frame> {
     PRACTICE.frame(class, visit, [0, 1, 4, 5][repeat])
 }
 
-fn practise(
+fn train(
     t: Trial,
     model: &Model,
     ports: &TokenPorts,
     contacts: &[Contact],
     name: &str,
-) -> Result<()> {
+) -> Result<Series> {
     let mut series = Series::new(model, contacts, ports)?;
     for k in 0..16 {
         let shift = if name == "independent" { k % 4 } else { 0 };
@@ -29,6 +31,17 @@ fn practise(
         })?;
         series.update(&samples, "centered", 10, None)?;
     }
+    Ok(series)
+}
+
+fn practise(
+    t: Trial,
+    model: &Model,
+    ports: &TokenPorts,
+    contacts: &[Contact],
+    name: &str,
+) -> Result<()> {
+    let series = train(t, model, ports, contacts, name)?;
     series.evaluate(t, ports, name, 16)?;
     if name == "local" {
         for lesion in ["block-e", "block-i"] {
