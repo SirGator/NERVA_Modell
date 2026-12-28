@@ -253,7 +253,38 @@ fn execute(t: Trial, selected: Option<(&str, u32, usize)>) -> Result<()> {
     Ok(())
 }
 
+fn order(seed: u64) -> Result<()> {
+    if !(15281..=15310).contains(&seed) {
+        return Err("unknown refinement graph".into());
+    }
+    print_header(false);
+    eprintln!("seed\tswap\tarm\tports\tweight\tcontacts\tcycles\tcancelled\tweights");
+    let mut reversed = CYCLE;
+    reversed.reverse();
+    let orders = [CYCLE, reversed];
+    for swap in 0..4 {
+        for (i, first) in orders.into_iter().enumerate() {
+            let (origin, ports, _, edges) = acquire(trial(first, swap, seed), Exposure::Paired)?;
+            for (j, middle) in orders.into_iter().enumerate() {
+                let mut s = Series::new(&origin, &edges, &ports)?;
+                for _ in 0..16 {
+                    s.cycle(trial(middle, swap, seed), &ports, 0, "centered", 10)?;
+                }
+                for (k, last) in orders.into_iter().enumerate() {
+                    s.evaluate(trial(last, swap, seed), &ports, &format!("{i}{j}{k}"), 16)?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn run(args: &[String]) -> Result<()> {
+    if let [cmd, seed] = args
+        && cmd == "order"
+    {
+        return order(seed.parse()?);
+    }
     let (seed, choice) = match args {
         [series, seed] if series == "development" => (seed.parse::<u64>()?, None),
         [series, seed, choice] if series == "confirmation" => {
