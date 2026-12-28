@@ -1,6 +1,8 @@
 //! Change only the light levels in the frames presented in the practice phase.
 //! Neither brightness nor a class label enters the synapse update.
 use super::*;
+#[path = "release.rs"]
+pub(crate) mod release;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 struct Schedule {

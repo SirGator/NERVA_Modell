@@ -61,6 +61,10 @@ Die [Reihenfolge der Helligkeiten](refinement-order-light.md)
 erreicht keinen gesicherten Vorteil. Bei gleicher Bildvorgeschichte
 kostet die Sperre neuer hemmender Kontakte im gewählten Modell
 565 von 7.680 vollständig benannten Positionen.
+Die [kurzfristige Abschwächung der visuellen Übertragung](refinement-release.md)
+bringt bei 6 ms Erholungszeit 318 vollständige Positionen zusätzlich.
+Das verfehlt das Kriterium von 384. Allein während der Prüfung
+eingesetzt kostet sie 1.235 Positionen gegenüber der Referenz.
 Der Beispielcode verwendet das Framework ab
 [bffdffb](https://github.com/SirGator/NERVA/commit/bffdffb).
 

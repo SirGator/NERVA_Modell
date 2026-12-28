@@ -35,6 +35,10 @@ def contacts(path, seeds, arms, chosen):
             require([(j, p) for i, j, p in origin] == [(j, p) for i, j, p in actual], "unmatched random")
         else:
             require(actual == origin, "recruitment changed between presentations")
+    audit_weights(path, chosen, ports, edges)
+
+
+def audit_weights(path, chosen, ports, edges):
     cancelled = 0
     for r in rows(path / "edges.tsv"):
         k = s, d, arm = int(r["seed"]), int(r["swap"]), r["arm"]
@@ -90,10 +94,7 @@ def answers(path, seeds, arms, chosen):
     return hits, quiet, other
 
 
-def report(path, chosen=None):
-    seeds = DEV if chosen is None else TEST
-    arms = plans(chosen)
-    contacts(path, seeds, arms, chosen)
+def score(path, seeds, arms, chosen):
     hits, quiet, other = answers(path, seeds, arms, chosen)
     totals, full = {}, Counter()
     print("training plan, full by light, total, single, quiet and competing by light")
@@ -106,10 +107,10 @@ def report(path, chosen=None):
         totals[a] = (sum(by_light), single)
         print(a, by_light, *totals[a], [quiet[a, b] for b in LIGHT], [other[a, b] for b in LIGHT])
     resources(path, seeds)
-    if chosen is None:
-        best = max((a for a in arms if a != REF), key=totals.get)
-        print("selected", best)
-        return best
+    return totals, full
+
+
+def compare(full, seeds, arms, chosen):
     for a in [*arms, *BLOCKS]:
         if a == chosen:
             continue
@@ -120,6 +121,18 @@ def report(path, chosen=None):
         wins = sum(d > 0 for d in diffs)
         passed = sum(diffs) >= 384 and wins >= 26 and (a in BLOCKS or a == "random" or mid >= -76)
         print(chosen, "minus", a, sum(diffs), "middle", mid, "wins", wins, "passes", passed)
+
+
+def report(path, chosen=None):
+    seeds = DEV if chosen is None else TEST
+    arms = plans(chosen)
+    contacts(path, seeds, arms, chosen)
+    totals, full = score(path, seeds, arms, chosen)
+    if chosen is None:
+        best = max((a for a in arms if a != REF), key=totals.get)
+        print("selected", best)
+        return best
+    compare(full, seeds, arms, chosen)
 
 
 if __name__ == "__main__":

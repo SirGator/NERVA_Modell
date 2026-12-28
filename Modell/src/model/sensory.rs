@@ -15,6 +15,7 @@ use nerva_qemu::{
 };
 
 mod exposure;
+mod release;
 pub(super) use exposure::VisualExposure;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

@@ -316,7 +316,18 @@ fn acquire_with(
     record: bool,
     render: impl Fn(usize, usize, usize) -> Result<Frame>,
 ) -> Result<(Model, TokenPorts, Field, Vec<Contact>)> {
-    let (mut model, ports) = with_visual_parameters(t.seed, true, true, 4, t.visual)?;
+    let (model, ports) = with_visual_parameters(t.seed, true, true, 4, t.visual)?;
+    acquire_from(t, model, ports, exposure, record, render)
+}
+
+fn acquire_from(
+    t: Trial,
+    mut model: Model,
+    ports: TokenPorts,
+    exposure: Exposure,
+    record: bool,
+    render: impl Fn(usize, usize, usize) -> Result<Frame>,
+) -> Result<(Model, TokenPorts, Field, Vec<Contact>)> {
     let mut field = Field::new(&model, &ports)?;
     field.record = record.then(|| Vec::with_capacity(64));
     t.acquire_rendered(&mut model, &ports, exposure, Some(&mut field), render)?;
