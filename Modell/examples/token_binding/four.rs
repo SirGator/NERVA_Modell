@@ -1,8 +1,8 @@
 //! Cyclic relabelling of overlapping half-fields on a single trajectory per arm.
 use super::{
     Exposure, FormationSelection, Frame, Model, Presentation, Result, SimTime, SpikeFormation,
-    TokenPorts, apply, apply_within, observe_within, observer, present_symbol, read_spike_traces,
-    report_structure, with_ports,
+    TokenPorts, VisualParameters, apply, apply_within, observe_within, observer, present_symbol,
+    read_spike_traces, report_structure, with_visual_parameters,
 };
 
 const CYCLE: [usize; 16] = [0, 0, 1, 0, 2, 0, 3, 1, 1, 2, 1, 3, 2, 2, 3, 3];
@@ -65,6 +65,7 @@ struct Trial {
     appearance: Appearance,
     ranking: FormationSelection,
     train_gap_ms: u64,
+    visual: VisualParameters,
 }
 
 impl Trial {
@@ -204,7 +205,7 @@ impl Trial {
             ("random", Exposure::Paired),
             ("independent", Exposure::Independent),
         ] {
-            let (mut model, ports) = with_ports(self.seed, true, true, 4)?;
+            let (mut model, ports) = with_visual_parameters(self.seed, true, true, 4, self.visual)?;
             let (evidence, native) = self.acquire(&mut model, &ports, exposure)?;
             let evidence = evidence.with_selection(self.ranking);
             let now = model.next_observation_us();
@@ -249,10 +250,25 @@ pub(super) fn run(args: &[String]) -> Result<()> {
     let timing = args.first().is_some_and(|s| s == "--timing");
     let mut appearance = Appearance::Line;
     let mut train_gap_ms = 0;
+    let mut visual = VisualParameters::default();
+    let integrated = args.first().is_some_and(|s| s == "--integration");
     let mut ranking = FormationSelection::Covariance;
     let ranked = args.first().is_some_and(|s| s == "--ranking");
     let varied = args.first().is_some_and(|s| s == "--appearance");
     let (radius, matched, amount, args) = match args {
+        [flag, gain, tau, rest @ ..] if flag == "--integration" => {
+            visual = VisualParameters {
+                gain: gain.parse()?,
+                membrane_ms: tau.parse()?,
+            };
+            if !matches!(visual.gain, 1. | 1.5 | 2.)
+                || !matches!(visual.membrane_ms, 20 | 35 | 55 | 80)
+            {
+                return Err("unsupported sensory scale or membrane time".into());
+            }
+            appearance = Appearance::Scatter;
+            (1., false, Some(1.5), rest)
+        }
         [flag, kind, rest @ ..] if flag == "--ranking" => {
             ranking = match kind.as_str() {
                 "covariance" => FormationSelection::Covariance,
@@ -324,6 +340,13 @@ pub(super) fn run(args: &[String]) -> Result<()> {
     {
         return Err("ranking requires 32 contacts, 50 ms test gap and its own series".into());
     }
+    if integrated
+        && (rounds != 32
+            || gap_ms != 50
+            || !matches!(series.as_str(), "development" | "integration"))
+    {
+        return Err("integration requires 32 contacts, 50 ms test gap and its own series".into());
+    }
     let mut cycle = CYCLE;
     let seeds = match series.as_str() {
         "development" => 15071..15081,
@@ -351,6 +374,10 @@ pub(super) fn run(args: &[String]) -> Result<()> {
             cycle.reverse();
             15181..15201
         }
+        "integration" if integrated => {
+            cycle.reverse();
+            15201..15221
+        }
         _ => return Err("unknown four-way series".into()),
     };
     println!(
@@ -372,6 +399,7 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                 appearance,
                 ranking,
                 train_gap_ms,
+                visual,
                 strength: amount.map(|sum| sum / rounds as f32),
             }
             .run()?;
@@ -434,9 +462,37 @@ mod tests {
     }
 
     #[test]
+    fn integration_grid_preserves_anatomical_assignment() -> Result<()> {
+        let (_, prior) = super::super::with_ports(15071, true, true, 4)?;
+        for gain in [1., 1.5, 2.] {
+            for membrane_ms in [20, 35, 55, 80] {
+                let (_, ports) = with_visual_parameters(
+                    15071,
+                    true,
+                    true,
+                    4,
+                    VisualParameters { gain, membrane_ms },
+                )?;
+                assert_eq!(prior.inputs(), ports.inputs());
+                assert_eq!(prior.outputs(), ports.outputs());
+            }
+        }
+        for args in [
+            ["--integration", "2.5", "35", "development", "32", "50"],
+            ["--integration", "NaN", "55", "development", "32", "50"],
+            ["--integration", "1.5", "30", "integration", "32", "50"],
+            ["--integration", "1.5", "35", "confirmation", "32", "50"],
+            ["--integration", "2", "80", "integration", "16", "50"],
+        ] {
+            assert!(run(&args.map(String::from)).is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
     fn anatomical_pairs_exist_without_seed_filtering() -> Result<()> {
-        for seed in 15071..15181 {
-            let (_, ports) = with_ports(seed, true, true, 4)?;
+        for seed in 15071..15221 {
+            let (_, ports) = super::super::with_ports(seed, true, true, 4)?;
             assert_eq!(ports.outputs().len(), 4);
         }
         Ok(())

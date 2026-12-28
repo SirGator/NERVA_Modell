@@ -35,7 +35,7 @@ def audit(directory, series, key, *, by_graph=None, net_score=None, train_gap_ms
     seeds = {"development": range(15071, 15081), "confirmation": range(15081, 15101),
              "reach": range(15101, 15121), "strength": range(15121, 15141),
              "timing": range(15141, 15161), "appearance": range(15161, 15181),
-             "correlation": range(15181, 15201)}[series]
+             "correlation": range(15181, 15201), "integration": range(15201, 15221)}[series]
     cycle = CYCLE[::-1] if confirm else CYCLE
     classes = cycle * 3
     require(Counter(zip(classes[-1:] + classes, classes)) == Counter(

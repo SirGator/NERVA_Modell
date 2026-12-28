@@ -34,6 +34,31 @@ fn with_ports(
     strong: bool,
     width: usize,
 ) -> Result<(Model, TokenPorts)> {
+    with_visual_parameters(seed, coverage, strong, width, VisualParameters::default())
+}
+
+#[derive(Clone, Copy)]
+struct VisualParameters {
+    gain: f32,
+    membrane_ms: u32,
+}
+
+impl Default for VisualParameters {
+    fn default() -> Self {
+        Self {
+            gain: 2.,
+            membrane_ms: 35,
+        }
+    }
+}
+
+fn with_visual_parameters(
+    seed: u64,
+    coverage: bool,
+    strong: bool,
+    width: usize,
+    visual: VisualParameters,
+) -> Result<(Model, TokenPorts)> {
     let model = Model::with_sensor(
         ModelConfig {
             seed,
@@ -41,8 +66,8 @@ fn with_ports(
             processing_neurons: 512,
             feedback: false,
             balanced_visual_inputs: true,
-            sensory_weight_scale: 2.,
-            core_membrane_tau_us: 35000.,
+            sensory_weight_scale: visual.gain,
+            core_membrane_tau_us: visual.membrane_ms as f32 * 1000.,
             ..ModelConfig::default()
         }
         .frozen(),
