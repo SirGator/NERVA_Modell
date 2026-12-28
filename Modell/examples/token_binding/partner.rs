@@ -1,12 +1,15 @@
 //! Infer a reference from the late activity of connected excitatory cells.
 //! Input port identities are used only for the prescribed controls and audit.
 use super::*;
+#[path = "partner_current.rs"]
+mod current;
 use std::io::Write;
 
 #[derive(Clone)]
 struct Candidate {
     row: usize,
     score: f64,
+    covariance: f64,
     gain: f32,
 }
 
@@ -39,6 +42,7 @@ fn choose(
         evidence.push((id, sign, window));
         candidates.push(Candidate {
             row,
+            covariance: pairing.covariance().ok_or("missing covariance")?,
             score: rule.score(sign, window).ok_or("short reference window")?,
             gain: rule.updated(sign, window, Weight::ZERO).get(),
         });
@@ -235,7 +239,17 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
             Some(scale),
             Some(file),
         ),
+        (22541..=22580, [file, _, tag]) if tag == "current" => {
+            (current::ARMS.to_vec(), Some("weighted"), Some(file))
+        }
         _ => return Err("unexpected partner split or scale".into()),
+    };
+    let mut currents = if let [_, weights, _] = extra {
+        let mut f = std::io::BufWriter::new(std::fs::File::create_new(weights)?);
+        writeln!(f, "seed\tswap\ttarget\tsource\tbefore\tafter\tcov")?;
+        Some(f)
+    } else {
+        None
     };
     let mut scales = report
         .map(std::fs::File::create_new)
@@ -262,6 +276,7 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
         let (mut g, p) = with_visual_parameters(seed, true, true, 4, t.visual)?;
         g.enable_visual_exposure()?;
         activate(&mut g, Some(6))?;
+        let initial = currents.as_ref().map(|_| current::measure(&g, p.outputs()));
         let (g, p, mut f, _) = acquire_from(t, g, p, Exposure::Paired, true, |class, visit, _| {
             t.appearance.frame(class, visit)
         })?;
@@ -273,6 +288,10 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
         for c in &choices {
             c.log(&mut out, &f, t)?;
         }
+        let held = currents.as_ref().map(|_| current::measure(&g, p.outputs()));
+        if let (Some(writer), Some(before), Some(after)) = (&mut currents, &initial, &held) {
+            current::log(writer, t, &choices, &f.ids, before, after)?;
+        }
         let original = f.record.take().unwrap();
         for &arm in &arms {
             let mut choices = choices.clone();
@@ -281,7 +300,20 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
             } else {
                 arm
             };
-            calibrate(&mut choices, &original, scale);
+            if let (Some(before), Some(after)) = (&initial, &held) {
+                match scale {
+                    "paired-rms" => {
+                        for (c, site) in choices.iter_mut().zip(&f.sites) {
+                            c.selected = Some(site.row);
+                        }
+                    }
+                    "specified" | "rms" => (),
+                    _ => current::select(&mut choices, &f.ids, before, after, scale),
+                }
+                calibrate(&mut choices, &original, "rms");
+            } else {
+                calibrate(&mut choices, &original, scale);
+            }
             if let Some(writer) = &mut scales
                 && !matches!(arm, "specified" | "choose")
             {
@@ -312,6 +344,9 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
             evaluate(probe, &series, &p, arm, Some(arm) == selected)?;
         }
     }
+    if let Some(f) = &mut currents {
+        f.flush()?;
+    }
     if let Some(f) = &mut scales {
         f.flush()?;
     }
@@ -331,6 +366,7 @@ mod tests {
             candidates: vec![Candidate {
                 row,
                 score: 1.,
+                covariance: 1.,
                 gain,
             }],
         };
@@ -391,6 +427,7 @@ mod tests {
             candidates: vec![Candidate {
                 row: 1 - target,
                 score: 1.,
+                covariance: 1.,
                 gain: 0.5,
             }],
         });

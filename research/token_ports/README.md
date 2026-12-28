@@ -86,8 +86,12 @@ das Ziel mit 5.480 gegenüber 6.414 vollständigen Positionen.
 Die [Kalibrierung auf einen Spike](refinement-scale-choice.md)
 verbessert die lokale Regel auf weiteren Graphen von 5.523 auf
 6.004. Die Vorgabe erreicht dort 6.550.
+Bei der [Wahl nach einfacher Kovarianz](refinement-partner-current.md)
+stimmen auf 40 neuen Graphen alle 640 Partner mit der Anatomie
+überein. Das Verfahren erreicht 6.196 von 7.680 Positionen. Die
+zusätzliche Gewichtung mit der Kontaktstärke ändert keine Auswahl.
 Der Beispielcode verwendet das Framework ab
-[bffdffb](https://github.com/SirGator/NERVA/commit/bffdffb).
+[8d7df97](https://github.com/SirGator/NERVA/commit/8d7df97).
 
 ## Schnittstellen
 
