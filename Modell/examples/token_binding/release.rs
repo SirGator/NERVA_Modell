@@ -22,9 +22,23 @@ fn activate(g: &mut Model, ms: Option<u32>) -> Result<()> {
 }
 
 fn train(t: Trial, gain: u32, recovery: Option<u32>, random: bool) -> Result<(Series, TokenPorts)> {
+    train_with_exposure(t, gain, recovery, random, false)
+}
+
+fn train_with_exposure(
+    t: Trial,
+    gain: u32,
+    recovery: Option<u32>,
+    random: bool,
+    adapt: bool,
+) -> Result<(Series, TokenPorts)> {
     let mut t = t;
     t.visual.gain = gain as f32 / 10.;
     let (mut g, p) = with_visual_parameters(t.seed, true, true, 4, t.visual)?;
+    if adapt {
+        g.enable_visual_exposure()?;
+    }
+    assert_eq!(g.visual_exposure_enabled(), adapt);
     if recovery.is_some() {
         activate(&mut g, recovery)?;
     }
@@ -146,5 +160,44 @@ fn profiles_are_atomic_and_affect_only_receptor_fanout() -> Result<()> {
         model.step_for(&frame, 50_000)?;
     }
     assert!(postcard::to_stdvec(&fork)? == postcard::to_stdvec(&clone)?);
+    Ok(())
+}
+
+/// Counterfactual at the existing sensor boundary, independent of the
+/// downstream rule and of the time constant on the visual projection.
+pub(crate) fn exposure(args: &[String]) -> Result<()> {
+    let [s] = args else {
+        return Err("expected exposure SEED".into());
+    };
+    let seed = s.parse::<u64>()?;
+    if !(22371..=22410).contains(&seed) {
+        return Err("unexpected exposure split".into());
+    }
+    print_header(false);
+    eprintln!("seed\tswap\tarm\tports\tweight\tcontacts\tweights\tcancelled");
+    let mut cycle = CYCLE;
+    cycle.reverse();
+    for shift in 0..4 {
+        let t = trial(cycle, shift, seed);
+        let probe = Trial {
+            cycle: repeat::permutation(seed),
+            ..t
+        };
+        let (mut original, p) = train(t, 20, None, false)?;
+        evaluate(probe, &original, &p, "static", false)?;
+        for (arm, recovery, adapt, random) in [
+            ("release", Some(6), false, false),
+            ("exposure", None, true, false),
+            ("combined", Some(6), true, false),
+            ("random", None, true, true),
+        ] {
+            let (s, q) = train_with_exposure(t, 20, recovery, random, adapt)?;
+            assert_eq!(p, q);
+            assert_eq!(s.graph.visual_exposure_enabled(), adapt);
+            evaluate(probe, &s, &q, arm, arm == "exposure")?;
+        }
+        original.graph.enable_visual_exposure()?;
+        evaluate(probe, &original, &p, "test-only", false)?;
+    }
     Ok(())
 }

@@ -69,6 +69,10 @@ Die [Abschwächung an neu gebildeten Kontakten](refinement-formed.md)
 erreicht mit 8 ms Erholung 5.013 vollständige Positionen gegenüber
 5.041 bei statischer Übertragung. Die Sperre der neuen Hemmung
 kostet auf demselben Netz 473 Positionen.
+[Belichtung und visuelle synaptische Abschwächung](refinement-exposure.md)
+erreichen zusammen 6.587 von 7.680 vollständigen Positionen. Mit
+Belichtungsregel allein sind es 5.456, ohne beide 5.169. Die
+Belichtungsregel ist Teil der Sensorvorverarbeitung.
 Der Beispielcode verwendet das Framework ab
 [bffdffb](https://github.com/SirGator/NERVA/commit/bffdffb).
 
