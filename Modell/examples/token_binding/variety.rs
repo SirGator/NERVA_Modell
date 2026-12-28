@@ -129,6 +129,11 @@ fn combination(seed: u64) -> Result<()> {
 }
 
 pub(super) fn run(args: &[String]) -> Result<()> {
+    if let [cmd, tail @ ..] = args
+        && cmd == "level"
+    {
+        return imprint::level::run(tail);
+    }
     if let [cmd, s] = args {
         match cmd.as_str() {
             "combination" => return combination(s.parse()?),

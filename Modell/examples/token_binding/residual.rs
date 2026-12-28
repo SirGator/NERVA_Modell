@@ -44,12 +44,16 @@ fn subtract(responses: &mut [(f32, f32)], x: &[f32], gain: f32, shift: usize) ->
 }
 
 fn choose(field: &Field, plan: Option<Setting>, shift: usize) -> Result<Vec<Contact>> {
-    recruit(field, plan, shift, None)
+    recruit(field, plan, shift, None, 0.)
 }
 
 pub(super) fn matched(field: &Field, signs: &[Vec<Polarity>]) -> Result<Vec<Contact>> {
     assert_eq!(field.sites.len(), signs.len());
-    recruit(field, Some(Setting::parse("all-16")?), 0, Some(signs))
+    recruit(field, Some(Setting::parse("all-16")?), 0, Some(signs), 0.)
+}
+
+pub(super) fn level(field: &Field, fraction: f32) -> Result<Vec<Contact>> {
+    recruit(field, Some(Setting::parse("all-16")?), 0, None, fraction)
 }
 
 fn recruit(
@@ -57,6 +61,7 @@ fn recruit(
     plan: Option<Setting>,
     shift: usize,
     signs: Option<&[Vec<Polarity>]>,
+    level: f32,
 ) -> Result<Vec<Contact>> {
     let window = field.record.as_ref().ok_or("training window missing")?;
     assert_eq!(window.len(), 64);
@@ -82,7 +87,9 @@ fn recruit(
         if shift == 0 {
             let candidates = missing.iter().map(|(i, p, x)| (*i, *p, x.as_slice()));
             let ids = match signs {
-                None => rule.select_complementary(&r, candidates, ROUNDS, gain)?,
+                None => {
+                    rule.select_complementary_with_level(&r, candidates, ROUNDS, gain, level)?
+                }
                 Some(pattern) => {
                     rule.select_complementary_matched(&r, candidates, &pattern[j], gain)?
                 }

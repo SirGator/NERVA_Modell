@@ -1,5 +1,7 @@
 //! Cross proposed contacts with the acquisition state before any new edge is active.
 use super::*;
+#[path = "level.rs"]
+pub(super) mod level;
 #[path = "polarity.rs"]
 pub(super) mod polarity;
 
