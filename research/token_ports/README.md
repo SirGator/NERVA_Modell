@@ -31,6 +31,10 @@ Ersatz mit ähnlich aktiven Quellen sinkt die Zahl auf im Mittel 588,5.
 Die [Kombination mit neuen Übungsbildern](refinement-combination.md)
 steigert die Zahl nach 32 Zyklen von 692 auf 771 bei 960 Bildern.
 Die andere Quellwahl profitiert in ähnlichem Umfang vom Übungsplan.
+Beim [Austausch der zuerst gebildeten Kontakte](refinement-imprint.md)
+erreicht die Wiederholung vor der abwechslungsreichen Übung 830 Bilder,
+die Abwechslung von Anfang an 625 von 960. Die Quelleffekte und der
+übrige Graphzustand sind getrennt geprüft.
 Der Beispielcode verwendet das Framework ab
 [7bb5700](https://github.com/SirGator/NERVA/commit/7bb5700).
 

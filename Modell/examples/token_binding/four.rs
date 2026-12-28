@@ -79,7 +79,20 @@ impl Trial {
         model: &mut Model,
         ports: &TokenPorts,
         mode: Exposure,
+        fields: Option<&mut local::Field>,
+    ) -> Result<(SpikeFormation, Option<SpikeFormation>)> {
+        self.acquire_rendered(model, ports, mode, fields, |class, ordinal, _| {
+            self.appearance.frame(class, ordinal)
+        })
+    }
+
+    fn acquire_rendered(
+        self,
+        model: &mut Model,
+        ports: &TokenPorts,
+        mode: Exposure,
         mut fields: Option<&mut local::Field>,
+        render: impl Fn(usize, usize, usize) -> Result<Frame>,
     ) -> Result<(SpikeFormation, Option<SpikeFormation>)> {
         let config = Presentation {
             picture_us: 48_000,
@@ -104,7 +117,7 @@ impl Trial {
                         model.step_for(&blank, 50_000)?;
                     }
                 }
-                let frame = self.appearance.frame(class, ordinal)?;
+                let frame = render(class, ordinal, repeat)?;
                 let early = model.step_for(&frame, config.picture_us)?;
                 if let Some(data) = fields.as_mut() {
                     data.image(model, SimTime(early.end_us))?;

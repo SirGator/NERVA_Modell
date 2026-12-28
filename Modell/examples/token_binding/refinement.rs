@@ -294,10 +294,21 @@ fn acquire_observed(
     exposure: Exposure,
     record: bool,
 ) -> Result<(Model, TokenPorts, Field, Vec<Contact>)> {
+    acquire_with(t, exposure, record, |class, visit, _| {
+        t.appearance.frame(class, visit)
+    })
+}
+
+fn acquire_with(
+    t: Trial,
+    exposure: Exposure,
+    record: bool,
+    render: impl Fn(usize, usize, usize) -> Result<Frame>,
+) -> Result<(Model, TokenPorts, Field, Vec<Contact>)> {
     let (mut model, ports) = with_visual_parameters(t.seed, true, true, 4, t.visual)?;
     let mut field = Field::new(&model, &ports)?;
     field.record = record.then(|| Vec::with_capacity(64));
-    t.acquire(&mut model, &ports, exposure, Some(&mut field))?;
+    t.acquire_rendered(&mut model, &ports, exposure, Some(&mut field), render)?;
     let edges = field.choose("centered")?;
     retention::modify(
         &mut model,

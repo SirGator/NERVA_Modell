@@ -1,5 +1,7 @@
 //! Change only the distribution of the pictures presented during practice.
 use super::*;
+#[path = "imprint.rs"]
+mod imprint;
 #[path = "sources.rs"]
 pub(super) mod sources;
 
@@ -127,10 +129,12 @@ fn combination(seed: u64) -> Result<()> {
 }
 
 pub(super) fn run(args: &[String]) -> Result<()> {
-    if let [cmd, s] = args
-        && cmd == "combination"
-    {
-        return combination(s.parse()?);
+    if let [cmd, s] = args {
+        match cmd.as_str() {
+            "combination" => return combination(s.parse()?),
+            "imprint" => return imprint::run(s.parse()?),
+            _ => {}
+        }
     }
     let [seed] = args else {
         return Err("expected variety SEED".into());
