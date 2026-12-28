@@ -15,7 +15,7 @@ PLANS = "fixed", "old-varied", "mid", "mid-varied", "narrow", "narrow-varied", "
 ARMS = {**{a + "-16": 16 for a in PLANS}, **dict.fromkeys((*PLANS, *CONTROLS), 32)}
 
 
-def validate(path, seeds, arms):
+def validate(path, seeds, arms, reference=lambda name: "fixed"):
     ports, edges = layout(path, seeds, arms)
     stats, saved = {}, {}
     for r in rows(path / "edges.tsv"):
@@ -34,14 +34,14 @@ def validate(path, seeds, arms):
     for s, d in product(seeds, range(4)):
         for arm in arms:
             if arm not in ("base", "random", "independent"):
-                require(edges[s, d, arm] == edges[s, d, "fixed"], "changed sources")
+                require(edges[s, d, arm] == edges[s, d, reference(arm)], "changed sources")
         for arm in ("block-e", "block-i") if "local" in arms else ():
             require(saved[s, d, arm] == saved[s, d, "local"], "intervention affected training")
     return stats
 
 
-def summarize(path, seeds, arms):
-    stats = validate(path, seeds, arms)
+def summarize(path, seeds, arms, reference=lambda name: "fixed"):
+    stats = validate(path, seeds, arms, reference)
     result, _ = score(path, seeds, arms, CYCLE[::-1], arms)
     by_light = lights(path)
     print("arm points full singles output-E/I zero complete/missing/other for 190,235")
@@ -51,12 +51,12 @@ def summarize(path, seeds, arms):
         require(sum(split[:2]) == result[a][0][1], "complete count")
         print(a, *result[a][0], *moments, *split)
     resources(path, seeds)
-    compare(result, "local", "fixed")
     return result
 
 
 def report(path):
     result = summarize(path, TEST, ARMS)
+    compare(result, "local", "fixed")
     for arm in ("narrow-varied", "wide"):
         gain = result["local"][0][0] - result[arm][0][0]
         wins = sum(result["local"][1][s][0] > result[arm][1][s][0] for s in TEST)

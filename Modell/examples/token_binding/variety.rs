@@ -65,7 +65,73 @@ fn practice(
     Ok(())
 }
 
+/// Cross the two existing acquisition methods with the two factors from
+/// the picture study. Every arm starts at the same end of acquisition.
+fn combination(seed: u64) -> Result<()> {
+    if !(15561..=15580).contains(&seed) {
+        return Err("unplanned combination seed".into());
+    }
+    print_header(false);
+    eprintln!("seed\tswap\tarm\tports\tweight\tcontacts\tcycles\tcancelled\tweights");
+    let mut cycle = CYCLE;
+    cycle.reverse();
+    for swap in 0..4 {
+        let t = trial(cycle, swap, seed);
+        let (g, p, f, plain) = acquire_observed(t, Exposure::Paired, true)?;
+        let local = residual::complementary(&f)?;
+        let varied = Pictures {
+            light: LIGHTS[1].1,
+            varied: true,
+        };
+        for (arm, plan) in [
+            (
+                "fixed",
+                Pictures {
+                    light: LIGHTS[0].1,
+                    varied: false,
+                },
+            ),
+            (
+                "old-varied",
+                Pictures {
+                    light: LIGHTS[0].1,
+                    varied: true,
+                },
+            ),
+            (
+                "mid",
+                Pictures {
+                    light: LIGHTS[1].1,
+                    varied: false,
+                },
+            ),
+            ("local", varied),
+        ] {
+            practice(t, &g, &p, &plain, plan, &format!("plain-{arm}"))?;
+            practice(t, &g, &p, &local, plan, arm)?;
+        }
+        let random = f.randomized(&g, &local, seed ^ ((swap as u64) << 32));
+        practice(t, &g, &p, &random, varied, "random")?;
+        practice(t, &g, &p, &[], varied, "base")?;
+        let (g, p, f, _) = acquire_observed(t, Exposure::Independent, true)?;
+        practice(
+            t,
+            &g,
+            &p,
+            &residual::complementary(&f)?,
+            varied,
+            "independent",
+        )?;
+    }
+    Ok(())
+}
+
 pub(super) fn run(args: &[String]) -> Result<()> {
+    if let [cmd, s] = args
+        && cmd == "combination"
+    {
+        return combination(s.parse()?);
+    }
     let [seed] = args else {
         return Err("expected variety SEED".into());
     };

@@ -28,6 +28,9 @@ Testbildern, gegenüber 578 bei bisheriger Auswahl auf denselben Graphen.
 Eine [erneute Prüfung der hemmenden Quellen](refinement-residual-sources.md)
 unter dieser Regel erreicht 776 von 960 auf weiteren Graphen. Durch
 Ersatz mit ähnlich aktiven Quellen sinkt die Zahl auf im Mittel 588,5.
+Die [Kombination mit neuen Übungsbildern](refinement-combination.md)
+steigert die Zahl nach 32 Zyklen von 692 auf 771 bei 960 Bildern.
+Die andere Quellwahl profitiert in ähnlichem Umfang vom Übungsplan.
 Der Beispielcode verwendet das Framework ab
 [7bb5700](https://github.com/SirGator/NERVA/commit/7bb5700).
 

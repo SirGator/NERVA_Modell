@@ -98,9 +98,13 @@ fn choose(field: &Field, plan: Option<Setting>, shift: usize) -> Result<Vec<Cont
     Ok(edges)
 }
 
+pub(super) fn complementary(field: &Field) -> Result<Vec<Contact>> {
+    choose(field, Some(Setting::parse("all-16")?), 0)
+}
+
 pub(super) fn selected(t: Trial) -> Result<(Model, TokenPorts, Vec<Contact>)> {
     let (origin, ports, field, _) = acquire_observed(t, Exposure::Paired, true)?;
-    let edges = choose(&field, Some(Setting::parse("all-16")?), 0)?;
+    let edges = complementary(&field)?;
     Ok((origin, ports, edges))
 }
 
