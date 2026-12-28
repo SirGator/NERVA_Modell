@@ -1,7 +1,7 @@
 //! Optional fixed symbolic channels on the existing recurrent tissue.
 //! The caller owns vocabulary order. Its ID lists can be rebound after a
 //! checkpoint, so legacy sensory checkpoints keep their original format.
-use super::{Model, NeuronId, Result, SimTime, WINDOW_US};
+use super::{Model, NeuronId, Result, SimTime, SynapseId, WINDOW_US, Weight, weight_upper_bound};
 use nerva::ports::TokenPorts;
 
 impl Model {
@@ -39,6 +39,57 @@ impl Model {
         self.simulation
             .schedule_external_input(SimTime(time), target, drive)?;
         Ok(())
+    }
+
+    /// Assign a whole window of weight proposals in one framework transaction.
+    /// Only plain processing contacts without accumulated learning carry are
+    /// eligible. A travelling arrival keeps its emission-time amplitude.
+    pub fn diagnostic_contact_weights(&mut self, weights: &[(SynapseId, Weight)]) -> Result<()> {
+        if self.config.learning || self.config.development || self.config.homeostasis {
+            return Err("contact update requires frozen native learning rules".into());
+        }
+        let limit = weight_upper_bound(&self.config);
+        for &(id, w) in weights {
+            let edge = self
+                .network()
+                .synapse(id)
+                .ok_or("unknown processing contact")?;
+            if !self.is_core(edge.pre())
+                || !self.is_core(edge.post())
+                || edge.learning_weight_residual() != 0.
+                || edge.recruitment_support_since().is_some()
+                || w.get() > limit
+            {
+                return Err("expected ordinary core contacts within model bounds".into());
+            }
+        }
+        Ok(self.simulation.set_synapse_weights(weights)?)
+    }
+
+    /// Apply intrinsic currents at the completed observation boundary.
+    /// Units are potential per simulated second, before membrane integration.
+    pub fn diagnostic_output_currents(
+        &mut self,
+        ports: &TokenPorts,
+        currents: &[f32],
+    ) -> Result<()> {
+        if self.config.learning
+            || self.config.development
+            || self.config.homeostasis
+            || currents.len() != ports.outputs().len()
+            || ports.outputs().iter().any(|&id| !self.is_core(id))
+        {
+            return Err("expected one current per output in a frozen model".into());
+        }
+        let changes: Vec<_> = ports
+            .outputs()
+            .iter()
+            .copied()
+            .zip(currents.iter().copied())
+            .collect();
+        Ok(self
+            .simulation
+            .apply_intrinsic_currents(SimTime(self.next_start - 1), &changes)?)
     }
 
     /// Passive observations of the dedicated output cells in vocabulary

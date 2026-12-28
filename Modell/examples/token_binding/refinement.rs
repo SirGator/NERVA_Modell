@@ -1,5 +1,7 @@
 //! Paired learning after formation. Test trajectories only run on forks.
 use super::*;
+#[path = "current.rs"]
+mod current;
 use crate::SynapseId;
 
 const RATES: [u32; 3] = [2, 10, 40];
@@ -18,6 +20,7 @@ struct Series {
     field: Field,
     edges: Vec<Contact>,
     paths: Vec<Path>,
+    regulation: Option<current::Regulation>,
 }
 
 impl Series {
@@ -41,6 +44,7 @@ impl Series {
             field,
             edges: edges.to_vec(),
             paths,
+            regulation: None,
         })
     }
 
@@ -73,6 +77,9 @@ impl Series {
             samples.push((x, z));
         }
         assert_eq!(visits, [4; 4]);
+        if let Some(adapt) = self.regulation {
+            adapt.apply(self, ports, &samples)?;
+        }
         if rate == 0 || self.paths.is_empty() {
             return Ok(());
         }
@@ -113,17 +120,34 @@ impl Series {
             proposed.push(new);
             sums[p.y] += f64::from(new);
         }
+        let mut batch = Vec::new();
         for (p, w) in self.paths.iter().zip(proposed) {
             let next = (f64::from(w) * 1.5 / sums[p.y].max(1.5)) as f32;
             if next != self.graph.network().synapse(p.edge).unwrap().weight().get() {
-                self.graph.diagnostic_synapse_weight(p.edge, next)?;
+                batch.push((p.edge, Weight::new(next)?));
             }
         }
-        Ok(())
+        self.graph.diagnostic_contact_weights(&batch)
     }
 
     fn evaluate(&self, t: Trial, ports: &TokenPorts, arm: &str, cycles: usize) -> Result<()> {
+        self.measure(t, ports, arm, cycles, false)
+    }
+
+    fn measure(
+        &self,
+        t: Trial,
+        ports: &TokenPorts,
+        arm: &str,
+        cycles: usize,
+        observe: bool,
+    ) -> Result<()> {
         let mut fork = self.graph.diagnostic_fork()?;
+        let extra = if observe {
+            current::intervene(&mut fork, ports, arm)?
+        } else {
+            String::new()
+        };
         assert_eq!(
             fork.next_observation_us(),
             1 + (64 + cycles as u64 * 16) * 98_000
@@ -191,7 +215,7 @@ impl Series {
             t,
             arm,
             &self.edges,
-            &format!("\t{cycles}\t{cancelled}\t{weights}"),
+            &format!("\t{cycles}\t{cancelled}\t{weights}{extra}"),
         );
         t.evaluate(&mut fork, ports, arm, None)
     }
@@ -280,6 +304,11 @@ fn order(seed: u64) -> Result<()> {
 }
 
 pub(super) fn run(args: &[String]) -> Result<()> {
+    if let [cmd, tail @ ..] = args
+        && cmd == "current"
+    {
+        return current::run(tail);
+    }
     if let [cmd, seed] = args
         && cmd == "order"
     {

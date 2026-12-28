@@ -4,6 +4,19 @@ Der gemeinsame Architekturplan für Sensory und Token hat eine eigene Nummerieru
 
 Sensory bindet je Symbol genau eine Eingangs- und eine davon verschiedene Ausgangszelle im bestehenden Verarbeitungskern. Die geordneten ID-Listen liegen beim Besitzer des Vokabulars. Auch NERVA Token validiert sie mit [TokenPorts aus dem Framework](https://github.com/SirGator/NERVA/blob/383506b/src/ports/tokens.rs). Die Modelle teilen keine Gewichte oder laufenden Zustände. Für den Checkout das Framework mindestens in diesem Stand neben das Modell legen.
 
+## Lernversuche an vier Symbolen
+
+Die [lokale Kontaktbildung](local.md) und die
+[Anpassung alter Kontakte](retention.md) nutzen die gemeinsame
+Bibliothek für lokales Lernen im Framework. Die
+[weitere Übung](refinement.md) ändert die Stärke der neu gebildeten
+Verbindungen. Wir prüfen auch die [Reihenfolge der Bilder](refinement_order.md)
+und die [Regulation der Ausgangszellen](refinement-current.md).
+Für letztere und den aktuellen Beispielcode wird das Framework ab
+[99a50e7](https://github.com/SirGator/NERVA/commit/99a50e7) benötigt.
+
+## Schnittstellen
+
 * `Model::bind_token_ports` prüft Existenz, Region, gleiche Breite und Eindeutigkeit. Die visuelle Netzhaut, Motorik und Aktionskopien bleiben erhalten.
 * `schedule_token` plant einen einzelnen positiven Reiz relativ zum Beginn der nächsten Beobachtung. Die Ereigniswarteschlange des Modells ordnet ihn zusammen mit den anderen Eingaben ein. Ein kürzerer Simulationsabschnitt lässt spätere Ereignisse anhängig.
 * `token_activities` liest die Spike-Spuren der Ausgangszellen zum **Ende des Beobachtungsfensters**. Zwischen letztem Ereignis und Fensterende kann die Spur weiter abfallen. Ein erster Test hat hier eine Abweichung von rund 0,00068 gefunden. Die Messzeit ist jetzt unabhängig vom letzten Ereignis. Wiederholte Beobachtung ändert den Zustand nicht.
