@@ -12,8 +12,10 @@ Bibliothek für lokales Lernen im Framework. Die
 [weitere Übung](refinement.md) ändert die Stärke der neu gebildeten
 Verbindungen. Wir prüfen auch die [Reihenfolge der Bilder](refinement_order.md)
 und die [Regulation der Ausgangszellen](refinement-current.md).
+Die [Normierung der neuen Gewichte](refinement-scale.md) erfasst auch
+die Streuung der gleichen Referenz auf 60 Graphen.
 Für letztere und den aktuellen Beispielcode wird das Framework ab
-[99a50e7](https://github.com/SirGator/NERVA/commit/99a50e7) benötigt.
+[36bd191](https://github.com/SirGator/NERVA/commit/36bd191) benötigt.
 
 ## Schnittstellen
 

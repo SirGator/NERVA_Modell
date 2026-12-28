@@ -2,6 +2,8 @@
 use super::*;
 #[path = "current.rs"]
 mod current;
+#[path = "scale.rs"]
+mod scale;
 use crate::SynapseId;
 
 const RATES: [u32; 3] = [2, 10, 40];
@@ -142,12 +144,25 @@ impl Series {
         cycles: usize,
         observe: bool,
     ) -> Result<()> {
+        self.measure_with(t, ports, arm, cycles, |fork| {
+            if observe {
+                current::intervene(fork, ports, arm)
+            } else {
+                Ok(String::new())
+            }
+        })
+    }
+
+    fn measure_with(
+        &self,
+        t: Trial,
+        ports: &TokenPorts,
+        arm: &str,
+        cycles: usize,
+        prepare: impl FnOnce(&mut Model) -> Result<String>,
+    ) -> Result<()> {
         let mut fork = self.graph.diagnostic_fork()?;
-        let extra = if observe {
-            current::intervene(&mut fork, ports, arm)?
-        } else {
-            String::new()
-        };
+        let extra = prepare(&mut fork)?;
         assert_eq!(
             fork.next_observation_us(),
             1 + (64 + cycles as u64 * 16) * 98_000
@@ -304,6 +319,11 @@ fn order(seed: u64) -> Result<()> {
 }
 
 pub(super) fn run(args: &[String]) -> Result<()> {
+    if let [cmd, tail @ ..] = args
+        && cmd == "scale"
+    {
+        return scale::run(tail);
+    }
     if let [cmd, tail @ ..] = args
         && cmd == "current"
     {
