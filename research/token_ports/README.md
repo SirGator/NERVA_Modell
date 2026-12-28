@@ -73,6 +73,12 @@ kostet auf demselben Netz 473 Positionen.
 erreichen zusammen 6.587 von 7.680 vollständigen Positionen. Mit
 Belichtungsregel allein sind es 5.456, ohne beide 5.169. Die
 Belichtungsregel ist Teil der Sensorvorverarbeitung.
+Beim [Eingriff in die kombinierte Variante](refinement-assembly.md)
+auf 40 weiteren Graphen sinkt der Wert von 6.292 auf 5.642 ohne
+die neu gebildete Hemmung, auf null ohne die neuen erregenden
+Kontakte. Bei später Belichtung sind es 6.420. Die durchgängige
+Kombination verfehlt den Schutz der mittleren Helligkeiten gegenüber
+der statischen Referenz.
 Der Beispielcode verwendet das Framework ab
 [bffdffb](https://github.com/SirGator/NERVA/commit/bffdffb).
 

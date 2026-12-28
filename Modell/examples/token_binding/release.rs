@@ -201,3 +201,54 @@ pub(crate) fn exposure(args: &[String]) -> Result<()> {
     }
     Ok(())
 }
+
+/// Test the same learned circuit with both input mechanisms, varying
+/// their activation time. Only the combined circuit gets contact lesions.
+pub(crate) fn assembly(args: &[String]) -> Result<()> {
+    let [s] = args else {
+        return Err("expected assembly SEED".into());
+    };
+    let seed = s.parse::<u64>()?;
+    if !(22411..=22450).contains(&seed) {
+        return Err("unexpected assembly split".into());
+    }
+    print_header(false);
+    eprintln!("seed\tswap\tarm\tports\tweight\tcontacts\tweights\tcancelled");
+    let mut cycle = CYCLE;
+    cycle.reverse();
+    for shift in 0..4 {
+        let t = trial(cycle, shift, seed);
+        let probe = Trial {
+            cycle: repeat::permutation(seed),
+            ..t
+        };
+        let (mut original, p) = train(t, 20, None, false)?;
+        evaluate(probe, &original, &p, "static", false)?;
+        original.graph.enable_visual_exposure()?;
+        activate(&mut original.graph, Some(6))?;
+        evaluate(probe, &original, &p, "late-both", false)?;
+        for (arm, recovery, adapt, changed) in [
+            ("release", Some(6), false, "late-exposure"),
+            ("exposure", None, true, "late-release"),
+            ("combined", Some(6), true, "stop-release"),
+        ] {
+            let (mut s, q) = train_with_exposure(t, 20, recovery, false, adapt)?;
+            assert_eq!(p, q);
+            evaluate(probe, &s, &q, arm, arm == "combined")?;
+            if !adapt {
+                s.graph.enable_visual_exposure()?;
+            } else {
+                activate(
+                    &mut s.graph,
+                    if recovery.is_some() { None } else { Some(6) },
+                )?;
+            }
+            assert!(s.graph.visual_exposure_enabled());
+            evaluate(probe, &s, &q, changed, false)?;
+        }
+        let (s, q) = train_with_exposure(t, 20, Some(6), true, true)?;
+        assert_eq!(p, q);
+        evaluate(probe, &s, &q, "random", false)?;
+    }
+    Ok(())
+}

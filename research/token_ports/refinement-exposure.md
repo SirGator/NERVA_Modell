@@ -65,7 +65,8 @@ kostet alle vollständigen Lösungen. Bei der Sperrung der hemmenden
 Kontakte gehen 1.005 Positionen verloren, auf 38 Graphen wirkt die
 Hemmung positiv. Keine ankommenden Impulse mussten dabei gelöscht
 werden. Diese Kontrollen betreffen nur die Variante mit alleiniger
-Belichtungsregel. Ein eigener Test der Kombination steht noch aus.
+Belichtungsregel. Die Kombination wird im
+[Folgeversuch](refinement-assembly.md) separat geprüft.
 
 ## Reproduktion
 

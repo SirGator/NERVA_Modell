@@ -140,6 +140,11 @@ pub(super) fn run(args: &[String]) -> Result<()> {
         return imprint::neighbor::order_light::formed::run(tail);
     }
     if let [cmd, tail @ ..] = args
+        && cmd == "assembly"
+    {
+        return imprint::neighbor::order_light::release::assembly(tail);
+    }
+    if let [cmd, tail @ ..] = args
         && cmd == "exposure"
     {
         return imprint::neighbor::order_light::release::exposure(tail);
