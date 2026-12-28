@@ -87,7 +87,7 @@ def layout(path, seeds, arms):
     return ports, edges
 
 
-def score(path, seeds, arms, cycle):
+def score(path, seeds, arms, cycle, extra_cycles=None):
     classes = cycle * 3
     observations = {}
     raw = []
@@ -95,7 +95,8 @@ def score(path, seeds, arms, cycle):
         seed, swap, arm, index = k = int(r["seed"]), int(r["swap"]), r["arm"], int(r["index"])
         require(k not in observations and index in range(48), "repeated or invalid test")
         visits = classes[:index].count(classes[index])
-        start = 1 + 64 * 98000 + 50000 + index * 100000
+        training = 64 + 16 * (extra_cycles[arm] if extra_cycles else 0)
+        start = 1 + training * 98000 + 50000 + index * 100000
         expected = classes[index], 2 + visits // 2, (190, 235)[visits % 2], start, start + 49999
         observed = tuple(int(r[x]) for x in ("class", "omit", "light", "start_us", "end_us"))
         require(observed == expected, "non-matched timing or stimulus")

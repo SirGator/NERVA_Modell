@@ -1,6 +1,8 @@
 //! Pair spike traces within the two adjacent windows. Only the stimulus
 //! generator sees the class and assignment. Selection uses local activity.
 use super::*;
+#[path = "refinement.rs"]
+mod refinement;
 #[path = "retention.rs"]
 mod retention;
 use crate::{Contact, NeuronId, Polarity, Weight};
@@ -325,6 +327,11 @@ impl Trial {
 }
 
 pub(super) fn run(args: &[String]) -> Result<()> {
+    if let [flag, tail @ ..] = args
+        && flag == "refinement"
+    {
+        return refinement::run(tail);
+    }
     if let [flag, tail @ ..] = args
         && flag == "retention"
     {

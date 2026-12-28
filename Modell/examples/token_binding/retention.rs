@@ -57,7 +57,7 @@ const UNCHANGED: Mode = Mode {
 };
 
 impl Mode {
-    fn parse(name: &str) -> Result<Self> {
+    pub(super) fn parse(name: &str) -> Result<Self> {
         let index = GRID
             .iter()
             .position(|&v| v == name)
