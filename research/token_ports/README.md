@@ -79,6 +79,10 @@ die neu gebildete Hemmung, auf null ohne die neuen erregenden
 Kontakte. Bei später Belichtung sind es 6.420. Die durchgängige
 Kombination verfehlt den Schutz der mittleren Helligkeiten gegenüber
 der statischen Referenz.
+Bei der [lokalen Wahl des Vergleichspartners](refinement-partner.md)
+stimmen 632 von 640 Entscheidungen mit dem anatomisch vorgegebenen
+Nachbarn überein. Die zusätzliche lokale Stärkeschätzung verfehlt
+das Ziel mit 5.480 gegenüber 6.414 vollständigen Positionen.
 Der Beispielcode verwendet das Framework ab
 [bffdffb](https://github.com/SirGator/NERVA/commit/bffdffb).
 

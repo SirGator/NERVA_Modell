@@ -78,6 +78,18 @@ def selection(path, ports, seeds=TEST):
           "of", len(retained)-n[1], "no selection", live[0])
     if factors:
         print("selected gains min median mean max", min(factors), median(factors), fmean(factors), max(factors))
+    # Descriptive only. No port information reaches the Rust choice rule.
+    original, peaks, substituted = [], [], []
+    for (s, d, y), choices in pool.items():
+        expected = ports[s][ports[s][4:].index(y)]
+        original.append(choices[expected][1])
+        peaks.append(max(series[s, d, expected]))
+        x = winners.get((s, d, y))
+        if x is not None and x != expected:
+            substituted.append(max(series[s, d, x]))
+    print("prescribed gain min median mean max", min(original), median(original), fmean(original), max(original))
+    print("prescribed peaks min median max", min(peaks), median(peaks), max(peaks))
+    print("other peaks", sorted(substituted))
     return sum(retained), pool, winners
 
 
