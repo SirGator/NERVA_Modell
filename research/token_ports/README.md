@@ -364,3 +364,48 @@ Die fünf Prozesse benötigten zusammen 441,86 s bei höchstens
 python3 -B research/token_ports/correlation.py
 python3 -B research/token_ports/correlation.py --run /tmp/new-correlation --jobs 2
 ~~~
+
+## Reizstärke und Membranzeit
+
+Das [Protokoll](integration-protocol.md) verändert zwei elektrische
+Eigenschaften der vorhandenen Zellen und Synapsen. Die ursprüngliche
+Zuordnung der acht Portneuronen blieb für jeden Graphen gleich.
+Eine niedrigere Reizstärke kann dazu führen, dass die Kovarianz seltener
+die Grenze für neue Kontakte erreicht. Bei Stärke 1 und 20 ms entstanden
+auf den Entwicklungsgraphen nur 8.683 von maximal 10.240 Kontakten.
+Dort löste das Netz keines der 480 Bilder unter allen Beschriftungen.
+
+| Stärke | 20 ms | 35 ms | 55 ms | 80 ms |
+|---|---:|---:|---:|---:|
+| 1 | −476 | 3 | 178 | 59 |
+| 1,5 | 73 | 185 | 187 | 166 |
+| 2 | 84 | 196 | 153 | 101 |
+
+Jeder Eintrag zählt vierfach richtige Bilder abzüglich vierfach
+falscher auf den zehn Entwicklungsgraphen. Die Referenz bei
+Stärke 2 und 35 ms lieferte alle früheren Antworten und
+Synapsenpläne erneut. Sie blieb im gesamten Raster vorne. Wie
+angekündigt haben wir die beste Alternative trotzdem auf 20 neuen
+Graphen bei umgekehrter Bildfolge geprüft.
+
+| Einstellung | Vierfach richtig / 960 | Vierfach falsch | Punkte | Einzelantworten / 3.840 |
+|---|---:|---:|---:|---:|
+| 2 und 35 ms | 417 | 9 | 408 | 2.967 |
+| 1,5 und 55 ms | 384 | 1 | 383 | 2.948 |
+
+Die Alternative erreicht auf acht von 20 Graphen mehr Punkte.
+Bei beiden Einstellungen entstanden in der Lernbedingung alle
+20.480 möglichen Kontakte. Auf 873 falsche Einzelantworten der
+Referenz entfallen 866 Verwechslungen mit räumlich überlappenden
+Flächen. Bei der Alternative sind es 876 von 892. Ein Vergleich
+ohne Umbau oder mit zufälligen Quellen liefert jeweils null
+vollständige Treffer, unabhängige Beschriftungen sechs bzw. sieben.
+Die Grenze von 672 Bildern bleibt unerreicht. Die 14 Prozesse
+benötigten zusammen 866,41 s und maximal 47.268 KiB RSS je Prozess.
+
+[Messungen](integration) · [Prüfung](integration.py)
+
+~~~bash
+python3 -B research/token_ports/integration.py
+python3 -B research/token_ports/integration.py --run /tmp/new-integration --jobs 2
+~~~
