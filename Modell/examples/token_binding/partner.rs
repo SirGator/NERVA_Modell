@@ -3,12 +3,14 @@
 use super::*;
 use std::io::Write;
 
+#[derive(Clone)]
 struct Candidate {
     row: usize,
     score: f64,
     gain: f32,
 }
 
+#[derive(Clone)]
 struct Choice {
     target: usize,
     candidates: Vec<Candidate>,
@@ -143,13 +145,104 @@ fn transform(xs: &mut [Sample], choices: &[Choice], arm: &str, sites: &[Site]) {
     }
 }
 
+const SCALES: [&str; 4] = ["pool", "trace", "rms", "unit"];
+
+impl Choice {
+    fn chosen(&self) -> Option<&Candidate> {
+        self.candidates
+            .iter()
+            .find(|c| Some(c.row) == self.selected)
+    }
+}
+
+/// A common gain is a distinct, regional control. Only the rotated
+/// control and the pool may read the other receivers' fitted slopes.
+fn calibrate(choices: &mut [Choice], samples: &[Sample], rule: &str) {
+    if !SCALES.contains(&rule) && rule != "rotate" {
+        return;
+    }
+    let complete = choices.len();
+    let mut slopes = choices
+        .iter()
+        .filter_map(|c| c.chosen().map(|x| x.gain))
+        .collect::<Vec<_>>();
+    if slopes.is_empty() {
+        return;
+    }
+    if rule == "rotate" && slopes.len() == choices.len() {
+        slopes.rotate_right(1);
+    }
+    for (j, choice) in choices.iter_mut().enumerate() {
+        let Some(row) = choice.selected else { continue };
+        let candidate = choice.candidates.iter_mut().find(|c| c.row == row).unwrap();
+        candidate.gain = match rule {
+            "pool" => {
+                (slopes.iter().map(|&x| f64::from(x)).sum::<f64>() / slopes.len() as f64) as f32
+            }
+            "rotate" if slopes.len() == complete => slopes[j],
+            "trace" | "rms" | "unit" => {
+                let peak = samples.iter().map(|(_, z)| z[row]).fold(0f32, f32::max);
+                let reference = match rule {
+                    "trace" => 1. - (-1f64).exp(),
+                    "rms" => ((1. - (-2f64).exp()) * 0.5).sqrt(),
+                    _ => 1.,
+                };
+                if peak > 0. {
+                    (reference / f64::from(peak)).min(1.) as f32
+                } else {
+                    candidate.gain
+                }
+            }
+            _ => candidate.gain,
+        };
+    }
+}
+
 pub(crate) fn run(args: &[String]) -> Result<()> {
-    let [s, path] = args else {
-        return Err("expected partner SEED CHOICES".into());
+    let [s, path, extra @ ..] = args else {
+        return Err("expected partner SEED CHOICES [FACTORS [SCALE]]".into());
     };
     let seed = s.parse::<u64>()?;
-    if !(22451..=22490).contains(&seed) {
-        return Err("unexpected partner split".into());
+    let (arms, selected, report): (Vec<&str>, Option<&str>, Option<&String>) = match (seed, extra) {
+        (22451..=22490, []) => (
+            vec![
+                "own",
+                "specified",
+                "fit",
+                "choose",
+                "learned",
+                "delay",
+                "random",
+            ],
+            Some("learned"),
+            None,
+        ),
+        (22491..=22500, [file]) => {
+            let mut list = vec!["specified", "choose", "learned", "rotate"];
+            list.extend(SCALES);
+            (list, None, Some(file))
+        }
+        (22501..=22540, [file, scale]) if SCALES.contains(&scale.as_str()) => (
+            vec![
+                "specified",
+                "choose",
+                "learned",
+                "rotate",
+                scale,
+                "delay",
+                "random",
+            ],
+            Some(scale),
+            Some(file),
+        ),
+        _ => return Err("unexpected partner split or scale".into()),
+    };
+    let mut scales = report
+        .map(std::fs::File::create_new)
+        .transpose()?
+        .map(std::io::BufWriter::new);
+    if let Some(f) = &mut scales {
+        writeln!(f, "seed\tswap\tarm\ttarget\tsource\tgain")?;
     }
     let mut out = std::io::BufWriter::new(std::fs::File::create_new(path)?);
     writeln!(
@@ -181,15 +274,27 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
             c.log(&mut out, &f, t)?;
         }
         let original = f.record.take().unwrap();
-        for arm in [
-            "own",
-            "specified",
-            "fit",
-            "choose",
-            "learned",
-            "delay",
-            "random",
-        ] {
+        for &arm in &arms {
+            let mut choices = choices.clone();
+            let scale = if matches!(arm, "delay" | "random") {
+                selected.unwrap()
+            } else {
+                arm
+            };
+            calibrate(&mut choices, &original, scale);
+            if let Some(writer) = &mut scales
+                && !matches!(arm, "specified" | "choose")
+            {
+                for c in &choices {
+                    if let Some(x) = c.chosen() {
+                        writeln!(
+                            writer,
+                            "{seed}\t{shift}\t{arm}\t{}\t{}\t{}",
+                            f.ids[c.target].0, f.ids[x.row].0, x.gain
+                        )?;
+                    }
+                }
+            }
             let mut first = original.clone();
             transform(&mut first, &choices, arm, &f.sites);
             f.record = Some(first);
@@ -204,8 +309,11 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
                 transform(&mut xs, &choices, arm, &series.field.sites);
                 series.update(&xs, "centered", 10, None)?;
             }
-            evaluate(probe, &series, &p, arm, arm == "learned")?;
+            evaluate(probe, &series, &p, arm, Some(arm) == selected)?;
         }
+    }
+    if let Some(f) = &mut scales {
+        f.flush()?;
     }
     out.flush()?;
     Ok(())
@@ -214,6 +322,33 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_shared_controls_depend_on_another_receivers_scale() {
+        let make = |row, gain| Choice {
+            target: row + 2,
+            selected: Some(row),
+            candidates: vec![Candidate {
+                row,
+                score: 1.,
+                gain,
+            }],
+        };
+        let xs = vec![(vec![], vec![5., 0.]), (vec![], vec![1., 0.5])];
+        let scales = |method: &str, x| {
+            let mut cells = [make(0, 0.25), make(1, x)];
+            calibrate(&mut cells, &xs, method);
+            cells.map(|c| c.chosen().unwrap().gain)
+        };
+        assert_eq!(scales("unit", 0.5), [0.2, 1.]);
+        assert_eq!(scales("pool", 0.75), [0.5, 0.5]);
+        assert_eq!(scales("rotate", 0.5), [0.5, 0.25]);
+        for method in ["rms", "trace", "unit"] {
+            assert_eq!(scales(method, 0.125), scales(method, 0.75));
+        }
+        let rms = scales("rms", 0.5);
+        assert!(rms[0] > 0.13 && rms[0] < 0.132 && rms[1] == 1.);
+    }
 
     #[test]
     fn only_observed_nonself_sources_compete_and_ties_use_cell_id() -> Result<()> {

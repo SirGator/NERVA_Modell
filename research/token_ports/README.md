@@ -83,6 +83,9 @@ Bei der [lokalen Wahl des Vergleichspartners](refinement-partner.md)
 stimmen 632 von 640 Entscheidungen mit dem anatomisch vorgegebenen
 Nachbarn überein. Die zusätzliche lokale Stärkeschätzung verfehlt
 das Ziel mit 5.480 gegenüber 6.414 vollständigen Positionen.
+Die [Kalibrierung auf einen Spike](refinement-scale-choice.md)
+verbessert die lokale Regel auf weiteren Graphen von 5.523 auf
+6.004. Die Vorgabe erreicht dort 6.550.
 Der Beispielcode verwendet das Framework ab
 [bffdffb](https://github.com/SirGator/NERVA/commit/bffdffb).
 
