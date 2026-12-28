@@ -38,7 +38,7 @@ def contacts(path, seeds, arms, chosen):
     audit_weights(path, chosen, ports, edges)
 
 
-def audit_weights(path, chosen, ports, edges):
+def audit_weights(path, chosen, ports, edges, *, allow_silent_outputs=()):
     cancelled = 0
     for r in rows(path / "edges.tsv"):
         k = s, d, arm = int(r["seed"]), int(r["swap"]), r["arm"]
@@ -46,7 +46,10 @@ def audit_weights(path, chosen, ports, edges):
         for (_, dst, _), w in zip(edges[k], map(float, r["weights"].split(",")), strict=True):
             require(0 <= w <= .25, "weight cap")
             sums[dst] += w
-        require(set(sums) == set(ports[s]) and max(sums.values()) <= 1.500001, "budget")
+        # A silent receiver without evidence may form no afferent in a
+        # named intervention. The original arms must cover all eight ports.
+        required = ports[s][:4] if arm in allow_silent_outputs else ports[s]
+        require(set(required) <= set(sums) <= set(ports[s]) and max(sums.values()) <= 1.500001, "budget")
         for item in r["cancelled"].split(","):
             if item:
                 i, b, lesion, n = item.split(":")

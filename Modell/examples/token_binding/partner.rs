@@ -1,6 +1,8 @@
 //! Infer a reference from the late activity of connected excitatory cells.
 //! Input port identities are used only for the prescribed controls and audit.
 use super::*;
+#[path = "bridge.rs"]
+pub(crate) mod bridge;
 #[path = "partner_current.rs"]
 mod current;
 use std::io::Write;
@@ -327,20 +329,8 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
                     }
                 }
             }
-            let mut first = original.clone();
-            transform(&mut first, &choices, arm, &f.sites);
-            f.record = Some(first);
-            let mut links = residual::level(&f, 1. / 16.)?;
-            if arm == "random" {
-                links = f.randomized(&g, &links, t.seed ^ ((t.swap as u64) << 32));
-            }
-            let mut series = Series::new(&g, &links, &p)?;
-            for k in 0..16 {
-                let mut xs = series
-                    .present_with(t, &p, 0, |class, visit| REFERENCE.frame(class, visit, k))?;
-                transform(&mut xs, &choices, arm, &series.field.sites);
-                series.update(&xs, "centered", 10, None)?;
-            }
+            let mut series = form(t, &g, &p, &mut f, &original, &choices, arm)?;
+            practise(&mut series, t, &p, &choices, arm)?;
             evaluate(probe, &series, &p, arm, Some(arm) == selected)?;
         }
     }
@@ -351,6 +341,41 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
         f.flush()?;
     }
     out.flush()?;
+    Ok(())
+}
+
+fn form(
+    t: Trial,
+    g: &Model,
+    p: &TokenPorts,
+    f: &mut Field,
+    original: &[Sample],
+    choices: &[Choice],
+    arm: &str,
+) -> Result<Series> {
+    let mut first = original.to_vec();
+    transform(&mut first, choices, arm, &f.sites);
+    f.record = Some(first);
+    let mut links = residual::level(f, 1. / 16.)?;
+    if arm == "random" {
+        links = f.randomized(g, &links, t.seed ^ ((t.swap as u64) << 32));
+    }
+    Series::new(g, &links, p)
+}
+
+fn practise(
+    series: &mut Series,
+    t: Trial,
+    p: &TokenPorts,
+    choices: &[Choice],
+    arm: &str,
+) -> Result<()> {
+    for k in 0..16 {
+        let mut xs =
+            series.present_with(t, p, 0, |class, visit| REFERENCE.frame(class, visit, k))?;
+        transform(&mut xs, choices, arm, &series.field.sites);
+        series.update(&xs, "centered", 10, None)?;
+    }
     Ok(())
 }
 

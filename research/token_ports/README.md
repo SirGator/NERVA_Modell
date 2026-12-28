@@ -90,6 +90,10 @@ Bei der [Wahl nach einfacher Kovarianz](refinement-partner-current.md)
 stimmen auf 40 neuen Graphen alle 640 Partner mit der Anatomie
 überein. Das Verfahren erreicht 6.196 von 7.680 Positionen. Die
 zusätzliche Gewichtung mit der Kontaktstärke ändert keine Auswahl.
+Bei [stummem Zeichenkontakt ab dem ersten Reiz](refinement-bridge.md)
+wählt die lokale Regel 13 von 640 geplanten Partnern. Keine
+der 7.680 Positionen gelingt vollständig. Mit vorgegebener
+Zuordnung gelingen bei gleicher Unterbrechung 6.198.
 Der Beispielcode verwendet das Framework ab
 [8d7df97](https://github.com/SirGator/NERVA/commit/8d7df97).
 
