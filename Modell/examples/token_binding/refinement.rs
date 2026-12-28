@@ -6,13 +6,13 @@ mod current;
 mod event;
 #[path = "maturation.rs"]
 mod maturation;
+#[path = "residual.rs"]
+mod residual;
 #[path = "scale.rs"]
 mod scale;
 #[path = "variety.rs"]
 mod variety;
 use crate::SynapseId;
-
-type Sample = (Vec<f32>, Vec<f32>);
 
 const RATES: [u32; 3] = [2, 10, 40];
 const CHECKS: [usize; 3] = [1, 4, 16];
@@ -286,8 +286,17 @@ impl Series {
 }
 
 fn acquire(t: Trial, exposure: Exposure) -> Result<(Model, TokenPorts, Field, Vec<Contact>)> {
+    acquire_observed(t, exposure, false)
+}
+
+fn acquire_observed(
+    t: Trial,
+    exposure: Exposure,
+    record: bool,
+) -> Result<(Model, TokenPorts, Field, Vec<Contact>)> {
     let (mut model, ports) = with_visual_parameters(t.seed, true, true, 4, t.visual)?;
     let mut field = Field::new(&model, &ports)?;
+    field.record = record.then(|| Vec::with_capacity(64));
     t.acquire(&mut model, &ports, exposure, Some(&mut field))?;
     let edges = field.choose("centered")?;
     retention::modify(
@@ -368,6 +377,11 @@ fn order(seed: u64) -> Result<()> {
 }
 
 pub(super) fn run(args: &[String]) -> Result<()> {
+    if let [cmd, tail @ ..] = args
+        && cmd == "residual"
+    {
+        return residual::run(tail);
+    }
     if let [cmd, tail @ ..] = args
         && cmd == "voltage"
     {

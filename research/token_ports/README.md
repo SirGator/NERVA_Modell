@@ -22,8 +22,11 @@ Die [gezielten Sperren und Ersetzungen](refinement-sources.md)
 trennen die Wirkung der Hemmung von der Auswahl hemmender Quellen.
 Die [Spannungsmessung beim Lernen](refinement-voltage.md) prüft
 das Membranpotential als Ergänzung zur lokalen Spike-Spur.
+Mit der [Auswahl ergänzender Kontakte](refinement-residual.md)
+gelingt die Benennung bei allen vier Zuordnungen für 716 von 960
+Testbildern, gegenüber 578 bei bisheriger Auswahl auf denselben Graphen.
 Der Beispielcode verwendet das Framework ab
-[36bd191](https://github.com/SirGator/NERVA/commit/36bd191) benötigt.
+[36bd191](https://github.com/SirGator/NERVA/commit/36bd191).
 
 ## Schnittstellen
 

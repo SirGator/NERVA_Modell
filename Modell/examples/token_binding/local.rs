@@ -42,12 +42,16 @@ struct Site {
     existing: Vec<retention::Existing>,
 }
 
+type Sample = (Vec<f32>, Vec<f32>);
+
 pub(super) struct Field {
     ids: Vec<NeuronId>,
     sites: Vec<Site>,
     previous: Vec<f32>,
     now: SimTime,
     image: Vec<f32>,
+    // Opt in only for competition inside a finite training window.
+    record: Option<Vec<Sample>>,
 }
 
 impl Field {
@@ -98,6 +102,7 @@ impl Field {
             previous,
             now,
             image: vec![],
+            record: None,
         })
     }
 
@@ -143,6 +148,9 @@ impl Field {
                 src.centered.observe(x, f, z)?;
                 src.later.observe(x, 0., z)?;
             }
+        }
+        if let Some(window) = &mut self.record {
+            window.push((image, paired));
         }
         Ok(())
     }
