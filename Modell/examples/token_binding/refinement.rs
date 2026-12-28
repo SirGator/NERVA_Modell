@@ -2,9 +2,13 @@
 use super::*;
 #[path = "current.rs"]
 mod current;
+#[path = "event.rs"]
+mod event;
 #[path = "scale.rs"]
 mod scale;
 use crate::SynapseId;
+
+type Sample = (Vec<f32>, Vec<f32>);
 
 const RATES: [u32; 3] = [2, 10, 40];
 const CHECKS: [usize; 3] = [1, 4, 16];
@@ -50,14 +54,7 @@ impl Series {
         })
     }
 
-    fn cycle(
-        &mut self,
-        trial: Trial,
-        ports: &TokenPorts,
-        shift: usize,
-        variant: &str,
-        rate: u32,
-    ) -> Result<()> {
+    fn present(&mut self, trial: Trial, ports: &TokenPorts, shift: usize) -> Result<Vec<Sample>> {
         let blank = image(0, 0, 0)?;
         let mut visits = [0; 4];
         let show = Presentation {
@@ -79,20 +76,40 @@ impl Series {
             samples.push((x, z));
         }
         assert_eq!(visits, [4; 4]);
+        Ok(samples)
+    }
+
+    fn cycle(
+        &mut self,
+        trial: Trial,
+        ports: &TokenPorts,
+        shift: usize,
+        variant: &str,
+        rate: u32,
+    ) -> Result<()> {
+        let samples = self.present(trial, ports, shift)?;
         if let Some(adapt) = self.regulation {
             adapt.apply(self, ports, &samples)?;
         }
         if rate == 0 || self.paths.is_empty() {
             return Ok(());
         }
-        self.update(&samples, variant, rate)
+        self.update(&samples, variant, rate, None)
     }
 
-    fn update(&mut self, samples: &[(Vec<f32>, Vec<f32>)], variant: &str, rate: u32) -> Result<()> {
-        let rule = PairingRule::new(16, 0.01, 1e-6, rate as f32 / 1000., Weight::new(0.25)?)?;
+    fn update(
+        &mut self,
+        samples: &[Sample],
+        variant: &str,
+        rate: u32,
+        feedback: Option<&event::Feedback>,
+    ) -> Result<()> {
+        let default = PairingRule::new(16, 0.01, 1e-6, rate as f32 / 1000., Weight::new(0.25)?)?;
         let mut proposed = Vec::new();
         let mut sums = vec![0f64; self.field.ids.len()];
         for p in &self.paths {
+            let cue = feedback.and_then(|c| c.receiver(p.y));
+            let (variant, rule) = cue.map_or((variant, default), |c| (c.statistic, c.rule));
             let factor = if variant == "matched" {
                 let (vf, vz) = samples.iter().fold((0.16, 0.16), |(f, z), (a, b)| {
                     (f + f64::from(a[p.y]).powi(2), z + f64::from(b[p.y]).powi(2))
@@ -104,7 +121,12 @@ impl Series {
             let mut raw = PairingEvidence::default();
             let mut centered = CenteredPairing::default();
             for (image, later) in samples {
-                let (x, f, z) = (image[p.x], image[p.y], factor * later[p.y]);
+                let x = image[p.x];
+                let (f, z) = if let Some(c) = cue {
+                    c.events(image, later)
+                } else {
+                    (image[p.y], factor * later[p.y])
+                };
                 if variant == "raw" {
                     raw.observe(x, f, z)?;
                 } else {
@@ -319,6 +341,11 @@ fn order(seed: u64) -> Result<()> {
 }
 
 pub(super) fn run(args: &[String]) -> Result<()> {
+    if let [cmd, tail @ ..] = args
+        && cmd == "event"
+    {
+        return event::run(tail);
+    }
     if let [cmd, tail @ ..] = args
         && cmd == "scale"
     {
