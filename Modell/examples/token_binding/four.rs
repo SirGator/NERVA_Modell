@@ -1,4 +1,5 @@
 //! Cyclic relabelling of overlapping half-fields on a single trajectory per arm.
+use super::competition::{self, Competition};
 use super::separation::Observation;
 use super::{
     Exposure, FormationSelection, Frame, Model, Presentation, Result, SimTime, SpikeFormation,
@@ -215,7 +216,11 @@ impl Trial {
         Ok(())
     }
 
-    fn run(self, recording: &mut Option<BufWriter<std::fs::File>>) -> Result<()> {
+    fn run(
+        self,
+        recording: &mut Option<BufWriter<std::fs::File>>,
+        intervention: &mut Option<Competition>,
+    ) -> Result<()> {
         let mut budget = Vec::new();
         for (arm, exposure) in [
             ("paired", Exposure::Paired),
@@ -224,6 +229,9 @@ impl Trial {
             ("independent", Exposure::Independent),
         ] {
             let (mut model, ports) = with_visual_parameters(self.seed, true, true, 4, self.visual)?;
+            let original = intervention
+                .as_ref()
+                .map(|_| competition::incoming(&model, &ports));
             let (evidence, native) = self.acquire(&mut model, &ports, exposure)?;
             let evidence = evidence.with_selection(self.ranking);
             let now = model.next_observation_us();
@@ -255,6 +263,15 @@ impl Trial {
             if arm == "paired" {
                 budget = rounds.clone();
             }
+            if let Some(log) = intervention.as_mut() {
+                log.apply(
+                    self.seed,
+                    self.swap,
+                    arm,
+                    &mut model,
+                    original.as_ref().unwrap(),
+                )?;
+            }
             assert_eq!(now, model.next_observation_us());
             assert_eq!(traces, model.token_activities(&ports)?);
             report_structure(&ports, self.seed, self.swap, arm, &rounds);
@@ -277,7 +294,17 @@ pub(super) fn run(args: &[String]) -> Result<()> {
     let mut ranking = FormationSelection::Covariance;
     let ranked = args.first().is_some_and(|s| s == "--ranking");
     let varied = args.first().is_some_and(|s| s == "--appearance");
+    let mut mask = None;
     let (radius, matched, amount, args) = match args {
+        [flag, bits, meta, rest @ ..] if flag == "--competition" => {
+            mask = Some((bits.parse::<u8>()?, meta));
+            appearance = Appearance::Scatter;
+            visual = VisualParameters {
+                gain: 2.,
+                membrane_ms: 35,
+            };
+            (1., false, Some(1.5), rest)
+        }
         [flag, gain, tau, rest @ ..] if flag == "--integration" => {
             visual = VisualParameters {
                 gain: gain.parse()?,
@@ -369,6 +396,13 @@ pub(super) fn run(args: &[String]) -> Result<()> {
     {
         return Err("integration requires 32 contacts, 50 ms test gap and its own series".into());
     }
+    if mask.is_some()
+        && (rounds != 32
+            || gap_ms != 50
+            || !matches!(series.as_str(), "development" | "competition"))
+    {
+        return Err("competition requires the integration reference".into());
+    }
     let mut cycle = CYCLE;
     let seeds = match series.as_str() {
         "development" => 15071..15081,
@@ -400,8 +434,15 @@ pub(super) fn run(args: &[String]) -> Result<()> {
             cycle.reverse();
             15201..15221
         }
+        "competition" if mask.is_some() => {
+            cycle.reverse();
+            15221..15241
+        }
         _ => return Err("unknown four-way series".into()),
     };
+    let mut intervention = mask
+        .map(|(m, file)| Competition::new(m, file))
+        .transpose()?;
     let mut recording = match path {
         Some(file)
             if integrated
@@ -436,7 +477,7 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                 visual,
                 strength: amount.map(|sum| sum / rounds as f32),
             }
-            .run(&mut recording)?;
+            .run(&mut recording, &mut intervention)?;
         }
     }
     if let Some(mut out) = recording {

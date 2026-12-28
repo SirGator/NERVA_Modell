@@ -1,5 +1,7 @@
 //! Reversible image-symbol pairing. Runs exclusively on in-memory frames.
 //! See research/token_ports/protocol.md for the fixed exposure schedule.
+#[path = "token_binding/competition.rs"]
+mod competition;
 #[path = "token_binding/continuous.rs"]
 mod continuous;
 #[path = "token_binding/evidence.rs"]

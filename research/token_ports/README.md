@@ -416,3 +416,8 @@ Unter allen vier Benennungen führt die nachträgliche Summe der neuen
 Quellspikes in 835 von 960 Bildern zum richtigen Rang. Die vollständige
 neuronale Entscheidung erreicht 417. Die Summe ist ausschließlich eine
 Diagnose für den Signalweg.
+
+Die [Eingriffe an bestehenden Kontakten](competition.md) verbessern
+die vollständigen Antworten auf 20 anderen Graphen von 398 auf 576
+von 960. Die Unterbrechung erfolgt nach dem Lernen. Sie dient als
+Kontrolle für die Entwicklung lokaler Regeln.
