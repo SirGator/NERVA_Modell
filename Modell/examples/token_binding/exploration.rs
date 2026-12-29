@@ -141,6 +141,7 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
             "gain" => return gain(tail),
             "transfer" => return transfer::run(tail, transfer::Design::Transfer),
             "density" => return transfer::run(tail, transfer::Design::Density),
+            "grouping" => return transfer::run(tail, transfer::Design::Grouping),
             "circuit" => return transfer::run(tail, transfer::Design::Circuit),
             _ => (),
         }

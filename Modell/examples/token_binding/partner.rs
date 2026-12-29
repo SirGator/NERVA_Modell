@@ -1,12 +1,12 @@
 //! Infer a reference from the late activity of connected excitatory cells.
 //! Input port identities are used only for the prescribed controls and audit.
 use super::*;
-#[path = "echo.rs"]
-pub(crate) mod echo;
 #[path = "bridge.rs"]
 pub(crate) mod bridge;
 #[path = "partner_current.rs"]
 mod current;
+#[path = "echo.rs"]
+pub(crate) mod echo;
 use std::io::Write;
 
 #[derive(Clone)]
@@ -371,6 +371,20 @@ fn form(
     Series::new(g, &links, p)
 }
 
+// Group the existing physical presentations only during weight adaptation.
+// All legacy conditions and the unchanged echo trajectory keep width 16.
+fn grouping(arm: &str) -> (usize, u32) {
+    match arm {
+        "w32-20" => (32, 20),
+        "w64-40" => (64, 40),
+        "w16-5" => (16, 5),
+        "w32-10" => (32, 10),
+        "w64-10" => (64, 10),
+        "w64-20" => (64, 20),
+        _ => (16, 10),
+    }
+}
+
 fn practise(
     series: &mut Series,
     t: Trial,
@@ -378,18 +392,41 @@ fn practise(
     choices: &[Choice],
     arm: &str,
 ) -> Result<()> {
+    let (width, rate) = grouping(arm);
+    let mut group = Vec::with_capacity(width);
     for k in 0..16 {
         let mut xs =
             series.present_with(t, p, 0, |class, visit| REFERENCE.frame(class, visit, k))?;
         transform(&mut xs, choices, arm, &series.field.sites);
-        series.update(&xs, "centered", 10, None)?;
+        group.extend(xs);
+        if group.len() == width {
+            series.update(&group, "centered", rate, None)?;
+            group.clear();
+        }
     }
+    assert!(group.is_empty());
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn grouping_changes_update_frequency_at_equal_nominal_rate_per_picture() {
+        for (arms, rate) in [
+            (["echo", "w32-20", "w64-40"], 10),
+            (["w16-5", "w32-10", "w64-20"], 5),
+        ] {
+            for (j, arm) in arms.into_iter().enumerate() {
+                let (width, step) = grouping(arm);
+                assert_eq!(width, 16 << j);
+                assert_eq!(step * (256 / width) as u32, rate * 16);
+            }
+        }
+        assert_eq!(grouping("w64-10"), (64, 10));
+        assert_eq!(grouping("local-i"), grouping("echo"));
+    }
 
     #[test]
     fn only_the_shared_controls_depend_on_another_receivers_scale() {

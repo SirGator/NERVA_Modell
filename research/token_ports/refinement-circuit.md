@@ -84,3 +84,6 @@ Die [Messungen](refinement_circuit) benötigten zusammen 2.625,68 s
 über alle 40 Prozesse, höchstens 23.084 KiB RSS je Prozess. Die
 früheren Auswertungen zu [Dichte](refinement-density.md) und
 [Übertragung](refinement-transfer.md) liefern unveränderte Ergebnisse.
+
+Der [Gruppierungsversuch](refinement-grouping.md) zerlegt die
+Wirkung der akuten Sperre für jede einzelne Bildantwort.

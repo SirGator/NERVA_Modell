@@ -142,7 +142,11 @@ impl Series {
         feedback: Option<&event::Feedback>,
         level: impl Fn(&Path) -> f32,
     ) -> Result<()> {
-        let default = PairingRule::new(16, 0.01, 1e-6, rate as f32 / 1000., Weight::new(0.25)?)?;
+        let n = samples.len();
+        if n != 16 && !(matches!(n, 32 | 64) && variant == "centered" && feedback.is_none()) {
+            return Err("unsupported observation count for refinement".into());
+        }
+        let default = PairingRule::new(n, 0.01, 1e-6, rate as f32 / 1000., Weight::new(0.25)?)?;
         let mut proposed = Vec::new();
         let mut sums = vec![0f64; self.field.ids.len()];
         for p in &self.paths {
@@ -177,7 +181,7 @@ impl Series {
             } else {
                 centered.evidence_with_level(level(p))?
             };
-            assert_eq!(window.samples(), 16);
+            assert_eq!(window.samples(), n);
             let new = rule.updated(p.sign, window, w).get();
             proposed.push(new);
             sums[p.y] += f64::from(new);

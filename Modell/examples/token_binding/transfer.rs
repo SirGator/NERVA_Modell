@@ -7,6 +7,7 @@ pub(super) enum Design {
     Transfer,
     Density,
     Circuit,
+    Grouping,
 }
 
 impl Design {
@@ -14,7 +15,9 @@ impl Design {
         let (divisor, alternate) = match (self, seed) {
             (Self::Transfer, 22701..=22740) => (8, ("sparse", 32, "echo")),
             (Self::Density, 22741..=22780) => (32, ("dense", 8, "echo")),
-            (Self::Circuit, 22781..=22820) => (32, ("short", 32, "echo")),
+            (Self::Grouping, 22821..=22860) | (Self::Circuit, 22781..=22820) => {
+                (32, ("short", 32, "echo"))
+            }
             _ => return Err("unexpected exploration split".into()),
         };
         Ok([
@@ -62,9 +65,10 @@ pub(super) fn run(args: &[String], design: Design) -> Result<()> {
     activate(&mut origin, Some(6))?;
     describe(&origin, &p, seed, &mut metadata)?;
     let mut runs = Vec::new();
-    for (arm, d, feedback) in conditions {
+    let grouped = design == Design::Grouping;
+    for (arm, d, feedback) in conditions.into_iter().take(if grouped { 1 } else { 4 }) {
         let mut drive = Drive::new(seed, arm, Stimulus::Hidden(d, 0.));
-        let n = if design == Design::Circuit && arm != "short" {
+        let n = if grouped || design == Design::Circuit && arm != "short" {
             256
         } else {
             128
@@ -91,13 +95,22 @@ pub(super) fn run(args: &[String], design: Design) -> Result<()> {
         .map(|(&x, &y)| (x, y, CAP))
         .collect::<Vec<_>>();
     let main = &runs[0];
-    let alternate = &runs[3];
     let fixed = constant(&main.links);
-    let alternate_fixed = constant(&alternate.links);
+
     print_header(false);
     eprintln!("seed\tswap\tarm\tports\tweight\tcontacts\tweights\tcancelled");
     for shift in 0..4 {
         let t = trial(cycle, shift, seed);
+        if grouped {
+            for arm in [
+                "echo", "w32-20", "w64-40", "w16-5", "w32-10", "w64-10", "w64-20",
+            ] {
+                train(t, &main.state, &p, arm, &fixed, &mut audit)?;
+            }
+            continue;
+        }
+        let alternate = &runs[3];
+        let alternate_fixed = constant(&alternate.links);
         if design == Design::Circuit {
             for ((arm, _, _), r) in conditions.iter().zip(&runs) {
                 train(t, &r.state, &p, arm, &constant(&r.links), &mut audit)?;
