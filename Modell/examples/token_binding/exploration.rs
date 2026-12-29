@@ -139,7 +139,8 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
     if let [cmd, tail @ ..] = args {
         match cmd.as_str() {
             "gain" => return gain(tail),
-            "transfer" => return transfer::run(tail),
+            "transfer" => return transfer::run(tail, transfer::Design::Transfer),
+            "density" => return transfer::run(tail, transfer::Design::Density),
             _ => (),
         }
     }

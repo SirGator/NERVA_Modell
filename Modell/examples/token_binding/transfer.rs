@@ -2,25 +2,38 @@
 //! Fork *after* observing the feedback to vary just the inserted weights.
 use super::*;
 
-const CONDITIONS: [(&str, u64, &str); 4] = [
-    ("echo", 8, "echo"),
-    ("shift", 8, "shift"),
-    ("independent", 8, "independent"),
-    ("sparse", 32, "echo"),
-];
+#[derive(Copy, Clone, PartialEq, Eq)]
+pub(super) enum Design {
+    Transfer,
+    Density,
+}
+
+impl Design {
+    fn conditions(self, seed: u64) -> Result<[(&'static str, u64, &'static str); 4]> {
+        let (divisor, alternate) = match (self, seed) {
+            (Self::Transfer, 22701..=22740) => (8, ("sparse", 32, "echo")),
+            (Self::Density, 22741..=22780) => (32, ("dense", 8, "echo")),
+            _ => return Err("unexpected exploration split".into()),
+        };
+        Ok([
+            ("echo", divisor, "echo"),
+            ("shift", divisor, "shift"),
+            ("independent", divisor, "independent"),
+            alternate,
+        ])
+    }
+}
 
 fn constant(contacts: &[Contact]) -> Vec<Contact> {
     contacts.iter().map(|&(x, y, _)| (x, y, CAP)).collect()
 }
 
-pub(super) fn run(args: &[String]) -> Result<()> {
+pub(super) fn run(args: &[String], design: Design) -> Result<()> {
     let [s, events, growth, magnitudes, ports, partners] = args else {
         return Err("expected transfer SEED EVENTS GROWTH STRENGTH PORTS PARTNERS".into());
     };
     let seed = s.parse::<u64>()?;
-    if !(22701..=22740).contains(&seed) {
-        return Err("unexpected transfer split".into());
-    }
+    let conditions = design.conditions(seed)?;
     let create = |p: &str| std::fs::File::create_new(p).map(std::io::BufWriter::new);
     let mut events = create(events)?;
     let mut choices = create(growth)?;
@@ -47,7 +60,7 @@ pub(super) fn run(args: &[String]) -> Result<()> {
     activate(&mut origin, Some(6))?;
     describe(&origin, &p, seed, &mut metadata)?;
     let mut runs = Vec::new();
-    for (arm, d, feedback) in CONDITIONS {
+    for (arm, d, feedback) in conditions {
         let mut drive = Drive::new(seed, arm, Stimulus::Hidden(d, 0.));
         drive.length = 128;
         drive.feedback = feedback;
@@ -71,14 +84,14 @@ pub(super) fn run(args: &[String]) -> Result<()> {
         .map(|(&x, &y)| (x, y, CAP))
         .collect::<Vec<_>>();
     let main = &runs[0];
-    let sparse = &runs[3];
+    let alternate = &runs[3];
     let fixed = constant(&main.links);
-    let sparse_fixed = constant(&sparse.links);
+    let alternate_fixed = constant(&alternate.links);
     print_header(false);
     eprintln!("seed\tswap\tarm\tports\tweight\tcontacts\tweights\tcancelled");
     for shift in 0..4 {
         let t = trial(cycle, shift, seed);
-        for ((arm, _, _), r) in CONDITIONS.iter().zip(&runs) {
+        for ((arm, _, _), r) in conditions.iter().zip(&runs) {
             train(t, &r.state, &p, arm, &r.normalized, &mut audit)?;
         }
         for (arm, contacts) in [
@@ -90,22 +103,49 @@ pub(super) fn run(args: &[String]) -> Result<()> {
         ] {
             train(t, &main.state, &p, arm, contacts, &mut audit)?;
         }
-        train(
-            t,
-            &sparse.state,
-            &p,
-            "sparse-slope",
-            &sparse.links,
-            &mut audit,
-        )?;
-        train(
-            t,
-            &sparse.state,
-            &p,
-            "sparse-constant",
-            &sparse_fixed,
-            &mut audit,
-        )?;
+        if design == Design::Transfer {
+            train(
+                t,
+                &alternate.state,
+                &p,
+                "sparse-slope",
+                &alternate.links,
+                &mut audit,
+            )?;
+            train(
+                t,
+                &alternate.state,
+                &p,
+                "sparse-constant",
+                &alternate_fixed,
+                &mut audit,
+            )?;
+        } else {
+            train(
+                t,
+                &alternate.state,
+                &p,
+                "dense-constant",
+                &alternate_fixed,
+                &mut audit,
+            )?;
+            train(
+                t,
+                &main.state,
+                &p,
+                "dense-links",
+                &alternate.normalized,
+                &mut audit,
+            )?;
+            train(
+                t,
+                &alternate.state,
+                &p,
+                "sparse-links",
+                &main.normalized,
+                &mut audit,
+            )?;
+        }
     }
     for log in [
         &mut audit,
@@ -133,4 +173,22 @@ fn no_reassignment_or_filling_missing_sources_for_the_control() {
         ]
     );
     assert!(constant(&[]).is_empty());
+}
+
+#[test]
+fn density_swaps_the_rate_but_preserves_the_feedback_conditions() -> Result<()> {
+    for design in [Design::Transfer, Design::Density] {
+        let dense = design == Design::Transfer;
+        let seed = if dense { 22740 } else { 22741 };
+        let plans = design.conditions(seed)?;
+        assert_eq!(plans[0].1, if dense { 8 } else { 32 });
+        assert_eq!(plans[3].1, if dense { 32 } else { 8 });
+        assert_eq!(plans.map(|x| x.2), ["echo", "shift", "independent", "echo"]);
+        assert!(
+            design
+                .conditions(if dense { 22741 } else { 22740 })
+                .is_err()
+        );
+    }
+    Ok(())
 }

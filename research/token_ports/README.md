@@ -107,6 +107,9 @@ Eine korrelationsabhängige Stärke hebt 44 richtige Verbindungen über 0,25.
 Im [Bildtest nach der Erkundung](refinement-transfer.md) entstehen
 158 von 160 richtigen Zeichenverbindungen. Die Hauptbedingung löst
 5.185 von 7.680 Bildpositionen und verfehlt das Ziel.
+Der [getrennte Tausch von Kontakten und Zuständen](refinement-density.md)
+zeigt bei 1/32 einen Gewinn von 1.065 Lösungen auf 23 der 40 Graphen.
+Die geforderte Zahl von 26 Siegen wird verfehlt.
 Der Beispielcode verwendet das Framework ab
 [8d7df97](https://github.com/SirGator/NERVA/commit/8d7df97).
 
