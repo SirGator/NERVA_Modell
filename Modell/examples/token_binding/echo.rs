@@ -11,6 +11,14 @@ const PROBES: usize = 32;
 const CONDITIONS: [&str; 4] = ["echo", "shift", "independent", "silent"];
 
 fn tissue(seed: u64, visual: VisualParameters) -> Result<(Model, TokenPorts)> {
+    layout(seed, visual, exploration::Anatomy::Original)
+}
+
+fn layout(
+    seed: u64,
+    visual: VisualParameters,
+    anatomy: exploration::Anatomy,
+) -> Result<(Model, TokenPorts)> {
     let model = visual_tissue(seed, visual)?;
     let net = model.network();
     let incoming = |j| {
@@ -42,16 +50,36 @@ fn tissue(seed: u64, visual: VisualParameters) -> Result<(Model, TokenPorts)> {
         (Reverse(coverage), j)
     });
     let inputs = sites.get(..4).ok_or("too few input cells")?.to_vec();
-    let outputs = sites
-        .iter()
-        .skip(4)
-        .copied()
-        .filter(|&y| {
-            incoming(y).all(|x| !inputs.contains(&x))
-                && inputs.iter().all(|&x| distance(x, y) <= RADIUS)
-        })
-        .take(4)
-        .collect::<Vec<_>>();
+    let mut outputs = vec![];
+    let mut reserved = BTreeSet::new();
+    for &y in sites.iter().skip(4) {
+        if reserved.contains(&y)
+            || incoming(y).any(|x| inputs.contains(&x))
+            || inputs.iter().any(|&x| distance(x, y) > RADIUS)
+        {
+            continue;
+        }
+        if anatomy != exploration::Anatomy::Original {
+            let Some(x) = net.incoming_synapse_ids(y).iter().find_map(|&id| {
+                let edge = net.synapse(id).unwrap();
+                let x = edge.pre();
+                (edge.is_enabled()
+                    && edge.weight().get() >= 0.25
+                    && x != y
+                    && net.neuron(x).unwrap().polarity() == Polarity::Excitatory
+                    && !outputs.contains(&x)
+                    && (anatomy != exploration::Anatomy::Visual || sources.contains(&x)))
+                .then_some(x)
+            }) else {
+                continue;
+            };
+            reserved.insert(x);
+        }
+        outputs.push(y);
+        if outputs.len() == 4 {
+            break;
+        }
+    }
     if outputs.len() != 4 {
         return Err("four unpaired outputs required".into());
     }
@@ -102,6 +130,7 @@ fn candidates(g: &Model, j: NeuronId) -> Vec<usize> {
 struct Probe {
     state: Model,
     links: Vec<Contact>,
+    normalized: Vec<Contact>,
 }
 
 fn symbol(x: Option<usize>) -> String {
@@ -146,7 +175,7 @@ fn calibrate_ports(
                 .collect::<Vec<_>>()
         })
         .collect::<Vec<_>>();
-    for k in 0..PROBES {
+    for k in 0..study.length {
         let (now, impulse) = study.present(&mut g, p, &blank, k)?;
         let first = f.increment(&g, now, 50_000)?;
         let ys = f.sites[4..]
@@ -178,9 +207,10 @@ fn calibrate_ports(
             symbol(feedback)
         )?;
     }
-    let rule = PairingRule::new(PROBES, 0.01, 1e-6, 1., Weight::new(CAP)?)?;
+    let rule = PairingRule::new(study.length, 0.01, 1e-6, 1., Weight::new(CAP)?)?;
     let sign = Polarity::Excitatory;
     let mut links = vec![];
+    let mut normalized = vec![];
     for (pool, &dst) in sites.iter().zip(p.outputs()) {
         let best = rule.select(
             pool.iter()
@@ -189,15 +219,12 @@ fn calibrate_ports(
         let mut weight = 0.;
         let mut score = 0.;
         if let Some(id) = best {
-            let record = pool
-                .iter()
-                .find(|(row, _)| f.ids[*row] == id)
-                .unwrap()
-                .1
-                .evidence();
-            weight = rule.updated(sign, record, Weight::ZERO).get();
-            score = rule.score(sign, record).unwrap();
+            let record = pool.iter().find(|(row, _)| f.ids[*row] == id).unwrap().1;
+            weight = rule.updated(sign, record.evidence(), Weight::ZERO).get();
+            score = rule.score(sign, record.evidence()).unwrap();
             links.push((id, dst, weight));
+            let strength = record.correlation().unwrap_or_default().max(0.) * f64::from(CAP);
+            normalized.push((id, dst, strength as f32));
         }
         let sources = pool
             .iter()
@@ -211,7 +238,11 @@ fn calibrate_ports(
             dst.0
         )?;
     }
-    Ok(Probe { state: g, links })
+    Ok(Probe {
+        state: g,
+        links,
+        normalized,
+    })
 }
 
 fn train(

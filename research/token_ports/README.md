@@ -101,6 +101,9 @@ Rückmeldung gelingen 6.626 in der vorhergesagten Gegenrichtung.
 Bei [ungerichteter Anregung im Inneren](refinement-explore.md)
 entstehen je nach Häufigkeit bis zu 63 von 80 richtigen Kontakten.
 Bei 1/32 sind alle 62 gebildeten Kontakte richtig und schwächer als 0,25.
+Bei [128 Beobachtungen und einem starken inneren Zufluss](refinement-gain.md)
+finden 19 von 20 Netzen alle vier Partner ohne vorgegebenen Ausgang.
+Eine korrelationsabhängige Stärke hebt 44 richtige Verbindungen über 0,25.
 Der Beispielcode verwendet das Framework ab
 [8d7df97](https://github.com/SirGator/NERVA/commit/8d7df97).
 

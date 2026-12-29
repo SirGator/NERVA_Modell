@@ -55,7 +55,7 @@ def parse(s):
     return tuple(map(int, s.split(","))) if s else ()
 
 
-def recording(path, seeds, arms, file="results.tsv"):
+def recording(path, seeds, arms, file="results.tsv", *, schedule=None):
     ports, hidden, series, winners = {}, {}, {}, {}
     for r in rows(path/"ports.tsv"):
         s = int(r["seed"])
@@ -70,9 +70,10 @@ def recording(path, seeds, arms, file="results.tsv"):
         rng = draws(s)
         stream = series[s, a] = []
         chosen = winners[s, a] = Counter()
-        for k in range(32):
+        mode, length = (a, 32) if schedule is None else schedule[a]
+        for k in range(length):
             r = next(events)
-            expected = pulse(a, k, hidden[s], ports[s][4:], rng)
+            expected = pulse(mode, k, hidden[s], ports[s][4:], rng)
             require((s, a, k, (k+1)*100000, expected) == (
                     int(r["seed"]), r["arm"], int(r["index"]), int(r["end_us"]), parse(r["pulse"])),
                     "wrong exploratory stimulus")
