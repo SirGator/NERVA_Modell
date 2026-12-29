@@ -94,6 +94,10 @@ Bei [stummem Zeichenkontakt ab dem ersten Reiz](refinement-bridge.md)
 wählt die lokale Regel 13 von 640 geplanten Partnern. Keine
 der 7.680 Positionen gelingt vollständig. Mit vorgegebener
 Zuordnung gelingen bei gleicher Unterbrechung 6.198.
+Bei [Erkundung und Rückmeldung eigener Ausgaben](refinement-echo.md)
+entstehen alle 160 fehlenden direkten Zeichenverbindungen. 6.474
+von 7.680 Bildpositionen gelingen vollständig. Mit verschobener
+Rückmeldung gelingen 6.626 in der vorhergesagten Gegenrichtung.
 Der Beispielcode verwendet das Framework ab
 [8d7df97](https://github.com/SirGator/NERVA/commit/8d7df97).
 

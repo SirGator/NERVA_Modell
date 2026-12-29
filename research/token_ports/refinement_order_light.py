@@ -59,7 +59,7 @@ def audit_weights(path, chosen, ports, edges, *, allow_silent_outputs=()):
     print("cancelled arrivals", cancelled)
 
 
-def answers(path, seeds, arms, chosen):
+def answers(path, seeds, arms, chosen, *, offsets=None):
     take = rows(path / "results.tsv")
     hits, quiet, other = (Counter() for _ in range(3))
     for s, d in product(seeds, range(4)):
@@ -69,7 +69,7 @@ def answers(path, seeds, arms, chosen):
             reference = []
             for i, c in enumerate(cycle):
                 count = cycle[:i].count(c)
-                t = 1 + 320*98000 + 50000 + i*100000
+                t = 1 + 320*98000 + 50000 + i*100000 + (0 if offsets is None else offsets[arm])
                 initial = None
                 for b, a in product(LIGHT, variants):
                     row = next(take)
@@ -97,8 +97,8 @@ def answers(path, seeds, arms, chosen):
     return hits, quiet, other
 
 
-def score(path, seeds, arms, chosen):
-    hits, quiet, other = answers(path, seeds, arms, chosen)
+def score(path, seeds, arms, chosen, *, offsets=None):
+    hits, quiet, other = answers(path, seeds, arms, chosen, offsets=offsets)
     totals, full = {}, Counter()
     print("training plan, full by light, total, single, quiet and competing by light")
     for a in arms + (BLOCKS if chosen else []):

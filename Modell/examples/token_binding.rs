@@ -56,14 +56,8 @@ impl Default for VisualParameters {
     }
 }
 
-fn with_visual_parameters(
-    seed: u64,
-    coverage: bool,
-    strong: bool,
-    width: usize,
-    visual: VisualParameters,
-) -> Result<(Model, TokenPorts)> {
-    let model = Model::with_sensor(
+fn visual_tissue(seed: u64, visual: VisualParameters) -> Result<Model> {
+    Model::with_sensor(
         ModelConfig {
             seed,
             keyboard: KeyboardLayout::Ad,
@@ -80,7 +74,17 @@ fn with_visual_parameters(
             coding: SpikeCoding::Deterministic,
             ..Default::default()
         },
-    )?;
+    )
+}
+
+fn with_visual_parameters(
+    seed: u64,
+    coverage: bool,
+    strong: bool,
+    width: usize,
+    visual: VisualParameters,
+) -> Result<(Model, TokenPorts)> {
+    let model = visual_tissue(seed, visual)?;
     let net = model.network();
     let eligible = |id| {
         let n = net.neuron(id).unwrap();

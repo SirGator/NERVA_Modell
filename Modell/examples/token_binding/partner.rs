@@ -1,6 +1,8 @@
 //! Infer a reference from the late activity of connected excitatory cells.
 //! Input port identities are used only for the prescribed controls and audit.
 use super::*;
+#[path = "echo.rs"]
+pub(crate) mod echo;
 #[path = "bridge.rs"]
 pub(crate) mod bridge;
 #[path = "partner_current.rs"]

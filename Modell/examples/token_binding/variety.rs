@@ -140,6 +140,11 @@ pub(super) fn run(args: &[String]) -> Result<()> {
         return imprint::neighbor::order_light::formed::run(tail);
     }
     if let [cmd, tail @ ..] = args
+        && cmd == "echo"
+    {
+        return imprint::neighbor::order_light::release::partner::echo::run(tail);
+    }
+    if let [cmd, tail @ ..] = args
         && cmd == "bridge"
     {
         return imprint::neighbor::order_light::release::partner::bridge::run(tail);
