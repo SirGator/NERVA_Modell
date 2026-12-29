@@ -29,13 +29,24 @@ impl Model {
         amplitude: f32,
     ) -> Result<()> {
         let (target, drive) = ports.drive(token, amplitude)?;
-        if !self.is_core(target) || drive <= 0. || offset_us >= WINDOW_US {
-            return Err("expected positive token drive in the next core window".into());
+        self.schedule_core_pulse(target, offset_us, drive)
+    }
+
+    /// Enqueue an experimental current on one processing cell through the
+    /// same scheduler as the fixed symbol ports, without rebinding a port.
+    pub fn schedule_core_pulse(
+        &mut self,
+        target: NeuronId,
+        offset_us: u64,
+        drive: f32,
+    ) -> Result<()> {
+        if !self.is_core(target) || !drive.is_finite() || drive <= 0. || offset_us >= WINDOW_US {
+            return Err("expected positive drive in the next core window".into());
         }
         let time = self
             .next_start
             .checked_add(offset_us)
-            .ok_or("token time overflow")?;
+            .ok_or("core pulse time overflow")?;
         self.simulation
             .schedule_external_input(SimTime(time), target, drive)?;
         Ok(())

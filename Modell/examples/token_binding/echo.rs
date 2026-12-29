@@ -1,6 +1,8 @@
 //! Build previously absent symbol pathways from delayed feedback of
 //! an observed output. Only the environment sees the emitted token.
 use super::*;
+#[path = "exploration.rs"]
+pub(crate) mod exploration;
 use crate::{NeuronRole, visual_tissue};
 use std::cmp::Reverse;
 
@@ -107,16 +109,26 @@ fn symbol(x: Option<usize>) -> String {
 }
 
 fn explore(
-    mut g: Model,
+    g: Model,
     p: &TokenPorts,
     seed: u64,
     arm: &str,
     events: &mut impl Write,
     choices: &mut impl Write,
 ) -> Result<Probe> {
-    // Diagnostic injection into the existing output cells. The assignment
-    // of the four ordinary input and output ports never changes.
-    let motors = g.bind_token_ports(p.outputs().to_vec(), p.inputs().to_vec())?;
+    let study = exploration::Drive::scheduled(seed, arm);
+    calibrate_ports(g, p, study, events, choices)
+}
+
+fn calibrate_ports(
+    mut g: Model,
+    p: &TokenPorts,
+    mut study: exploration::Drive<'_>,
+    events: &mut impl Write,
+    choices: &mut impl Write,
+) -> Result<Probe> {
+    let seed = study.seed;
+    let arm = study.arm;
     let blank = image(0, 0, 0)?;
     let config = Presentation {
         picture_us: 0,
@@ -135,15 +147,14 @@ fn explore(
         })
         .collect::<Vec<_>>();
     for k in 0..PROBES {
-        let impulse = CYCLE[k % CYCLE.len()];
-        let now = present_symbol(&mut g, &blank, &motors, Some(impulse), config)?;
+        let (now, impulse) = study.present(&mut g, p, &blank, k)?;
         let first = f.increment(&g, now, 50_000)?;
         let ys = f.sites[4..]
             .iter()
             .map(|s| first[s.row])
             .collect::<Vec<_>>();
-        let out = emitted(&ys);
-        let feedback = response(arm, k, out);
+        let out = study.winner(&ys);
+        let feedback = response(study.feedback, k, out);
         let now = present_symbol(&mut g, &blank, p, feedback, config)?;
         let last = f.increment(&g, now, 50_000)?;
         for (pool, &y) in sites.iter_mut().zip(&ys) {

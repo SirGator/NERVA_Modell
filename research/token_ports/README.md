@@ -98,6 +98,9 @@ Bei [Erkundung und Rückmeldung eigener Ausgaben](refinement-echo.md)
 entstehen alle 160 fehlenden direkten Zeichenverbindungen. 6.474
 von 7.680 Bildpositionen gelingen vollständig. Mit verschobener
 Rückmeldung gelingen 6.626 in der vorhergesagten Gegenrichtung.
+Bei [ungerichteter Anregung im Inneren](refinement-explore.md)
+entstehen je nach Häufigkeit bis zu 63 von 80 richtigen Kontakten.
+Bei 1/32 sind alle 62 gebildeten Kontakte richtig und schwächer als 0,25.
 Der Beispielcode verwendet das Framework ab
 [8d7df97](https://github.com/SirGator/NERVA/commit/8d7df97).
 

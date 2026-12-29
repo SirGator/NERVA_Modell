@@ -74,10 +74,10 @@ def projected(x, y):
     return cov/sqrt(q), f32(max(0., min(f32(.35), cov/q)))
 
 
-def growth(path, ports, signals):
+def growth(path, ports, signals, *, seeds=SEEDS, conditions=CONDITIONS, file="growth.tsv"):
     learned, pools, ranges = {}, {}, []
     matches, rotated, counts = Counter(), Counter(), Counter()
-    for r in rows(path / "growth.tsv"):
+    for r in rows(path / file):
         key = s, a, j = int(r["seed"]), r["arm"], int(r["target"])
         i = ports[s][4:].index(j)
         ids = list(map(int, r["eligible"].split(",")))
@@ -103,10 +103,10 @@ def growth(path, ports, signals):
         matches[a] += chosen == ports[s][i]
         rotated[a] += chosen == ports[s][(i+1) % 4]
         counts[a] += chosen is not None
-    require(set(learned) == {(s, a, j) for s, a in product(SEEDS, CONDITIONS) for j in ports[s][4:]},
+    require(set(learned) == {(s, a, j) for s, a in product(seeds, conditions) for j in ports[s][4:]},
             "missing proposal")
     print("eligible range", min(ranges), max(ranges))
-    for a in CONDITIONS:
+    for a in conditions:
         print(a, "formed", counts[a], "matching", matches[a], "rotated", rotated[a])
     return learned, matches
 
