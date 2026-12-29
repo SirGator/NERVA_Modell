@@ -359,8 +359,14 @@ fn form(
     transform(&mut first, choices, arm, &f.sites);
     f.record = Some(first);
     let mut links = residual::level(f, 1. / 16.)?;
-    if arm == "random" {
-        links = f.randomized(g, &links, t.seed ^ ((t.swap as u64) << 32));
+    if matches!(arm, "random" | "local-e" | "local-i") {
+        let random = f.randomized(g, &links, t.seed ^ ((t.swap as u64) << 32));
+        // The label names the group kept local. Swap its complement.
+        links = match arm {
+            "local-e" => polarity::swap(g, &links, &random, Polarity::Inhibitory)?,
+            "local-i" => polarity::swap(g, &links, &random, Polarity::Excitatory)?,
+            _ => random,
+        };
     }
     Series::new(g, &links, p)
 }

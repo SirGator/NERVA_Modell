@@ -110,6 +110,9 @@ Im [Bildtest nach der Erkundung](refinement-transfer.md) entstehen
 Der [getrennte Tausch von Kontakten und Zuständen](refinement-density.md)
 zeigt bei 1/32 einen Gewinn von 1.065 Lösungen auf 23 der 40 Graphen.
 Die geforderte Zahl von 26 Siegen wird verfehlt.
+Bei [256 Erkundungen mit anschließender Partnerwahl](refinement-circuit.md)
+entstehen 160 von 160 Zeichenverbindungen. Die lokale Wahl
+erregender Bildquellen trägt den Hauptteil der 6.263 Lösungen.
 Der Beispielcode verwendet das Framework ab
 [8d7df97](https://github.com/SirGator/NERVA/commit/8d7df97).
 

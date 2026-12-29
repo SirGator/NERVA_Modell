@@ -6,6 +6,7 @@ use super::*;
 pub(super) enum Design {
     Transfer,
     Density,
+    Circuit,
 }
 
 impl Design {
@@ -13,6 +14,7 @@ impl Design {
         let (divisor, alternate) = match (self, seed) {
             (Self::Transfer, 22701..=22740) => (8, ("sparse", 32, "echo")),
             (Self::Density, 22741..=22780) => (32, ("dense", 8, "echo")),
+            (Self::Circuit, 22781..=22820) => (32, ("short", 32, "echo")),
             _ => return Err("unexpected exploration split".into()),
         };
         Ok([
@@ -62,7 +64,12 @@ pub(super) fn run(args: &[String], design: Design) -> Result<()> {
     let mut runs = Vec::new();
     for (arm, d, feedback) in conditions {
         let mut drive = Drive::new(seed, arm, Stimulus::Hidden(d, 0.));
-        drive.length = 128;
+        let n = if design == Design::Circuit && arm != "short" {
+            256
+        } else {
+            128
+        };
+        drive.length = n;
         drive.feedback = feedback;
         let probe = calibrate_ports(
             origin.diagnostic_fork()?,
@@ -71,7 +78,7 @@ pub(super) fn run(args: &[String], design: Design) -> Result<()> {
             &mut events,
             &mut choices,
         )?;
-        assert_eq!(probe.state.next_observation_us(), 12_800_001);
+        assert_eq!(probe.state.next_observation_us(), 100_000 * n as u64 + 1);
         for &(x, y, w) in &probe.normalized {
             writeln!(strength, "{seed}\t{arm}\t{}\t{}\t{w}", y.0, x.0)?;
         }
@@ -91,6 +98,22 @@ pub(super) fn run(args: &[String], design: Design) -> Result<()> {
     eprintln!("seed\tswap\tarm\tports\tweight\tcontacts\tweights\tcancelled");
     for shift in 0..4 {
         let t = trial(cycle, shift, seed);
+        if design == Design::Circuit {
+            for ((arm, _, _), r) in conditions.iter().zip(&runs) {
+                train(t, &r.state, &p, arm, &constant(&r.links), &mut audit)?;
+            }
+            for (arm, contacts) in [
+                ("correlation", main.normalized.as_slice()),
+                ("empty", &[]),
+                ("fixed", &assigned),
+                ("random", &fixed),
+                ("local-e", &fixed),
+                ("local-i", &fixed),
+            ] {
+                train(t, &main.state, &p, arm, contacts, &mut audit)?;
+            }
+            continue;
+        }
         for ((arm, _, _), r) in conditions.iter().zip(&runs) {
             train(t, &r.state, &p, arm, &r.normalized, &mut audit)?;
         }

@@ -17,7 +17,7 @@ fn signs(g: &Model, field: &Field, edges: &[Contact]) -> Vec<Vec<Polarity>> {
 
 /// Replace the members of one polarity only, within the same site and
 /// rank. A short matched prefix invalidates the intervention.
-fn swap(
+pub(in super::super) fn swap(
     g: &Model,
     base: &[Contact],
     replacements: &[Contact],

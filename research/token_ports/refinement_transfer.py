@@ -26,10 +26,14 @@ EXTRA = ["events.tsv", "growth.tsv", "strength.tsv", "ports.tsv", "partners.tsv"
 
 def run(folder, jobs, *, density=False):
     seeds, _, _ = settings(density)
+    simulate(folder, jobs, seeds, "density" if density else "transfer")
+
+
+def simulate(folder, jobs, seeds, design):
     subprocess.run(["cargo", "build", "--release", "--locked", "--example", "token_binding"],
                    cwd=MODEL, check=True)
     collect(folder, seeds, lambda s: [
-        "--four", "--local", "refinement", "variety", "explore", "density" if density else "transfer", str(s),
+        "--four", "--local", "refinement", "variety", "explore", design, str(s),
         *(str((folder/str(s)/t).resolve()) for t in EXTRA)], jobs, compact=True)
     for name in EXTRA:
         pack(folder, seeds, name, True)
@@ -75,9 +79,9 @@ def histories(path, seeds, conditions, arms, density):
     return p, plans, matches
 
 
-def identical(path, p, plans, seeds):
+def identical(path, p, plans, seeds, arm="constant"):
     # Same state and all four chosen contacts as the prescribed network.
-    equal = {s for s in seeds if all(plans[s, "constant", y] == (x, f32(.35))
+    equal = {s for s in seeds if all(plans[s, arm, y] == (x, f32(.35))
                                     for x, y in zip(p[s][:4], p[s][4:]))}
     print("constant should match prescribed on", len(equal), "graphs")
     for file in ("edges.tsv", "partners.tsv", "results.tsv"):
@@ -90,8 +94,8 @@ def identical(path, p, plans, seeds):
             if last != key:
                 require(not pending, "unpaired controls")
                 last = key
-            if r["arm"] in ("constant", "check-constant"):
-                pending.append(dict(r, arm=r["arm"].replace("constant", "fixed")))
+            if r["arm"] in (arm, "check-"+arm):
+                pending.append(dict(r, arm=r["arm"].replace(arm, "fixed")))
             if r["arm"] in ("fixed", "check-fixed"):
                 require(pending and pending.pop(0) == r, "control diverged on identical contacts")
         require(not pending, "incomplete prescribed control")
