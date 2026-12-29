@@ -55,7 +55,7 @@ def parse(s):
     return tuple(map(int, s.split(","))) if s else ()
 
 
-def recording(path, seeds, arms, file="results.tsv", *, schedule=None):
+def recording(path, seeds, arms, file="results.tsv", *, schedule=None, feedback=None):
     ports, hidden, series, winners = {}, {}, {}, {}
     for r in rows(path/"ports.tsv"):
         s = int(r["seed"])
@@ -81,7 +81,12 @@ def recording(path, seeds, arms, file="results.tsv", *, schedule=None):
             require(len(y) == 4 and all(isfinite(x) and x >= 0 for x in y), "motor observation")
             hi, second = sorted(y, reverse=True)[:2]
             winner = y.index(hi) if f32(hi-second) > f32(1e-5) else None
-            require(index(r["emitted"]) == winner == index(r["returned"]), "unmatched return")
+            returned = winner
+            if feedback and winner is not None:
+                returned = {"echo": winner, "shift": (winner+1) % 4,
+                            "independent": CYCLE[(k+1) % 16]}[feedback[a]]
+            require(index(r["emitted"]) == winner and index(r["returned"]) == returned,
+                    "unmatched return")
             chosen[winner] += 1
             x = {}
             for pair in filter(bool, r["x"].split(",")):

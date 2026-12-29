@@ -1,6 +1,8 @@
 //! Explore without selecting a motor winner. The previous scheduled
 //! experiment uses the same event path with its original exact tie rule.
 use super::*;
+#[path = "transfer.rs"]
+mod transfer;
 
 const MODES: [(&str, Stimulus); 12] = [
     ("dark", Stimulus::Dark),
@@ -134,10 +136,12 @@ impl<'a> Drive<'a> {
 }
 
 pub(crate) fn run(args: &[String]) -> Result<()> {
-    if let [cmd, tail @ ..] = args
-        && cmd == "gain"
-    {
-        return gain(tail);
+    if let [cmd, tail @ ..] = args {
+        match cmd.as_str() {
+            "gain" => return gain(tail),
+            "transfer" => return transfer::run(tail),
+            _ => (),
+        }
     }
 
     let [s, ports] = args else {

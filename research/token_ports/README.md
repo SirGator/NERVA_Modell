@@ -104,6 +104,9 @@ Bei 1/32 sind alle 62 gebildeten Kontakte richtig und schwächer als 0,25.
 Bei [128 Beobachtungen und einem starken inneren Zufluss](refinement-gain.md)
 finden 19 von 20 Netzen alle vier Partner ohne vorgegebenen Ausgang.
 Eine korrelationsabhängige Stärke hebt 44 richtige Verbindungen über 0,25.
+Im [Bildtest nach der Erkundung](refinement-transfer.md) entstehen
+158 von 160 richtigen Zeichenverbindungen. Die Hauptbedingung löst
+5.185 von 7.680 Bildpositionen und verfehlt das Ziel.
 Der Beispielcode verwendet das Framework ab
 [8d7df97](https://github.com/SirGator/NERVA/commit/8d7df97).
 

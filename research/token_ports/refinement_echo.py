@@ -111,7 +111,7 @@ def growth(path, ports, signals, *, seeds=SEEDS, conditions=CONDITIONS, file="gr
     return learned, matches
 
 
-def partners(path, ports, proposals):
+def partners(path, ports, proposals, *, seeds=SEEDS, arms=ARMS):
     who, matched, rotated, copied, silent = {}, Counter(), Counter(), Counter(), Counter()
     for r in rows(path / "partners.tsv"):
         key = s, d, a, dst = int(r["seed"]), int(r["swap"]), r["arm"], int(r["target"])
@@ -121,7 +121,7 @@ def partners(path, ports, proposals):
         elif a == "empty":
             source, w = None, 0.
         else:
-            source, w = proposals[s, a if a in CONDITIONS else "echo", dst]
+            source, w = proposals[s, a if (s, a, dst) in proposals else "echo", dst]
         require(key not in who and index(r["source"]) == source and 0 <= f32(r["weight"]) <= w,
                 "changed growth assignment")
         choices = {}
@@ -142,14 +142,14 @@ def partners(path, ports, proposals):
         copied[a] += selected is not None and selected == source
         silent[a] += selected is None
         who[key] = selected
-    require(set(who) == {(s, d, a, j) for s, d, a in product(SEEDS, range(4), ARMS)
+    require(set(who) == {(s, d, a, j) for s, d, a in product(seeds, range(4), arms)
                          for j in ports[s][4:]}, "missing comparison")
-    for a in ARMS:
+    for a in arms:
         print(a, "partner matches", matched[a], "rotated", rotated[a],
               "new contact selected", copied[a], "own", silent[a])
 
 
-def counterfactual(path):
+def counterfactual(path, *, seeds=SEEDS):
     counts = Counter()
     for r in rows(path / "results.tsv"):
         if r["arm"] == "shift":
@@ -157,7 +157,7 @@ def counterfactual(path):
             i = int(r["index"])
             counts[int(r["seed"]), int(r["light"]), i] += (
                 winner(read_trace(r, "out")) == target and int(r[f"spikes{target}"]) > 0)
-    return {s: sum(counts[s, b, i] == 4 for b, i in product(LIGHT, range(48))) for s in SEEDS}
+    return {s: sum(counts[s, b, i] == 4 for b, i in product(LIGHT, range(48))) for s in seeds}
 
 
 def check_fixed(path, ports, proposals):
