@@ -18,6 +18,8 @@ Ansichten sagt das Netz alle Folgen richtig voraus.** Die nächste
 Gegenprobe sollte zuerst klären, wie die Folge aus den Zwischenzellen
 gelernt und ausgelesen wird.
 
+[Neuer Test mit 480 Lampennetzen](sensory_model/cerebellum_test.md) ·
+[Versuche am regulären Sehmodell](REGIONEN_TEST.md) ·
 [Originalmessungen](sensory_organization/results/effects.json.gz) ·
 [Neue Nachzählung](sensory_model/cerebellum.py) ·
 [Geprüfte Beweise in Lean](sensory_model/Cerebellum.lean) ·

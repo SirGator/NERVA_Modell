@@ -9,6 +9,9 @@ ist die wichtigste überprüfbare Idee die zeitgerechte Vorhersage
 einer Handlung in ihrem jeweiligen Kontext. Eine dreischichtige
 Anordnung allein erfüllt diese Anforderung noch nicht.
 
+**Neue Experimente** · [Kleinhirn, Basalganglien, Thalamus und präfrontale Funktion](REGIONEN_TEST.md) ·
+[Zeitliche Organisation auf vier Netzteilen](REGIONEN_TEST.md#4-reichen-64-gezielt-veränderte-zellen)
+
 Forschungsstand 30. Dezember 2026 · [Graphen und Beweise](sensory_model/region_paths.md) ·
 [Kleinhirn und Lampenversuch](KLEINHIRN_MATHEMATIK.md) ·
 [Tastenauswahl nach zwei Bildfolgen](sensory_model/visual_paths.md) ·

@@ -4,6 +4,7 @@
 
 Stand 30. Dezember 2026 · [Forschungsziel](SENSORY_LANGZEITFORSCHUNG_GOAL.md) ·
 [Debian-Protokoll](SENSORY_DESKTOP_RESEARCH.md) ·
+[Zeitfenster, Auswahl und Arbeitsgedächtnis](REGIONEN_TEST.md) ·
 [Vorab festgelegte Vergleiche](sensory_model/SENSORY_DIAGNOSE_PLAN.md)
 
 **Der wichtigste Befund ist eine Lücke zwischen Bedarf und möglicher
