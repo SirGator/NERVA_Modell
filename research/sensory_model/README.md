@@ -15,6 +15,10 @@ weichen die Kernimpulse im hippocampalen Profil zunächst bei
 219 von 1.152 Bildern von der Kontrolle ab. Nach fünf Sekunden
 Ruhe stimmt die gesamte geprüfte Impulsfolge in beiden Profilen
 mit der Kontrolle überein.
+Beim [Zurücksetzen der kurzfristigen Freisetzung](visual_release.md)
+auf beiden Seiten ändern sich viele einzelne Antworten.
+Nach 100 ms bleiben 200 der 219 Unterschiede im Kern
+bestehen. Bei 20 anderen Bildern kommt einer hinzu.
 
 Mit `--continuous` lässt sich auch die gelernte Bedeutung der
 Fragebilder umkehren und anschließend zurücklernen. Die

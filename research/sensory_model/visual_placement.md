@@ -113,6 +113,11 @@ prüfen wir mit [Aufgaben mit bekannter Lösung](question_paths.md).
 Aus gleichen Antworten auf die hier geprüften Bilder lässt sich
 keine vollständige Löschung einer Erfahrung ableiten.
 
+Im [Folgeversuch zur kurzfristigen Freisetzung](visual_release.md)
+setzen wir auf beiden Seiten gezielt den dynamischen Zustand
+der inneren Kontakte zurück. Nach 100 ms bleiben bei
+200 der 219 Bilder Unterschiede im Kern messbar.
+
 ## Kontrolle und Nachrechnung
 
 Die 24 Starts 31620 bis 31643 sind die Vergleichseinheiten. Beide
