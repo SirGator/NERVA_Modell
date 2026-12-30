@@ -126,6 +126,9 @@ Die schwache und die starke Hemmung haben hier unterschiedliche
 Fehler. Im [nächsten Versuch](TIMING_WEIGHTS_PLAN.md)
 prüfen wir, ob sich die Wirkung durch Verschieben der
 erlernten Gewichte bei gleicher Gewichtssumme verändert.
+Die [Ergebnisse auf acht weiteren Starts](timing_weights.md)
+zeigen einen stärkeren Effekt der Zuordnung am Eingang als
+bei den inneren Kontakten.
 
 ## Nachrechnung
 

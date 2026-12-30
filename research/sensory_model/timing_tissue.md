@@ -137,6 +137,9 @@ Das Zurücksetzen derselben Gruppe auf die anfänglichen 0,04
 zieht ihn dagegen vor. Der Motor bleibt in allen zehn Messungen
 derselbe. Der [Versuchsplan](TIMING_WEIGHTS_PLAN.md) erklärt
 die Vergleichsbedingungen und die Grenzen der Aussage.
+In der [Auswertung aller acht Starts](timing_weights.md)
+führt das Verschieben am Eingang zu 173 verlorenen und 29
+neu rechtzeitigen Folgen. Innen sind es zwölf und acht.
 
 [Schaltung](timing_tissue.py) · [Test an gespeicherten Modellen](test_timing_tissue.py) ·
 [Versuch mit gleichen Zellzahlen](timing_pairs.py) · [Unabhängige Nachrechnung](audit_timing_pairs.py)

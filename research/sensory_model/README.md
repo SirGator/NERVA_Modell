@@ -133,6 +133,10 @@ Auf [20 neuen Starts](timing_pairs_confirmation.md) bestätigt
 sich die Umkehrung. Bei 22 gleichzeitigen Störimpulsen hilft
 Lernen bei 0,10 auf allen 20 Starts. Bei 0,13 erreichen die
 festen Kontakte auf allen 20 Starts häufiger den richtigen Zeitpunkt.
+Beim [Verschieben gelernter Gewichte](timing_weights.md)
+auf einer Kopie fallen 144 von 935 rechtzeitigen Auslösungen
+in der Bilanz weg, wenn sich die Zuordnung am Eingang ändert.
+Beim Verschieben im Inneren sind es vier.
 
 Für räumliche Bildmuster untersuchen wir in der Vorstufe die
 [Wirkung einzelner Störpixel](retinal_field.md).
