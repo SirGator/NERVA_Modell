@@ -69,6 +69,7 @@ In diesen Versuchen gibt es keine vorgegebene korrekte Taste.
 | [Freisetzung zurücksetzen](visual_release.md) und [Zellzustände übertragen](visual_cell.md) | Bei gleichen Gewichten reproduzieren kurzzeitige Ströme und Schwellenanpassung im hippocampalen Profil 177 von 220 unterschiedlichen Kernantworten. Die Spannung allein reproduziert 37. Die ursprüngliche Nachwirkung verschwindet nach fünf Sekunden. |
 | [Lernregel und Pause](visual_rules.md) | Nach dem letzten Bild änderten sich in einer halben Sekunde ohne Impulse 5.944 Gewichte im kortikalen und 3.432 im hippocampalen Profil, summiert über je 24 Starts. Das Löschen der kurzfristigen Spuren verhinderte diese Änderungen. |
 | [Hemisphären und innere Verschaltung](visual_hemispheres.md) | 672 Schaltungen mit 1, 2, 3, 4, 6, 8 oder 16 Teilen und der räumlichen Referenz durchliefen beide Übungsreihenfolgen. Keiner der vier geplanten Vergleiche erreichte den geforderten Erhalt. |
+| [Kleine Gewichtsänderungen im VGA-Gast](visual_guest.md) | Bei einem Start gingen alle Beiträge durch Rundung verloren. Mit Restbeträgen änderten sich 524 Endgewichte. Die Tastenauswahl blieb gleich. |
 
 ### Welche Regionen lohnen sich?
 

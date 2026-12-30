@@ -44,6 +44,11 @@ einem Teil elf. Im hippocampalen Profil sind es 18 und 15.
 Keiner der vier geplanten Vergleiche erreicht die vorab
 geforderte Verbesserung.
 
+Der [Gastversuch](visual_guest.md) zeigt an einem Start, wie sich
+eine fehlende Neuromodulation und ein Rundungsverlust unterscheiden
+lassen. Mit der vorhandenen Restbetragsrechnung änderten sich 524
+Endgewichte. Die Tastenauswahl blieb in allen 40 Fenstern gleich.
+
 Mit `--continuous` lässt sich auch die gelernte Bedeutung der
 Fragebilder umkehren und anschließend zurücklernen. Die
 [Anleitung mit drei Modellständen](continuous.md) zeigt den

@@ -19,6 +19,10 @@ Der [Versuch mit Hemisphären](visual_hemispheres.md) prüft
 getrennt, wie eine zweite Bildfolge den Erhalt der ersten
 beeinflusst.
 
+Im [VGA-Gast](visual_guest.md) kann bei anderer Sensorik sogar ein
+aktives Lernsignal an markierten Kontakten vorliegen, während die
+Gewichte wegen der Rundung unverändert bleiben.
+
 [Versuchsplan](VISUAL_RULES_PLAN.md) · [Modell](../../Modell/README.md) ·
 [Ablauf](../examples/visual_placement/rules.rs) ·
 [Messdaten](results/visual-rules.jsonl.xz) · [Werte je Start](results/visual-rules-estimates.json.gz) ·
@@ -119,7 +123,8 @@ Bildprüfungen einschließlich der schwarzen Kontrollen sowie
 7.107.840 Gewichtswerte. Alle schwarzen Prüfbilder blieben still.
 Für eine erneute Simulation aller 288 Modelle kann man die zweite
 Zeile mit Python um `--binary target/release/examples/visual_placement`
-ergänzen.
+ergänzen. Bei der Wiederholung stimmten alle 288 Simulationen mit
+dem Archiv überein.
 
 ```sh
 export OPENBLAS_NUM_THREADS=1

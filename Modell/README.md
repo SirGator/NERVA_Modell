@@ -178,6 +178,10 @@ je Kontakt für spätere Schritte. Die automatische Auswahl verwendet
 weiterhin die direkte Aktualisierung. Die Beobachtung ist von der
 Regelwahl unabhängig.
 
+Der [Vergleich am VGA-Gast](../research/sensory_model/visual_guest.md)
+zeigt die Auswertung für die direkte und die akkumulierte Speicherung
+mit denselben Bildern. Die Nachrechnung läuft auch ohne QEMU.
+
 ## Neuronalen Zustand direkt fortsetzen
 
 Nach einem erfolgreich abgeschlossenen Modellfenster kann der Host den
