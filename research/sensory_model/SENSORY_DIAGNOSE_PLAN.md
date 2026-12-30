@@ -163,3 +163,49 @@ Der Ortseffekt umfasst Adaptation, Eingangsverschaltung und
 zeitliche Reaktion. Andere belegte Pixel können die Zuordnung der
 Poisson-Ereignisse verändern. Die verschobenen Reize sind keine
 neuen Anwendungen, die Ausgabe ist kein Test auf richtige Bedienung.
+
+## E. Wo entsteht die verbleibende Ausgabedifferenz?
+
+Diese Ergänzung folgt **nach** den ersten Vergleichen der
+Motorgewichte in C. In 39 von 48 unterschiedlichen Antworten der
+23 Starts blieben beide Ausgaben beim Wechsel der Motorprojektion
+bestehen. Das kann an der Bildprojektion, der rekurrenten Verschaltung,
+dem übrigen Zustand oder ihrem Zusammenspiel liegen.
+
+Kreuze in der Paarregel für jede Reihenfolge nach der Ruhezeit die
+Herkunft von vier Bestandteilen auf unabhängigen eingefrorenen Kopien.
+
+1. Gewichte von den Rezeptoren in den Kern.
+2. Gewichte zwischen den Kernzellen.
+3. Gewichte vom Kern zu den Motorzellen.
+4. Gesamter sonstiger Zustand des Empfängers.
+
+Jeder Bestandteil stammt aus dem Verlauf mit Gewichtslernen in
+beiden Blöcken oder aus der Kontrolle ohne Gewichtslernen. Das gibt
+16 Kombinationen je Probe. Darin sind die beiden ursprünglichen
+Zustände und die zwei Motorvergleiche bereits enthalten.
+Vergleiche bei den bisherigen Starts 31900 bis 31923 alle bereits
+vorliegenden Antworten und Gewichte exakt mit C. Diese Gruppe dient
+der Aufklärung des Befunds. Zusätzlich werte 32200 bis 32211 mit
+denselben vier Schaltungen **getrennt** und ohne Auswahl anhand der
+Reaktion aus. Jeder Start umfasst wieder 24 Bildprüfungen je
+Schaltung und separat die Schwarzproben. Kein Rückgriff auf Gastdaten.
+
+Primär pro unterschiedlicher Ausgangsantwort zählen, ob die
+gewählten Tasten in **allen 16 Kombinationen** allein der Herkunft
+eines Bestandteils folgen. Bei identischen Endpunkten ist diese
+Zuordnung unzulässig. Falls kein einzelner Bestandteil genügt, zähle
+die Antwort als abhängig von mehreren Faktoren. Zusätzlich alle
+Fälle erfassen, in denen ein einzelner Wechsel bei mindestens einer
+Einstellung der anderen drei Faktoren die Wahl beeinflusst.
+Das schließt gleiche Endpunkte und dritte Antworten ein.
+Den Motorwechsel je Hintergrund auf unveränderte Kernimpulse
+prüfen. Die erste Auswertung umfasst die komplette Kanalauswahl,
+eine zweite nur die gewöhnlichen Tasten ohne Modifikatoren.
+Berichte Anzahlen je Start und Schaltung sowie die Zahl der Starts
+mit Effekten. Bei leerem Nenner keine Erfolgsrate angeben.
+
+Die Intervention misst die Abhängigkeit der unmittelbaren Ausgabe
+von der Herkunft der Gewichte und vom Restzustand nach der Pause.
+Der Ort einer wirksamen Gewichtsänderung ist keine Aussage darüber,
+wo eine Aufgabe verstanden oder während der Übung gelernt wurde.
