@@ -12,6 +12,7 @@ Die erste Messung bestimmt, welche Unterschiede den Graphen erreichen.
 [Zwei zusätzliche Regionen](regions.md) ·
 [Plan für regionale Laufzeiten](TIMING_PLAN.md) · [Intervention auf 40 Starts](timing.md) ·
 [Zwei Bilder in umgekehrter Folge](order.md) ·
+[Vollständige Bildpaare](full_frames.md) · [Rückkehr einzelner Antworten](recovered.md) ·
 [Architekturauftrag][arch] · [Gewebeauftrag][tissue]
 
 ## Welche Bildwechsel sind wirklich neu?
