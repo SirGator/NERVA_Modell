@@ -92,10 +92,16 @@ def route(settings, decay, eyes, burst, demo, support):
         for t, x in burst.items():
             at = t + 7250 - offset
             pulses[at] = pulses.get(at, 0.0) + x @ contacts
-    pulses[7401] += demo @ decay[128:160, 192:224] * (settings["support"] / 8)
+    if demo.any():
+        pulses[7401] = pulses.get(7401, 0.0) + demo @ decay[128:160, 192:224] * (
+            settings["support"] / 8
+        )
     for t in eyes:
         pulses[t + 7300] = pulses.get(t + 7300, 0.0) + support[t]
-    return crossing(pulses, settings["threshold"], settings["integration"])
+    threshold = settings["threshold"]
+    if c := settings.get("competition"):
+        threshold = threshold + np.tile(np.linspace(-0.5, 0.5, 8) * c["span"], 4)
+    return crossing(pulses, threshold, settings["integration"])
 
 
 def relay(settings, decay, eyes, gates):
@@ -103,15 +109,19 @@ def relay(settings, decay, eyes, gates):
     for side, offset in enumerate(settings["paths"]):
         start = 224 + 128 * side
         dst = slice(start, start + 128)
-        src = slice(192 + side * 16, 208 + side * 16)
+        src = np.arange(16) + side * 16
+        keys = np.full(16, settings["drive"] / 16)
+        if c := settings.get("competition"):
+            keys[:8] = settings["drive"] / 8
+            keys[8:] = -c["inhibition"] / 8
+            if c["opposite"]:
+                src[8:] ^= 16
         image = np.diag(decay[:128, dst]) * settings["image"]
-        drive = decay[src, dst] * settings["drive"] / 16
+        drive = decay[192 + src, dst] * keys[:, None]
         arrivals = {t + 7700 - offset: x * image for t, x in eyes.items()}
         for t, x in gates.items():
             if x.any():
-                arrivals[t + 300] = (
-                    arrivals.get(t + 300, 0.0) + x[:, side * 16 : side * 16 + 16] @ drive
-                )
+                arrivals[t + 300] = arrivals.get(t + 300, 0.0) + x[:, src] @ drive
         for t, x in crossing(arrivals, 1.0, 220.0).items():
             if x.any():
                 if t not in out:

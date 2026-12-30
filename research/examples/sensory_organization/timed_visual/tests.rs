@@ -1,4 +1,80 @@
 use super::*;
+use nerva::core::Polarity;
+
+#[test]
+fn lateral_inhibition_changes_targets_but_preserves_every_degree() -> Result<()> {
+    let make = |opposite| {
+        graph::build(
+            31,
+            &Settings {
+                competition: Some(Competition {
+                    span: 0.21,
+                    inhibition: 0.85,
+                    opposite,
+                }),
+                ..Default::default()
+            },
+        )
+    };
+    let cross = make(true)?;
+    let same = make(false)?;
+    let mut shifted = 0;
+    let mut counts = [0_i32; CELLS];
+    for cell in GATE..RELAY {
+        let neuron = cross.network().neuron(NeuronId(cell as u64)).unwrap();
+        let offset = (cell - GATE) % 16;
+        assert_eq!(neuron.polarity() == Polarity::Inhibitory, offset >= 8);
+        assert!((neuron.threshold() - (1.175 + 0.03 * (offset % 8) as f32)).abs() < 1e-6);
+    }
+    for j in 0..graph::CONTACTS {
+        let id = SynapseId(j as u64);
+        let a = cross.network().synapse(id).unwrap();
+        let b = same.network().synapse(id).unwrap();
+        assert_eq!(a.post(), b.post());
+        assert_eq!(a.delay_us(), b.delay_us());
+        assert_eq!(a.weight(), b.weight());
+        assert_eq!(a.is_plastic(), b.is_plastic());
+        if a.pre() != b.pre() {
+            let source = a.pre().0 as usize;
+            let dst = a.post().0 as usize;
+            assert!((GATE..RELAY).contains(&source));
+            assert!((RELAY..CODE).contains(&dst));
+            assert_eq!(
+                cross.network().neuron(a.pre()).unwrap().polarity(),
+                Polarity::Inhibitory
+            );
+            assert_ne!((source - GATE) / 16, (dst - RELAY) / 128);
+            assert_eq!(source ^ 16, b.pre().0 as usize);
+            counts[source] += 1;
+            counts[b.pre().0 as usize] -= 1;
+            shifted += 1;
+        }
+    }
+    assert_eq!(counts, [0; CELLS]);
+    assert_eq!(shifted, 2048);
+    Ok(())
+}
+
+#[test]
+fn reject_invalid_competition_before_training() {
+    for (threshold, span, inhibition) in [
+        (0.8, 1.5, 0.7),
+        (1., -0.1, 0.7),
+        (1.2, 0.2, 1.7),
+        (2.9, 0.5, 0.7),
+    ] {
+        let cfg = Settings {
+            threshold,
+            competition: Some(Competition {
+                span,
+                inhibition,
+                opposite: true,
+            }),
+            ..Default::default()
+        };
+        assert!(graph::build(0, &cfg).is_err());
+    }
+}
 
 #[test]
 fn timing_changes_only_burst_delays_and_preserves_every_degree() -> Result<()> {

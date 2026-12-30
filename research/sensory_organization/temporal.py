@@ -139,14 +139,30 @@ def trace(t):
     return cells, patterns
 
 
+def same_config(v, w):
+    if isinstance(v, dict):
+        return (
+            isinstance(w, dict)
+            and v.keys() == w.keys()
+            and all(same_config(x, w[k]) for k, x in v.items())
+        )
+    if isinstance(v, list):
+        return (
+            isinstance(w, list)
+            and len(v) == len(w)
+            and all(same_config(x, y) for x, y in zip(v, w, strict=True))
+        )
+    if type(v) is float:
+        return type(w) in (float, int) and abs(v - w) <= 1e-6
+    return type(v) is type(w) and v == w
+
+
 def inspect(job, result):
     if result["seed"] != job["seed"] or result["cells"] != 640 or result["contacts"] != 15904:
         raise ValueError("wrong network")
     config = job["timed_visual"]
-    for k, v in config.items():
-        w = result["timed_visual"][k]
-        if abs(w - v) > 1e-6 if type(v) in (float, int) else v != w:
-            raise ValueError("wrong setting")
+    if not same_config(config, result["timed_visual"]):
+        raise ValueError("wrong setting")
     if len(result["weights"]) != 2:
         raise ValueError("missing weights")
     for group, learn in zip(result["weights"], ("learn_gate", "learn_response"), strict=True):

@@ -34,6 +34,16 @@ enum Timing {
     Long,
 }
 
+/// When present, each group of 16 has two banks on the same threshold
+/// gradient. Eight excite their own relay, eight inhibit one relay bank.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Competition {
+    span: f32,
+    inhibition: f32,
+    opposite: bool,
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 struct Settings {
@@ -52,6 +62,8 @@ struct Settings {
     depression: f32,
     learn_gate: bool,
     learn_response: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    competition: Option<Competition>,
 }
 
 impl Default for Settings {
@@ -71,6 +83,7 @@ impl Default for Settings {
             depression: 0.,
             learn_gate: true,
             learn_response: true,
+            competition: None,
         }
     }
 }
@@ -82,6 +95,12 @@ impl Settings {
             || !(0.1..=3.0).contains(&self.threshold)
             || !(0.01..=1.0).contains(&self.low)
             || !(self.low..=1.0).contains(&self.high)
+            || self.competition.as_ref().is_some_and(|c| {
+                !(0.0..=1.6).contains(&c.inhibition)
+                    || !(0.0..=1.5).contains(&c.span)
+                    || self.threshold - c.span / 2.0 < 0.1
+                    || self.threshold + c.span / 2.0 > 3.0
+            })
             || [self.image, self.drive, self.presence, self.support]
                 .iter()
                 .any(|x| !(0.0..=1.6).contains(x))

@@ -22,7 +22,13 @@ pub(super) const RESPONSE: std::ops::Range<usize> = 11776..15872;
 fn properties(i: usize, cfg: &Settings) -> (f32, f32, u64) {
     match i {
         0..EYE | BURST..GATE => (1., 200., 300),
-        GATE..RELAY => (cfg.threshold, cfg.integration, 32000),
+        GATE..RELAY => {
+            let offset = cfg
+                .competition
+                .as_ref()
+                .map_or(0., |c| c.span * ((i - GATE) % 8) as f32 / 7. - 0.5 * c.span);
+            (cfg.threshold + offset, cfg.integration, 32000)
+        }
         RELAY..CODE => (1., 220., 32000),
         MOTOR..CELLS => {
             let fraction = ((i - MOTOR) % POOL) as f32 / (POOL - 1) as f32;
@@ -45,7 +51,11 @@ fn neurons(seed: u64, cfg: &Settings) -> Result<Network> {
                 ((p / 10) % 8) as f32 * 0.1,
                 (p / 80) as f32 * 0.1,
             ),
-            Polarity::Excitatory,
+            if cfg.competition.is_some() && (GATE..RELAY).contains(&i) && (i - GATE) % 16 >= 8 {
+                Polarity::Inhibitory
+            } else {
+                Polarity::Excitatory
+            },
             None,
             NeuronConfig {
                 threshold,
@@ -113,7 +123,12 @@ fn relay(net: &mut Network, cfg: &Settings) -> Result<()> {
             let dst = RELAY + side * EYE + i;
             connect(net, i, dst, cfg.image, delay, false)?;
             for k in 0..16 {
-                connect(net, GATE + 16 * side + k, dst, cfg.drive / 16., 300, false)?;
+                let (from, weight) = match &cfg.competition {
+                    Some(c) if k >= 8 => (side ^ usize::from(c.opposite), c.inhibition / 8.),
+                    Some(_) => (side, cfg.drive / 8.),
+                    None => (side, cfg.drive / 16.),
+                };
+                connect(net, GATE + 16 * from + k, dst, weight, 300, false)?;
             }
         }
     }
