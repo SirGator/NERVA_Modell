@@ -20,6 +20,38 @@ class TemporalOrder(TestCase):
     def setUp(self):
         self.spec = designs()["circle-1200-35"]
 
+    def test_primary_pair_differs_only_by_afferent_timing(self):
+        from .order_balance import SEEDS as previous
+        from .order_confirmation import ORIENTATIONS, SEEDS, designs
+
+        self.assertFalse(set(SEEDS) & set(previous))
+        for t in ORIENTATIONS:
+            x, y = [
+                build(29001, 0, designs()[mode + "-" + t]) for mode in ("per_cell", "per_contact")
+            ]
+            x["layout"]["afferent_timing"] = "per_contact"
+            self.assertEqual(x, y)
+            self.assertEqual(len(x["probes"]), 337)
+            self.assertTrue(all(len(r["cue"]) == len(r["second"]) == 24 for r in x["lessons"]))
+            self.assertFalse(x["settings"]["inner_plastic"])
+            self.assertFalse(x["settings"]["eye_plastic"])
+
+    def test_two_orientations_count_as_one_start(self):
+        from .order_confirmation import MODES, ORIENTATIONS, SEEDS, compare
+
+        panel = {
+            s: {
+                m + "-" + t: {
+                    "ordered_new": {"adjacent": float(m == MODES[1] and t == ORIENTATIONS[1])}
+                }
+                for m in MODES
+                for t in ORIENTATIONS
+            }
+            for s in SEEDS
+        }
+        out = compare(panel, "new")
+        self.assertEqual((out["n"], out["mean"], out["coverage"]), (40, 0.5, 0.975))
+
     def test_exact_balance_and_controls(self):
         for v in VIEWS:
             first, last = Counter(), Counter()
