@@ -9,6 +9,7 @@ Die erste Messung bestimmt, welche Unterschiede den Graphen erreichen.
 [Erste Lernversuche](development.md) · [Reihenfolge und Vorimpuls](priming.md) ·
 [Innere Kontaktstärke](recruitment.md) · [Offene Suche](survey.md) ·
 [Prüfplan](PLAN.md) · [Ergebnisse auf 48 Starts](confirmation.md) ·
+[Zwei zusätzliche Regionen](regions.md) ·
 [Architekturauftrag][arch] · [Gewebeauftrag][tissue]
 
 ## Welche Bildwechsel sind wirklich neu?

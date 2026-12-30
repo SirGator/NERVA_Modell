@@ -17,6 +17,8 @@ def inspect(binary, seed, layout):
 
 def audit(x):
     h = x["layout"]["parts"]
+    if h not in (1, 2, 3, 4, 6, 8, 16):
+        raise ValueError("unrecognized partition")
     width = 480 // h
     rows = x["internal"]
     retina = x["afferents"]
@@ -31,16 +33,26 @@ def audit(x):
         "wrong compartment sizes",
     )
     require((x["cells"], x["contacts"]) == (640, 11520), "wrong total budget")
+    ports = x["layout"].get("ports", "distributed")
+    require(ports in ("distributed", "core", "relay"), "unknown ports")
+    compact = ports != "distributed"
+    if compact:
+        require(h == 4, "concentrated ports require four parts")
+    inputs = [16] * 240 + [0] * 240 if compact else [8] * 480
     require(
-        all(len(r) == len(set(r)) == 8 for r in retina)
+        all(len(r) == len(set(r)) == n for r, n in zip(retina, inputs, strict=True))
         and Counter(i for r in retina for i in r) == {i: 30 for i in range(128)},
         "wrong sensory contacts",
+    )
+    source = 240 if ports == "relay" else 0
+    expected_pool = (
+        {i: 2 for i in range(source, source + 240)} if compact else {i: 1 for i in range(480)}
     )
     for start in range(0, 32, 8):
         pool = motors[start : start + 8]
         require(
-            all(len(r) == 60 and sum(i % 5 == 4 for i in r) == 12 for r in pool)
-            and sorted(i for r in pool for i in r) == list(range(480)),
+            all(len(r) == len(set(r)) == 60 and sum(i % 5 == 4 for i in r) == 12 for r in pool)
+            and Counter(i for r in pool for i in r) == expected_pool,
             "wrong action contacts",
         )
     require(Counter(i for r in rows for i in r) == {i: 12 for i in range(480)}, "output degree")
@@ -63,6 +75,17 @@ def audit(x):
             reciprocal += int(t in rows[i])
         external.append(sum(i // width != dst for i in src))
     b = x["layout"]["bridges"]
+    timing = x["layout"].get("timing", "uniform")
+    require(timing in ("uniform", "split", "reverse", "interleaved"), "wrong timing")
+    if timing != "uniform" or "delays" in x:
+        delays = x.get("delays", [])
+        require(len(delays) == 480, "missing delays")
+        for t, slots in enumerate(delays):
+            arrival = 600
+            if t >= 240 and timing != "uniform":
+                quick = {"split": t < 360, "reverse": t >= 360, "interleaved": t % 10 < 5}
+                arrival = 240 if quick[timing] else 960
+            require(slots == [600] * (12 - b) + [arrival] * b, "wrong delay")
     if not x["layout"].get("labels_only"):
         require(external == [b] * 480, "contact quota")
         route = x["layout"]["route"]
@@ -72,6 +95,12 @@ def audit(x):
             for j in range(b):
                 if route == "pairs":
                     previous = dst ^ 1
+                elif route == "via":
+                    previous = (dst + 2) % 4 if j % 2 == 0 else 3 - dst
+                elif route == "separate":
+                    previous = (dst + 2) % 4
+                elif route == "cycle":
+                    previous = [3, 2, 0, 1][dst]
                 elif route == "reciprocal":
                     previous = (dst - (-1) ** j) % h
                 elif route == "spread":
@@ -86,7 +115,7 @@ def audit(x):
         for sources in reach:
             if middle in sources:
                 sources.update(reach[middle])
-    return {
+    result = {
         "graph": digest(rows),
         "signs": digest(signs),
         "sensory": digest(retina),
@@ -98,6 +127,19 @@ def audit(x):
         "proposals": x["trades"]["proposed"],
         "accepted": x["trades"]["accepted"],
     }
+    if compact:
+        result["delays"] = digest(x["delays"])
+        result["delay_counts"] = dict(
+            sorted(
+                (str(k), v) for k, v in Counter(time for row in x["delays"] for time in row).items()
+            )
+        )
+        result["bridges"] = digest([row[12 - b :] for row in rows])
+        result["local"] = digest([row[: 12 - b] for row in rows])
+        result["output_paths"] = sum(
+            i in reach[j] for j in (0, 1) for i in ((2, 3) if ports == "relay" else (0, 1))
+        )
+    return result
 
 
 def panel(binary, seed, layouts):
