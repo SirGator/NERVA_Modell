@@ -58,7 +58,7 @@ def graphs(binary, seed, designs):
     return out
 
 
-def evaluate(row, net):
+def evaluate(row, net, specificity=False):
     info = row["description"]
     spec = info["spec"]
     seed = info["seed"]
@@ -87,6 +87,11 @@ def evaluate(row, net):
         "align_before": future(final, inner["probes"][0][12:24]),
         "align_after": future(final, inner["probes"][-1][12:24]),
     }
+    if specificity:
+        from .specificity import measure, scores
+
+        evidence = scores(inner["probes"][0][12:24])
+        result["specific"] = measure(evidence, final) - measure(evidence, net["internal"])
     for i, shift in enumerate(spec["stagger"]):
         start = 25 + i * 12
         variants = [
@@ -107,7 +112,7 @@ def check_pause(active, paused):
         raise ValueError("future changes altered the past")
 
 
-def summarize_starts(blocks, seeds, variants):
+def summarize_starts(blocks, seeds, variants, *, specificity=False):
     starts = {}
     engines = set()
     for block, seed in zip(blocks, seeds, strict=True):
@@ -151,7 +156,7 @@ def summarize_starts(blocks, seeds, variants):
                         raise ValueError("different contact positions after continued development")
                     paused = by_name[name.replace("more-", "-")]["records"]
                     check_pause(raw["inner"], paused["inner"])
-            results[name] = evaluate(row, nets[t])
+            results[name] = evaluate(row, nets[t], specificity)
         starts[str(seed)] = {
             k.removesuffix("-ab"): {
                 f: mean((results[k][f], results[k[:-2] + "ba"][f])) for f in results[k]
@@ -162,6 +167,37 @@ def summarize_starts(blocks, seeds, variants):
     if len(engines) != 1:
         raise ValueError("mixed engines")
     return starts
+
+
+def acquire(args, seeds, variants):
+    data = []
+    cost = []
+    for seed in seeds:
+        cost.append(
+            collect(
+                args.binary,
+                args.folder,
+                [seed],
+                variants,
+                args.jobs,
+                revision=REVISION,
+                runner=record,
+            )
+        )
+        data.append(
+            {
+                "seed": seed,
+                "graphs": graphs(args.binary, seed, variants),
+                "trials": assemble(
+                    args.folder, [seed], variants, revision=REVISION, checker=restore
+                ),
+            }
+        )
+    print(
+        json.dumps({k: sum(r[k] for r in cost) for k in ("cpu", "wall", "complete", "executed")}),
+        flush=True,
+    )
+    return data
 
 
 def series(seeds, variants, analyze):
@@ -175,37 +211,7 @@ def series(seeds, variants, analyze):
     if bool(args.binary) != bool(args.folder):
         p.error("specify both folder and binary")
     if args.binary:
-        data = []
-        cost = []
-        for seed in seeds:
-            cost.append(
-                collect(
-                    args.binary,
-                    args.folder,
-                    [seed],
-                    variants,
-                    args.jobs,
-                    revision=REVISION,
-                    runner=record,
-                )
-            )
-            data.append(
-                {
-                    "seed": seed,
-                    "graphs": graphs(args.binary, seed, variants),
-                    "trials": assemble(
-                        args.folder, [seed], variants, revision=REVISION, checker=restore
-                    ),
-                }
-            )
-        print(
-            json.dumps(
-                {k: sum(r[k] for r in cost) for k in ("cpu", "wall", "complete", "executed")}
-            ),
-            flush=True,
-        )
-        write(args.archive, data)
-        del data
+        write(args.archive, acquire(args, seeds, variants))
     starts = summarize_starts(read(args.archive), seeds, variants)
     write(args.estimates, analyze(starts))
     fields = (
