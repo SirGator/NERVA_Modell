@@ -16,6 +16,7 @@ from .practice_order import SCHEDULES
 from .questions import PAIRS, PROFILES
 from .recall_demo import evaluate as recall
 from .retina import RETINAS
+from .rules_demo import evaluate as rules
 from .samples import (
     DEFAULT_SEED,
     SIGNS,
@@ -49,6 +50,18 @@ def setup():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--binary", type=Path, default=executable(), help="Pfad zu sensory_organization")
     commands = p.add_subparsers(dest="action", required=True)
+    learning = commands.add_parser(
+        "rules", help="Lernregel und Gewichtsänderungen in einer Bildpause prüfen"
+    )
+    learning.add_argument("--seed", type=int, default=31650)
+    learning.add_argument(
+        "--architecture", choices=("cortical", "hippocampal"), default="hippocampal"
+    )
+    learning.add_argument("--rule", choices=("automatic", "pair", "three"), default="automatic")
+    learning.add_argument(
+        "--neuromodulation", action="store_true", help="Lokale Neuromodulation aktivieren"
+    )
+    learning.add_argument("--vm-binary", type=Path, help="Pfad zum Programm visual_placement")
     vm = commands.add_parser("placement", help="Gewichte am regulären visuellen Modell vergleichen")
     vm.add_argument("--seed", type=int, default=31620)
     vm.add_argument("--architecture", choices=("cortical", "hippocampal", "both"), default="both")
@@ -347,6 +360,14 @@ def tissue(args):
 
 
 def execute(args):
+    if args.action == "rules":
+        return rules(
+            args.vm_binary or args.binary.with_name("visual_placement"),
+            args.seed,
+            architecture=args.architecture,
+            rule=args.rule,
+            neuromodulation=args.neuromodulation,
+        )
     if args.action == "placement":
         return placement(
             args.vm_binary or args.binary.with_name("visual_placement"),
