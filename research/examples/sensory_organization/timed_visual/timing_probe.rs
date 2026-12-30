@@ -32,15 +32,21 @@ impl Plan {
             | (RotateInput | MeanInput | ResetInput, 1)
             | (RotateInner | MeanInner | ResetInner, 0) => (),
             (RotateInput | RotateInner | RotateBoth, _) => {
-                for (i, row) in values.chunks_exact_mut(onset::K).enumerate() {
+                for (i, row) in values
+                    .as_chunks_mut::<{ onset::K }>()
+                    .0
+                    .iter_mut()
+                    .enumerate()
+                {
                     let period = onset::K - 1;
                     let by = 1 + ((seed % period as u64) as usize + 3 * i + bank) % period;
                     row.rotate_left(by);
                 }
             }
             (MeanInput | MeanInner | MeanBoth, _) => {
-                for row in values.chunks_exact_mut(onset::K) {
-                    row.fill(mean(row));
+                for row in values.as_chunks_mut::<{ onset::K }>().0 {
+                    let value = mean(row);
+                    row.fill(value);
                 }
             }
             (Global, _) => values.fill(mean(values)),
@@ -76,6 +82,9 @@ impl Plan {
         let mut changed = [0usize; 2];
         for (bank, range) in ranges.into_iter().enumerate() {
             let group = &mut expected[3 + bank];
+            if group.len() != onset::N * onset::K || range.len() != group.len() {
+                return Err("wrong number of timing contacts".into());
+            }
             let initial = [cfg.drive, cfg.recurrent][bank];
             self.transform(group, study.seed, bank, initial);
             for (id, &w) in range.zip(group.iter()) {
