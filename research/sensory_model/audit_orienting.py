@@ -96,6 +96,10 @@ def randomized(n, k, key, images):
 
 
 def schedule(n, k, key, images):
+    if key in ("abort1", "abort2"):
+        full = randomized(n, k, "lead22", images)
+        stop = sorted(full)[1 if key == "abort1" else 2]
+        return {t: b for t, b in full.items() if t <= stop}
     if key == "nominal":
         return {t: b for t, b in zip((1, 2401, 3601), images, strict=True) if b}
     if key in TIMED:
@@ -165,12 +169,18 @@ def evidence(item, counts):
                     raise ValueError("different electrode sequence")
                 data[key][w][k] = inside
                 tick = [t - 51 for t, b in spikes.items() if (b >> 931) & 1]
+                if key in ("abort1", "abort2"):
+                    verify(inside)
+                    rates[key]["triggered"] += int(bool(tick))
+                    rates[key]["released"] += int(any(b & FIELD for b in inside.values()))
+                    continue
                 if tick:
                     if key in TIMED:
                         events = sorted(raw)
                         start = 2 if key in ("split16", "split22") else 1
                         rates[key]["early"] += tick[0] + 1 < events[start]
-                        rates[key]["timely"] += tick[0] + 1 == events[start + 1]
+                        fragment = item["description"]["spec"].get("fragment", 2)
+                        rates[key]["timely"] += tick[0] + 1 == events[start + fragment - 1]
                     else:
                         delta = tick[0] - (1600 if j else 0)
                         rates[key]["early"] += delta < 0
@@ -191,6 +201,9 @@ def evidence(item, counts):
     classroom("SS", tasks, dict(zip("imcx", ports, strict=True)), reference)
     results = {}
     for key in modes:
+        if key in ("abort1", "abort2"):
+            results[key] = {k: rates[key][k] / 312 for k in ("triggered", "released")}
+            continue
         result = summarize(n, data[key], tasks)
         del result["transfer"]
         result.update({k: rates[key][k] / 312 for k in ("timely", "early", "identical")})

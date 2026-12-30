@@ -87,6 +87,8 @@ def check_design(row, clock, modes):
     ):
         raise ValueError("unexpected timing protocol")
     expected = (1321, 30432) if large else (937, 21984)
+    if "inhibitory_copy" in clock:
+        expected = (1065, 22880)
     a, b = [r["response"] for r in row["records"]]
     if a["weights"][3:] != b["weights"][3:]:
         raise ValueError("timing contacts depend on the lesson meaning")

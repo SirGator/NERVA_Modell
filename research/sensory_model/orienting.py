@@ -55,6 +55,11 @@ def designs():
 def modify(probe, seed, index, mode):
     if mode == "nominal":
         return probe
+    if mode in ("abort1", "abort2"):
+        # Identical until interrupted. The remaining fragments and both
+        # sign images are absent. No end marker reaches the simulation.
+        partial = fragments.perturb(probe, seed, index, "lead22")
+        return partial | {"frames": partial["frames"][: int(mode[-1])]}
     if mode in fragments.CHALLENGES:
         return fragments.perturb(probe, seed, index, mode)
     cue = list(probe["cue"])
@@ -125,6 +130,17 @@ def measure(item):
     for j, key in enumerate(spec["modes"]):
         start = j * len(PANEL)
         traces = [dict(zip(PANEL, z[start : start + len(PANEL)], strict=True)) for z in outputs]
+        if key in ("abort1", "abort2"):
+            trials = [
+                t
+                for r in item["records"]
+                for t in r["response"]["tests"][start : start + len(PANEL)]
+            ]
+            result[key] = {
+                "triggered": mean(trigger(t) is not None for t in trials),
+                "released": mean(bool(downstream(t, 0)) for t in trials),
+            }
+            continue
         rates = joint(seed, traces, original)
         decisions = []
         for w, (r, state) in enumerate(zip(item["records"], traces, strict=True)):
@@ -137,7 +153,7 @@ def measure(item):
                     steps = modify(original[k], seed, k, key)["frames"]
                     offset = int(key in ("split16", "split22"))
                     first = steps[offset]["at"] + 51
-                    expected = steps[offset + 1]["at"] + 51
+                    expected = steps[offset + spec.get("fragment", 2) - 1]["at"] + 51
                 early = t is not None and t < first
                 ontime = (
                     (t == expected)
