@@ -67,17 +67,24 @@ def read_prefix(source):
     return old, path, rows, sha256(b"".join(lines)).hexdigest()
 
 
-def replay(old, path, rows, images, keep, reference):
+def replay(old, path, rows, images, keep, reference, prelude=None):
     series = []
     with journal.process(old["config"], load_model=path) as (header, query, _):
         journal.native_feedback(old, header)
         for i, row in enumerate(rows):
-            j = replacement(i, keep, reference)
+            j = (
+                prelude
+                if prelude is not None and i == BEGIN - 1
+                else replacement(i, keep, reference)
+            )
             r = query(journal.observation(images[j], row["executed"], row.get("blocked_feedback")))
             sent = physical_channels(old["mode"], header["keys"], r)
             if r["identical"] is not True or r["end"] != row["end"] or r["start"] != row["start"]:
                 raise ValueError("observer or timing mismatch")
-            if (keep == END - BEGIN or i < BEGIN + keep) and (
+            baseline = (
+                i < BEGIN - 1 if prelude is not None else (keep == END - BEGIN or i < BEGIN + keep)
+            )
+            if baseline and (
                 sent != row["sent"]
                 or any(
                     r[k] != row[k]
@@ -112,6 +119,7 @@ def replay(old, path, rows, images, keep, reference):
             )
     return {
         "keep": keep,
+        **({"prelude": prelude} if prelude is not None else {}),
         "substitute": None if keep == END - BEGIN else reference,
         "empty_outputs": [s["i"] for s in series if not s["actions"]],
         "removed": [[s["i"], s["pruned"]] for s in series if s["pruned"]],
@@ -120,7 +128,7 @@ def replay(old, path, rows, images, keep, reference):
     }
 
 
-def study(source, workers):
+def study(source, workers, *, prelude=False):
     old, path, rows, digest = read_prefix(source)
     with TemporaryDirectory() as tmp:
         images = []
@@ -136,6 +144,10 @@ def study(source, workers):
             return replay(old, path, rows, images, *pair)
 
         cases = [(END - BEGIN, 14), *product(range(END - BEGIN), REFERENCES)]
+        if prelude:
+            # One control per duration retains the dimming input; all other
+            # comparisons change exactly one frame at the preceding index.
+            cases = list(product((5, 6, 7), (14,), (None, *REFERENCES)))
         with ThreadPoolExecutor(max_workers=workers) as pool:
             arms = list(pool.map(run, cases))
     if read_prefix(source)[3] != digest:
@@ -155,9 +167,17 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--workers", type=int, default=5)
+    parser.add_argument(
+        "--prelude", action="store_true", help="vary the single frame just before darkness"
+    )
     args = parser.parse_args()
-    result = study(args.source, args.workers)
+    result = study(args.source, args.workers, prelude=args.prelude)
     with args.out.open("x") as stream:
         json.dump(result, stream, sort_keys=True, allow_nan=False)
     for arm in result["arms"]:
-        print(arm["keep"], arm["substitute"], len(arm["empty_outputs"]), arm["removed"])
+        print(
+            arm["keep"],
+            arm.get("prelude") if args.prelude else arm["substitute"],
+            len(arm["empty_outputs"]),
+            arm["removed"],
+        )

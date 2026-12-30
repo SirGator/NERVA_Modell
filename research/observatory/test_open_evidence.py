@@ -50,3 +50,31 @@ class TestInterruption(TestCase):
         for keep, reference in [(-1, 13), (8, 14), (0, 16)]:
             with self.assertRaises(ValueError):
                 open_pause.replacement(16, keep, reference)
+
+
+class TestFollowup(TestCase):
+    def test_return_is_censored_and_existing_losses_are_subtracted(self):
+        from .open_followup import compare, evaluate
+
+        def arm(duration, extra):
+            rows = [
+                {
+                    "i": i,
+                    "action": (i < 16 or i >= 16 + duration),
+                    "visual": 0,
+                    "pruned": [7] if i == 3 else [8] if extra and i == 21 else [],
+                    "formed": 0,
+                }
+                for i in range(40)
+            ]
+            return evaluate(rows, duration)
+
+        self.assertTrue(compare([arm(0, False), arm(5, False), arm(6, True)])["prediction"])
+        self.assertFalse(compare([arm(0, False), arm(5, True), arm(6, True)])["prediction"])
+        self.assertFalse(compare([arm(0, False), arm(5, False), arm(6, False)])["prediction"])
+        dark = arm(6, False)
+        for row in dark["series"]:
+            row["action"] = False
+        self.assertIsNone(evaluate(dark["series"], 6)["first_output_after"])
+        with self.assertRaises(ValueError):
+            compare([arm(0, False), arm(5, False), dark])

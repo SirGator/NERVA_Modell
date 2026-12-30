@@ -9,7 +9,7 @@ from itertools import groupby, islice
 from pathlib import Path
 from statistics import correlation
 
-from . import journal, open_dynamics, open_growth, open_pause
+from . import journal, open_dynamics, open_followup, open_growth, open_pause
 
 BLOCKS = [
     ("start", "start"),
@@ -167,6 +167,10 @@ def bundle(root, forks):
     ):
         raise ValueError("wrong prefix")
     evidence["pause"] = pause
+    evidence["prelude"] = read(root / "prelude.json")
+    evidence["followup"] = [
+        read(root / key / "segment-0001.json") for key in ("probes-earlier", "probes")
+    ]
     verify(evidence)
     return evidence
 
@@ -212,7 +216,34 @@ def verify(data):
         {(7, None)} | {(n, i) for i in open_pause.REFERENCES for n in range(7)}
     ) or len(arms) != 22:
         raise ValueError("missing visual control")
-    for arm in arms:
+    prelude = data["prelude"]
+    if any(
+        prelude[k] != data["pause"][k]
+        for k in ("source", "binary", "prefix_sha256", "mean_rgb", "windows")
+    ):
+        raise ValueError("different prelude source")
+    if len(prelude["arms"]) != 12 or {(a["keep"], a.get("prelude")) for a in prelude["arms"]} != {
+        (n, i) for i in (None, *open_pause.REFERENCES) for n in (5, 6, 7)
+    }:
+        raise ValueError("missing prelude control")
+    for a in prelude["arms"]:
+        base = next(b for b in arms if b["keep"] == a["keep"] and b["substitute"] in (14, None))
+        if ("prelude" not in a and a != base) or a["series"][:15] != base["series"][:15]:
+            raise ValueError("prelude control changed")
+    for checkpoint, block in zip(data["followup"], (2, 4), strict=True):
+        if (
+            checkpoint["model"] != sync[block]["model"]
+            or checkpoint["journal"] != sync[block]["journal"]
+            or checkpoint["binary"] != prelude["binary"]
+            or set(checkpoint["phases"]) != {"thunar", "mousepad"}
+        ):
+            raise ValueError("different checkpoint probe")
+        for panel in checkpoint["phases"].values():
+            if panel != open_followup.compare(
+                [open_followup.evaluate(a["series"], a["dark"]) for a in panel["arms"]]
+            ):
+                raise ValueError("inconsistent probe comparison")
+    for arm in arms + prelude["arms"]:
         n = 3807
         if [r["i"] for r in arm["series"]] != list(range(open_pause.SIZE)):
             raise ValueError("timing mismatch")

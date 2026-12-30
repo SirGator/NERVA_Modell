@@ -8,13 +8,30 @@ Erste Beobachtungsreihe `free01` vom 30. Dezember 2026.
 **Der erste beobachtete Kontaktabbau fiel in eine kurze dunkle
 Bildfolge beim Wechsel zur Debian-Anmeldung.** Bei gleicher neuronaler
 Vorgeschichte genügten sechs dieser Bilder für den Abbau. Bei fünf
-blieben die betroffenen Kontakte erhalten. In frisch gestarteten Netzen
+blieben die betroffenen Kontakte erhalten. **Das Bild unmittelbar
+davor änderte diesen Befund.** Mit einem helleren Bild davor trat selbst
+bei sieben dunklen Bildern kein Abbau auf.
+[Die Gegenproben](#gegenproben-zur-dauer-der-dunkelheit) grenzen ein,
+wo die erste Erklärung versagt. In frisch gestarteten Netzen
 hatte Dunkelheit vor dem ersten visuellen Reiz einen anderen Effekt.
 Anschließend bildeten viele Zellen einen zusätzlichen Eingang.
 
 Die Befunde betreffen Veränderungen von Aktivität und Verschaltung.
 Eine neue zielgerichtete Fähigkeit, Gedächtnisverlust oder Verständnis
 lassen sich daraus bisher nicht ableiten.
+
+**Ausgewerteter Stand** vom Ende des fünften Abschnitts
+
+* 2.853 Fenster ergeben 142,65 Sekunden Modellzeit. Für 2.852
+  Entscheidungen ist die Zuordnung zur Kamera vollständig. Für die
+  letzte vor der Unterbrechung fehlen einzelne Zeitangaben.
+* 2.746 Fenster mit Aktionen, 100 mit extern gesperrter Motorik und
+  sieben mit ausbleibender Ausgabe ohne geplante Sperre.
+* 2.783 → 3.807 → 3.803 Kontakte. Die erste Wachstumswelle und der
+  erste Abbau verlangen unterschiedliche Erklärungen.
+* [Fünfte Eingänge nach Dunkelzeit](#bilanz-und-vorhersage-für-unbekannte-bilder) ·
+  [Kontrollversuche zu den Mechanismen](#was-bewirken-die-mechanismen-im-selben-zustand) ·
+  [Weiterbetrieb und Grenzen](#sicherung-unterbrechung-und-weiterbetrieb)
 
 ## Modell und Umgebung
 
@@ -347,6 +364,9 @@ export NERVA_OBSERVER_BINARY="$OUT/bin/observe"
 python3 -B -m observatory.open_growth "$OUT/round1" "$OUT/replica-growth.json"
 python3 -B -m observatory.open_growth "$OUT/round1" "$OUT/replica-onset.json" --onset
 python3 -B -m observatory.open_pause "$OUT/long/segment-0002" "$OUT/replica-pause.json"
+python3 -B -m observatory.open_pause "$OUT/long/segment-0002" "$OUT/replica-prelude.json" --prelude
+python3 -B -m observatory.open_followup "$OUT/long" "$OUT/replica-early"
+python3 -B -m observatory.open_followup "$OUT/guarded" "$OUT/replica-later"
 python3 -B -m observatory.open_forks "$OUT/round1" --binary target/open-forks/release/examples/observe
 python3 -B -m observatory.open_evidence --root "$OUT" --archive "$OUT/replica.json.gz"
 ```
@@ -377,3 +397,52 @@ Eine einzige Ausnahme widerlegt die allgemeine Sechs-Fenster-Regel.
 Zähle zusätzlich fehlende Ausgaben und die Zeit bis zur ersten
 Ausgabe nach Wiederkehr des Bildes. Mehrere Abschnitte einer
 Entwicklungslinie sind zeitlich abhängig.
+
+## Gegenproben zur Dauer der Dunkelheit
+
+**Die [vorab formulierte Vorhersage](https://github.com/SirGator/NERVA_Modell/blob/618169d/research/observatory/OPEN_LINE.md#vorhersage-für-weitere-checkpoints)
+scheiterte in allen vier Vergleichen.** Der [Kopienversuch](open_followup.py)
+an den Modellständen 55 s und 142,65 s entfernte weder bei Thunar-
+noch bei Mousepad-Bildern Kontakte. Bereits im ersten schwarzen
+Fenster gab es keine visuellen Spikes. Die Motorik feuerte darin
+trotzdem noch 4 bis 11 Mal. Bei fünf schwarzen Fenstern blieben
+vier ohne Ausgabe, bei sechs waren es fünf. Im ersten Fenster nach
+der Rückkehr kam immer eine Ausgabe. Die unterschiedlichen Startbilder,
+Rückmeldungen und Modellstände erlauben mehrere Erklärungen.
+
+Deshalb folgte ein engerer Vergleich am **ursprünglichen** Zustand
+bei 55 s. Das Bild bei Index 15 enthielt bereits deutlich weniger
+Licht. Die Zahl der visuellen Spikes war von 432 auf 46 gefallen.
+Jeweils nur dieses eine Bild wurde durch Bild 13, 14 oder 23 ersetzt.
+Ab Index 16 wurden wieder dieselben fünf, sechs oder sieben dunklen
+Bilder gezeigt. Bei verkürzter Folge füllte Bild 14 die verbleibenden
+Plätze. Die Gerätekopien blieben gleich. Für jede Dauer wurde auch
+der ursprüngliche Verlauf mit dem schwachen Bild 15 erneut bestätigt.
+
+| Anzahl dunkler Bilder | Abbau mit ursprünglichem Bild 15 | Abbau bei drei helleren Ersatzbildern |
+|---|---:|---:|
+| 5 | 0 | 0 von 3 |
+| 6 | 4 Kontakte | 0 von 3 |
+| 7 | 4 Kontakte | 0 von 3 |
+
+Mit dem ausgetauschten Bild feuerte die Motorik im ersten dunklen
+Fenster 8, 8 bzw. 11 Mal gegenüber 0 im Original. **Die unmittelbar
+vorausgehende visuelle Eingabe beeinflusste somit den späteren
+Kontaktabbau in diesem Zustand.** Die Helligkeit allein ist als
+Ursache offen, da sich auch der Bildinhalt änderte. Ebenso wenig
+ist gezeigt, dass die Motorentladungen den Abbau verhindern.
+
+Als Nächstes sind bei gleichem Bildinhalt Lichtstärke sowie der
+Abstand zum nächsten 100-ms-Entwicklungstermin einzeln zu ändern.
+Relevant ist die Zeit seit der letzten hinreichenden Evidenz für
+jede Synapse. Motorische Stille ist dafür zunächst nur ein möglicher
+Indikator.
+
+Der lokale Dienst `nerva-free01-probes.service` führt nach jedem neu
+gesicherten Folgeabschnitt die sechs standardisierten Kopienversuche
+aus. Er liest ausschließlich vollständig ausgewertete Stände.
+Die Messreihen unter `.nerva-runs/free01/probes` enthalten je Fenster
+die erfassten Entladungen, neu gebildete und entfernte Kontakte sowie
+die Rückkehr der Ausgabe. Er endet mit dem Beobachtungsdienst oder
+nach spätestens 36 Stunden. Die längeren Folgen prüfen, ob der
+ursprüngliche Abbau in späteren Zuständen wieder auftritt.
