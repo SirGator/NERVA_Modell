@@ -16,6 +16,8 @@ use std::io;
 
 #[path = "visual_placement/cells.rs"]
 mod cells;
+#[path = "visual_placement/rules.rs"]
+mod rules;
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
 enum Rule {
@@ -35,6 +37,8 @@ struct Job {
     reset_release: bool,
     #[serde(default)]
     transfer_cells: bool,
+    #[serde(default)]
+    rule_probes: Option<Vec<usize>>,
     pictures: Vec<Vec<u8>>,
     lessons: Vec<usize>,
 }
@@ -332,10 +336,17 @@ fn observe(data: Job) -> Result<Value> {
         },
         rule,
     )?;
-    let (frozen, left) = run(&model, &pictures, &data.lessons, false, data.reset_release)?;
-    let (learned, right) = run(&model, &pictures, &data.lessons, true, data.reset_release)?;
     let mut result = json!({"seed":data.seed,"architecture":data.architecture,"graph":graph(&model)?,
               "sensor":model.sensor_config(),"config":model.config(),"rule":data.rule,"initial":weights(&model)});
+    if let Some(probes) = data.rule_probes {
+        if data.reset_release || data.transfer_cells {
+            return Err("select only one study on a visual model".into());
+        }
+        result["assay"] = rules::observe(model, &pictures, &data.lessons, &probes)?;
+        return Ok(result);
+    }
+    let (frozen, left) = run(&model, &pictures, &data.lessons, false, data.reset_release)?;
+    let (learned, right) = run(&model, &pictures, &data.lessons, true, data.reset_release)?;
     result["frozen"] = frozen;
     result["learned"] = learned;
     if data.transfer_cells {
@@ -355,7 +366,7 @@ fn main() -> Result<()> {
 mod tests {
     use super::*;
 
-    fn sample() -> Job {
+    pub(super) fn sample() -> Job {
         let mut input = vec![0; 1024];
         input[256..304].fill(200);
         Job {
@@ -365,6 +376,7 @@ mod tests {
             neuromodulation: false,
             reset_release: false,
             transfer_cells: false,
+            rule_probes: None,
             pictures: vec![input, vec![0; 1024]],
             lessons: vec![0, 0, 1, 1],
         }
