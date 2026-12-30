@@ -8,12 +8,49 @@ from sensory_organization.temporal import mask
 
 from . import audit_time_gate as audit
 from .audit_orienting import schedule
+from .audit_time_gate_confirmation import thresholds
 from .clock_replay import front
 from .orienting import PANEL, request
 from .time_gate import FULL, MODES, designs
+from .time_gate_confirmation import SEEDS, decisions
 
 
 class Release(TestCase):
+    def test_registered_counts_use_starts_and_require_both_controls(self):
+        x = {}
+        for i, n in enumerate(SEEDS):
+            x[str(n)] = {
+                k: {
+                    "lead22": {
+                        "identical": 1.0
+                        - (
+                            32
+                            if k == "fast" and i < 20
+                            else 31
+                            if k == "fast"
+                            else 60
+                            if k == "idle"
+                            else 0
+                        )
+                        / 312
+                    },
+                    "abort1": {"triggered": 1.0 if k == "idle" else 0.0},
+                    "abort2": {"triggered": 1.0 if k == "idle" else 74 / 312 if i == 0 else 0.0},
+                }
+                for k in ("copy", "fast", "idle")
+            }
+        out = decisions(x)
+        thresholds({"starts": x, "decisions": out})
+        self.assertTrue(out["complete"]["passed"] and out["interrupted"]["passed"])
+        x["31450"]["fast"]["lead22"]["identical"] = 1.0 - 31 / 312
+        x["31450"]["copy"]["abort2"]["triggered"] = 75 / 312
+        with self.assertRaises(ValueError):
+            thresholds({"starts": x, "decisions": out})
+        out = decisions(x)
+        thresholds({"starts": x, "decisions": out})
+        self.assertFalse(out["complete"]["passed"])
+        self.assertFalse(out["interrupted"]["passed"])
+
     def test_interrupted_questions_share_the_entire_prefix(self):
         plans = designs()
         self.assertEqual(set(plans), audit.NAMES)
