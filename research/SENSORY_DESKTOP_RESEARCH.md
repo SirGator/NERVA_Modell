@@ -79,7 +79,9 @@ Modellzustand, lokale Lernspuren und Gastzustand werden zusammen gesichert.
 Ein Neustart setzt dieselbe Sitzung fort. Kurze Integrationsprüfungen prüfen
 den Anschluss, reale Lernphasen steigern sich über Stunden und Tage bis zu
 Wochen. Protokolliere Hostzeit, Modellzeit, Gelegenheiten und Speicherbedarf
-getrennt.
+getrennt. Der [Zeitplaner](observatory/README.md#zeitplan-und-fortschritt)
+prüft mehrere Fortsetzungen und zieht bei der Bilanz die Vorgeschichte
+des ersten geladenen Netzes ab.
 
 ## Aufgaben in echten Anwendungen
 

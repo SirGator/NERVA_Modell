@@ -13,6 +13,9 @@ Entwicklungsbedingung ausgewiesen.
 
 [Primärer Sensory-Forschungspfad auf dem Debian-Desktop](../SENSORY_DESKTOP_RESEARCH.md)
 
+[Forschungsziel von einer Stunde bis 30 Tage](../SENSORY_LANGZEITFORSCHUNG_GOAL.md) ·
+[Zeitplan und Fortschritt](#zeitplan-und-fortschritt)
+
 [Lernschwellen, Messabstände und vorübergehende Erfolge](THRESHOLDS.md) ·
 [Schriftgröße, ruhende Schreibmarke und sichtbare Endzeilen](TYPE.md) ·
 [Motorpausen und Dateiprüfungen ohne externen Takt](REST.md) ·
@@ -394,6 +397,76 @@ Bildrand begrenzt. Die Kopie kodiert den an QEMU geschickten Kanal.
 Die tatsächliche Wirkung ist erst im nächsten Kamerabild zu sehen.
 Extern gestartete Programme werden vom Modell nicht als eigene Taste
 zurückgelesen. `continue` setzt ohne externen Start fort.
+
+## Zeitplan und Fortschritt
+
+Der [Zeitplaner](longitudinal.py) benötigt für eine reine
+Planrechnung nur die Python-Standardbibliothek. Er öffnet keinen Gast
+und schreibt keine Dateien. Die Beispiele beginnen im Ordner
+`NERVA_Modell/research`.
+
+```bash
+python3 -B -S -m observatory.longitudinal --delay 0.4
+```
+
+Jede Zeile unter `horizons` nennt den kumulativen Bedarf an Fenstern,
+die Anzahl der Standardabschnitte zu 12.000 Fenstern und die seit
+der vorigen Schwelle zusätzlich erforderlichen Abschnitte. Bei
+400 ms Sollabstand pro Fenster ergeben sich für eine Stunde
+neuronaler Zeit 72.000 Fenster und acht Stunden am Host.
+`nominal_host_seconds` ist das Produkt aus Sollabstand und Gesamtzahl
+der Fenster. Der Parameter `--delay` dient hier nur der Kalkulation.
+Ohne Messordner bleiben `observed` und `model_time_reached` leer.
+
+Für den gemessenen Fortschritt benötigt man zusätzlich Pillow,
+den ursprünglichen Beobachter und die lokalen Sitzungsdateien.
+Über `NERVA_OBSERVER_BINARY` wählt man die exakt zum gespeicherten
+Lauf passende Programmdatei. Bewahre sie mit der jeweiligen
+Versuchsreihe auf. Für **neue Versuche** lässt sich der Beobachter
+separat mit der festgelegten Framework-Version bauen. Das folgende
+Beispiel lässt den Standardpfad `target/release/examples/observe`
+unverändert und setzt lokal verfügbare Rust-Abhängigkeiten voraus.
+
+```bash
+python3 -B -S -m sensory_model.build --offline --test --observer
+export NERVA_OBSERVER_BINARY="$PWD/target/desktop-observer/release/examples/observe"
+python3 -B -m unittest observatory.test_native observatory.test_longitudinal
+```
+
+Gib die Ordner von `observatory.continuous` derselben Linie in
+zeitlicher Reihenfolge an. Der erste enthält die erste Stufe,
+der zweite setzt deren letzten gemeinsamen Sicherungspunkt fort.
+
+```bash
+python3 -B -m observatory.longitudinal "$CAMPAIGN"
+python3 -B -m observatory.longitudinal "$CAMPAIGN" "$NEXT_CAMPAIGN"
+```
+
+Die Auswertung prüft die Herkunft, Dateien, Fenstergrenzen, Aktionen,
+Aktionskopien und gegebenenfalls den Kontrollzwilling je abgeschlossenem
+Abschnitt. Vor dem ersten offenen Abschnitt endet die Zählung mit
+`unsealed`. Bei einem bestätigten visuellen Halt zählen die tatsächlich
+beobachteten Fenster bis zum Halt (`visual_stop`). Wiederholungen nach
+unvollständigen Versuchen zählen einmal. Die Auswertung unterbricht
+bei widersprüchlicher Herkunft oder einem Sprung der Modelluhr.
+`sealed` bezeichnet vollständig protokollierte Abschnitte. Die Prüfung
+kann die Wiederherstellbarkeit eines Gast-Snapshots und den Erwerb
+einer Fähigkeit nicht bestätigen.
+
+| Feld unter `observed` | Bedeutung |
+|---|---|
+| `model_elapsed_us` und `model_age_us` | Zusätzlich verarbeitete neuronale Zeit seit der ersten Quelle und Gesamtalter einschließlich Vorgeschichte |
+| `host.calendar_span_seconds` | Zeit zwischen Erstellung des ersten und Abschluss des letzten gewerteten Abschnitts einschließlich dazwischenliegender Pausen |
+| `host.model_seconds_per_calendar_second` | Quotient aus zusätzlicher Modellzeit und dieser Kalenderspanne, sofern die Spanne positiv ist |
+| `host.block_calendar_seconds` | Summe der Kalenderdauern der gewerteten Abschnitte |
+| `host.clock_to_last_decision_us` | Summe der monotonen Zeit von Beobachtungsbeginn bis zur letzten Entscheidung je Abschnitt, ohne nachfolgende Geräte- und Speicherarbeit |
+| `host.model_compute_us` | Summe der vom Beobachter gemessenen Rechendauern für Aktionsrückmeldung und Modellschritte |
+| `guest_seconds` | Bleibt leer, bis die Gastzeit unabhängig erfasst wird |
+| `observations` | Ausgabemöglichkeiten, Fenster mit aktiver Ausgabe, Impulse, gebildete und abgebaute Kontakte |
+
+Die Handlungsgelegenheiten im Sinne der Aufgabe müssen separat
+bestimmt werden. Ein freier Ausgabekanal belegt weder ein erreichbares
+Bedienelement noch eine erfolgreiche Handlung.
 
 ## Messungen, Kontrollen und Filme
 

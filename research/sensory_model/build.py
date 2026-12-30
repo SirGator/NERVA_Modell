@@ -14,9 +14,9 @@ REVISION = "4f2a8de084ebab9c90eb8ce10b8d6f9ae9946d51"
 RESEARCH = Path(__file__).resolve().parents[1]
 
 
-def build(*, offline=False, test=False, placement=False, vm=False):
-    if placement and vm:
-        raise ValueError("Je Aufruf entweder das Bildexperiment oder das laufende Modell bauen.")
+def build(*, offline=False, test=False, placement=False, vm=False, observer=False):
+    if sum((placement, vm, observer)) > 1:
+        raise ValueError("Pro Aufruf nur ein Ziel bauen.")
     repo = RESEARCH.parents[1] / "NERVA"
     archive = subprocess.check_output(
         ["git", "-C", str(repo), "archive", REVISION, "Cargo.toml", "src"]
@@ -47,6 +47,11 @@ def build(*, offline=False, test=False, placement=False, vm=False):
                     ]
                 )
                 args.extend(["--tests"] if command == "test" else ["--bin", "nerva-vm"])
+            elif observer:
+                # The default observer may be needed to resume a historical campaign.
+                args.extend(
+                    ["--example", "observe", "--target-dir", str(target / "desktop-observer")]
+                )
             else:
                 args.extend(
                     ["--example", "visual_placement" if placement else "sensory_organization"]
@@ -75,8 +80,19 @@ if __name__ == "__main__":
         action="store_true",
         help="Gewichtsvergleich im regulären visuellen Modell bauen",
     )
+    programs.add_argument(
+        "--observer",
+        action="store_true",
+        help="Desktop-Beobachter separat in research/target/desktop-observer bauen",
+    )
     args = parser.parse_args()
     try:
-        build(offline=args.offline, test=args.test, placement=args.visual_placement, vm=args.vm)
+        build(
+            offline=args.offline,
+            test=args.test,
+            placement=args.visual_placement,
+            vm=args.vm,
+            observer=args.observer,
+        )
     except (OSError, subprocess.CalledProcessError) as exc:
         parser.error(str(exc))

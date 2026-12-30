@@ -131,6 +131,14 @@ Definiere eine zusätzliche Auswertung nach vergleichbarer
 Interaktionszahl und realer Laufzeit. Ein Modell kann bei gleichem
 neuronalen Alter deutlich weniger Handlungsgelegenheiten erlebt haben.
 
+Der bisherige [Desktop-Treiber](observatory/live.py) sieht mit
+`--delay 0.4` einen Abstand von 400 ms auf dem Host für ein Fenster
+von 50 ms Modellzeit vor. Bereits dieser Solltakt entspricht acht
+Hoststunden je neuronaler Stunde und 240 Hosttagen für 30 neuronale
+Tage. Das ist eine Planrechnung. Zusätzliche Arbeit und Wartezeiten
+können die Dauer erhöhen. Miss deshalb vor der Freigabe langer Läufe
+den realen Durchsatz im vorgesehenen Gast und prüfe kürzere Intervalle.
+
 ### Beschleunigung zuerst nachweisen
 
 Miss den Quotienten aus fortgeschrittener neuronaler Zeit und
@@ -375,11 +383,15 @@ sich allein kein Grund, den Ausgangszustand erneut zu laden.
 ## 9. Praktischer Einstieg im aktuellen Repository
 
 Die folgenden Beispiele beginnen in `NERVA_Modell/research`.
-Die ersten beiden Prüfungen können ohne laufenden Gast ausgeführt
-werden. Die zweite verwendet archivierte Kurzprotokolle.
+Die ersten drei Aufrufe benötigen keinen laufenden Gast.
+Der [Zeitplaner](observatory/longitudinal.py) berechnet die
+sechs Schwellen und die zusätzlich benötigten Abschnitte.
+Die zweite Prüfung verwendet synthetische Sitzungen und die
+dritte archivierte Kurzprotokolle.
 
 ```sh
-python3 -B -m unittest observatory.test_continuous observatory.test_campaign_audit
+python3 -B -S -m observatory.longitudinal --delay 0.4
+python3 -B -m unittest observatory.test_continuous observatory.test_campaign_audit observatory.test_longitudinal
 python3 -B -S -m sensory_model.visual_spacing
 ```
 
@@ -387,6 +399,9 @@ Der [bestehende Treiber](observatory/continuous.py) erwartet
 einen gültigen Checkpoint einer unabhängigen Desktop-Sitzung
 mit Zeigersteuerung. Prüfe vor dem Start das zugehörige
 [Gast- und Geräteprotokoll](observatory/README.md).
+Verwende für die Fortsetzung dieselbe Beobachterdatei wie beim
+Anlegen des Ausgangspunkts. Die [Bauanleitung für neue Versuche](observatory/README.md#zeitplan-und-fortschritt)
+zeigt, wie ein separater Beobachter gebaut und getestet wird.
 `STATE` bezeichnet den isolierten Testgast, `START_CHECKPOINT`
 den passenden Quellordner und `CAMPAIGN` ein neues Ziel.
 `AUDIT` ist ein getrenntes Ausgabeverzeichnis für die Prüfung.
@@ -395,6 +410,7 @@ den passenden Quellordner und `CAMPAIGN` ein neues Ziel.
 python3 -B -m observatory.continuous "$STATE" "$START_CHECKPOINT" "$CAMPAIGN" \
   --blocks 6 --windows 12000 --delay 0.4
 python3 -B -m observatory.campaign_audit "$CAMPAIGN" "$AUDIT"
+python3 -B -m observatory.longitudinal "$CAMPAIGN"
 ```
 
 Dieser Aufruf plant eine zusätzliche neuronale Stunde freier
@@ -410,7 +426,12 @@ Stufe verwende den letzten gültigen gemeinsamen Stand als Quelle
 eines neuen Abschnitts mit der **Differenz** zur nächsten Schwelle.
 Nach einer bestätigten Stunde fehlen bis sechs Stunden noch
 30 Abschnitte zu 12.000 Fenstern. Halte die Herkunft über die
-Abschnittsgrenzen hinweg prüfbar.
+Abschnittsgrenzen hinweg prüfbar. Übergib der Zeitauswertung alle
+bisherigen Versuchsordner vom ältesten zum neuesten. Die
+[Anleitung](observatory/README.md#zeitplan-und-fortschritt) erklärt
+die Trennung von Modellalter, Fortschritt, Hostzeit und fehlenden
+Messungen der Gastzeit. Eine erreichte Zeitschwelle allein schließt
+die zugehörige Forschungsfrage noch nicht ab.
 
 Die [reguläre Kommandozeile](../Modell/src/main.rs) akzeptiert
 derzeit höchstens 10.000 Fenster pro Aufruf. Das entspricht
