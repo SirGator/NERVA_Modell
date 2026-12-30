@@ -24,6 +24,7 @@ Die erste Messung bestimmt, welche Unterschiede den Graphen erreichen.
 [Wechsel beider Fragebilder auf 36 neuen Starts](conditioned.md) ·
 [Folgen eigener Handlungen](forecast.md) ·
 [Bündelung und Erregung auf 32 neuen Starts](effects.md) ·
+[Wie aus Bewegungssignalen Bündel entstehen](formation.md) ·
 [Zweite Handlung und Sperrzeit des Auslösers](motor_return.md) ·
 [Lokale Entwicklung](local_development.md) ·
 [Gepaarte Kontaktgruppen](matched.md) · [Gewichtsänderungen auf einzelnen Wegen](pathways.md) ·
