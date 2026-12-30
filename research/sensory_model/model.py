@@ -15,6 +15,8 @@ from sensory_organization.trials import encode
 
 FORMAT = 1
 REGULATED_FORMAT = 2
+CONTINUOUS_FORMAT = 3
+PLASTIC_INPUTS = {"gate": 1.075, "motor": 0.5, "prediction": 1.0}
 REGULATOR = {
     "low": 0.26,
     "high": 0.54,
@@ -67,10 +69,14 @@ def field(exposure, tests):
     }
 
 
-def selection(seed, lessons, tests, regulator=False):
+def selection(seed, lessons, tests, regulator=False, continuous=False):
     settings = gated(threshold=1.08, span=0.08, inhibition=0.75)["config"]
-    if regulator:
+    if regulator or continuous:
         settings["regulator"] = REGULATOR.copy()
+    if continuous:
+        settings["regulator"]["practice"] = {"strength": 0.44, "delay": 7400}
+        settings["support"] = 0.92
+        settings["maintenance"] = {"every": 1, "caps": PLASTIC_INPUTS.copy()}
     return {"seed": seed, "timed_visual": settings, "lessons": lessons, "probes": tests}
 
 
@@ -163,6 +169,7 @@ class Model:
     seed: int
     binary: Path
     regulator: bool = False
+    continuous: bool = False
 
     @classmethod
     def load(cls, folder, binary):
@@ -170,30 +177,40 @@ class Model:
         if (
             not isinstance(meta, dict)
             or type(meta.get("format")) is not int
-            or meta["format"] not in (FORMAT, REGULATED_FORMAT)
+            or meta["format"] not in (FORMAT, REGULATED_FORMAT, CONTINUOUS_FORMAT)
             or type(meta.get("seed")) is not int
             or not 0 <= meta["seed"] < 2**64
         ):
             raise ValueError("Unbekannter Modellstand.")
-        regulator = meta["format"] == REGULATED_FORMAT
-        fields = {"format", "seed", "files"}
-        if regulator:
-            fields.add("regulator")
-        if set(meta) != fields or (regulator and meta["regulator"] is not True):
+        regulator = meta["format"] in (REGULATED_FORMAT, CONTINUOUS_FORMAT)
+        continuous = meta["format"] == CONTINUOUS_FORMAT
+        flags = {"regulator", "continuous"} if continuous else {"regulator"} if regulator else set()
+        if set(meta) != {"format", "seed", "files"} | flags or any(
+            meta[k] is not True for k in flags
+        ):
             raise ValueError("Unbekannte Schaltung.")
         if meta["files"] != {f: fingerprint(folder / f) for f in (FIELD, VISUAL)}:
             raise ValueError("Dateien gehören nicht zum gespeicherten Stand.")
-        return cls(folder, meta["seed"], binary, regulator)
+        return cls(folder, meta["seed"], binary, regulator, continuous)
 
     @classmethod
-    def fit(cls, binary, folder, seed, items, exposure, *, parent=None, regulator=None):
+    def fit(
+        cls, binary, folder, seed, items, exposure, *, parent=None, regulator=None, continuous=None
+    ):
         """Fit both parts or resume only selection, carrying over the learned sensor."""
         validate(items, True)
         if type(seed) is not int or not 0 <= seed < 2**64:
             raise ValueError("Der Netzstart muss eine vorzeichenlose 64-Bit-Ganzzahl sein.")
+        if continuous is None:
+            continuous = parent.continuous if parent else False
         if regulator is None:
-            regulator = parent.regulator if parent else False
-        if type(regulator) is not bool or (parent and parent.regulator != regulator):
+            regulator = parent.regulator if parent else continuous
+        if (
+            type(regulator) is not bool
+            or type(continuous) is not bool
+            or (continuous and not regulator)
+            or (parent and (parent.regulator, parent.continuous) != (regulator, continuous))
+        ):
             raise ValueError("Beim Weiterlernen muss die Schaltung erhalten bleiben.")
         if folder.exists():
             raise ValueError(
@@ -209,7 +226,7 @@ class Model:
             else:
                 compute(binary, "--foreground", field(exposure, []), save=work / FIELD)
             lessons = transduce(binary, work / FIELD, items, True)
-            request = selection(seed, lessons, [{"cue": []}], regulator)
+            request = selection(seed, lessons, [{"cue": []}], regulator, continuous)
             result = compute(
                 binary,
                 "--timed-visual",
@@ -225,6 +242,9 @@ class Model:
             }
             if regulator:
                 tag["regulator"] = True
+            if continuous:
+                tag["continuous"] = True
+                tag["format"] = CONTINUOUS_FORMAT
             # Publish the manifest last. Never replace a previous run.
             (work / META).write_bytes(encode(tag) + b"\n")
             folder.mkdir(mode=0o700)
@@ -234,7 +254,7 @@ class Model:
 
     def predict(self, items):
         probes = transduce(self.binary, self.folder / FIELD, items)
-        request = selection(self.seed, [], probes + [{"cue": []}], self.regulator)
+        request = selection(self.seed, [], probes + [{"cue": []}], self.regulator, self.continuous)
         result = compute(self.binary, "--timed-visual", request, load=self.folder / VISUAL)
         patterns = inspect(request, pack(result))
         return [decode(cells) for cells in patterns[:-1]]

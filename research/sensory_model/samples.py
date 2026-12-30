@@ -17,11 +17,18 @@ SIGNS = "imcx"
 QUESTIONS = "wg"
 
 
-def teaching(seed, world):
-    address = targets(seed, 0)
+def teaching(seed, world, *, offset=0, blocks=2, alternate=False):
+    if offset < 0 or blocks <= 0 or world not in (0, 1):
+        raise ValueError(
+            "Erwartet werden eine nichtnegative Startposition, mindestens ein Übungsblock und eine der beiden Bedeutungen."
+        )
+    address = targets(seed, 3 if alternate else 0)
     rng = random.Random(f"selection/{seed}")
     lessons = []
-    for _ in range(2):
+    for _ in range(offset):
+        # Consume exactly the same random draws as in preceding complete blocks.
+        rng.shuffle(list(range(48)))
+    for _ in range(blocks):
         block = []
         for v, letter, slot, query in parts(TRAIN):
             first = raw("still")[v, QUESTIONS[query]]
@@ -57,9 +64,17 @@ def stimulation(view, sequence, motion, offsets):
     return {"frames": frames}
 
 
-def fit_example(binary, dest, view, seed, world, regulator=False):
+def fit_example(binary, dest, view, seed, world, regulator=False, continuous=False):
     one = [raw("stimuli")[view, "h"]]
-    return Model.fit(binary, dest, seed, teaching(seed, world), one, regulator=regulator)
+    return Model.fit(
+        binary,
+        dest,
+        seed,
+        teaching(seed, world),
+        one,
+        regulator=regulator or continuous,
+        continuous=continuous,
+    )
 
 
 def panel(view):
@@ -83,7 +98,7 @@ def checks(view):
         )
 
 
-def demonstrate(binary, view, seed, regulator=False):
+def demonstrate(binary, view, seed, regulator=False, continuous=False):
     cases = list(panel(view))
     extras = list(checks(view))
     inputs = [t[-1] for t in cases + extras] + [{"frames": []}]
@@ -92,7 +107,7 @@ def demonstrate(binary, view, seed, regulator=False):
     with TemporaryDirectory() as tmp:
         for w in (0, 1):
             folder = Path(tmp) / str(w)
-            fit_example(binary, folder, view, seed, w, regulator)
+            fit_example(binary, folder, view, seed, w, regulator, continuous)
             samples = Model.load(folder, binary).predict(inputs)
             if samples[-1]["state"] != "silent" or samples[-1]["electrodes"]:
                 raise ValueError("Aktivität ohne Bildreiz.")
@@ -123,7 +138,8 @@ def demonstrate(binary, view, seed, regulator=False):
     return {
         "seed": seed,
         "view": view,
-        "regulator": regulator,
+        "regulator": regulator or continuous,
+        "continuous": continuous,
         "decisions": len(cases) * 2,
         "correct": correct,
         "routed": exact,

@@ -9,7 +9,14 @@ from sensory_organization.foreground import VIEWS
 from sensory_organization.trials import targets
 
 from .model import Model, executable
-from .samples import DEFAULT_SEED, SIGNS, demonstrate, fit_example, stimulation
+from .samples import (
+    DEFAULT_SEED,
+    SIGNS,
+    demonstrate,
+    fit_example,
+    stimulation,
+    teaching,
+)
 
 
 def read(path):
@@ -29,14 +36,34 @@ def setup():
     )
     predict = commands.add_parser("predict", help="Ein Modell auf Bildfolgen anwenden")
     resume = commands.add_parser("learn", help="Mit weiteren Bildfolgen einen neuen Stand erzeugen")
+    lessons = commands.add_parser("lessons", help="Rohe Übungsfolgen für den Befehl learn erzeugen")
+    lessons.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    lessons.add_argument(
+        "--world", type=int, choices=(0, 1), default=0, help="Bedeutung der beiden Fragebilder"
+    )
+    lessons.add_argument(
+        "--offset", type=int, default=0, help="Anzahl vorangegangener Blöcke für die Reihenfolge"
+    )
+    lessons.add_argument(
+        "--blocks", type=int, default=2, help="Anzahl neuer Blöcke zu je 48 Übungen"
+    )
+    lessons.add_argument(
+        "--alternate", action="store_true", help="Bewegungen für i und m sowie c und x tauschen"
+    )
     for cmd in (demo, train, sample):
         cmd.add_argument("--view", default="bold", choices=VIEWS)
     for cmd in (demo, train):
         cmd.add_argument("--seed", type=int, default=DEFAULT_SEED)
-        cmd.add_argument(
+        circuit = cmd.add_mutually_exclusive_group()
+        circuit.add_argument(
             "--regulator",
             action="store_true",
             help="Zusätzliche Region für die Auswahl bei leeren Bildpositionen mitlernen",
+        )
+        circuit.add_argument(
+            "--continuous",
+            action="store_true",
+            help="Vorhersage, lokale Gewichtsgrenzen und zusätzliche Hemmung beim Üben einschalten",
         )
     for cmd in (predict, resume):
         cmd.add_argument("model", type=Path)
@@ -61,10 +88,14 @@ def setup():
 
 
 def execute(args):
+    if args.action == "lessons":
+        return teaching(
+            args.seed, args.world, offset=args.offset, blocks=args.blocks, alternate=args.alternate
+        )
     if args.action == "sample":
         return [stimulation(args.view, args.sequence, args.motion, [(args.dx, args.dy)] * 3)]
     if args.action == "demo":
-        return demonstrate(args.binary, args.view, args.seed, args.regulator)
+        return demonstrate(args.binary, args.view, args.seed, args.regulator, args.continuous)
     if args.action == "train":
         if args.input:
             study = read(args.input)
@@ -76,15 +107,23 @@ def execute(args):
                 args.seed,
                 study["lessons"],
                 study["exposure"],
-                regulator=args.regulator,
+                regulator=args.regulator or args.continuous,
+                continuous=args.continuous,
             )
             return {
                 "model": str(model.folder),
                 "lessons": len(study["lessons"]),
                 "regulator": model.regulator,
+                "continuous": model.continuous,
             }
         model = fit_example(
-            args.binary, args.output, args.view, args.seed, args.world, args.regulator
+            args.binary,
+            args.output,
+            args.view,
+            args.seed,
+            args.world,
+            args.regulator,
+            args.continuous,
         )
         return {
             "model": str(model.folder),
@@ -92,6 +131,7 @@ def execute(args):
             "lessons": 96,
             "world": args.world,
             "regulator": model.regulator,
+            "continuous": model.continuous,
             "ports": dict(zip(SIGNS, targets(model.seed, 0), strict=True)),
         }
     model = Model.load(args.model, args.binary)
@@ -99,7 +139,12 @@ def execute(args):
     if args.action == "predict":
         return model.predict(items)
     updated = Model.fit(args.binary, args.output, model.seed, items, [], parent=model)
-    return {"model": str(updated.folder), "lessons": len(items), "regulator": updated.regulator}
+    return {
+        "model": str(updated.folder),
+        "lessons": len(items),
+        "regulator": updated.regulator,
+        "continuous": updated.continuous,
+    }
 
 
 def main():

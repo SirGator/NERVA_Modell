@@ -8,6 +8,11 @@ Das Programm verarbeitet vorzeichenbehaftete RGB-Änderungen aus den
 Alle Versuche laufen lokal ohne Desktopzugriff. Die Ausgabe beschreibt
 die Motorzellen. Sie löst keine externe Aktion aus.
 
+Mit `--continuous` lässt sich auch die gelernte Bedeutung der
+Fragebilder umkehren und anschließend zurücklernen. Die
+[Anleitung mit drei Modellständen](continuous.md) zeigt den
+gesamten Ablauf mit gespeicherten Dateien.
+
 ## Direkt ausprobieren
 
 Neben `NERVA_Modell` muss der Ordner `NERVA` mit dem Framework liegen.
