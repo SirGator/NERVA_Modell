@@ -1,0 +1,44 @@
+from unittest import TestCase
+
+from .scores import choice, summarize, transition
+from .trials import WORLDS, build, targets
+
+
+class LearningTrials(TestCase):
+    def test_only_consequences_differ(self):
+        jobs = [build(29002, w, {"settings": {}}) for w in WORLDS]
+        for w, job in enumerate(jobs):
+            self.assertEqual(job["at"], [0, 36, 72])
+            self.assertEqual(job["probes"], jobs[0]["probes"])
+            self.assertTrue(all(set(q) == {"cue"} for q in job["probes"]))
+            for j, item in enumerate(job["lessons"]):
+                ref = jobs[0]["lessons"][j]
+                self.assertEqual(item["cue"], ref["cue"])
+                self.assertEqual(item["effect"] != ref["effect"], bool(w & (1 if j < 36 else 2)))
+
+    def test_silence_tie_and_late_error(self):
+        spikes = [0] * 32
+        self.assertEqual(choice({"motor": spikes}), -2)
+        spikes[3], spikes[16] = 50, 150
+        self.assertEqual(choice({"motor": spikes}, 100), 0)
+        self.assertEqual(choice({"motor": spikes}), -1)
+        spikes[17] = 300
+        self.assertEqual(choice({"motor": spikes}), 2)
+
+    def test_paired_switches_are_stricter_than_responding_to_the_picture(self):
+        def answer(i):
+            return {"motor": [int(j == 8 * i) for j in range(32)]}
+
+        rows = []
+        for w in WORLDS:
+            correct = [answer(i) for i in targets(29001, w)] * 6
+            guessed = [answer(i) for i in targets(29001, 0)] * 6
+            rows.append([{"responses": x} for x in (guessed, correct, guessed)])
+        result = summarize(rows, 29001)
+        self.assertEqual((result["AB"]["a"], result["AB"]["a_both"]), (0.5, 0))
+        self.assertEqual(result["A"]["full"], 1)
+        self.assertEqual(result["retain_switches"]["lost"], 12)
+        self.assertEqual(result["retain_items"]["kept"], 12)
+        self.assertIsNone(transition({4: False}, {4: True})["rate"])
+        with self.assertRaises(ValueError):
+            transition({1: True}, {2: True})

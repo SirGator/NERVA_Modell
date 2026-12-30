@@ -1,0 +1,234 @@
+"""Reproducible schedules with opposite associations on the very same visual inputs."""
+
+import gzip
+import json
+import random
+import resource
+import subprocess
+import time
+from concurrent.futures import ThreadPoolExecutor
+from functools import cache
+from hashlib import sha256
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+from .inputs import HASHES, SYMBOLS, TEST, TRAIN, load
+
+NOVEL = TEST[1:]
+WORLDS = (0, 1, 2, 3)
+NETWORK = "a8a1e06530fc619e8b5e3244dd52b9dc3773a0bc"
+SIMPLE = {"parts": 1, "bridges": 0}
+bank = cache(load)
+
+
+def encode(x):
+    return json.dumps(x, sort_keys=True, allow_nan=False, separators=(",", ":")).encode()
+
+
+def digest(x):
+    return sha256(encode(x)).hexdigest()
+
+
+def read(path):
+    return json.loads(gzip.decompress(Path(path).read_bytes()))
+
+
+def write(path, x):
+    dest = Path(path)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    data = gzip.compress(encode(x), compresslevel=6, mtime=0)
+    if dest.exists():
+        if read(dest) != x:
+            raise ValueError(f"refusing to overwrite different evidence in {dest}")
+        return
+    with NamedTemporaryFile(dir=dest.parent, delete=False) as tmp:
+        tmp.write(data)
+    Path(tmp.name).replace(dest)
+
+
+def targets(seed, world):
+    # The low bit swaps i/m and the next bit swaps c/x.
+    ids = list(range(4))
+    random.Random(f"ports/{seed}").shuffle(ids)
+    if world not in WORLDS:
+        raise ValueError("unrecognized association")
+    return [ids[i ^ ((world >> (i // 2)) & 1)] for i in range(4)]
+
+
+def schedule(seed, turns, pair):
+    if pair not in (0, 1) or turns <= 0:
+        raise ValueError("invalid association block")
+    rng = random.Random(f"presentation/{seed}/{pair}")
+    cells = [(v, 2 * pair + i) for v in TRAIN for i in range(2)]
+    return [item for _ in range(turns) for item in rng.sample(cells, len(cells))]
+
+
+def questions(source, symbols=SYMBOLS, views=TRAIN + NOVEL):
+    return [{"cue": bank(source)[v, k]} for v in views for k in symbols] + [{"cue": ()}]
+
+
+def build(seed, world, spec):
+    turns = spec.get("turns", 6)
+    source = spec.get("source", "still")
+    symbols = spec.get("symbols", SYMBOLS)
+    if len(set(symbols)) != 4 or len(symbols) != 4:
+        raise ValueError("four different cues required")
+    values = targets(seed, world)
+    lessons = []
+    for pair in (0, 1):
+        for v, k in schedule(seed, turns, pair):
+            cue = bank(source)[v, symbols[k]]
+            lessons.append(
+                {"cue": cue, "effect": values[k], "frozen": pair in spec.get("frozen", [])}
+            )
+    return {
+        "seed": seed,
+        "layout": spec.get("layout", SIMPLE),
+        "settings": spec["settings"],
+        "lessons": lessons,
+        "probes": questions(source, symbols),
+        "at": [0, 6 * turns, 12 * turns],
+    }
+
+
+def validate(job, result):
+    if (
+        result["seed"] != job["seed"]
+        or result["cells"] != 640
+        or result["contacts"] != 11520
+        or any(result["layout"][k] != v for k, v in job["layout"].items())
+        or any(abs(result["settings"][k] - v) > 1e-6 for k, v in job["settings"].items())
+        or [m["step"] for m in result["series"]] != job["at"]
+    ):
+        raise ValueError("inconsistent experiment")
+    for record in result["series"]:
+        if len(record["responses"]) != len(job["probes"]):
+            raise ValueError("different panel size")
+        for r, q in zip(record["responses"], job["probes"], strict=True):
+            if (
+                r["extra"]
+                or len(r["motor"]) != 32
+                or len(r["spikes"]) != job["layout"]["parts"]
+                or any(type(t) != int or not 0 <= t <= 64000 for t in r["motor"])
+                or any(
+                    not (0 <= i <= n <= 480 // job["layout"]["parts"] and 0 <= l <= n)
+                    for i, n, l in zip(r["inhibitory"], r["spikes"], r["late"], strict=True)
+                )
+                or not q["cue"]
+                and (any(r["spikes"]) or any(r["motor"]))
+            ):
+                raise ValueError("invalid response or non-silent blank")
+
+
+def run(binary, job):
+    record = subprocess.run([binary], input=encode(job) + b"\n", stdout=subprocess.PIPE, check=True)
+    value = json.loads(record.stdout)
+    validate(job, value)
+    return {"request": digest(job), "response": value}
+
+
+def check_family(seed, spec, records):
+    rows = []
+    for w, row in zip(WORLDS, records, strict=True):
+        job = build(seed, w, spec)
+        if row["request"] != digest(job):
+            raise ValueError("different inputs, mapping or schedule")
+        validate(job, row["response"])
+        rows.append(row["response"]["series"])
+    for w in WORLDS:
+        if rows[w][0] != rows[0][0] or rows[w][1] != rows[w ^ 2][1]:
+            raise ValueError("effect before the associated lesson")
+        if sorted(spec.get("frozen", [])) == [0, 1]:
+            for stage in rows[w]:
+                if stage["responses"] != rows[0][0]["responses"] or any(
+                    c["absolute"] != 0 for c in stage["change"]
+                ):
+                    raise ValueError("frozen run differs from initial response")
+    return rows
+
+
+def capture(binary, seed, spec):
+    records = [run(binary, build(seed, w, spec)) for w in WORLDS]
+    check_family(seed, spec, records)
+    return records
+
+
+def collect(binary, folder, seeds, variants, jobs, *, revision=NETWORK, runner=capture):
+    """Cache completed families. Never mix a new binary or altered condition into a run."""
+    root = Path(folder)
+    fingerprint = sha256(Path(binary).read_bytes()).hexdigest()
+    roster = [(s, k) for s in seeds for k in variants]
+    if not roster or len(set(roster)) != len(roster):
+        raise ValueError("empty or duplicated cohort")
+
+    def one(pair):
+        seed, name = pair
+        spec = variants[name]
+        description = {
+            "seed": seed,
+            "name": name,
+            "spec": spec,
+            "engine": fingerprint,
+            "revision": revision,
+            "inputs": HASHES,
+        }
+        path = root / f"{name}-{seed}.json.gz"
+        if path.exists():
+            if read(path)["description"] != description:
+                raise ValueError("different cached condition")
+            return False
+        start = time.perf_counter()
+        records = runner(binary, seed, spec)
+        write(
+            path,
+            {"description": description, "records": records, "wall": time.perf_counter() - start},
+        )
+        return True
+
+    start = time.perf_counter()
+    before = resource.getrusage(resource.RUSAGE_CHILDREN)
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        count = 0
+        for i, executed in enumerate(pool.map(one, roster), 1):
+            count += int(executed)
+            if i % len(variants) == 0:
+                print("completed", roster[i - 1][0], i, "of", len(roster), flush=True)
+    usage = resource.getrusage(resource.RUSAGE_CHILDREN)
+    return {
+        "complete": len(roster),
+        "executed": count,
+        "wall": time.perf_counter() - start,
+        "cpu": usage.ru_utime + usage.ru_stime - before.ru_utime - before.ru_stime,
+        "peak_kib": usage.ru_maxrss,
+        "engine": fingerprint,
+        "jobs": jobs,
+    }
+
+
+def assemble(folder, seeds, variants, *, revision=NETWORK, checker=check_family):
+    """Require one complete factorial panel, one binary and the intended branch schedule."""
+    trials = [read(Path(folder) / f"{name}-{seed}.json.gz") for seed in seeds for name in variants]
+    verify(trials, seeds, variants, revision=revision, checker=checker)
+    return trials
+
+
+def verify(trials, seeds, variants, *, revision=NETWORK, checker=check_family):
+    roster = [(s, k) for s in seeds for k in variants]
+    if not roster or len(set(roster)) != len(roster):
+        raise ValueError("empty or duplicated cohort")
+    engines = set()
+    for (s, k), item in zip(roster, trials, strict=True):
+        desc = item["description"]
+        if desc != {
+            "seed": s,
+            "name": k,
+            "spec": variants[k],
+            "engine": desc["engine"],
+            "revision": revision,
+            "inputs": HASHES,
+        }:
+            raise ValueError("unexpected study assignment")
+        engines.add(desc["engine"])
+        checker(s, variants[k], item["records"])
+    if len(engines) != 1:
+        raise ValueError("mixed or missing binaries")
