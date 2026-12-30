@@ -91,6 +91,7 @@ Learning and development
   --learning-rule automatic|pair|three|three-accumulated (default automatic)
   --neuromodulation / --no-neuromodulation (on by default for hippocampal)
   --learning-audit (per-window learning.jsonl in sessions, inline JSON for probe)
+  --learning-summary (count windows by observed changes, signals, rounding and carry)
   --frozen, --fixed-topology, --no-homeostasis
   --homeostasis-scope all|core|core_sensor|sensor|motor (default all)
   --initial-drive F (2.5), --pruning-min-us N (300000)
@@ -148,6 +149,7 @@ Guest sessions
     let mut neuromodulation_override = None;
     let mut learning_rule = None;
     let mut learning_audit = false;
+    let mut learning_summary = false;
     let mut regions = partitions::Options::default();
     while let Some(option) = args.next() {
         match option.as_str() {
@@ -197,6 +199,7 @@ Guest sessions
                 }
             }
             "--learning-audit" => learning_audit = true,
+            "--learning-summary" => learning_summary = true,
             "--learning-rule" if learning_rule.is_none() => {
                 learning_rule = Some(match args.next().as_deref() {
                     Some("automatic") => LearningRule::Automatic,
@@ -268,6 +271,7 @@ Guest sessions
     let layout = model_config.keyboard;
     let plan = regions.build(model_config.processing_neurons)?;
     let selected = learning_rule.unwrap_or(LearningRule::Automatic);
+    let observe = learning_audit || learning_summary;
     let sensor = SensorConfig::pixels(sensor_resolution, mode);
     let mut model = if let Some(partition) = &plan {
         Model::with_hemispheres(model_config, sensor, selected, partition)?
@@ -281,7 +285,7 @@ Guest sessions
         if dashboard_enabled || record_frames || output.is_some() || pulse_keys {
             return Err("inspect and probe do not create a session or execute keys".into());
         }
-        if image.is_none() && learning_audit {
+        if image.is_none() && observe {
             return Err("a learning audit needs at least one frame".into());
         }
         let mut details = partitions::describe(&model, plan.as_ref())?;
@@ -292,7 +296,7 @@ Guest sessions
                 return Err("probe accepts exactly one frame".into());
             }
             let frame = Frame::read_ppm(&path)?;
-            if learning_audit {
+            if observe {
                 learning::Audit::enable(&mut model)?;
             }
             let step = model.step(&frame)?;
@@ -304,9 +308,16 @@ Guest sessions
                 "keys":step.keys.iter().map(|k|k.qcode()).collect::<Vec<_>>(),
                 "changes":step.weight_changes,"formed":step.formed.len(),"pruned":step.pruned.len(),
             });
-            if learning_audit {
-                details["learning"] =
-                    serde_json::to_value(learning::Window::read(&mut model, &step)?)?;
+            if observe {
+                let window = learning::Window::read(&mut model, &step)?;
+                if learning_summary {
+                    let mut summary = learning::Summary::default();
+                    summary.record(&window, &model);
+                    details["learning_summary"] = serde_json::to_value(summary)?;
+                }
+                if learning_audit {
+                    details["learning"] = serde_json::to_value(window)?;
+                }
             }
             println!("{}", serde_json::to_string(&details)?);
             return Ok(());
@@ -340,8 +351,14 @@ Guest sessions
         fs::create_dir_all(parent)?;
     }
     fs::create_dir(&output)?;
-    let mut ledger = learning_audit
-        .then(|| learning::Audit::start(&mut model, &output))
+    let mut ledger = observe
+        .then(|| {
+            learning::Audit::start(
+                &mut model,
+                learning_audit.then_some(output.as_path()),
+                learning_summary,
+            )
+        })
         .transpose()?;
     let frames_dir = output.join("frames");
     if record_frames {
@@ -577,6 +594,9 @@ Guest sessions
     record_learning(&mut report, &model, selected);
     if learning_audit {
         report["learning_audit"] = json!("learning.jsonl");
+    }
+    if let Some(summary) = ledger.and_then(|audit| audit.summary) {
+        report["learning_summary"] = serde_json::to_value(summary)?;
     }
     if visual_exposure {
         report["visual_exposure"] = json!(true);

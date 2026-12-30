@@ -194,6 +194,7 @@ fn explicit_learning_does_not_change_the_profile_or_graph() {
 fn bad_recipes_fail_before_creating_a_session() {
     for s in [
         "--learning-audit",
+        "--learning-summary",
         "--learning-rule",
         "--learning-rule unknown",
         "--learning-rule three --learning-rule pair",

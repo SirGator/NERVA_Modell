@@ -1,6 +1,10 @@
 //! Read-only summaries of the library's per-contact learning audit, one frame at a time.
 
-use nerva::runtime::{DelayedLearningSummary, LearningAuditEvent};
+use nerva::{
+    core::SynapseId,
+    learning::WeightUpdateMode,
+    runtime::{DelayedLearningSummary, LearningAuditEvent},
+};
 use nerva_qemu::Result;
 use nerva_vm::model::{Model, Step};
 use serde::Serialize;
@@ -107,25 +111,139 @@ impl Window {
     }
 }
 
-pub(super) struct Audit(BufWriter<File>);
+/// Each completed frame contributes exactly once. These observations refer
+/// to the integration interval, not to the state of the cells at its end.
+#[derive(Default, Debug, Serialize)]
+struct Windows {
+    weight_changed: u64,
+    no_integration: u64,
+    no_signal: u64,
+    no_request: u64,
+    clipped: u64,
+    carry_changed: u64,
+    rounded_only: u64,
+    other: u64,
+}
+
+#[derive(Default, Debug, Serialize)]
+struct Spacing {
+    checked_requests: u64,
+    below_half_gap: u64,
+    max_ratio: f64,
+}
+
+impl Spacing {
+    // The smaller gap covers either sign, even at a power of two. Use
+    // strict inequality before and after the cast to exclude ties.
+    fn check(&mut self, weight: f32, maximum: f64, requests: u64) {
+        let w = f64::from(weight);
+        let gap = (w - f64::from(weight.next_down())).min(f64::from(weight.next_up()) - w);
+        let ratio = maximum.max(f64::from(maximum as f32)) / (0.5 * gap);
+        self.checked_requests += requests;
+        if ratio < 1. {
+            self.below_half_gap += requests;
+        }
+        self.max_ratio = self.max_ratio.max(ratio);
+    }
+}
+
+#[derive(Default, Debug, Serialize)]
+pub(super) struct Summary {
+    windows: Windows,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    direct_spacing: Option<Spacing>,
+    integrations: u64,
+    signal_integrations: u64,
+    requests: u64,
+    requests_without_change: u64,
+    weight_changes: u64,
+    max_request: f64,
+}
+
+impl Summary {
+    pub fn record(&mut self, frame: &Window, model: &Model) {
+        let rows = &frame.delayed;
+        let direct =
+            model.diagnostic_learning_rule().weight_update_mode() == WeightUpdateMode::DirectF32;
+        self.weight_changes += frame.weight_changes as u64;
+        for row in rows {
+            self.integrations += row.integrations as u64;
+            self.signal_integrations += row.signal_integrations as u64;
+            self.requests += row.requests as u64;
+            self.requests_without_change += row.requests_without_change as u64;
+            self.max_request = self.max_request.max(row.max_request);
+            // A single end weight only bounds the entire interval for
+            // contacts that never changed and survived structural pruning.
+            if direct
+                && row.requests > 0
+                && row.changes == 0
+                && let Some(s) = model.network().synapse(SynapseId(row.id))
+            {
+                self.direct_spacing.get_or_insert_default().check(
+                    s.weight().get(),
+                    row.max_request,
+                    row.requests as u64,
+                );
+            }
+        }
+        let w = &mut self.windows;
+        if frame.weight_changes > 0 {
+            w.weight_changed += 1;
+        } else if rows.is_empty() {
+            w.no_integration += 1;
+        } else if rows.iter().all(|d| d.signal_integrations == 0) {
+            w.no_signal += 1;
+        } else if rows.iter().all(|d| d.requests == 0) {
+            w.no_request += 1;
+        } else if rows.iter().any(|d| d.clipped != [0.; 2]) {
+            w.clipped += 1;
+        } else if rows.iter().any(|d| d.carry[0] != d.carry[1]) {
+            w.carry_changed += 1;
+        } else if direct
+            && rows.iter().all(|d| {
+                // Both signs must match separately for every contact. A net
+                // cancellation or an existing residual is not enough evidence.
+                d.carry == [0.; 2] && d.requested == d.rounding
+            })
+        {
+            w.rounded_only += 1;
+        } else {
+            w.other += 1;
+        }
+    }
+}
+
+pub(super) struct Audit {
+    file: Option<BufWriter<File>>,
+    pub summary: Option<Summary>,
+}
 
 impl Audit {
     pub fn enable(model: &mut Model) -> Result<()> {
         model.enable_learning_audit(1_000_000)
     }
 
-    pub fn start(model: &mut Model, directory: &Path) -> Result<Self> {
+    pub fn start(model: &mut Model, directory: Option<&Path>, summary: bool) -> Result<Self> {
         Self::enable(model)?;
-        Ok(Self(BufWriter::new(File::create_new(
-            directory.join("learning.jsonl"),
-        )?)))
+        let file = directory
+            .map(|dir| File::create_new(dir.join("learning.jsonl")).map(BufWriter::new))
+            .transpose()?;
+        Ok(Self {
+            file,
+            summary: summary.then(Summary::default),
+        })
     }
 
     pub fn write(&mut self, model: &mut Model, step: &Step) -> Result<()> {
         let record = Window::read(model, step)?;
-        serde_json::to_writer(&mut self.0, &record)?;
-        self.0.write_all(b"\n")?;
-        self.0.flush()?;
+        if let Some(summary) = &mut self.summary {
+            summary.record(&record, model);
+        }
+        if let Some(file) = &mut self.file {
+            serde_json::to_writer(&mut *file, &record)?;
+            file.write_all(b"\n")?;
+            file.flush()?;
+        }
         Ok(())
     }
 }
@@ -156,6 +274,87 @@ mod tests {
     }
 
     #[test]
+    fn spacing_uses_the_smaller_gap_and_never_credits_a_rounding_tie() {
+        let mut d = Spacing::default();
+        // Below 1 the adjacent f32 values are twice as close as above it.
+        let half = 2f64.powi(-25);
+        d.check(1., half * 0.75, 4);
+        d.check(1., half, 5);
+        d.check(1., half.next_down(), 6); // rounds to a tie as f32
+        assert_eq!(d.checked_requests, 15);
+        assert_eq!(d.below_half_gap, 4);
+        assert_eq!(d.max_ratio, 1.);
+        d.check(1., half * 1.25, 8);
+        assert_eq!(d.max_ratio, 1.25);
+        d.check(0., f64::from(f32::from_bits(1)) / 4., 7);
+        assert_eq!(d.below_half_gap, 11);
+        assert_eq!(d.checked_requests, 30);
+    }
+
+    #[test]
+    fn a_zero_weight_count_has_several_distinct_explanations() -> Result<()> {
+        let model = new_model(LearningRule::ThreeFactor)?;
+        let mut report = Summary::default();
+        let mut frame = Window {
+            start_us: 1,
+            end_us: 50000,
+            tagged: 1,
+            signal_cells: 0,
+            tagged_with_signal: 0,
+            weight_changes: 0,
+            delayed: Vec::new(),
+        };
+        report.record(&frame, &model);
+        frame.delayed.push(Delayed {
+            id: u64::MAX,
+            integrations: 3,
+            signal_integrations: 0,
+            requests: 0,
+            requests_without_change: 0,
+            changes: 0,
+            max_request: 0.,
+            requested: [0.; 2],
+            published: [0.; 2],
+            clipped: [0.; 2],
+            rounding: [0.; 2],
+            carry: [0.; 2],
+        });
+        report.record(&frame, &model);
+        frame.delayed[0].signal_integrations = 2;
+        report.record(&frame, &model);
+        let d = &mut frame.delayed[0];
+        d.requests = 2;
+        d.requests_without_change = 2;
+        d.max_request = 1e-10;
+        d.requested = [1e-10, -1e-10];
+        report.record(&frame, &model); // opposing signs cancel, but are not attributed to rounding
+        frame.delayed[0].rounding = frame.delayed[0].requested;
+        report.record(&frame, &model);
+        let d = &mut frame.delayed[0];
+        d.rounding = [0.; 2];
+        d.carry = [0., 1e-10];
+        d.requested = [2e-10, -1e-10];
+        d.max_request = 2e-10;
+        report.record(&frame, &model);
+        let d = &mut frame.delayed[0];
+        d.carry = [0.; 2];
+        d.clipped = d.requested;
+        report.record(&frame, &model);
+        frame.delayed.clear();
+        frame.weight_changes = 3;
+        report.record(&frame, &model); // pair rule with no delayed trace
+        assert!(report.direct_spacing.is_none()); // absent contact cannot be checked
+        assert_eq!(report.weight_changes, 3);
+        assert_eq!(report.requests, 8);
+        assert_eq!(report.integrations, 18);
+        assert_eq!(report.signal_integrations, 10);
+        let windows = serde_json::to_value(report.windows)?;
+        assert_eq!(windows.as_object().unwrap().len(), 8);
+        assert!(windows.as_object().unwrap().values().all(|n| n == 1));
+        Ok(())
+    }
+
+    #[test]
     fn observing_every_frame_keeps_exact_pixel_replay_and_weight_accounting() -> Result<()> {
         let picture = Frame::new(8, 8, vec![255; 192])?;
         let dark = Frame::new(8, 8, vec![0; 192])?;
@@ -169,10 +368,12 @@ mod tests {
             observed.enable_learning_audit(1_000_000)?;
             let mut requests = 0;
             let mut changes = 0;
+            let mut summary = Summary::default();
             for frame in [&picture, &picture, &dark] {
                 let step = observed.step(frame)?;
                 assert_eq!(step, original.step(frame)?);
                 let v = Window::read(&mut observed, &step)?;
+                summary.record(&v, &observed);
                 assert_eq!(v.weight_changes, step.weight_changes);
                 assert!(v.tagged_with_signal <= v.tagged);
                 changes += v.weight_changes;
@@ -200,6 +401,21 @@ mod tests {
                 }
             }
             observed.disable_learning_audit()?;
+            assert_eq!(summary.requests, requests as u64);
+            assert_eq!(summary.weight_changes, changes as u64);
+            let windows = serde_json::to_value(summary.windows)?;
+            assert_eq!(
+                windows
+                    .as_object()
+                    .unwrap()
+                    .values()
+                    .map(|n| n.as_u64().unwrap())
+                    .sum::<u64>(),
+                3
+            );
+            if rule != LearningRule::ThreeFactor {
+                assert!(summary.direct_spacing.is_none());
+            }
             assert!(observed.same_replay_state(&original));
             assert_eq!(requests > 0, rule != LearningRule::PairStdp);
             if rule != LearningRule::ThreeFactor {

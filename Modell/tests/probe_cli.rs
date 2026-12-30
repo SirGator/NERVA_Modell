@@ -34,6 +34,8 @@ fn single_frame_spikes_match_the_live_model() -> nerva_vm::Result<()> {
     fs::write(&path, &bytes)?;
     let result = probe(&path, &[]);
     let audited = probe(&path, &["--learning-audit"]);
+    let compact = probe(&path, &["--learning-summary"]);
+    let combined = probe(&path, &["--learning-summary", "--learning-audit"]);
     for options in [
         vec!["--steps", "2"],
         vec!["--pulse-keys"],
@@ -62,6 +64,25 @@ fn single_frame_spikes_match_the_live_model() -> nerva_vm::Result<()> {
     let mut other: Value = serde_json::from_slice(&audited.stdout)?;
     let audit = other.as_object_mut().unwrap().remove("learning").unwrap();
     assert_eq!(out, other);
+    assert!(compact.status.success() && combined.status.success());
+    let mut both: Value = serde_json::from_slice(&combined.stdout)?;
+    let mut summary: Value = serde_json::from_slice(&compact.stdout)?;
+    assert_eq!(
+        both.as_object_mut().unwrap().remove("learning").unwrap(),
+        audit
+    );
+    assert_eq!(both, summary);
+    let totals = summary
+        .as_object_mut()
+        .unwrap()
+        .remove("learning_summary")
+        .unwrap();
+    assert_eq!(summary, out);
+    assert_eq!(totals["weight_changes"], audit["weight_changes"]);
+    assert_eq!(totals["integrations"], 0);
+    assert_eq!(totals["requests"], 0);
+    assert!(totals.get("direct_spacing").is_none());
+    assert_eq!(totals["windows"]["weight_changed"], 1);
     let mut live = Model::with_hemispheres(
         ModelConfig {
             development: false,

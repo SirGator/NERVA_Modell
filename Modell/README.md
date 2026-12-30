@@ -177,6 +177,73 @@ python3 -B -S -m sensory_model.visual_frame
 
 ## Lernspuren und kleine Gewichtsänderungen beobachten
 
+### Wieso bleibt der Zähler auf null?
+
+Mit `--learning-summary` erscheint die Kurzfassung `learning_summary`
+im Ergebnis von `probe` oder im `report.json` einer Gastsitzung.
+Sie benötigt keine Protokolldatei je Kontakt. Das Modell beobachtet
+die gleichen Integrationsschritte wie bei `--learning-audit`. Beide
+Optionen lassen sich einzeln oder zusammen verwenden. Ohne diese
+Optionen bleibt die Beobachtung aus.
+
+Dieses Beispiel aus `NERVA_Modell/research` verwendet das erste Bild
+des VGA-Gastes und das [oben gebaute Programm](#hemisphären-und-innere-verschaltung).
+Der letzte Teil der Pipeline zeigt nur die Kurzfassung.
+
+```sh
+xz -dc sensory_model/results/visual-frame.ppm.xz |
+  target/release/nerva-vm probe /dev/stdin --seed 42 --architecture hippocampal \
+    --hemispheres 4 --clusters 4 --fixed-topology --learning-summary |
+  python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)["learning_summary"], indent=2))'
+```
+
+In `windows` zählt jedes abgeschlossene Bildfenster in der ersten
+zutreffenden Zeile. So kann man auch einen Lauf mit wechselnden
+Ursachen für ausbleibende Gewichtsänderungen untersuchen.
+
+| Zähler | Beobachtung im Fenster |
+|---|---|
+| `weight_changed` | Mindestens ein einzelner Gewichtsschritt, auch bei späterer Rückkehr zum Ausgangswert |
+| `no_integration` | Keine verzögerte Integration, etwa bei der Paarregel oder eingefrorenem Lernen |
+| `no_signal` | Integrationen, aber in keiner davon ein lokales Lernsignal |
+| `no_request` | Signal vorhanden, alle Änderungsaufträge gleich null |
+| `clipped` | Eine Gewichtsgrenze hat mindestens einen Anteil abgeschnitten |
+| `carry_changed` | Mindestens ein Kontakt endet mit einem anderen Restbetrag |
+| `rounded_only` | Bei direkter Speicherung stehen an jedem Kontakt die angeforderten positiven und negativen Beträge vollständig unter `rounding`. Alle Restbeträge sind null. |
+| `other` | Keiner dieser Fälle ist belegt |
+
+Die Summe `requests` zählt Beiträge ungleich null,
+`requests_without_change` die Beiträge ohne sofortige Änderung.
+`integrations` und `signal_integrations` zählen alle verzögerten
+Integrationen und den Anteil mit lokalem Lernsignal. `max_request`
+ist der größte Einzelbetrag. `weight_changes` zählt sichtbare Schritte
+beider Regelarten. Die Paarregel hat dabei keine verzögerten Beiträge.
+
+Das Feld `rounding` des Frameworks enthält auch die Dämpfung in der
+Nähe einer Gewichtsgrenze. Deshalb gibt es bei direkter Speicherung
+eine zweite, rein numerische Prüfung unter `direct_spacing`.
+Sie berücksichtigt Kontakte mit Aufträgen, die im Fenster unverändert
+blieben und am Ende noch existieren. Fehlen solche Kontakte, entfällt
+das Feld. `checked_requests` zählt ihre Beiträge.
+
+Für jedes Gewicht nehmen wir den kleineren Abstand zu seinen beiden
+Nachbarwerten in `f32` und halbieren ihn. Liegt der größte angeforderte
+Betrag eines Kontakts vor und nach der Umwandlung in `f32` strikt
+darunter, zählen alle seine Beiträge zu `below_half_gap`. Sie wären
+schon bei ungedämpfter Addition einzeln zu klein. `max_ratio` gibt
+das größte Verhältnis zu dieser Schwelle an. Bei Gleichstand oder
+Überschreitung lässt sich aus dieser Schranke allein nichts über die
+tatsächliche Veröffentlichung eines Beitrags ableiten.
+
+Bei Start 42 zeigt die Kurzfassung 408.656 Aufträge und
+`rounded_only`. Mit `--learning-rule three-accumulated` zeigen
+dieselben Aufträge 108 Gewichtsänderungen. Bei Start 31804 meldet
+die Kurzfassung `no_signal`. Start 31814 mit Restbeträgen ergibt
+`carry_changed`. Die [Gegenproben](../research/sensory_model/visual_frame.md)
+verwenden dasselbe Bild und dieselben Zellgruppen.
+
+### Einzelne Kontakte nachrechnen
+
 `--learning-audit` aktiviert die [Lernbeobachtung](src/learning.rs).
 Sie schreibt je 50-ms-Fenster eine Zeile in `learning.jsonl`. Der
 Sitzungsbericht nennt den Dateinamen und unter `weight_update_mode`

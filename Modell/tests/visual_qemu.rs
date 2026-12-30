@@ -64,6 +64,19 @@ fn smoke(options: &[&str]) -> serde_json::Value {
         106
     );
     assert!(stdout.contains("VISUAL_CONTROL_PASS"));
+    if options.contains(&"--learning-summary") {
+        let summary = &report["learning_summary"];
+        assert_eq!(summary["weight_changes"], report["weight_changes"]);
+        let counts = summary["windows"].as_object().unwrap();
+        assert_eq!(
+            counts.values().map(|n| n.as_u64().unwrap()).sum::<u64>(),
+            40
+        );
+        assert!(counts["weight_changed"].as_u64().unwrap() > 0);
+        assert_eq!(summary["requests"], 0); // both guest recipes use the pair rule
+    } else {
+        assert!(report.get("learning_summary").is_none());
+    }
     let ledger = output_dir.join("learning.jsonl");
     if options.contains(&"--learning-audit") {
         assert_eq!(report["learning_audit"], "learning.jsonl");
@@ -114,7 +127,7 @@ fn guest_preserves_fixed_bridges_and_counts_actual_growth_when_enabled() {
     use serde_json::json;
     let initial =
         json!({"local":[192,192,192,192],"incoming":[64,64,64,64],"outgoing":[64,64,64,64]});
-    let dynamic = smoke(&["--hemispheres", "4", "--layers", "4"]);
+    let dynamic = smoke(&["--hemispheres", "4", "--layers", "4", "--learning-summary"]);
     assert_eq!(dynamic["hemispheres"]["initial"], initial);
     assert_eq!(
         dynamic["hemispheres"]["recipe"]["tissue"],
@@ -148,6 +161,7 @@ fn guest_preserves_fixed_bridges_and_counts_actual_growth_when_enabled() {
         "--fixed-topology",
         "--no-neuromodulation",
         "--learning-audit",
+        "--learning-summary",
         "--learning-rule",
         "pair",
     ]);
