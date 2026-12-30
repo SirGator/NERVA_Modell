@@ -28,6 +28,8 @@ struct Job {
     architecture: Architecture,
     rule: Rule,
     neuromodulation: bool,
+    #[serde(default)]
+    reset_release: bool,
     pictures: Vec<Vec<u8>>,
     lessons: Vec<usize>,
 }
@@ -143,7 +145,68 @@ fn restore(initial: &Model, learned: &Model, projection: &str) -> Result<(Model,
     Ok((copy, changed))
 }
 
-fn run(model: &Model, pictures: &[Frame], lessons: &[usize], learn: bool) -> Result<Value> {
+/// Start a fresh pool with each contact's own parameters on an already frozen
+/// copy. Keep the trajectories of the parent and of its matched control intact.
+fn fresh_release(state: &Model, pictures: &[Frame]) -> Result<Value> {
+    let mut copy = state.diagnostic_fork()?;
+    let profiles: Vec<_> = state
+        .network()
+        .synapses()
+        .filter_map(|s| s.short_term_config().map(|cfg| (s.id(), Some(cfg))))
+        .collect();
+    copy.diagnostic_contact_release(&profiles)?;
+    let mut entries = Vec::new();
+    let mut changed = 0;
+    for edge in state.network().synapses() {
+        let found = copy
+            .network()
+            .synapse(edge.id())
+            .ok_or("lost contact on release reset")?;
+        let mut expected = edge.clone();
+        if let Some((cfg, old)) = edge.short_term() {
+            expected.set_short_term(Some(cfg))?;
+            let (_, new) = found.short_term().ok_or("lost release dynamics")?;
+            entries.push((
+                edge.id().0,
+                [
+                    cfg.utilization,
+                    cfg.facilitation_increment,
+                    cfg.recovery_tau_us,
+                    cfg.facilitation_tau_us,
+                ]
+                .map(f32::to_bits),
+                [old, new].map(|s| {
+                    (
+                        s.resources.to_bits(),
+                        s.utilization.to_bits(),
+                        s.updated_at.map(|t| t.0),
+                    )
+                }),
+            ));
+            changed += usize::from(old != new);
+        }
+        if &expected != found {
+            return Err("unrelated change during release reset".into());
+        }
+    }
+    if profiles.is_empty() && !copy.same_replay_state(state) {
+        return Err("empty release reset changed the model".into());
+    }
+    measure(
+        &copy,
+        pictures,
+        json!({"changed":changed,"contacts":entries}),
+        true,
+    )
+}
+
+fn run(
+    model: &Model,
+    pictures: &[Frame],
+    lessons: &[usize],
+    learn: bool,
+    reset_release: bool,
+) -> Result<Value> {
     let mut current = model.diagnostic_fork()?;
     if !learn {
         current.freeze()?;
@@ -161,6 +224,7 @@ fn run(model: &Model, pictures: &[Frame], lessons: &[usize], learn: bool) -> Res
     }
     let before = current.diagnostic_fork()?;
     let mut plans = serde_json::Map::new();
+    let mut fresh = serde_json::Map::new();
     let rotate = Placement::Rotate(current.config().seed);
     for (name, side, mode) in [
         ("reference", Projection::Visual, Placement::Unchanged),
@@ -176,6 +240,9 @@ fn run(model: &Model, pictures: &[Frame], lessons: &[usize], learn: bool) -> Res
             if !reference.same_replay_state(&state) {
                 return Err("different frozen control".into());
             }
+            if reset_release {
+                fresh.insert(name.to_string(), fresh_release(&state, pictures)?);
+            }
         }
         plans.insert(
             name.to_string(),
@@ -190,6 +257,9 @@ fn run(model: &Model, pictures: &[Frame], lessons: &[usize], learn: bool) -> Res
     if learn {
         for projection in ["visual", "inner", "motor", "all"] {
             let (state, changed) = restore(model, &current, projection)?;
+            if reset_release && projection == "all" {
+                fresh.insert("reset_all".to_owned(), fresh_release(&state, pictures)?);
+            }
             plans.insert(
                 format!("reset_{projection}"),
                 measure(
@@ -204,7 +274,11 @@ fn run(model: &Model, pictures: &[Frame], lessons: &[usize], learn: bool) -> Res
     if !before.same_replay_state(&current) {
         return Err("the probes disturbed the original model".into());
     }
-    Ok(json!({"history":history,"plans":plans}))
+    let mut result = json!({"history":history,"plans":plans});
+    if reset_release {
+        result["fresh"] = Value::Object(fresh);
+    }
+    Ok(result)
 }
 
 fn observe(data: Job) -> Result<Value> {
@@ -251,8 +325,8 @@ fn observe(data: Job) -> Result<Value> {
     Ok(
         json!({"seed":data.seed,"architecture":data.architecture,"graph":graph(&model)?,
               "sensor":model.sensor_config(),"config":model.config(),"rule":data.rule,"initial":weights(&model),
-              "frozen":run(&model,&pictures,&data.lessons,false)?,
-              "learned":run(&model,&pictures,&data.lessons,true)?}),
+              "frozen":run(&model,&pictures,&data.lessons,false,data.reset_release)?,
+              "learned":run(&model,&pictures,&data.lessons,true,data.reset_release)?}),
     )
 }
 
@@ -274,6 +348,7 @@ mod tests {
             architecture: Architecture::Cortical,
             rule: Rule::Pair,
             neuromodulation: false,
+            reset_release: false,
             pictures: vec![input, vec![0; 1024]],
             lessons: vec![0, 0, 1, 1],
         }
@@ -293,6 +368,47 @@ mod tests {
         let mut job = sample();
         job.pictures[0].pop();
         assert!(observe(job).is_err());
+    }
+
+    #[test]
+    fn release_is_optional_and_resets_only_the_pool() -> Result<()> {
+        for architecture in [Architecture::Cortical, Architecture::Hippocampal] {
+            let baseline = observe(Job {
+                architecture,
+                ..sample()
+            })?;
+            let mut observed = observe(Job {
+                architecture,
+                reset_release: true,
+                ..sample()
+            })?;
+            for name in ["frozen", "learned"] {
+                let fresh = observed[name]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("fresh")
+                    .unwrap();
+                for (plan, data) in fresh.as_object().unwrap() {
+                    let original = &baseline[name]["plans"][plan];
+                    assert_eq!(original["weights"], data["weights"]);
+                    let entries = data["report"]["contacts"].as_array().unwrap();
+                    if architecture == Architecture::Cortical {
+                        assert!(entries.is_empty());
+                        for k in ["trials", "20", "100", "rest"] {
+                            assert_eq!(original[k], data[k]);
+                        }
+                    } else {
+                        assert!(!entries.is_empty());
+                        assert!(data["report"]["changed"].as_u64().unwrap() > 0);
+                        for e in entries {
+                            assert_eq!(e[2][1], json!([1.0_f32.to_bits(), e[1][0], null]));
+                        }
+                    }
+                }
+            }
+            assert_eq!(baseline, observed);
+        }
+        Ok(())
     }
 
     #[test]
