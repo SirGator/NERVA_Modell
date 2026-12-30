@@ -5,9 +5,9 @@ from math import exp
 
 import numpy as np
 
-from sensory_organization.audit_draw import Draw
 from sensory_organization.audit_temporal import observed
 from sensory_organization.temporal_replay import (
+    amplitudes,
     crossing,
     prediction_crossings,
     relay,
@@ -141,32 +141,17 @@ def audit_practice(z, region=None):
     return verify(data, probe_charge=charge), data, charge
 
 
-def central_decay(seed):
-    """f32 attenuation from the 128 retinal neurons to the shared predictor site."""
-    order = list(range(640))
-    Draw(seed ^ 0x2A975B62).shuffle(order)
-    p = np.asarray(
-        [(i % 10, i // 10 % 8, i // 80) for i in order[:128]], dtype=np.float32
-    ) * np.float32(0.1)
-    x, y, z = (p - np.array([0.45, 0.35, 0.35], dtype=np.float32)).T.astype(float)
-    # The spatial norm uses two fused multiply-add operations.
-    yz = (y * y + (z * z).astype(np.float32)).astype(np.float32)
-    d = np.sqrt((x * x + yz).astype(np.float32))
-    return np.exp((-d / np.float32(5)).astype(float)).astype(np.float32)
-
-
 def direct(z, charge):
     """Return a verifier for probes whose effective retinal arrivals are off schedule."""
-    decay, detectors = wiring(z["seed"], 675)
+    decay, detectors = wiring(z["seed"], 675, native=True)
     cfg = z["timed_visual"]
     region = cfg["regulator"]
     w, motor, predict = [np.asarray(a).reshape(32, 128).T for a in z["weights"][:3]]
-    image_gate = w * decay[:128, 192:224]
-    # Each transmitted amplitude is rounded before the simultaneous
-    # arrivals are summed in double precision and cast to f32 again.
-    guide = (predict.astype(np.float32) * central_decay(z["seed"])[:, None]).astype(float)
-    movement = motor * decay[480:608, 608:640]
-    limits = np.tile(np.linspace(cfg["low"], cfg["high"], 8), 4)
+    image_gate = amplitudes(w, decay[:128, 192:224])
+    guide = amplitudes(predict, decay[:128, 640:672])
+    movement = amplitudes(motor, decay[480:608, 608:640])
+    low, high = map(np.float32, (cfg["low"], cfg["high"]))
+    limits = np.tile(low + (high - low) * (np.arange(8, dtype=np.float32) / 7), 4)
     low, high = map(np.float32, (region["low"], region["high"]))
     guide_limits = np.tile(low + (high - low) * np.arange(8, dtype=np.float32) / 7, 4)
     src = 192 + np.tile(np.arange(8), 4) + 16 * np.repeat([0, 1], 16)
@@ -200,18 +185,17 @@ def direct(z, charge):
 
         arrivals = {t + 7300: x @ guide for t, x in eye.items()}
         for t, y in spikes(192):
-            arrivals[t + 100] = (
-                arrivals.get(t + 100, 0.0)
-                + y[:, src - 192] * region["collateral"] * decay[src, 640]
+            arrivals[t + 100] = arrivals.get(t + 100, 0.0) + y[:, src - 192] * amplitudes(
+                region["collateral"], decay[src, 640]
             )
-        guard = {t + 2400: (y @ decay[608:640, 674]) * 0.1 for t, y in spikes(608)}
+        guard = {t + 2400: y @ amplitudes(0.1, decay[608:640, 674]) for t, y in spikes(608)}
         feedback = {}
         for t, g in crossing(guard, 2.0, 200.0).items():
             if g.any():
                 expected[t] |= 1 << 674
                 arrivals[t + 7300] = arrivals.get(t + 7300, 0.0) - region["primer"]
                 p = region["practice"]
-                feedback[t + p["delay"]] = -p["strength"] * decay[674, 192:224]
+                feedback[t + p["delay"]] = amplitudes(-p["strength"], decay[674, 192:224])
         signals = {}
         for t, y in prediction_crossings(arrivals, guide_limits, 0, initial=charge).items():
             if y.any():
@@ -222,8 +206,8 @@ def direct(z, charge):
             if y.any():
                 expected[t] |= bits(y) << 672
                 at = t + region["delay"]
-                feedback[at] = (
-                    feedback.get(at, 0.0) - region["veto"] * y[:, sides] * decay[672, 192:224]
+                feedback[at] = feedback.get(at, 0.0) - y[:, sides] * amplitudes(
+                    region["veto"], decay[672, 192:224]
                 )
         support = {t: x @ image_gate for t, x in eye.items()}
         gates = route(cfg, decay, eye, bursts, demo, support, feedback)

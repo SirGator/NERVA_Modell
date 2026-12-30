@@ -4,7 +4,7 @@ from math import exp
 
 import numpy as np
 
-from sensory_organization.temporal_replay import compare, replay
+from sensory_organization.temporal_replay import amplitudes, compare, replay
 from sensory_organization.visual_routes import routes
 
 FLOOR = np.float32(0.0001)
@@ -131,9 +131,11 @@ def reconstruction(
             raise ValueError("this protocol uses all three learning pathways")
 
         def collect_inputs(rows):
+            selection = amplitudes(gate, decay[:128, 192:224])
+            prediction = amplitudes(guide, decay[:128, 640:672])
             for t, x in eye.items():
-                support[t][rows] = x[rows] @ (gate * decay[:128, 192:224])
-                arrivals[t + 7300][rows] = x[rows] @ (guide * decay[:128, 640:672])
+                support[t][rows] = x[rows] @ selection
+                arrivals[t + 7300][rows] = x[rows] @ prediction
 
         # Every retinal impulse has already left the source before the
         # synapses of this lesson change. Each target spikes at most once.

@@ -6,12 +6,30 @@ import numpy as np
 from .audit_temporal import input_bits, panel
 from .temporal import BITS, DEFAULTS, assess, build, choose, designs, mask, pack, trace
 from .temporal_confirmation import comparison, singles
-from .temporal_replay import prediction_crossings, replay, wiring
+from .temporal_replay import amplitudes, crossing, prediction_crossings, replay, wiring
 from .trials import targets
 from .visual_limits import conditions, trials
 
 
 class VisualSelection(TestCase):
+    def test_equal_gate_voltage_fires_with_no_timestamps_from_other_trials(self):
+        # 31331, second meaning, after 96 lessons, probe 157. A continuous
+        # double-precision approximation falls just below the gate threshold.
+        decay, _ = wiring(31331, 675, native=True)
+        burst = amplitudes(0.87 / 32, decay[160:192, 201]).sum()
+        self.assertEqual(burst, 0.7828888054937124)
+        threshold = np.float32(1.0514285564422607)
+        data = {
+            5001: np.array([burst]),
+            7301: np.array([0.3594612955857883]),
+            7401: np.array([burst]),
+        }
+        self.assertTrue(crossing(data, threshold, 340)[7401].item())
+        batch = {t: np.append(v, 0.0) for t, v in data.items()}
+        batch[6201] = np.array([0.0, 1.2])
+        np.testing.assert_array_equal(crossing(batch, threshold, 340)[7401], [True, False])
+        self.assertFalse(crossing(data, np.nextafter(threshold, np.float32(2)), 340)[7401].item())
+
     def test_external_input_is_distinct_from_repeated_buffered_and_downstream_spikes(self):
         events = [(678, 1), (806, 551), (3, 601), (678, 2001), (806, 2951), (3, 3001), (931, 51)]
         raw = {"training": [], "tests": [{"spikes": events}], "cells": 937}

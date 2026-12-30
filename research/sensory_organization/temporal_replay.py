@@ -14,16 +14,40 @@ from .audit_draw import Draw
 from .visual_routes import routes
 
 
-@lru_cache(maxsize=1)
-def wiring(seed, size=640):
+def attenuation(positions):
+    # f32 coordinates and two fused multiply-add operations for squared distance.
+    # Multiplication in float64 keeps both significands until the addition.
+    d = positions[:, None] - positions[None, :]
+    square = d[:, :, 2] ** 2
+    for axis in (1, 0):
+        x = d[:, :, axis].astype(float)
+        square = (x * x + square).astype(np.float32)
+    return np.exp((-np.sqrt(square) / np.float32(5)).astype(float)).astype(np.float32)
+
+
+def amplitudes(weights, decay):
+    # A contact transmits f32. The accumulator for simultaneous inputs is f64.
+    return (np.asarray(weights, dtype=np.float32) * decay.astype(np.float32, copy=False)).astype(
+        float
+    )
+
+
+@lru_cache(maxsize=2)
+def wiring(seed, size=640, *, native=False):
     order = list(range(640))
     Draw(seed ^ 0x2A975B62).shuffle(order)
-    p = np.asarray([(i % 10, i // 10 % 8, i // 80) for i in order], dtype=float) * 0.1
+    dtype = np.float32 if native else float
+    p = np.asarray([(i % 10, i // 10 % 8, i // 80) for i in order], dtype=dtype) * dtype(0.1)
     if size == 675:
-        p = np.vstack([p, np.tile([0.45, 0.35, 0.35], (35, 1))])
+        p = np.vstack([p, np.tile([0.45, 0.35, 0.35], (35, 1)).astype(dtype)])
     elif size != 640:
         raise ValueError("unrecognized selection graph")
-    decay = np.exp(-np.linalg.norm(p[:, None] - p[None, :], axis=-1) / 5.0)
+    # Keep the separate continuous estimate for threshold scans.
+    decay = (
+        attenuation(p)
+        if native
+        else np.exp(-np.linalg.norm(p[:, None] - p[None, :], axis=-1) / 5.0)
+    )
     rng = Draw(seed ^ 0x1030043A)
     field = list(range(128))
     paths = np.zeros((128, 32))
@@ -59,16 +83,26 @@ def unpack(result):
 
 def crossing(inputs, threshold, tau):
     """First crossing only. All candidates lie inside one refractory period."""
-    last = 0
-    fired = False
-    level = 0.0
+    if not inputs:
+        return {}
+    shape = np.broadcast_shapes(*(np.shape(x) for x in inputs.values()), np.shape(threshold))
+    last = np.zeros(shape, dtype=np.int32)
+    fired = np.zeros(shape, dtype=bool)
+    level = np.zeros(shape, dtype=np.float32)
+    limit = np.asarray(threshold, dtype=np.float32)
     responses = {}
     for t, current in sorted(inputs.items()):
-        level = level * exp((last - t) / tau) + current
-        active = (level >= threshold) & np.logical_not(fired)
-        fired = fired | active
+        # A timestamp from another cell or trial must not round this membrane.
+        arrived = np.broadcast_to(current != 0, shape)
+        factor = np.exp(((last - t).astype(np.float32) / np.float32(tau)).astype(float)).astype(
+            np.float32
+        )
+        factor[~arrived] = 1
+        level = level * factor + np.asarray(current, dtype=np.float32)
+        active = (level >= limit) & ~fired
+        fired |= active
         responses[t] = active
-        last = t
+        last[arrived] = t
     return responses
 
 
@@ -95,21 +129,25 @@ def route(settings, decay, eyes, burst, demo, support, feedback=None):
     ]
     pulses = {}
     for side, offset in enumerate(times):
-        contacts = decay[160:192, 192:224] * (np.asarray(p) == side) * settings["presence"] / 32
+        contacts = amplitudes(settings["presence"] / 32, decay[160:192, 192:224]) * (
+            np.asarray(p) == side
+        )
         for t, x in burst.items():
             at = t + 7250 - offset
             pulses[at] = pulses.get(at, 0.0) + x @ contacts
     if demo.any():
-        pulses[7401] = pulses.get(7401, 0.0) + demo @ decay[128:160, 192:224] * (
-            settings["support"] / 8
+        pulses[7401] = pulses.get(7401, 0.0) + demo @ amplitudes(
+            settings["support"] / 8, decay[128:160, 192:224]
         )
     for t in eyes:
         pulses[t + 7300] = pulses.get(t + 7300, 0.0) + support[t]
     for t, x in (feedback or {}).items():
         pulses[t] = pulses.get(t, 0.0) + x
-    threshold = settings["threshold"]
+    threshold = np.float32(settings["threshold"])
     if c := settings.get("competition"):
-        threshold = threshold + np.tile(np.linspace(-0.5, 0.5, 8) * c["span"], 4)
+        span = np.float32(c["span"])
+        offset = span * np.arange(8, dtype=np.float32) / 7 - np.float32(0.5) * span
+        threshold = threshold + np.tile(offset, 4)
     return crossing(pulses, threshold, settings["integration"])
 
 
@@ -125,8 +163,8 @@ def relay(settings, decay, eyes, gates):
             keys[8:] = -c["inhibition"] / 8
             if c["opposite"]:
                 src[8:] ^= 16
-        image = np.diag(decay[:128, dst]) * settings["image"]
-        drive = decay[192 + src, dst] * keys[:, None]
+        image = amplitudes(settings["image"], np.diag(decay[:128, dst]))
+        drive = amplitudes(keys[:, None], decay[192 + src, dst])
         arrivals = {t + 7700 - offset: x * image for t, x in eyes.items()}
         for t, x in gates.items():
             if x.any():
@@ -235,20 +273,21 @@ def compare(
     total = len(arrivals[7301])
     reg = cfg["regulator"]
     guard = np.zeros((total, 1), dtype=bool)
-    guard[:n] = np.sum(decay[608:640, 674]) * 0.1 >= 2
+    primer = amplitudes(0.1, decay[608:640, 674])
+    guard[:n] = primer.sum() >= 2
     add(1, 674, guard)
     arrivals[7301] -= guard * reg["primer"]
     # In a probe a late motor response can recruit the same cell. The
     # teacher and earlier primer in training fall within one refractory period.
     if 8101 in actual:
-        late = (actual[8101][:, 608:640] @ decay[608:640, 674] * 0.1 >= 2)[:, None]
+        late = (actual[8101][:, 608:640] @ primer >= 2)[:, None]
         add(10501, 674, late)
         arrivals[17801] = -reg["primer"] * late
     src = 192 + np.tile(np.arange(8), 4) + 16 * np.repeat([0, 1], 16)
     for t, obs in actual.items():
         if obs[:, src].any():
-            arrivals[t + 100] = (
-                arrivals.get(t + 100, 0.0) + obs[:, src] * reg["collateral"] * decay[src, 640]
+            arrivals[t + 100] = arrivals.get(t + 100, 0.0) + obs[:, src] * amplitudes(
+                reg["collateral"], decay[src, 640]
             )
     low, high = map(np.float32, (reg["low"], reg["high"]))
     threshold = np.tile(low + (high - low) * np.arange(8, dtype=np.float32) / 7, 4)
@@ -265,14 +304,16 @@ def compare(
     feedback = {}
     for t, veto in crossing(shifts, reg["threshold"], 100).items():
         add(t, 672, veto)
-        feedback[t + reg["delay"]] = -reg["veto"] * veto[:, routes] * decay[672, 192:224]
+        feedback[t + reg["delay"]] = veto[:, routes] * amplitudes(-reg["veto"], decay[672, 192:224])
     if p := reg.get("practice"):
         signals = {1: guard}
         if 8101 in actual:
             signals[10501] = late
         for t, x in signals.items():
             end = t + p["delay"]
-            feedback[end] = feedback.get(end, 0.0) - x * p["strength"] * decay[674, 192:224]
+            feedback[end] = feedback.get(end, 0.0) - x * amplitudes(
+                p["strength"], decay[674, 192:224]
+            )
     return feedback
 
 
@@ -323,7 +364,7 @@ def replay(result, learning=practice):
     width = size + 512 if dual else size
     if width != result.get("cells", 640):
         raise ValueError("unexpected network size")
-    decay, detectors = wiring(result["seed"], size)
+    decay, detectors = wiring(result["seed"], size, native=True)
     actual = unpack(result)
     n = len(result["training"])
     total = n + len(result["tests"])
@@ -365,7 +406,7 @@ def replay(result, learning=practice):
     # The common primer renders the training motors refractory at 8101.
     # Only the demonstration can activate them at 8301.
     add(8301, 608, demo)
-    projection = decay[480:608, 608:640] * response
+    projection = amplitudes(response, decay[480:608, 608:640])
     if dual:
         second = {t: observed(t, size, size + 128) for t in (1, 2401, 3601)}
         for t, x in second.items():
@@ -383,8 +424,9 @@ def replay(result, learning=practice):
     else:
         levels = code @ projection
     levels[:n] = 0.0
-    limits = np.tile(np.linspace(cfg["low"], cfg["high"], 8), 4)
-    add(8101, 608, levels >= limits)
+    low, high = map(np.float32, (cfg["low"], cfg["high"]))
+    limits = np.tile(low + (high - low) * (np.arange(8, dtype=np.float32) / 7), 4)
+    add(8101, 608, levels.astype(np.float32) >= limits)
     for t in sorted(set(actual) | set(expected)):
         mismatch = np.argwhere(actual.get(t, empty) != expected.get(t, empty))
         if len(mismatch):
