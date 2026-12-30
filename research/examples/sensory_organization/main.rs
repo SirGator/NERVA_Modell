@@ -52,9 +52,14 @@ fn run(job: Job) -> Result<Value> {
                           "cells":CELLS,"contacts":CONTACTS, "trades":trades});
     if job.inspect {
         result["internal"] = json!(rows);
-        result["afferents"] = json!(eyes(job.seed));
+        result["afferents"] = json!(eyes(job.seed, job.layout.ports));
+        result["delays"] = json!(
+            (0..INNER)
+                .map(|t| std::array::from_fn::<_, K, _>(|j| job.layout.delay(t, j)))
+                .collect::<Vec<_>>()
+        );
         result["motor_inputs"] = json!(
-            motors(job.seed)
+            motors(job.seed, job.layout.ports)
                 .iter()
                 .map(|r| r.to_vec())
                 .collect::<Vec<_>>()
@@ -70,7 +75,7 @@ fn run(job: Job) -> Result<Value> {
     {
         return Err("unmatched learning schedule or empty probes".into());
     }
-    let mut sim = build(job.seed, &rows, &job.settings)?;
+    let mut sim = build(job.seed, &rows, &job.settings, &job.layout)?;
     let initial = weights(&sim);
     let mut records = Vec::new();
     let mut practice = Vec::new();

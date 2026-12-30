@@ -36,6 +36,33 @@ pub enum Route {
     Spread,
     Reciprocal,
     Pairs,
+    /// Two independent loops, 0 <-> 2 and 1 <-> 3.
+    Separate,
+    /// Two reciprocal relays. Each of 0,1 projects to both 2 and 3.
+    Via,
+    /// 0 -> 2 -> 1 -> 3 -> 0.
+    Cycle,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Ports {
+    #[default]
+    Distributed,
+    /// Receptor and motor contacts terminate or originate in parts 0 and 1.
+    Core,
+    /// Receptors reach parts 0 and 1. Only parts 2 and 3 contact the motor cells.
+    Relay,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Timing {
+    #[default]
+    Uniform,
+    Split,
+    Reverse,
+    Interleaved,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
@@ -52,11 +79,20 @@ pub struct Layout {
     /// Partition observations only, leaving the single-part circuit exactly intact.
     #[serde(default)]
     pub labels_only: bool,
+    #[serde(default)]
+    pub ports: Ports,
+    #[serde(default)]
+    pub timing: Timing,
 }
 
 impl Layout {
     pub fn width(&self) -> Result<usize> {
+        let relay = matches!(self.route, Route::Separate | Route::Via | Route::Cycle)
+            || self.ports != Ports::Distributed
+            || self.timing != Timing::Uniform;
         if !matches!(self.parts, 1 | 2 | 3 | 4 | 6 | 8 | 16)
+            || (relay && (self.parts != 4 || self.bridges == 0 || self.labels_only))
+            || (self.route == Route::Via && self.bridges % 2 != 0)
             || self.bridges > 6
             || (self.parts == 1 && self.bridges > 0)
             || (self.route == Route::Pairs && self.parts % 2 != 0)
@@ -91,7 +127,26 @@ impl Layout {
             Route::Spread => (p + n - 1 - offset % (n - 1)) % n,
             Route::Reciprocal => (p + if offset % 2 == 0 { n - 1 } else { 1 }) % n,
             Route::Pairs => p ^ 1,
+            Route::Separate => p ^ 2,
+            Route::Via => p ^ (2 + offset % 2),
+            Route::Cycle => [3, 2, 0, 1][p],
         }
+    }
+
+    /// Match the mean and, for the three split conditions, the histogram
+    /// of delays on all bridges into parts 2 and 3. Other edges are identical.
+    pub fn delay(&self, t: usize, slot: usize) -> u64 {
+        if self.timing == Timing::Uniform || slot < K - self.bridges || t < INNER / 2 {
+            return 600;
+        }
+        let fast = match self.timing {
+            Timing::Uniform => unreachable!(),
+            Timing::Split => t < 3 * INNER / 4,
+            Timing::Reverse => t >= 3 * INNER / 4,
+            // Blocks of five preserve the 4:1 sign split in every field.
+            Timing::Interleaved => (t / 5) % 2 == 0,
+        };
+        if fast { 240 } else { 960 }
     }
 }
 
@@ -243,7 +298,10 @@ pub fn wire(seed: u64, layout: &Layout) -> Result<(Vec<Row>, Trades)> {
         let mut external = BTreeMap::<usize, Vec<usize>>::new();
         for j in local..K {
             let s = layout.from_part(p, j - local);
-            let taken = external.entry(s).or_default();
+            // Use identical offsets within a part for direct, independent
+            // and joint four-part circuits, even when origins alternate.
+            let key = if layout.route == Route::Via { 0 } else { s };
+            let taken = external.entry(key).or_default();
             let d = shifts(&mut bridge, width, false, j, taken)?;
             taken.push(d);
             for i in 0..width {
@@ -304,34 +362,51 @@ pub fn validate(rows: &[Row], layout: &Layout) -> Result<()> {
     Ok(())
 }
 
-pub fn eyes(seed: u64) -> Vec<[usize; AFFERENTS]> {
+pub fn eyes(seed: u64, ports: Ports) -> Vec<Vec<usize>> {
     let mut rng = Draw(seed ^ 0x9cf7_a320);
     let mut ids = (0..EYE).collect::<Vec<_>>();
-    // 30 copies of all 128 receptors, eight distinct inputs per target.
+    // Thirty copies of every receptor, in disjoint blocks of 8 or 16.
+    let fan_in = if ports == Ports::Distributed {
+        AFFERENTS
+    } else {
+        2 * AFFERENTS
+    };
     let mut result = Vec::new();
     for _ in 0..INNER * AFFERENTS / EYE {
         rng.shuffle(&mut ids);
-        for chunk in ids.chunks_exact(AFFERENTS) {
-            result.push(chunk.try_into().unwrap());
+        for chunk in ids.chunks_exact(fan_in) {
+            result.push(chunk.to_vec());
         }
     }
+    result.resize_with(INNER, Vec::new);
     result
 }
 
-pub fn motors(seed: u64) -> Vec<[usize; MOTOR_IN]> {
+pub fn motors(seed: u64, ports: Ports) -> Vec<[usize; MOTOR_IN]> {
     let mut rng = Draw(seed ^ 0x0aff_b27a);
     let mut result = vec![[0; MOTOR_IN]; OUTPUT];
-    // Exactly one synapse from each internal cell to each motor population.
+    // Either one contact per source, or two to distinct cells in the same pool.
+    let (begin, end) = match ports {
+        Ports::Distributed => (0, INNER),
+        Ports::Core => (0, INNER / 2),
+        Ports::Relay => (INNER / 2, INNER),
+    };
     for pool in result.chunks_exact_mut(POOL) {
         for sign in [false, true] {
-            let mut ids = (0..INNER)
+            let mut ids = (begin..end)
                 .filter(|&i| inhibitory(i) == sign)
                 .collect::<Vec<_>>();
             rng.shuffle(&mut ids);
             let count = ids.len() / POOL;
-            let start = if sign { MOTOR_IN - count } else { 0 };
-            for (row, group) in pool.iter_mut().zip(ids.chunks_exact(count)) {
-                row[start..start + count].copy_from_slice(group);
+            let start = if sign { MOTOR_IN * 4 / 5 } else { 0 };
+            for (i, group) in ids.chunks_exact(count).enumerate() {
+                pool[i][start..start + count].copy_from_slice(group);
+                if ports != Ports::Distributed {
+                    for (j, &id) in group.iter().enumerate() {
+                        let second = (i + 1 + j % (POOL - 1)) % POOL;
+                        pool[second][start + count + j] = id;
+                    }
+                }
             }
         }
     }

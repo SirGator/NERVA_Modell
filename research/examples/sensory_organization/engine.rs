@@ -19,6 +19,9 @@ pub const WINDOW: u64 = 64000;
 pub struct Settings {
     pub eye: f32,
     pub horizontal: f32,
+    /// Optional magnitude of bridges leaving parts 0/1 and 2/3 respectively.
+    pub outward: Option<f32>,
+    pub inward: Option<f32>,
     pub motor: f32,
     pub rate: f32,
     pub depression: f32,
@@ -38,6 +41,8 @@ impl Default for Settings {
         Self {
             eye: 0.36,
             horizontal: 0.14,
+            outward: None,
+            inward: None,
             motor: 0.025,
             rate: 0.006,
             depression: 0.007,
@@ -72,8 +77,14 @@ fn connect(
     Ok(())
 }
 
-pub fn build(seed: u64, rows: &[Row], cfg: &Settings) -> Result<Brain> {
+pub fn build(seed: u64, rows: &[Row], cfg: &Settings, layout: &Layout) -> Result<Brain> {
     if rows.len() != INNER
+        || ((cfg.outward.is_some() || cfg.inward.is_some())
+            && (layout.parts != 4 || layout.bridges == 0))
+        || [cfg.outward, cfg.inward]
+            .into_iter()
+            .flatten()
+            .any(|v| !(0.0..=1.0).contains(&v))
         || cfg.interval > 12000
         || cfg.prime > 12000
         || !(1000..=32000).contains(&cfg.motor_refractory)
@@ -122,23 +133,30 @@ pub fn build(seed: u64, rows: &[Row], cfg: &Settings) -> Result<Brain> {
     }
     // Local contact index is always target * K + slot.
     for (t, row) in rows.iter().enumerate() {
-        for &s in row {
+        for (j, &s) in row.iter().enumerate() {
+            let weight = if j < K - layout.bridges {
+                cfg.horizontal
+            } else if s < INNER / 2 {
+                cfg.outward.unwrap_or(cfg.horizontal)
+            } else {
+                cfg.inward.unwrap_or(cfg.horizontal)
+            };
             connect(
                 &mut net,
                 EYE + s,
                 EYE + t,
-                cfg.horizontal,
-                600,
+                weight,
+                layout.delay(t, j),
                 cfg.inner_plastic,
             )?;
         }
     }
-    for (t, row) in eyes(seed).iter().enumerate() {
+    for (t, row) in eyes(seed, layout.ports).iter().enumerate() {
         for &s in row {
             connect(&mut net, s, EYE + t, cfg.eye, 350, cfg.eye_plastic)?;
         }
     }
-    for (t, row) in motors(seed).iter().enumerate() {
+    for (t, row) in motors(seed, layout.ports).iter().enumerate() {
         for &s in row {
             connect(
                 &mut net,

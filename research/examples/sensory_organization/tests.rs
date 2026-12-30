@@ -140,16 +140,19 @@ fn nominal_partitions_preserve_every_wire_and_report_randomization() -> Result<(
 
 #[test]
 fn transduction_and_motor_contacts_are_balanced() {
-    let eye = eyes(1);
+    let eye = eyes(1, Ports::Distributed);
     let mut counts = [0; EYE];
     for row in eye {
-        assert_eq!(row.into_iter().collect::<BTreeSet<_>>().len(), AFFERENTS);
+        assert_eq!(
+            row.iter().copied().collect::<BTreeSet<_>>().len(),
+            AFFERENTS
+        );
         for id in row {
             counts[id] += 1;
         }
     }
     assert_eq!(counts, [30; EYE]);
-    for pool in motors(1).chunks_exact(POOL) {
+    for pool in motors(1, Ports::Distributed).chunks_exact(POOL) {
         let sources = pool.iter().flatten().copied().collect::<BTreeSet<_>>();
         assert_eq!(sources, (0..INNER).collect());
         for row in pool {
@@ -160,10 +163,111 @@ fn transduction_and_motor_contacts_are_balanced() {
 }
 
 #[test]
+fn compulsory_relays_keep_the_same_degree_at_every_observed_port() -> Result<()> {
+    let rows = eyes(1, Ports::Relay);
+    assert_eq!(rows, eyes(1, Ports::Core));
+    let mut counts = [0; EYE];
+    for (i, row) in rows.iter().enumerate() {
+        assert_eq!(row.len(), if i < INNER / 2 { 16 } else { 0 });
+        assert_eq!(row.len(), row.iter().collect::<BTreeSet<_>>().len());
+        for &id in row {
+            counts[id] += 1;
+        }
+    }
+    assert_eq!(counts, [30; EYE]);
+    let core = motors(1, Ports::Core);
+    for (p, pool) in motors(1, Ports::Relay).chunks_exact(POOL).enumerate() {
+        let mut totals = [0; INNER];
+        for (j, row) in pool.iter().enumerate() {
+            assert_eq!(row.iter().collect::<BTreeSet<_>>().len(), 60);
+            assert_eq!(row.iter().filter(|&&id| inhibitory(id)).count(), 12);
+            for (slot, &s) in row.iter().enumerate() {
+                assert_eq!(s, core[p * POOL + j][slot] + INNER / 2);
+                totals[s] += 1;
+            }
+        }
+        assert_eq!(totals[..INNER / 2], [0; INNER / 2]);
+        assert_eq!(totals[INNER / 2..], [2; INNER / 2]);
+    }
+    let cfg = Settings {
+        eye: 0.36,
+        horizontal: 0.1,
+        motor: 0.14,
+        outward: Some(0.55),
+        inward: Some(0.1),
+        ..Default::default()
+    };
+    let mut first = None;
+    for route in [Route::Pairs, Route::Separate, Route::Via, Route::Cycle] {
+        let layout = Layout {
+            route,
+            ports: Ports::Relay,
+            ..plan(4, 6)
+        };
+        let rows = recurrent(1, &layout)?;
+        let offsets = rows.iter().map(|r| r.map(|s| s % 120)).collect::<Vec<_>>();
+        assert_eq!(first.get_or_insert_with(|| offsets.clone()), &offsets);
+        let mut brain = build(1, &rows, &cfg, &layout)?;
+        brain.freeze_learning();
+        let r = drive(&mut brain, 0, &(0..24).collect::<Vec<_>>(), None, 4, 0)?;
+        assert!(r.spikes[0] > 0 && r.spikes[1] > 0);
+        if route == Route::Pairs {
+            assert_eq!(r.motor, [0; OUTPUT]);
+            assert_eq!(&r.spikes[2..], &[0, 0]);
+        } else {
+            assert!(r.spikes[2] > 0 && r.spikes[3] > 0);
+            assert!(r.motor.iter().any(|&t| t != 0));
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn receiver_timing_preserves_wiring_and_delay_totals() -> Result<()> {
+    let layout = Layout {
+        route: Route::Via,
+        ports: Ports::Relay,
+        ..plan(4, 6)
+    };
+    let base = recurrent(4, &layout)?;
+    for timing in [Timing::Split, Timing::Reverse, Timing::Interleaved] {
+        let design = Layout {
+            timing,
+            ..layout.clone()
+        };
+        assert_eq!(recurrent(4, &design)?, base);
+        let mut counts = [0usize; 3];
+        for i in 0..INNER {
+            for j in 0..K {
+                counts[match design.delay(i, j) {
+                    240 => 0,
+                    600 => 1,
+                    960 => 2,
+                    _ => unreachable!(),
+                }] += 1;
+            }
+        }
+        assert_eq!(counts, [720, 4320, 720]);
+    }
+    assert!(
+        recurrent(
+            4,
+            &Layout {
+                bridges: 3,
+                ..layout.clone()
+            }
+        )
+        .is_err()
+    );
+    assert!(recurrent(4, &Layout { parts: 2, ..layout }).is_err());
+    Ok(())
+}
+
+#[test]
 fn each_probe_is_a_frozen_fork_and_each_trial_has_a_real_pause() -> Result<()> {
     let config = plan(2, 3);
     let rows = recurrent(812, &config)?;
-    let mut sim = build(812, &rows, &Settings::default())?;
+    let mut sim = build(812, &rows, &Settings::default(), &config)?;
     let cue = (0..24).collect::<Vec<_>>();
     let before = weights(&sim);
     let mut frozen = sim.diagnostic_fork()?;
@@ -206,8 +310,8 @@ fn common_prime_is_confined_to_lessons_and_uses_native_pair_timing() -> Result<(
         ..Settings::default()
     };
     let cue = (0..24).collect::<Vec<_>>();
-    let mut primed = build(813, &rows, &cfg)?;
-    let mut plain = build(813, &rows, &Settings { prime: 0, ..cfg })?;
+    let mut primed = build(813, &rows, &cfg, &plan(2, 3))?;
+    let mut plain = build(813, &rows, &Settings { prime: 0, ..cfg }, &plan(2, 3))?;
     let initial = weights(&primed);
     for sim in [&mut primed, &mut plain] {
         sim.freeze_learning();
@@ -243,7 +347,8 @@ fn common_prime_is_confined_to_lessons_and_uses_native_pair_timing() -> Result<(
             &Settings {
                 motor_refractory: 5001,
                 ..cfg
-            }
+            },
+            &plan(2, 3)
         )
         .is_err()
     );
