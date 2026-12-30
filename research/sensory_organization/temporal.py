@@ -99,8 +99,10 @@ def build(seed, world, spec):
 def pack(record):
     # A reversible bit set per timestamp keeps all cell identities, including
     # repeated field activity, without duplicating an integer timestamp per spike.
-    for phase in ("training", "tests"):
-        for t in record[phase]:
+    phases = [record["training"], record["tests"]]
+    phases.extend(entry["tests"] for entry in record.get("trajectory", []))
+    for phase in phases:
+        for t in phase:
             observed = defaultdict(int)
             for cell, when in t.pop("spikes"):
                 if not 0 <= cell < record.get("cells", 640) or observed[when] & (1 << cell):

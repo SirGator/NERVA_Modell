@@ -145,6 +145,9 @@ pub(super) struct Study {
     probes: Vec<Probe>,
     // Applied only to a disposable copy after the final lesson.
     retrieval: Option<budget::Caps>,
+    // Absolute completed lesson counts before the terminal measurement.
+    #[serde(default)]
+    observe: Vec<usize>,
 }
 
 #[derive(Serialize, Debug)]
@@ -315,6 +318,30 @@ fn run(study: Study) -> Result<Value> {
     evaluate(study, &Files::default())
 }
 
+fn test_panel(sim: &Brain, step: usize, probes: &[Probe]) -> Result<Vec<Trace>> {
+    let mut tests = Vec::with_capacity(probes.len());
+    for q in probes {
+        let mut probe = sim.diagnostic_fork()?;
+        probe.freeze_learning();
+        let input = Stimulus {
+            cue: &q.cue,
+            second: &q.second,
+            frames: &q.frames,
+            after: q.after,
+            stagger: q.stagger,
+        };
+        tests.push(episode(&mut probe, step, input, None)?);
+    }
+    Ok(tests)
+}
+
+#[derive(Serialize)]
+struct Reading {
+    step: usize,
+    weights: Vec<Vec<f32>>,
+    tests: Vec<Trace>,
+}
+
 pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
     if study.probes.is_empty() && files.save.is_none() {
         return Err("empty visual test".into());
@@ -326,6 +353,19 @@ pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
     {
         return Err("visual schedule exceeds the clock".into());
     }
+    let end = state
+        .step
+        .checked_add(study.lessons.len())
+        .ok_or("too many visual lessons")?;
+    if study.observe.windows(2).any(|p| p[0] >= p[1])
+        || study.observe.iter().any(|k| !(state.step..end).contains(k))
+    {
+        return Err(
+            "intermediate measurements require increasing lesson counts before the last test"
+                .into(),
+        );
+    }
+    let mut readings = Vec::with_capacity(study.observe.len());
     let mut training = Vec::new();
     let maintenance = study.timed_visual.maintenance;
     let limits = maintenance
@@ -333,6 +373,13 @@ pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
         .transpose()?;
     let mut boundaries = Vec::new();
     for q in &study.lessons {
+        if study.observe.get(readings.len()) == Some(&state.step) {
+            readings.push(Reading {
+                step: state.step,
+                weights: learned(&state.sim)?,
+                tests: test_panel(&state.sim, state.step, &study.probes)?,
+            });
+        }
         let input = Stimulus {
             cue: &q.cue,
             second: &q.second,
@@ -351,6 +398,9 @@ pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
     }
     let weights = learned(&state.sim)?;
     let mut extra = serde_json::Map::new();
+    if !readings.is_empty() {
+        extra.insert("trajectory".to_string(), serde_json::to_value(readings)?);
+    }
     if maintenance.is_some() {
         extra.insert("boundaries".to_string(), serde_json::to_value(boundaries)?);
     }
@@ -369,19 +419,7 @@ pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
     } else {
         &state.sim
     };
-    let mut tests = Vec::new();
-    for q in &study.probes {
-        let mut probe = test_state.diagnostic_fork()?;
-        probe.freeze_learning();
-        let input = Stimulus {
-            cue: &q.cue,
-            second: &q.second,
-            frames: &q.frames,
-            after: q.after,
-            stagger: q.stagger,
-        };
-        tests.push(episode(&mut probe, state.step, input, None)?);
-    }
+    let tests = test_panel(test_state, state.step, &study.probes)?;
     files.write(TAG, &state)?;
     let mut out = json!({"seed":study.seed,"timed_visual":study.timed_visual,"cells":state.sim.network().neuron_count(),
           "contacts":state.sim.network().synapse_count(),"training":training,"tests":tests,"weights":weights});

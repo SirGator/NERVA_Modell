@@ -392,6 +392,38 @@ fn applying_the_limit_during_retrieval_cannot_change_training_or_the_saved_state
 }
 
 #[test]
+fn repeated_measurements_are_frozen_and_match_separate_training_prefixes() -> Result<()> {
+    let mut cfg = regulated();
+    cfg["regulator"]["practice"] = json!({"strength":0.44,"delay":7400});
+    cfg["support"] = json!(0.92);
+    cfg["maintenance"] = json!({"every":1,"caps":{"gate":0.38,"motor":0.45,"prediction":0.38}});
+    let q: Vec<_> = (0..24).collect();
+    let a: Vec<_> = (24..48).collect();
+    let lesson = json!({"cue":q,"frames":[{"at":2400,"cue":a}],"effect":1});
+    let input = |count: usize, steps: Vec<usize>| {
+        json!({"seed":31,"timed_visual":cfg,"lessons":vec![lesson.clone();count],
+        "probes":[{"cue":q,"frames":[{"at":2400,"cue":a}]},{"cue":[]}],"observe":steps})
+    };
+    let mut values = run(serde_json::from_value(input(16, vec![0, 7, 10]))?)?;
+    let timeline = values
+        .as_object_mut()
+        .unwrap()
+        .remove("trajectory")
+        .unwrap();
+    assert_eq!(values, run(serde_json::from_value(input(16, vec![]))?)?);
+    for (i, k) in [0, 7, 10].into_iter().enumerate() {
+        let separate = run(serde_json::from_value(input(k, vec![]))?)?;
+        assert_eq!(timeline[i]["step"], k);
+        assert_eq!(timeline[i]["weights"], separate["weights"]);
+        assert_eq!(timeline[i]["tests"], separate["tests"]);
+    }
+    for steps in [vec![2, 2], vec![8, 1], vec![16], vec![17]] {
+        assert!(run(serde_json::from_value(input(16, steps))?).is_err());
+    }
+    Ok(())
+}
+
+#[test]
 fn periodic_limits_follow_the_saved_clock_and_skip_frozen_lessons() -> Result<()> {
     let path = crate::state::scratch("visual-clock");
     let save = Files {
