@@ -14,6 +14,8 @@ use nerva_vm::model::{
     Architecture, HomeostasisScope, KeyboardLayout, Model, ModelConfig, SensorConfig, SensorMode,
     SpikeCoding, Step, WINDOW_US, motor_metaplasticity_config,
 };
+#[path = "observe/contact_lesion.rs"]
+mod contact_lesion;
 #[path = "observe/open_forks.rs"]
 mod open_forks;
 #[path = "observe/protocol.rs"]
@@ -559,6 +561,9 @@ fn start(
 }
 
 fn main() -> Result<()> {
+    if std::env::args_os().nth(1).is_some_and(|arg| arg == "--contact-lesion") {
+        return contact_lesion::run();
+    }
     if std::env::args_os().nth(1).is_some_and(|arg| arg == "--open-forks") {
         return open_forks::run();
     }
