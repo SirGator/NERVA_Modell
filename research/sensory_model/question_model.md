@@ -6,6 +6,59 @@ Danach üben wir mit u und f in umgekehrter Bedeutung. In jeder
 Übung sieht das Netz die Frage und **nur ein einzelnes Zeichen**.
 Im Test stehen dem Netz beide Zeichen zur Auswahl.
 
+## Den vollständigen Vergleich starten
+
+Im Verzeichnis `research` nach dem [Build](README.md#direkt-ausprobieren)
+genügt ein Befehl für beide Bedeutungen und alle drei neuen Ansichten.
+
+~~~sh
+python3 -B -S -m sensory_model memory
+~~~
+
+Der Befehl erstellt zwei temporäre Modelle. Beide lernen die
+gleichen Bilder in gegensätzlicher Bedeutung. Nach je 96
+Übungen wird der neue Stand geladen und für jedes Fragepaar
+in allen drei Ansichten geprüft. Das sind 624 Entscheidungen
+je Stand. Eine zusätzliche Leerprobe pro Modell muss still
+bleiben. Die Übung geht am gespeicherten Stand weiter.
+
+Die Ausgabe zählt vollständige Fälle für das alte und das neue
+Fragepaar. Unter `joint` muss derselbe Fall für die alte Regel
+bereits nach den ersten 96 Übungen und jetzt für beide Regeln
+gelingen. `correct` verlangt alle richtigen Bewegungen und Stille
+bei leeren Zielen. `internal` verlangt die exakten Elektroden.
+`transfer` bewertet die Elektroden bei h, r und y, für die das
+Netz keine Bewegung geübt hat. `by_view` trennt die Ansichten.
+
+| Übungen insgesamt | Alte Regel / 18 | Neue Regel / 18 | Gemeinsam / 18 | Gemeinsam innere Auswahl / 18 | Gemeinsam Übertragung / 9 |
+|---|---:|---:|---:|---:|---:|
+| 96 | 18 | 0 | 0 | 0 | 0 |
+| 192 | 18 | 12 | 12 | 12 | 6 |
+| 288 | 6 | 18 | 6 | 6 | 3 |
+
+Die Standardwerte sind Start 31310, `source`, `uf` und ruhende
+Bilder. Die [automatische Prüfung](test_memory_demo.py) gleicht
+die Ergebnisse je Zeitpunkt und Ansicht mit den archivierten
+Messungen ab. Nach 192 Übungen gelingen beide Regeln in `zoom2`
+und `joint`. Nach 288 Übungen bleibt nur `joint`.
+
+### Was beim gemeinsamen Lernen der Cursororte scheitert
+
+~~~sh
+python3 -B -S -m sensory_model memory --motion 111
+python3 -B -S -m sensory_model memory --motion 111 --view joint
+python3 -B -S -m sensory_model memory --motion 111 --view bold
+~~~
+
+Bei gemeinsamer Vorübung an allen drei Cursororten gelingt
+schon vor dem Weiterlernen nur ein alter Fall von 18 mit
+bewegtem Cursor. Bei keinem stimmt die innere Auswahl
+vollständig. Mit nur einer Ansicht übt die Vorstufe an einem
+einzigen h. Dann gelingen anfangs in `joint` und `bold` je sechs
+von sechs alten Fällen einschließlich der inneren Auswahl.
+Die Bewegungsvorhersage muss also auch über die gleichzeitig
+gespeicherten Orte geprüft werden.
+
 ## In drei Ständen üben
 
 Diese Befehle beginnen im Ordner `research` nach dem

@@ -181,7 +181,7 @@ def checks(view, *, delays=(0, 0), pixels=0, near=False):
 
 def reference(binary, view, retina):
     """Measure clean pictures only for scoring, independently of training and prediction."""
-    signs = SIGNS + "ry"
+    signs = SIGNS + "hry"
     if retina in (None, "local"):
         return {k: list(bank("still")[view, k]) for k in signs}
     images = [raw("still")[view, k] for k in signs]

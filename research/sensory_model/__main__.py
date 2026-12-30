@@ -6,9 +6,10 @@ import sys
 from pathlib import Path
 
 from sensory_organization.foreground import VIEWS
-from sensory_organization.trials import targets
+from sensory_organization.trials import NOVEL, targets
 
 from .fragments import MODES
+from .memory_demo import evaluate
 from .model import Model, executable
 from .questions import PAIRS, RATES
 from .retina import RETINAS
@@ -33,6 +34,19 @@ def setup():
     p.add_argument("--binary", type=Path, default=executable(), help="Pfad zu sensory_organization")
     commands = p.add_subparsers(dest="action", required=True)
     demo = commands.add_parser("demo", help="Üben, neu laden und beide Bedeutungen prüfen")
+    memory = commands.add_parser(
+        "memory",
+        help="Zwei Fragepaare nach 96, 192 und 288 Übungen auf den geladenen Modellen prüfen",
+    )
+    memory.add_argument(
+        "--view", choices=NOVEL, help="Standardmäßig werden alle drei neuen Ansichten geprüft"
+    )
+    memory.add_argument(
+        "--questions", choices=PAIRS[1:], default="uf", help="Fragen der zweiten Übungsphase"
+    )
+    memory.add_argument(
+        "--motion", default="000", help="Cursorbewegung der drei Bilder während der Prüfung"
+    )
     train = commands.add_parser("train", help="Ein Modell in einem neuen Verzeichnis speichern")
     sample = commands.add_parser(
         "sample", help="Eine rohe Bildfolge mit Aufnahmen und gerasterten Fragen ausgeben"
@@ -55,7 +69,7 @@ def setup():
     )
     for cmd in (demo, train, sample):
         cmd.add_argument("--view", default="bold", choices=VIEWS)
-    for cmd in (demo, sample):
+    for cmd in (demo, sample, memory):
         cmd.add_argument(
             "--pixels",
             type=int,
@@ -80,7 +94,7 @@ def setup():
             default=0,
             help="Zweites Zeichen um ganze µs gegenüber 3.600 µs verschieben",
         )
-    for cmd in (demo, train):
+    for cmd in (demo, train, memory):
         cmd.add_argument(
             "--question-memory",
             choices=RATES,
@@ -89,7 +103,7 @@ def setup():
         cmd.add_argument(
             "--retina",
             choices=RETINAS,
-            help="Bildmessung mit --continuous wählen. supported ergänzt Nachbarschichten, focused die lokale Hemmung, contrast eine Gegenhemmung für ruhende Bilder. dual, dual-focused und dual-contrast verwenden zwei Messungen. Mit --selective gelten dessen Motorschwellen.",
+            help="Bildmessung mit --continuous wählen. supported ergänzt Nachbarschichten, focused die lokale Hemmung, contrast eine Gegenhemmung für ruhende Bilder und edges die Prüfung aus vier Richtungen. Die Varianten mit dual verwenden zwei Messungen. Mit --selective gelten dessen Motorschwellen.",
         )
         cmd.add_argument("--seed", type=int, default=DEFAULT_SEED)
         cmd.add_argument(
@@ -102,23 +116,26 @@ def setup():
             action="store_true",
             help="Zeitregion für verteilte Fragebilder und bis zu zwölf frühe Eingänge verwenden, enthält --buffered",
         )
-        circuit = cmd.add_mutually_exclusive_group()
-        circuit.add_argument(
-            "--regulator",
-            action="store_true",
-            help="Zusätzliche Region für die Auswahl bei leeren Bildpositionen mitlernen",
-        )
-        circuit.add_argument(
-            "--continuous",
-            action="store_true",
-            help="Vorhersage, lokale Gewichtsgrenzen und zusätzliche Hemmung beim Üben einschalten",
-        )
+        circuit = cmd
+        if cmd is not memory:
+            circuit = cmd.add_mutually_exclusive_group()
+            circuit.add_argument(
+                "--regulator",
+                action="store_true",
+                help="Zusätzliche Region für die Auswahl bei leeren Bildpositionen mitlernen",
+            )
+            circuit.add_argument(
+                "--continuous",
+                action="store_true",
+                help="Vorhersage, lokale Gewichtsgrenzen und zusätzliche Hemmung beim Üben einschalten",
+            )
         circuit.add_argument(
             "--selective",
             action="store_true",
             help="Wie --continuous mit zusätzlicher Begrenzung der Motorverbindungen beim Abruf",
         )
-    for cmd in (demo, predict):
+    memory.set_defaults(question_memory="source", seed=31310)
+    for cmd in (demo, predict, memory):
         cmd.add_argument(
             "--timing-test",
             choices=MODES[1:],
@@ -180,6 +197,23 @@ def execute(args):
                 near=args.near,
             )
         ]
+    if args.action == "memory":
+        return evaluate(
+            args.binary,
+            args.seed,
+            questions=args.questions,
+            question_memory=args.question_memory,
+            view=args.view,
+            motion=args.motion,
+            timing_test=args.timing_test,
+            retina=args.retina,
+            selective=args.selective,
+            buffered=args.buffered,
+            fragmented=args.fragmented,
+            pixels=args.pixels,
+            near=args.near,
+            delays=(args.offset_first, args.offset_second),
+        )
     if args.action == "demo":
         return demonstrate(
             args.binary,

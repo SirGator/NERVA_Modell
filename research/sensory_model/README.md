@@ -115,12 +115,15 @@ python3 -B -m sensory_model demo --regulator
 python3 -B -m sensory_model demo --continuous
 python3 -B -m sensory_model demo --selective
 python3 -B -m sensory_model demo --buffered --offset-first=400 --offset-second=-400
+python3 -B -m sensory_model memory
 ~~~
 
 `demo` trainiert zwei Netze mit gegensätzlichen Bedeutungen, lädt
 beide in getrennten Prozessen und prüft sie auf denselben Bildfolgen.
 Die temporären Dateien werden danach entfernt. Für eine dauerhafte
-Kopie gibt es die folgenden Befehle.
+Kopie gibt es die folgenden Befehle. Mit `memory` lassen sich
+[beide Fragepaare nach jedem Lernabschnitt](question_model.md)
+auf den neu geladenen Modellen prüfen.
 
 ~~~sh
 python3 -B -m sensory_model train results/mein-modell --view bold --world 0
