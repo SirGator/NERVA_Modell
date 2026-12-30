@@ -26,6 +26,8 @@ lässt sich dieser Vorteil auf ein zweites Netz übertragen. Nach
 96 erneuten Übungen löst es mit der Vorhersage des erfahrenen Netzes
 265 von 432 Fällen. Ohne Eingriff gelingen 126. Beim Wechsel der
 Bewegungen wandert der Vorteil mit den Motorverbindungen.
+Nach [4.608 Gegenübungen](persistence.md) ist dieser Vorsprung
+bei der Rückkehr in den Prüfungen nicht mehr erkennbar.
 
 Mit `--selective` erhält jede Zelle des ausgewählten Bildes beim
 Abruf eine gemeinsame Grenze für ihre 32 Motorverbindungen.

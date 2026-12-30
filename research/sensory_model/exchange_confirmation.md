@@ -91,6 +91,8 @@ das Wiederlernen in dieser Schaltung. Die Frage, ob ein Netz die
 Regel unmittelbar ohne weitere Übungen wieder nutzen kann, bleibt
 davon getrennt. Auch ein [frisches Netz](reacquisition.md) ist eine
 andere Vergleichsbedingung. Die Gegenregel musste es nie umlernen.
+Die [Langzeitmessung](persistence.md) verfolgt die verbleibenden
+Unterschiede über 4.608 gemeinsame Gegenübungen.
 
 ## Kontrollen und Reproduktion
 
