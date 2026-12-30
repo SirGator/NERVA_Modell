@@ -165,6 +165,12 @@ Für diesen Vergleich beginnen die Messungen an den Elektroden.
 Jeder Fall verlangt sowohl die richtige Auswahl als auch Schweigen
 bei leerem Ziel.
 
+Die [Vorserie zum Weiterlernen](retention_pilot.md) zeigt eine
+Grenze des normalen Trainings. Nach 96 Übungsfällen kann weiteres
+Üben die Auswahl vollständig stören. `learn` schreibt deshalb den
+neuen Stand in ein eigenes Verzeichnis. Ein erfolgreicher Abschluss
+des Befehls sagt nichts über die Güte der nächsten Entscheidung aus.
+
 Die [Tests](test_model.py) laufen mit `python3 -B -m unittest
 sensory_model.test_model`. Für abweichende Build-Verzeichnisse
 akzeptiert das Programm `CARGO_TARGET_DIR` oder
