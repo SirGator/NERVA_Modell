@@ -60,7 +60,49 @@ fn run() -> Result<()> {
     let command = args.next().unwrap_or_else(|| "help".into());
     if matches!(command.as_str(), "help" | "--help" | "-h") {
         println!(
-            "Usage:\n  nerva-vm demo [OPTIONS]\n  nerva-vm smoke [OPTIONS]\n  nerva-vm attach QMP_SOCKET [OPTIONS]\n  nerva-vm inspect [OPTIONS]\n  nerva-vm probe P6_IMAGE [OPTIONS]\n  nerva-vm layout\n\nOptions: --dashboard (write live observations), --record-frames (save numbered PPMs),\n --pulse-keys (release each decision), --steps N (40), --seed N (42),\n --keyboard navigation|full|wasd|ad (attach: navigation, demo/smoke: full),\n navigation: arrows, Enter, Esc, Backspace, unique count >= 3, automatic key pulses,\n --encoding brightness|change, --visual-exposure (with brightness),\n --sensor-resolution 8|16|64, --motor-decoder timing|count (default timing),\n --model recurrent|direct, --processing N (256), --frozen,\n --architecture cortical|hippocampal (default cortical),\n --learning-rule automatic|pair|three|three-accumulated (default automatic),\n --learning-audit (write per-window learning.jsonl),\n --neuromodulation / --no-neuromodulation (hippocampal default on),\n --hemispheres N or --hemisphere-sizes N,N,... (optional recurrent scaffold),\n --bridges N (per cell, default 1 between parts), --layers N or --clusters N,\n --area-transition-width F (0.16; 0 is sharp-boundary control),\n --distributed-io (recurrent A/D), --fixed-topology, --no-feedback, --no-homeostasis,\n --homeostasis-scope all|core|core_sensor|sensor|motor (default all),\n --initial-drive F (2.5), --pruning-min-us N (300000), --output NEW_DIRECTORY\n\nInspect prints the assembled network without starting a guest.\nProbe processes one P6 frame offline and reports spikes without executing keys.\nDemo/smoke boot a disposable VGA guest. Attach leaves the existing VM running.\nSmoke verifies A/D key effects and all 105 physical keyboard codes.\nResearch protocols live in research/run.sh."
+            r#"Usage
+  nerva-vm inspect [OPTIONS]
+  nerva-vm probe P6_IMAGE [OPTIONS]
+  nerva-vm demo [OPTIONS]
+  nerva-vm smoke [OPTIONS]
+  nerva-vm attach QMP_SOCKET [OPTIONS]
+  nerva-vm layout
+
+Offline
+  inspect   Print the initial network, active learning rule and actual contacts.
+  probe     Process one binary RGB PPM (P6) and report spikes and proposed keys.
+  Neither command connects to a guest, executes keys or writes a session.
+
+Model
+  --seed N (42), --model recurrent|direct, --processing N (256)
+  --architecture cortical|hippocampal (default cortical)
+  --encoding brightness|change, --visual-exposure (with brightness)
+  --sensor-resolution 8|16|64, --motor-decoder timing|count (default timing)
+  --keyboard navigation|full|wasd|ad (attach defaults to navigation, others to full)
+  --area-transition-width F (0.16, use 0 for sharp boundaries)
+  --distributed-io (recurrent A/D), --no-feedback
+
+Optional recurrent partitions
+  --hemispheres N or --hemisphere-sizes N,N,... (sum must equal --processing)
+  --bridges N (per cell, default 1 between parts and 0 for a single part)
+  --layers N or --clusters N (equal subdivisions within every part)
+
+Learning and development
+  --learning-rule automatic|pair|three|three-accumulated (default automatic)
+  --neuromodulation / --no-neuromodulation (on by default for hippocampal)
+  --learning-audit (per-window learning.jsonl in sessions, inline JSON for probe)
+  --frozen, --fixed-topology, --no-homeostasis
+  --homeostasis-scope all|core|core_sensor|sensor|motor (default all)
+  --initial-drive F (2.5), --pruning-min-us N (300000)
+
+Guest sessions
+  --steps N (40), --output NEW_DIRECTORY, --dashboard (write live observations)
+  --record-frames (save numbered PPMs), --pulse-keys (release each decision)
+  Navigation uses arrows, Enter, Esc and Backspace with automatic key pulses.
+  It requires a unique maximum of at least three spikes.
+  Demo and smoke boot a disposable VGA guest. Attach leaves the VM running.
+  Smoke verifies A/D key effects and all 105 physical keyboard codes.
+  Research protocols live in research/run.sh."#
         );
         return Ok(());
     }
