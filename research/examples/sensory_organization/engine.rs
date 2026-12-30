@@ -25,6 +25,8 @@ pub struct Settings {
     pub motor: f32,
     pub rate: f32,
     pub depression: f32,
+    /// Time constant of the existing pair rule for either sign of the time difference.
+    pub pair_tau: f32,
     pub tau: f32,
     pub tau_motor: f32,
     pub interval: u64,
@@ -46,6 +48,7 @@ impl Default for Settings {
             motor: 0.025,
             rate: 0.006,
             depression: 0.007,
+            pair_tau: 3000.,
             tau: 1700.,
             tau_motor: 4000.,
             interval: 2600,
@@ -177,8 +180,8 @@ pub fn build(seed: u64, rows: &[Row], cfg: &Settings, layout: &Layout) -> Result
         enabled: true,
         a_plus: cfg.rate,
         a_minus: cfg.depression,
-        tau_plus_us: 3000.,
-        tau_minus_us: 3000.,
+        tau_plus_us: cfg.pair_tau,
+        tau_minus_us: cfg.pair_tau,
         stdp_window_us: 12000,
         ..Default::default()
     };

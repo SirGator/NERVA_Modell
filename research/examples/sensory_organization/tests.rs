@@ -381,6 +381,32 @@ fn afferent_delay_controls_match_every_input_and_total_time() -> Result<()> {
 }
 
 #[test]
+fn timing_rule_leaves_initial_connectivity_and_spikes_unchanged() -> Result<()> {
+    let l = plan(2, 3);
+    let rows = recurrent(29001, &l)?;
+    let a = Settings {
+        eye: 0.42,
+        prime: 2400,
+        motor_refractory: 4900,
+        ..Default::default()
+    };
+    let b = Settings {
+        pair_tau: 16000.,
+        ..a
+    };
+    let mut x = build(29001, &rows, &a, &l)?;
+    let mut y = build(29001, &rows, &b, &l)?;
+    assert_eq!(weights(&x), weights(&y));
+    let cue = (0..24).collect::<Vec<_>>();
+    assert_eq!(
+        drive(&mut x, 0, &cue, Some((0, &a)), 2, 0)?,
+        drive(&mut y, 0, &cue, Some((0, &b)), 2, 0)?
+    );
+    assert_ne!(weights(&x), weights(&y));
+    Ok(())
+}
+
+#[test]
 fn timing_changes_only_the_requested_electrode_times() -> Result<()> {
     let mut image = Stimulus {
         cue: &[0, 4],
