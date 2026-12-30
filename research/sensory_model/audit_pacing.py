@@ -91,7 +91,7 @@ def evidence(item, counts):
             "events": [],
         }:
             raise ValueError("empty input or wrong probe count")
-        earlier, data = audit_practice(z)
+        earlier, data, charge = audit_practice(z)
         controls.append(data)
         counts["runs"] += 1
         counts["updates"] += earlier["updates"]
@@ -104,7 +104,7 @@ def evidence(item, counts):
             for p in z[k]
             for t, b in p["events"]
         )
-        verify = direct(z)
+        verify = direct(z, charge)
         for j, key in enumerate(phases):
             for m, i in enumerate(IDS):
                 trial = z["tests"][j * 156 + m]

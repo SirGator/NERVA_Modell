@@ -31,11 +31,32 @@ class VisualSelection(TestCase):
             9701: np.array([[0.35, 0.35], [0.35514853, 0.35514853], [0.35514853, 0.35514853]]),
             10901: np.array([[0.0], [0.3], [0.3]]),
         }
-        spikes = prediction_crossings(inputs, 0.5, 1)
+        charge = {}
+        spikes = prediction_crossings(inputs, 0.5, 1, probe_charge=charge)
+        delayed = {t: x[1:] for t, x in inputs.items()}
+        for t, actual in prediction_crossings(delayed, 0.5, 0, initial=charge).items():
+            np.testing.assert_array_equal(actual, spikes[t][1:])
+        earlier = {7101: np.array([[0.5, 0.5]]), **delayed}
+        early = prediction_crossings(earlier, 0.5, 0, initial=charge)
+        np.testing.assert_array_equal(early[7101], [[False, True], [False, True]])
         np.testing.assert_array_equal(spikes[9701][1:], [[False, True], [False, True]])
         np.testing.assert_array_equal(spikes[10901][1:], [[True, False], [True, False]])
         isolated = prediction_crossings(inputs, 0.5, 0)
         self.assertTrue(isolated[9701][1:].all())
+
+    def test_rounded_amplitudes_reach_threshold_exactly_on_the_last_image(self):
+        # 30938, short integration, world 1, probe 438, prediction cell 646.
+        inputs = {
+            t: np.array([[v]])
+            for t, v in [
+                (7301, 0.336405034569907),
+                (9701, 0.18890944952727295),
+                (10901, 0.2232803566075745),
+            ]
+        }
+        self.assertTrue(prediction_crossings(inputs, 0.5, 0)[10901].item())
+        inputs[10901] -= 0.00000005
+        self.assertFalse(prediction_crossings(inputs, 0.5, 0)[10901].item())
 
     def test_presentations_match_without_question_labels(self):
         for name in ("paired", "variable", "variable_low", "SN", "NS", "no_motor"):

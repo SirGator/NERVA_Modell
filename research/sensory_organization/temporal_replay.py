@@ -159,7 +159,7 @@ def regulate(cfg, eye, actual, decay, n, changes, add):
     return w, compare(cfg, arrivals, actual, decay, n, add)
 
 
-def prediction_crossings(arrivals, threshold, n):
+def prediction_crossings(arrivals, threshold, n, *, initial=None, probe_charge=None):
     """Keep the subthreshold potential between lessons, then fork all probes.
 
     The 4 ms membrane constant leaves small but measurable residuals across
@@ -168,9 +168,17 @@ def prediction_crossings(arrivals, threshold, n):
     until even the rounded initial potentials agree, without consulting the
     recorded responses. The first fixed row guarantees finite convergence.
     """
-    first = 7301
-    start = np.zeros_like(arrivals[first], dtype=np.float32)
+    if not arrivals or (initial is not None and n):
+        raise ValueError("missing inputs or initial charge during training")
+    first = 7301 if n else min(arrivals)
+    shape = np.broadcast_shapes(*(current.shape for current in arrivals.values()))
+    start = np.zeros(shape, dtype=np.float32)
     last = np.full(start.shape, first, dtype=np.int32)
+    if initial is not None:
+        start[:] = initial["voltage"]
+        last[:] = initial["time"]
+        if np.any(last > first):
+            raise ValueError("initial charge from a later instant")
     batches = []
     for t, current in sorted(arrivals.items()):
         if t < first or t - first >= 32000:
@@ -200,13 +208,18 @@ def prediction_crossings(arrivals, threshold, n):
             return spikes
         end = np.where(fired[:n], 0, level[:n]) * carry
         if np.array_equal(start[1:n], end[:-1]) and np.all(start[n:] == end[-1]):
+            if probe_charge is not None:
+                # Export each cell's last actual event. In perturbed probes
+                # the collateral can precede the usual first arrival at 7301.
+                probe_charge["voltage"] = np.where(fired[n - 1], 0, level[n - 1])
+                probe_charge["time"] = last[n - 1] - 61600
             return spikes
         start[1:n] = end[:-1]
         start[n:] = end[-1]
     raise ValueError("failed to reproduce the training timeline")
 
 
-def compare(cfg, arrivals, actual, decay, n, add):
+def compare(cfg, arrivals, actual, decay, n, add, *, probe_charge=None):
     total = len(arrivals[7301])
     reg = cfg["regulator"]
     guard = np.zeros((total, 1), dtype=bool)
@@ -228,7 +241,8 @@ def compare(cfg, arrivals, actual, decay, n, add):
     low, high = map(np.float32, (reg["low"], reg["high"]))
     threshold = np.tile(low + (high - low) * np.arange(8, dtype=np.float32) / 7, 4)
     shifts = {}
-    for t, active in prediction_crossings(arrivals, threshold, n).items():
+    predicted = prediction_crossings(arrivals, threshold, n, probe_charge=probe_charge)
+    for t, active in predicted.items():
         if active.any():
             add(t, 640, active)
             a, b, c, d = active.reshape(total, 4, 8).sum(axis=2).T.astype(int)

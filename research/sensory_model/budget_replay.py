@@ -71,7 +71,7 @@ def identical(arrays, published):
             raise ValueError(("different weights", k, delta.max(), (delta >= 2.0e-7).sum()))
 
 
-def reconstruction(active_until):
+def reconstruction(active_until, probe_charge=None):
     def learn(result, actual, decay, eye, observed, add):
         cfg = result["timed_visual"]
         n = len(result["training"])
@@ -118,14 +118,14 @@ def reconstruction(active_until):
             project(arrays, r["caps"], n, r["boundary"])
             identical(arrays, r["weights"])
         collect_inputs(slice(n, None))
-        feedback = compare(cfg, arrivals, actual, decay, n, add)
+        feedback = compare(cfg, arrivals, actual, decay, n, add, probe_charge=probe_charge)
         return support, feedback, motor, changes
 
     return learn
 
 
-def verify(result, active_until=None):
-    counts = replay(result, reconstruction(active_until))
+def verify(result, active_until=None, *, probe_charge=None):
+    counts = replay(result, reconstruction(active_until, probe_charge))
     counts["boundaries"] = len(result.get("boundaries", []))
     counts["copies"] = int("retrieval" in result)
     counts["weights"] += counts["copies"] * 12288
