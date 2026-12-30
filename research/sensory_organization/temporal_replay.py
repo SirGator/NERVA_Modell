@@ -159,7 +159,9 @@ def regulate(cfg, eye, actual, decay, n, changes, add):
     return w, compare(cfg, arrivals, actual, decay, n, add)
 
 
-def prediction_crossings(arrivals, threshold, n, *, initial=None, probe_charge=None):
+def prediction_crossings(
+    arrivals, threshold, n, *, initial=None, probe_charge=None, snapshots=None
+):
     """Keep the subthreshold potential between lessons, then fork all probes.
 
     The 4 ms membrane constant leaves small but measurable residuals across
@@ -208,18 +210,27 @@ def prediction_crossings(arrivals, threshold, n, *, initial=None, probe_charge=N
             return spikes
         end = np.where(fired[:n], 0, level[:n]) * carry
         if np.array_equal(start[1:n], end[:-1]) and np.all(start[n:] == end[-1]):
-            if probe_charge is not None:
+            if probe_charge is not None or snapshots:
                 # Export each cell's last actual event. In perturbed probes
                 # the collateral can precede the usual first arrival at 7301.
-                probe_charge["voltage"] = np.where(fired[n - 1], 0, level[n - 1])
-                probe_charge["time"] = last[n - 1] - 61600
+                states = list((snapshots or {}).items())
+                if probe_charge is not None:
+                    states.append((n, probe_charge))
+                for step, record in states:
+                    if not 1 <= step <= n:
+                        raise ValueError("unobserved training boundary")
+                    i = step - 1
+                    record["voltage"] = np.where(fired[i], 0, level[i])
+                    record["time"] = last[i] - 61600
             return spikes
         start[1:n] = end[:-1]
         start[n:] = end[-1]
     raise ValueError("failed to reproduce the training timeline")
 
 
-def compare(cfg, arrivals, actual, decay, n, add, *, probe_charge=None):
+def compare(
+    cfg, arrivals, actual, decay, n, add, *, probe_charge=None, initial=None, snapshots=None
+):
     total = len(arrivals[7301])
     reg = cfg["regulator"]
     guard = np.zeros((total, 1), dtype=bool)
@@ -241,7 +252,9 @@ def compare(cfg, arrivals, actual, decay, n, add, *, probe_charge=None):
     low, high = map(np.float32, (reg["low"], reg["high"]))
     threshold = np.tile(low + (high - low) * np.arange(8, dtype=np.float32) / 7, 4)
     shifts = {}
-    predicted = prediction_crossings(arrivals, threshold, n, probe_charge=probe_charge)
+    predicted = prediction_crossings(
+        arrivals, threshold, n, probe_charge=probe_charge, initial=initial, snapshots=snapshots
+    )
     for t, active in predicted.items():
         if active.any():
             add(t, 640, active)

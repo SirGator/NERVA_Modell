@@ -64,19 +64,31 @@ def project(weights, caps, step, report):
         raise ValueError(("projection mismatch", step, limited, changed, removed, report))
 
 
-def identical(arrays, published):
+def identical(arrays, published, *, exact=False):
     for k, w, record in zip(PATHS, arrays, published, strict=True):
-        delta = np.abs(w.T.ravel() - np.asarray(record, dtype=np.float32))
+        stored = np.asarray(record, dtype=np.float32)
+        if stored.shape != (4096,):
+            raise ValueError(("invalid bank dimensions", k))
+        if exact and not np.array_equal(w.T.ravel(), stored):
+            raise ValueError(("nonidentical native weights", k))
+        delta = np.abs(w.T.ravel() - stored)
         if not np.all(delta < 2.0e-7):
             raise ValueError(("different weights", k, delta.max(), (delta >= 2.0e-7).sum()))
 
 
-def reconstruction(active_until, probe_charge=None, exchange=None):
+def reconstruction(
+    active_until, probe_charge=None, exchange=None, *, checkpoints=None, charges=None, frozen=None
+):
     def learn(result, actual, decay, eye, observed, add):
         cfg = result["timed_visual"]
         n = len(result["training"])
         total = len(eye[1])
         arrays = [np.full((128, 32), FLOOR, dtype=np.float32) for _ in range(3)]
+        if frozen is not None:
+            if n or exchange or checkpoints or "retrieval" in result:
+                raise ValueError("diagnostic copies must stay frozen")
+            for dest, bank in zip(arrays, result["weights"], strict=True):
+                dest[:] = np.asarray(bank, dtype=np.float32).reshape(32, 128).T
         gate, motor, guide = arrays
         support = {t: np.empty((total, 32)) for t in eye}
         arrivals = {t + 7300: np.empty((total, 32)) for t in eye}
@@ -115,20 +127,32 @@ def reconstruction(active_until, probe_charge=None, exchange=None):
             if limits and (i + 1) % limits["every"] == 0:
                 project(arrays, limits["caps"], i + 1, next(observed_boundaries))
             if intervention and i + 1 == intervention["step"]:
-                identical(arrays, intervention["before"])
+                identical(arrays, intervention["before"], exact=checkpoints is not None)
                 for bank, selected, reference in zip(
                     arrays, intervention["selected"], intervention["source"], strict=True
                 ):
                     if selected:
                         bank[:] = np.asarray(reference, dtype=np.float32).reshape(32, 128).T
+            if checkpoints and (i + 1) in checkpoints:
+                identical(arrays, checkpoints[i + 1]["weights"], exact=True)
         if next(observed_boundaries, None) is not None:
             raise ValueError("projection during frozen practice")
-        identical(arrays, result["weights"])
+        identical(arrays, result["weights"], exact=checkpoints is not None)
         if r := result.get("retrieval"):
             project(arrays, r["caps"], n, r["boundary"])
             identical(arrays, r["weights"])
         collect_inputs(slice(n, None))
-        feedback = compare(cfg, arrivals, actual, decay, n, add, probe_charge=probe_charge)
+        feedback = compare(
+            cfg,
+            arrivals,
+            actual,
+            decay,
+            n,
+            add,
+            probe_charge=probe_charge,
+            snapshots=charges,
+            initial=frozen,
+        )
         return support, feedback, motor, changes
 
     return learn
@@ -141,4 +165,26 @@ def verify(result, active_until=None, *, probe_charge=None, exchange=None):
     counts["boundaries"] = len(result.get("boundaries", []))
     counts["copies"] = int("retrieval" in result)
     counts["weights"] += counts["copies"] * 12288
+    return counts
+
+
+def verify_series(result, *, exchange=None):
+    """Reconstruct training once and fork each panel at the exact measured contact state."""
+    if "retrieval" in result or result.get("exchange") != exchange:
+        raise ValueError("unapproved change of contacts")
+    steps = [row["step"] for row in result["trajectory"]]
+    if steps != sorted(set(steps)) or any(not 0 < k < len(result["training"]) for k in steps):
+        raise ValueError("invalid intermediate boundaries")
+    checkpoints = dict(zip(steps, result["trajectory"], strict=True))
+    charges = {k: {} for k in steps}
+    counts = replay(
+        result, reconstruction(None, exchange=exchange, checkpoints=checkpoints, charges=charges)
+    )
+    counts["boundaries"] = len(result["boundaries"])
+    counts["panels"] = len(steps) + 1
+    counts["runs"] = 1
+    cfg = {k: result[k] for k in ("cells", "contacts", "timed_visual", "seed")}
+    for step, reading in checkpoints.items():
+        view = cfg | reading | {"training": []}
+        counts.update(replay(view, reconstruction(None, frozen=charges[step])))
     return counts

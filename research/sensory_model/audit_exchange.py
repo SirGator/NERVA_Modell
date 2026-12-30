@@ -16,7 +16,7 @@ from sensory_organization.audit_temporal import (
 from sensory_organization.trials import read
 
 from .audit_reacquisition import score
-from .budget_replay import verify
+from .budget_replay import verify_series
 from .cohort import batches, records
 
 HISTORIES = {"rule": "SSNNNN", "opposite": "NNNNNN", "motor": "SSMMMM", "alternate": "MMMMMM"}
@@ -82,6 +82,7 @@ def evidence(n, name, family, counts):
         if name != k:
             counts["edits"] += verify_source(name, z, family[n, k][w], family[n, SOURCE[k]][w])
             counts["exchanges"] += 1
+        counts.update(verify_series(z, exchange=z.get("exchange")))
     table = {}
     for j, t in enumerate(MOMENTS):
         copies = []
@@ -89,26 +90,7 @@ def evidence(n, name, family, counts):
             rec = z["trajectory"][j] if j < 4 else z
             if (j < 4 and rec["step"] != t) or len(rec["tests"]) != 157:
                 raise ValueError("missing panel")
-            view = {f: z[f] for f in ("cells", "contacts", "timed_visual", "seed")}
-            view.update(
-                weights=rec["weights"],
-                tests=rec["tests"],
-                training=z["training"][:t],
-                boundaries=z["boundaries"][:t],
-            )
-            edits = z.get("exchange") if t >= 288 else None
-            checks = verify(view, exchange=edits)
-            if j < 4:
-                counts["weights"] += checks["weights"]
-                counts["episodes"] += len(view["tests"])
-                counts["spikes"] += sum(
-                    b.bit_count() for u in view["tests"] for b in observed(u).values()
-                )
-            else:
-                counts.update(checks)
-                counts["runs"] += 1
-            counts["panels"] += 1
-            copies.append(view)
+            copies.append(rec)
         table[str(t - 288)] = score(n, tasks, copies)
     return table
 
