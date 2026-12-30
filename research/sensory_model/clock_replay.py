@@ -165,11 +165,13 @@ def audit_practice(z, region=None):
     data["contacts"] = 20192
     data["timed_visual"] = {k: v for k, v in z["timed_visual"].items() if k != "clock"}
     for kind, items in (("training", z["training"]), ("tests", z["tests"][:n] + z["tests"][-1:])):
+        if kind == "tests" and region is not None:
+            region.verify(z)
+            if "timing_probe" in z:
+                region.apply_probe(z)
         data[kind] = [
             reduced(t, split(t, clock, region, practice=kind == "training")[1]) for t in items
         ]
-    if region is not None:
-        region.verify(z)
     charge = {}
     return verify(data, probe_charge=charge), data, charge
 

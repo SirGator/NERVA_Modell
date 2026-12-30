@@ -127,6 +127,33 @@ class Tissue:
                         self.w[fired, cols] = w
         return emitted, counts
 
+    def apply_probe(self, z):
+        """Check the probe from the verified original weights before replaying test trials."""
+        p = z["timing_probe"]
+        method = p["plan"]
+        if p["step"] != len(z["training"]) or len(p["weights"]) != 2:
+            raise ValueError("unexpected time of timing intervention")
+        changes = []
+        for i, k in enumerate(("input", "inner")):
+            initial = np.array(z["weights"][i + 3], dtype=np.float32).reshape(384, 8)
+            expected = initial.copy()
+            if method in ("rotate_" + k, "rotate_both"):
+                step = (np.arange(384) * 3 + (z["seed"] % 7) + i) % 7 + 1
+                indices = (np.arange(8) + step[:, None]) % 8
+                expected = np.take_along_axis(initial, indices, axis=1)
+            elif method in ("mean_" + k, "mean_both"):
+                expected[:] = initial.mean(axis=1, keepdims=True, dtype=np.float64)
+            elif method == "global":
+                expected[:] = initial.mean(dtype=np.float64)
+            elif method == "reset_" + k:
+                expected[:] = z["timed_visual"]["clock"]["onset"][("drive", "recurrent")[i]]
+            if not np.array_equal(expected.ravel(), p["weights"][i]):
+                raise ValueError("different distribution of timing contacts")
+            changes.append(int(np.count_nonzero(initial != expected)))
+            self.w[:, 8 * i : 8 * (i + 1)] = expected
+        if changes != p["changed"]:
+            raise ValueError("unmatched number of altered weights")
+
     def verify(self, z):
         for i, k in enumerate(("afferent", "recurrent")):
             expected = np.array(z["weights"][i + 3], dtype=np.float32)

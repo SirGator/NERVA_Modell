@@ -97,6 +97,8 @@ def check_design(row, clock, modes, *, lessons=96):
     for z in (a, b):
         if (
             len(z["training"]) != lessons
+            or ("timing_probe" in z) != ("timing_probe" in spec)
+            or ("timing_probe" in z and z["timing_probe"]["plan"] != spec["timing_probe"])
             or not same_config(spec["config"], z["timed_visual"])
             or (z["cells"], z["contacts"]) != expected
             or len(z["weights"]) != (5 if large else 3)

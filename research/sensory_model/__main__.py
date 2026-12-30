@@ -24,7 +24,15 @@ from .samples import (
     teaching,
 )
 from .thresholds import Shift
-from .timing_tissue import EXPOSURES, GAINS, LEARNING, PARTS, SHAPES, TimingTissue
+from .timing_tissue import (
+    EXPOSURES,
+    GAINS,
+    LEARNING,
+    PARTS,
+    PROBES,
+    SHAPES,
+    TimingTissue,
+)
 
 
 def read(path):
@@ -216,6 +224,11 @@ def setup():
         "--prediction-shift",
         type=float,
         help="Auf einer Messkopie die 32 Vorhersageschwellen um diesen Betrag ändern",
+    )
+    predict.add_argument(
+        "--timing-probe",
+        choices=PROBES,
+        help="Gelernte Gewichte der Zeitregion auf einer Kopie verschieben, mitteln oder auf Anfangswerte setzen",
     )
     for cmd in (predict, resume):
         cmd.add_argument("model", type=Path)
@@ -421,7 +434,11 @@ def execute(args):
         if args.gate_shift is not None or args.prediction_shift is not None:
             shift = Shift(args.gate_shift or 0.0, args.prediction_shift or 0.0)
         return model.predict(
-            items, timing_test=args.timing_test, show_timing=args.show_timing, shift=shift
+            items,
+            timing_test=args.timing_test,
+            show_timing=args.show_timing,
+            shift=shift,
+            timing_probe=args.timing_probe,
         )
     updated = Model.fit(args.binary, args.output, model.seed, items, [], parent=model)
     return {

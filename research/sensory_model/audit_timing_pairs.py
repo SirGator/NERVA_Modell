@@ -99,7 +99,11 @@ def audit(rows, x, seeds=SEEDS, names=NAMES, modes=MODES):
             meta = row["description"]
             spec = meta["spec"]
             clock, mode = expected(meta["name"])
-            if spec.get("fragment") != 3 or spec.get("timing_exposure") != mode:
+            if (
+                "timing_probe" in spec
+                or spec.get("fragment") != 3
+                or spec.get("timing_exposure") != mode
+            ):
                 raise ValueError("timing target or exposure changed")
             check_design(row, clock, modes, lessons=192)
             a, b = [r["response"]["tests"] for r in row["records"]]

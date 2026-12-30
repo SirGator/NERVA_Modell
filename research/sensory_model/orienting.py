@@ -11,7 +11,7 @@ from . import fragments
 from .omission import joint
 from .pacing import CLOCK, PANEL, downstream, variant
 from .retention import job, verify_limits
-from .timing_tissue import exposure
+from .timing_tissue import check_probe, exposure
 
 REVISION = "aedd53f915d1272b6621b5bc3a9c1e4b4d76ee52"
 SEEDS = list(range(30961, 30965))
@@ -87,6 +87,8 @@ def request(seed, world, spec):
     setup = job(seed, world, spec)
     if "timing_exposure" in spec:
         setup["lessons"].extend(exposure(seed, i, spec["timing_exposure"]) for i in range(96))
+    if "timing_probe" in spec:
+        setup["timing_probe"] = spec["timing_probe"]
     original = setup["probes"]
     setup["probes"] = [modify(original[i], seed, i, k) for k in spec["modes"] for i in PANEL] + [
         {"cue": ()}
@@ -102,6 +104,7 @@ def check(seed, spec, records):
             raise ValueError("changed stimulus")
         outputs.append(inspect(query, r["response"]))
         verify_limits(query, r["response"])
+        check_probe(r["response"], spec.get("timing_probe"), episodes=len(query["lessons"]))
     if records[0]["response"]["weights"][3:] != records[1]["response"]["weights"][3:]:
         raise ValueError("tissue influenced by the demonstration")
     return outputs

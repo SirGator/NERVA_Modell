@@ -109,5 +109,34 @@ python3 -B -S -m sensory_model lessons --blocks 1 --offset 2 --seed 31440 | \
     python3 -B -S -m sensory_model learn "$p/split" "$p/more"
 ~~~
 
+## Den Ort der erlernten Gewichte prüfen
+
+Nach den drei Lichtversuchen lässt sich die Zuordnung der
+Gewichte auf einzelnen Kopien ändern. Der Befehl erzeugt für
+jede Eingabe die normale Antwort und unter `probe.answer`
+die Antwort auf der veränderten Kopie. Beide verwenden dieselben
+Elektroden des ersten Bildes. Die Eingriffe sind einzeln mit
+`predict` ohne `--selective` und ohne Schwellenprobe verfügbar.
+
+~~~sh
+for plan in unchanged rotate_input rotate_inner mean_both global reset_inner
+do
+    python3 -B -S -m sensory_model predict "$p/split" --input "$p/image.json" \
+        --timing-test lead22 --show-timing --timing-probe "$plan"
+done
+~~~
+
+Im obigen Beispiel löst die unveränderte Schaltung bei 2.368 µs
+aus. `rotate_input` verteilt die acht Eingangsgewichte jeder
+Zelle neu. Die Zelle behält alle acht Werte. 3.066 Kontakte
+wechseln ihr Gewicht und der gemeinsame Auslöser feuert bei
+2.173 µs. Bei `rotate_inner` wechseln 2.682 innere Kontakte ihr
+Gewicht. Hier bleibt es bei 2.368 µs. Auch das Mitteln der
+inneren Gewichte je Zelle erhält in diesem Beispiel den Zeitpunkt.
+Das Zurücksetzen derselben Gruppe auf die anfänglichen 0,04
+zieht ihn dagegen vor. Der Motor bleibt in allen zehn Messungen
+derselbe. Der [Versuchsplan](TIMING_WEIGHTS_PLAN.md) erklärt
+die Vergleichsbedingungen und die Grenzen der Aussage.
+
 [Schaltung](timing_tissue.py) · [Test an gespeicherten Modellen](test_timing_tissue.py) ·
 [Versuch mit gleichen Zellzahlen](timing_pairs.py) · [Unabhängige Nachrechnung](audit_timing_pairs.py)
