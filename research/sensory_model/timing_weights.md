@@ -12,6 +12,11 @@ dagegen auf den Anfangswert zurück, gehen 273 verloren. Die
 innere Verstärkung ist hier wichtig. Bei der Zuordnung zu
 einzelnen Kontakten zeigt sich die stärkere Wirkung am Eingang.
 
+Beim [Übertragen auf das reguläre Sehmodell](visual_placement.md)
+ändert sich die Auswahl der Tasten ebenfalls häufiger beim
+Verschieben der Eingänge. Dort ist der Unterschied bereits in
+der Kontrolle ohne Lernen zu sehen.
+
 [Vorab festgelegter Ablauf][plan] · [Versuch](timing_weights.py) ·
 [Archiv](results/timing-weights.jsonl.xz) · [Fallmasken](results/timing-weights-estimates.json.gz) ·
 [Nachrechnung](audit_timing_weights.py) · [Am Modell ausprobieren](timing_tissue.md#den-ort-der-erlernten-gewichte-prüfen)

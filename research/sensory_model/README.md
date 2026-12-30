@@ -8,6 +8,14 @@ Das Programm verarbeitet vorzeichenbehaftete RGB-Änderungen aus den
 Alle Versuche laufen lokal ohne Desktopzugriff. Die Ausgabe beschreibt
 die Motorzellen. Sie löst keine externe Aktion aus.
 
+Mit [`placement`](visual_placement.md) lassen sich die Bildantworten
+des **regulären visuellen Modells** mit kortikalem oder
+hippocampalem Profil prüfen. Nach dem Rücksetzen aller Gewichte
+weichen die Kernimpulse im hippocampalen Profil zunächst bei
+219 von 1.152 Bildern von der Kontrolle ab. Nach fünf Sekunden
+Ruhe stimmt die gesamte geprüfte Impulsfolge in beiden Profilen
+mit der Kontrolle überein.
+
 Mit `--continuous` lässt sich auch die gelernte Bedeutung der
 Fragebilder umkehren und anschließend zurücklernen. Die
 [Anleitung mit drei Modellständen](continuous.md) zeigt den
