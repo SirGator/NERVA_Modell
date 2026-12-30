@@ -159,6 +159,53 @@ def regulate(cfg, eye, actual, decay, n, changes, add):
     return w, compare(cfg, arrivals, actual, decay, n, add)
 
 
+def prediction_crossings(arrivals, threshold, n):
+    """Keep the subthreshold potential between lessons, then fork all probes.
+
+    The 4 ms membrane constant leaves small but measurable residuals across
+    the 64 ms window. Each training row can affect only its successor. At
+    test, all rows inherit the same final state. Iterate the causal shift
+    until even the rounded initial potentials agree, without consulting the
+    recorded responses. The first fixed row guarantees finite convergence.
+    """
+    first = 7301
+    start = np.zeros_like(arrivals[first], dtype=np.float32)
+    last = np.full(start.shape, first, dtype=np.int32)
+    batches = []
+    for t, current in sorted(arrivals.items()):
+        if t < first or t - first >= 32000:
+            raise ValueError("outside the refractory interval")
+        # Advance only cells that receive input, at their own event times.
+        present = np.broadcast_to(current != 0, last.shape)
+        factor = np.exp(((last - t) / 4000).astype(np.float32).astype(float)).astype(np.float32)
+        factor[~present] = 1
+        batches.append((t, factor, current.astype(np.float32)))
+        last[present] = t
+    carry = np.exp(((64000 + first - last[:n]) / -4000).astype(np.float32).astype(float)).astype(
+        np.float32
+    )
+    if n:
+        # The primer precedes each training cue by 2400 us. Probes omit
+        # that lead-in and begin exactly on the next window boundary.
+        carry[-1] = np.exp(((61600 + first - last[n - 1]) / -4000).astype(np.float32).astype(float))
+    for _ in range(n + 1):
+        level = start
+        fired = np.zeros_like(start, dtype=bool)
+        spikes = {}
+        for t, factor, current in batches:
+            level = level * factor + current
+            spikes[t] = active = (level >= threshold) & ~fired
+            fired |= active
+        if not n:
+            return spikes
+        end = np.where(fired[:n], 0, level[:n]) * carry
+        if np.array_equal(start[1:n], end[:-1]) and np.all(start[n:] == end[-1]):
+            return spikes
+        start[1:n] = end[:-1]
+        start[n:] = end[-1]
+    raise ValueError("failed to reproduce the training timeline")
+
+
 def compare(cfg, arrivals, actual, decay, n, add):
     total = len(arrivals[7301])
     reg = cfg["regulator"]
@@ -178,9 +225,10 @@ def compare(cfg, arrivals, actual, decay, n, add):
             arrivals[t + 100] = (
                 arrivals.get(t + 100, 0.0) + obs[:, src] * reg["collateral"] * decay[src, 640]
             )
-    threshold = np.tile(np.linspace(reg["low"], reg["high"], 8), 4)
+    low, high = map(np.float32, (reg["low"], reg["high"]))
+    threshold = np.tile(low + (high - low) * np.arange(8, dtype=np.float32) / 7, 4)
     shifts = {}
-    for t, active in crossing(arrivals, threshold, 4000).items():
+    for t, active in prediction_crossings(arrivals, threshold, n).items():
         if active.any():
             add(t, 640, active)
             a, b, c, d = active.reshape(total, 4, 8).sum(axis=2).T.astype(int)

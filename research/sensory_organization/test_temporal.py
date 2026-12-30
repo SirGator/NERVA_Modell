@@ -1,15 +1,31 @@
 from copy import deepcopy
 from unittest import TestCase
 
+import numpy as np
+
 from .audit_temporal import input_bits, panel
 from .temporal import BITS, DEFAULTS, assess, build, choose, designs, mask, pack, trace
 from .temporal_confirmation import comparison, singles
-from .temporal_replay import replay, wiring
+from .temporal_replay import prediction_crossings, replay, wiring
 from .trials import targets
 from .visual_limits import conditions, trials
 
 
 class VisualSelection(TestCase):
+    def test_subthreshold_charge_survives_training_and_each_probe_is_a_fork(self):
+        # A silent prediction cell retains a trace of the negative primer.
+        # A cell that fired in the last lesson starts from the reset voltage.
+        inputs = {
+            7301: np.array([[-2.0, 0.6], [0.26393672, 0.26393672], [0.26393672, 0.26393672]]),
+            9701: np.array([[0.35, 0.35], [0.35514853, 0.35514853], [0.35514853, 0.35514853]]),
+            10901: np.array([[0.0], [0.3], [0.3]]),
+        }
+        spikes = prediction_crossings(inputs, 0.5, 1)
+        np.testing.assert_array_equal(spikes[9701][1:], [[False, True], [False, True]])
+        np.testing.assert_array_equal(spikes[10901][1:], [[True, False], [True, False]])
+        isolated = prediction_crossings(inputs, 0.5, 0)
+        self.assertTrue(isolated[9701][1:].all())
+
     def test_presentations_match_without_question_labels(self):
         for name in ("paired", "variable", "variable_low", "SN", "NS", "no_motor"):
             spec = designs()[name]
