@@ -32,7 +32,7 @@ class Spatial(Replay):
 
     def project(self, cell, pulse, copies):
         cfg = self.cfg["alignment"]
-        first = 4 + 8 * self.n
+        first = 4 + 8 * self.n + (self.regions.cells if self.regions else 0)
         start = first + 2 * self.n
         cell[first:start] = pulse.ravel()
         incoming = np.vstack([copies, [[0, 0]]])[self.source]

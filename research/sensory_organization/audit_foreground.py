@@ -11,6 +11,7 @@ import numpy as np
 
 from sensory_field.inputs import read as recordings
 
+from .audit_regions import Regions
 from .inputs import SOURCES, TEST, TRAIN
 from .trials import read
 
@@ -80,6 +81,12 @@ class Replay:
             recurrent = 2 * count + 4 * self.n
         self.size = 8 * self.n + 2 + self.added
         budget = 12 * self.n + 4 * count + self.added + recurrent
+        self.regions = None
+        self.plastic = True
+        if "regions" in settings:
+            self.regions = Regions(self.ids, settings["regions"])
+            self.size += self.regions.cells
+            budget += self.regions.contacts
         if "alignment" in settings:
             self.size += 2 * self.n + 19 + 54 * self.n
             budget += 36 + 108 * self.n + 6 * (self.n + count) - 4 * self.n
@@ -103,7 +110,7 @@ class Replay:
         fired = np.zeros(self.w.shape, dtype=np.int64)
         pending = {301: pulse * 1.6}
         if cue:
-            pending[101] = self.w * self.attenuation[:, None]
+            pending[101] = self.w * self.attenuation[:, None] * self.plastic
         previous = 0
         while pending:
             t = min(pending)
@@ -149,6 +156,11 @@ class Replay:
             fired = pulse.sum(axis=0) >= onset["minimum"]
             cell[2 + 8 * self.n : 4 + 8 * self.n] = fired
             cell[0] = 21 if sum(fired) >= 1 + onset["both"] else 0
+        if self.regions:
+            start = 4 + 8 * self.n
+            self.plastic = self.regions.integrate(
+                pulse, cell[0], cell[start : start + self.regions.cells]
+            )
         matrix = cell[2 : 2 + 8 * self.n].reshape(self.n, 8)
         if "spread" in self.cfg:
             times, copies = self.propagate(cell[0], pulse, learning)
@@ -164,7 +176,7 @@ class Replay:
         matrix[:, 7] = 301 * (delta <= -48)
         ok = []
         if cell[0] and learning and self.cfg["rate"]:
-            active = (times >= 101) & (times < 701)
+            active = (times >= 101) & (times < 701) & self.plastic
             ok = np.flatnonzero(active.ravel()).tolist()
             d = times[active] - 101
             taper = np.minimum(1, (600 - d) / 37.5) ** 2
