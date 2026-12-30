@@ -7,7 +7,7 @@ from itertools import combinations, permutations, product
 from statistics import mean
 
 from sensory_organization.forecast_search import run
-from sensory_organization.temporal import EYES, choose, inspect, mask, simulate
+from sensory_organization.temporal import choose, inspect, mask, readout, simulate
 from sensory_organization.trials import NOVEL, TRAIN, bank, digest, targets
 
 from .retention import verify_limits
@@ -138,7 +138,7 @@ def measure(seed, spec, outputs, *, eye=None):
             kind = "empty" if key == "-" else ("familiar" if key in taught else "novel")
             action = choose(cells)
             hit = action == ports.get(key, -2)
-            inside = cells >> 480 & EYES == mask(eye[v, key])
+            inside = readout(cells, spec["config"]) == mask(eye[v, key])
             rates[kind].append(hit)
             rates[kind + "_exact"].append(inside)
             if kind != "empty":

@@ -23,6 +23,16 @@ SYMBOLS = "imcxhry"
 VIEWS = ("zoom2", "joint", "bold")
 
 
+def sequence(pattern, paired):
+    cues = input_bits(pattern)
+    if not paired:
+        return cues
+    return tuple(
+        c | (((pattern.get(t, 0) >> 675) % (1 << 128)) << 128)
+        for c, t in zip(cues, (1, 2401, 3601), strict=True)
+    )
+
+
 def classroom(output, program, ports, world, bank=None):
     if bank is None:
         bank = pictures()
@@ -43,7 +53,10 @@ def classroom(output, program, ports, world, bank=None):
         actual = Counter()
         for item in output["training"][j * 48 : j * 48 + 48]:
             pattern = observed(item)
-            actual[input_bits(pattern), pattern.get(6201, 0) >> 128 & 0xFFFFFFFF] += 1
+            actual[
+                sequence(pattern, "dual" in output["timed_visual"]),
+                pattern.get(6201, 0) >> 128 & 0xFFFFFFFF,
+            ] += 1
         if actual != expected:
             raise ValueError("different exposure or motor supervision")
 
@@ -82,7 +95,8 @@ def assess(row, counts, rotation=None, *, signals=None, ordered=False):
             order = iter(product(VIEWS, permutations(SYMBOLS + "-", 2), (0, 1)))
         for trial in z["tests"][:-1]:
             obs = observed(trial)
-            cue, left, right = input_bits(obs)
+            paired = "dual" in spec["config"]
+            cue, left, right = sequence(obs, paired)
             if ordered:
                 # Different templates can share a physical readout. Verify the
                 # entire recorded sequence without decoding a name from it.
@@ -106,6 +120,8 @@ def assess(row, counts, rotation=None, *, signals=None, ordered=False):
                 target = values[values.index(target) ^ 1]
             correct = motor == target
             inner = (obs.get(7901, 0) >> 480) % (2**128)
+            if paired:
+                inner |= ((obs.get(7901, 0) >> 1059) % (2**128)) << 128
             outcomes[state].append(correct)
             outcomes[state + "_exact"].append(inner == signals[v, key])
             if key != "-":

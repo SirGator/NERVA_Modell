@@ -9,6 +9,7 @@ import numpy as np
 from sensory_organization.audit_temporal import observed
 from sensory_organization.temporal_replay import wiring
 from sensory_organization.trials import read, targets, write
+from sensory_organization.visual_routes import routes
 
 from .cohort import records
 from .retinal_roles import SEEDS
@@ -19,13 +20,19 @@ LEVELS = tuple(range(175, 326, 5))
 
 
 def stimulus(output):
-    rows = np.array(
-        [(observed(t).get(7901, 0) >> 480) % (1 << 128) for t in output["tests"][:-1]], dtype=object
-    )
-    x = np.array([[(v >> i) & 1 for i in range(128)] for v in rows], dtype=float)
+    def code(start):
+        rows = [(observed(t).get(7901, 0) >> start) % (1 << 128) for t in output["tests"][:-1]]
+        return np.array([[(v >> i) & 1 for i in range(128)] for v in rows], dtype=float)
+
     decay = wiring(output["seed"], 675)[0][480:608, 608:640]
     weights = np.array(output["weights"][1]).reshape(32, 128).T
-    return (x @ (weights * decay)).reshape(-1, 4, 8)
+    synapses = weights * decay
+    if dual := output["timed_visual"].get("dual"):
+        select = np.array(routes(output["seed"], dual))
+        current = code(480) @ (synapses * ~select) + code(1059) @ (synapses * select)
+    else:
+        current = code(480) @ synapses
+    return current.reshape(-1, 4, 8)
 
 
 def choices(voltage, low):
@@ -62,20 +69,22 @@ def evaluate(row, group):
     return result
 
 
-def estimate(rows, reference):
-    samples = {k: {} for k in LAYOUTS}
+def estimate(rows, reference, *, layouts=LAYOUTS, seeds=SEEDS, anchor="225"):
+    samples = {k: {} for k in layouts}
     for row in rows:
         meta = row["description"]
         n, k = str(meta["seed"]), meta["name"]
         if n in samples[k]:
             raise ValueError("duplicate calibration history")
         samples[k][n] = values = evaluate(row, reference["assignments"][n])
-        if any(abs(x - reference["starts"][n][k][key]) > 1e-12 for key, x in values["225"].items()):
+        if any(
+            abs(x - reference["starts"][n][k][key]) > 1e-12 for key, x in values[anchor].items()
+        ):
             raise ValueError("measurement at the recorded thresholds differs")
     curves = {}
     best = {}
     for k, data in samples.items():
-        if list(data) != list(map(str, SEEDS)):
+        if list(data) != list(map(str, seeds)):
             raise ValueError("incomplete calibration")
         curve = {
             str(low): {

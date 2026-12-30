@@ -116,7 +116,7 @@ def mask(ids):
     return sum(1 << int(i) for i in ids)
 
 
-def trace(t, size=640, *, buffered=False):
+def trace(t, size=640, *, buffered=False, second=None):
     cells = 0
     repeated = 0
     last = 0
@@ -132,6 +132,8 @@ def trace(t, size=640, *, buffered=False):
             raise ValueError("invalid time, cell range or format")
         last = when
         entered = (active >> (675 if buffered else 0)) & EYES
+        if second is not None:
+            entered |= ((active >> second) & EYES) << 128
         if entered:
             patterns[when] = entered
         repeated |= active & cells
@@ -140,6 +142,10 @@ def trace(t, size=640, *, buffered=False):
     allowed = EYES | (((1 << 32) - 1) << 160)
     if buffered:
         allowed |= ((1 << 256) - 1) << 675
+    if second is not None:
+        allowed |= EYES << second
+        if buffered:
+            allowed |= (EYES << (second + 128)) | (EYES << (second - 512))
     if repeated & ~allowed:
         raise ValueError("unexpected repeated activation")
     return cells, patterns
@@ -163,6 +169,23 @@ def same_config(v, w):
     return type(v) is type(w) and v == w
 
 
+def second_field(config):
+    if "dual" not in config:
+        return None
+    if "regulator" not in config:
+        raise ValueError("two visual fields require regulated selection")
+    if "clock" not in config:
+        return 675
+    return 1321 if "onset" in config["clock"] else 937
+
+
+def readout(bits, config):
+    code = bits >> 480 & EYES
+    if (start := second_field(config)) is not None:
+        code |= (bits >> (start + 384) & EYES) << 128
+    return code
+
+
 def inspect(job, result):
     config = job["timed_visual"]
     size, edges = (675, 20160) if "regulator" in config else (640, 15904)
@@ -177,6 +200,12 @@ def inspect(job, result):
     if tissue is not None:
         size += 384
         edges += 7680
+    second = second_field(config)
+    if second is not None:
+        size += 768 if buffered else 512
+        edges += 5632 if buffered else 4608
+        if buffered:
+            second += 512
     if result["seed"] != job["seed"] or result["cells"] != size or result["contacts"] != edges:
         raise ValueError("wrong network")
     plastic = [config["learn_gate"], config["learn_response"]]
@@ -200,7 +229,7 @@ def inspect(job, result):
     measured = []
     for phase, field in (("training", "lessons"), ("tests", "probes")):
         for t, stimulus in zip(result[phase], job[field], strict=True):
-            cells, patterns = trace(t, size, buffered=buffered)
+            cells, patterns = trace(t, size, buffered=buffered, second=second)
             entry = [
                 (1, stimulus["cue"]),
                 *((1 + p["at"], p["cue"]) for p in stimulus.get("frames", ())),

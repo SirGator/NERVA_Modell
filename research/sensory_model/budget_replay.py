@@ -5,6 +5,7 @@ from math import exp
 import numpy as np
 
 from sensory_organization.temporal_replay import compare, replay
+from sensory_organization.visual_routes import routes
 
 FLOOR = np.float32(0.0001)
 PATHS = ("gate", "motor", "prediction")
@@ -13,19 +14,24 @@ PATHS = ("gate", "motor", "prediction")
 def potentiate(w, pre, post, rate, dt):
     # This panel only has exact coincidences or delays of 100 or 200 us.
     # Plastic pairs therefore lie inside the full-strength part of the window.
-    src, dst = np.flatnonzero(pre), np.flatnonzero(post)
-    if not len(src) or not len(dst):
+    if pre.ndim == 2:
+        idx = np.nonzero(pre & post.astype(bool)[None, :])
+        changed = len(idx[0])
+    else:
+        src, dst = np.flatnonzero(pre), np.flatnonzero(post)
+        idx = np.ix_(src, dst)
+        changed = len(src) * len(dst)
+    if not changed:
         return 0
     if dt not in (0, 100, 200):
         raise ValueError("unexpected temporal pairing")
-    idx = np.ix_(src, dst)
     gain = np.float32(rate) * np.float32(exp(float(np.float32(-dt / 1200))))
     room = np.float32(1.0) - w[idx]
     w[idx] -= room * np.expm1(-(gain / room).astype(float)).astype(np.float32)
-    return len(src) * len(dst)
+    return changed
 
 
-def project(weights, caps, step, report):
+def project(weights, caps, step, report, sources=None):
     removed = 0.0
     limited = changed = 0
     cells = 0
@@ -34,9 +40,16 @@ def project(weights, caps, step, report):
     for name, w in [*inputs, ("code", weights[1].T)]:
         if name not in caps:
             continue
+        # Dual measurement divides the same learned matrix between two
+        # disjoint sets of 16 outgoing contacts for every electrode index.
+        split = name == "code" and sources is not None
+        if split:
+            cols = np.argsort(sources, axis=1, kind="stable")
+            grouped = np.take_along_axis(weights[1], cols, axis=1)
+            w = grouped.reshape(256, 16).T
         degree, size = w.shape
         cells += size
-        if not (0.0032 if name == "code" else 0.02) <= caps[name] <= degree:
+        if not (degree * 0.0001 if name == "code" else 0.02) <= caps[name] <= degree:
             raise ValueError("invalid capacity")
         sums = w.sum(axis=0, dtype=float)
         active = sums > caps[name]
@@ -51,6 +64,8 @@ def project(weights, caps, step, report):
         above = new > exact
         new[above] = np.nextafter(new[above], np.float32(0))
         w[:, active] = new
+        if split:
+            np.put_along_axis(weights[1], cols, w.T.reshape(128, 32), axis=1)
         limited += int(active.sum())
         changed += int((old != new).sum())
         removed += float((old - new).sum())
@@ -90,6 +105,8 @@ def reconstruction(
             for dest, bank in zip(arrays, result["weights"], strict=True):
                 dest[:] = np.asarray(bank, dtype=np.float32).reshape(32, 128).T
         gate, motor, guide = arrays
+        dual = cfg.get("dual")
+        sources = np.array(routes(result["seed"], dual)) if dual else None
         support = {t: np.empty((total, 32)) for t in eye}
         arrivals = {t + 7300: np.empty((total, 32)) for t in eye}
         changes = np.zeros((total, 3), dtype=np.int32)
@@ -114,7 +131,11 @@ def reconstruction(
                         after = z[:n, lo : lo + 32]
                         if np.any(after):
                             driver.append((idx, pre, after, dt))
-        driver.append((1, observed(7901, 480, 608), observed(8301, 608, 640), 200))
+        code = observed(7901, 480, 608)
+        if dual:
+            other = observed(7901, 1059, 1187)
+            code = np.where(sources[None, :, :], other[:, :, None], code[:, :, None])
+        driver.append((1, code, observed(8301, 608, 640), 200))
         intervention = exchange
         if intervention and not 0 < intervention["step"] <= n:
             raise ValueError("contact exchange outside the recorded history")
@@ -125,7 +146,7 @@ def reconstruction(
             for idx, pre, post, dt in driver:
                 changes[i, idx] += potentiate(arrays[idx], pre[i], post[i], cfg["rate"], dt)
             if limits and (i + 1) % limits["every"] == 0:
-                project(arrays, limits["caps"], i + 1, next(observed_boundaries))
+                project(arrays, limits["caps"], i + 1, next(observed_boundaries), sources)
             if intervention and i + 1 == intervention["step"]:
                 identical(arrays, intervention["before"], exact=checkpoints is not None)
                 for bank, selected, reference in zip(
@@ -139,7 +160,7 @@ def reconstruction(
             raise ValueError("projection during frozen practice")
         identical(arrays, result["weights"], exact=checkpoints is not None)
         if r := result.get("retrieval"):
-            project(arrays, r["caps"], n, r["boundary"])
+            project(arrays, r["caps"], n, r["boundary"], sources)
             identical(arrays, r["weights"])
         collect_inputs(slice(n, None))
         feedback = compare(

@@ -11,6 +11,7 @@ from math import exp
 import numpy as np
 
 from .audit_draw import Draw
+from .visual_routes import routes
 
 
 @lru_cache(maxsize=1)
@@ -318,13 +319,15 @@ def replay(result, learning=practice):
     cfg = result["timed_visual"]
     region = "regulator" in cfg
     size = 675 if region else 640
-    if size != result.get("cells", 640):
+    dual = cfg.get("dual")
+    width = size + 512 if dual else size
+    if width != result.get("cells", 640):
         raise ValueError("unexpected network size")
     decay, detectors = wiring(result["seed"], size)
     actual = unpack(result)
     n = len(result["training"])
     total = n + len(result["tests"])
-    empty = np.zeros((total, size), dtype=np.uint8)
+    empty = np.zeros((total, width), dtype=np.uint8)
     expected = {}
 
     def observed(t, a, b):
@@ -362,7 +365,23 @@ def replay(result, learning=practice):
     # The common primer renders the training motors refractory at 8101.
     # Only the demonstration can activate them at 8301.
     add(8301, 608, demo)
-    levels = code @ (decay[480:608, 608:640] * response)
+    projection = decay[480:608, 608:640] * response
+    if dual:
+        second = {t: observed(t, size, size + 128) for t in (1, 2401, 3601)}
+        for t, x in second.items():
+            add(t, size, x)
+        alt = relay(cfg, decay, second, gates)
+        for t, x in alt.items():
+            if t != 7701:
+                raise ValueError("unplanned transmission on the second path")
+            add(t, size + 128, x)
+        layer = alt.get(7701, empty[:, :256])
+        other = layer[:, :128] | layer[:, 128:]
+        add(7901, size + 384, other)
+        sources = np.array(routes(result["seed"], dual))
+        levels = code @ (projection * ~sources) + other @ (projection * sources)
+    else:
+        levels = code @ projection
     levels[:n] = 0.0
     limits = np.tile(np.linspace(cfg["low"], cfg["high"], 8), 4)
     add(8101, 608, levels >= limits)
