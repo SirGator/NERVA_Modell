@@ -50,7 +50,7 @@ impl Delayed {
 }
 
 #[derive(Serialize, Debug)]
-struct Window {
+pub(super) struct Window {
     start_us: u64,
     end_us: u64,
     tagged: usize,
@@ -61,7 +61,7 @@ struct Window {
 }
 
 impl Window {
-    fn read(model: &mut Model, step: &Step) -> Result<Self> {
+    pub fn read(model: &mut Model, step: &Step) -> Result<Self> {
         // This call rejects a truncated log, even if it missed only one event.
         let log = model.take_learning_audit()?;
         let observed = log
@@ -110,8 +110,12 @@ impl Window {
 pub(super) struct Audit(BufWriter<File>);
 
 impl Audit {
+    pub fn enable(model: &mut Model) -> Result<()> {
+        model.enable_learning_audit(1_000_000)
+    }
+
     pub fn start(model: &mut Model, directory: &Path) -> Result<Self> {
-        model.enable_learning_audit(1_000_000)?;
+        Self::enable(model)?;
         Ok(Self(BufWriter::new(File::create_new(
             directory.join("learning.jsonl"),
         )?)))

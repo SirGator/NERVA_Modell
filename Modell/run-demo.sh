@@ -10,7 +10,7 @@ if [[ "${1:-}" == "gui" || "${1:-}" == "dashboard" ]]; then
 fi
 
 case "${1:-}" in
-    ""|--*|-h|demo|smoke|attach|layout|inspect|help) ;;
+    ""|--*|-h|demo|smoke|attach|layout|inspect|probe|help) ;;
     *)
         echo "Unbekannter Modellaufruf: $1. Forschung startet über NERVA_Modell/research/run.sh." >&2
         exit 2
@@ -18,7 +18,7 @@ case "${1:-}" in
 esac
 
 needs_qemu=true
-case "${1:-}" in attach|layout|inspect|help|-h|--help) needs_qemu=false ;; esac
+case "${1:-}" in attach|layout|inspect|probe|help|-h|--help) needs_qemu=false ;; esac
 if "$needs_qemu" && [[ -z "${QEMU_SYSTEM_X86_64:-}" ]] && ! command -v qemu-system-x86_64 >/dev/null 2>&1; then
     if [[ ! -x "$runtime_dir/usr/bin/qemu-system-x86_64" ]]; then
         runtime_dir="$model_dir/../../VM/debian13/tools"

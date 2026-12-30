@@ -60,7 +60,7 @@ fn run() -> Result<()> {
     let command = args.next().unwrap_or_else(|| "help".into());
     if matches!(command.as_str(), "help" | "--help" | "-h") {
         println!(
-            "Usage:\n  nerva-vm demo [OPTIONS]\n  nerva-vm smoke [OPTIONS]\n  nerva-vm attach QMP_SOCKET [OPTIONS]\n  nerva-vm inspect [OPTIONS]\n  nerva-vm layout\n\nOptions: --dashboard (write live observations), --record-frames (save numbered PPMs),\n --pulse-keys (release each decision), --steps N (40), --seed N (42),\n --keyboard navigation|full|wasd|ad (attach: navigation, demo/smoke: full),\n navigation: arrows, Enter, Esc, Backspace, unique count >= 3, automatic key pulses,\n --encoding brightness|change, --visual-exposure (with brightness),\n --sensor-resolution 8|16|64, --motor-decoder timing|count (default timing),\n --model recurrent|direct, --processing N (256), --frozen,\n --architecture cortical|hippocampal (default cortical),\n --learning-rule automatic|pair|three|three-accumulated (default automatic),\n --learning-audit (write per-window learning.jsonl),\n --neuromodulation / --no-neuromodulation (hippocampal default on),\n --hemispheres N or --hemisphere-sizes N,N,... (optional recurrent scaffold),\n --bridges N (per cell, default 1 between parts), --layers N or --clusters N,\n --area-transition-width F (0.16; 0 is sharp-boundary control),\n --distributed-io (recurrent A/D), --fixed-topology, --no-feedback, --no-homeostasis,\n --homeostasis-scope all|core|core_sensor|sensor|motor (default all),\n --initial-drive F (2.5), --pruning-min-us N (300000), --output NEW_DIRECTORY\n\nInspect prints the assembled network without starting a guest.\nDemo/smoke boot a disposable VGA guest. Attach leaves the existing VM running.\nSmoke verifies A/D key effects and all 105 physical keyboard codes.\nResearch protocols live in research/run.sh."
+            "Usage:\n  nerva-vm demo [OPTIONS]\n  nerva-vm smoke [OPTIONS]\n  nerva-vm attach QMP_SOCKET [OPTIONS]\n  nerva-vm inspect [OPTIONS]\n  nerva-vm probe P6_IMAGE [OPTIONS]\n  nerva-vm layout\n\nOptions: --dashboard (write live observations), --record-frames (save numbered PPMs),\n --pulse-keys (release each decision), --steps N (40), --seed N (42),\n --keyboard navigation|full|wasd|ad (attach: navigation, demo/smoke: full),\n navigation: arrows, Enter, Esc, Backspace, unique count >= 3, automatic key pulses,\n --encoding brightness|change, --visual-exposure (with brightness),\n --sensor-resolution 8|16|64, --motor-decoder timing|count (default timing),\n --model recurrent|direct, --processing N (256), --frozen,\n --architecture cortical|hippocampal (default cortical),\n --learning-rule automatic|pair|three|three-accumulated (default automatic),\n --learning-audit (write per-window learning.jsonl),\n --neuromodulation / --no-neuromodulation (hippocampal default on),\n --hemispheres N or --hemisphere-sizes N,N,... (optional recurrent scaffold),\n --bridges N (per cell, default 1 between parts), --layers N or --clusters N,\n --area-transition-width F (0.16; 0 is sharp-boundary control),\n --distributed-io (recurrent A/D), --fixed-topology, --no-feedback, --no-homeostasis,\n --homeostasis-scope all|core|core_sensor|sensor|motor (default all),\n --initial-drive F (2.5), --pruning-min-us N (300000), --output NEW_DIRECTORY\n\nInspect prints the assembled network without starting a guest.\nProbe processes one P6 frame offline and reports spikes without executing keys.\nDemo/smoke boot a disposable VGA guest. Attach leaves the existing VM running.\nSmoke verifies A/D key effects and all 105 physical keyboard codes.\nResearch protocols live in research/run.sh."
         );
         return Ok(());
     }
@@ -76,8 +76,15 @@ fn run() -> Result<()> {
         }
         return Ok(());
     }
+    let mut image = None;
     let socket = match command.as_str() {
         "demo" | "smoke" | "inspect" => None,
+        "probe" => {
+            image = Some(PathBuf::from(
+                args.next().ok_or("probe requires one binary P6 image")?,
+            ));
+            None
+        }
         "attach" => Some(PathBuf::from(
             args.next().ok_or("attach requires a QMP socket")?,
         )),
@@ -85,7 +92,7 @@ fn run() -> Result<()> {
             return Err("unknown model command; use --help (research: research/run.sh)".into());
         }
     };
-    let mut steps = 40usize;
+    let mut steps = if image.is_some() { 1usize } else { 40 };
     let mut model_config = ModelConfig::default();
     if socket.is_some() {
         model_config.keyboard = KeyboardLayout::Navigation;
@@ -228,13 +235,40 @@ fn run() -> Result<()> {
     if visual_exposure {
         model.enable_visual_exposure()?;
     }
-    if command == "inspect" {
-        if dashboard_enabled || record_frames || output.is_some() || learning_audit {
-            return Err("inspect prints the initial model without creating a session".into());
+    if command == "inspect" || image.is_some() {
+        if dashboard_enabled || record_frames || output.is_some() || pulse_keys {
+            return Err("inspect and probe do not create a session or execute keys".into());
+        }
+        if image.is_none() && learning_audit {
+            return Err("a learning audit needs at least one frame".into());
         }
         let mut details = partitions::describe(&model, plan.as_ref())?;
         record_learning(&mut details, &model, selected);
         details["visual_exposure"] = json!(model.visual_exposure_enabled());
+        if let Some(path) = image {
+            if steps != 1 {
+                return Err("probe accepts exactly one frame".into());
+            }
+            let frame = Frame::read_ppm(&path)?;
+            if learning_audit {
+                learning::Audit::enable(&mut model)?;
+            }
+            let step = model.step(&frame)?;
+            details["frame"] = json!({
+                "width":frame.width(),"height":frame.height(),
+                "start_us":step.start_us,"end_us":step.end_us,"input":step.sensory_spikes,
+                "core":step.core_events,
+                "motor":step.motor_events.iter().map(|e|(e.channel,e.at_us)).collect::<Vec<_>>(),
+                "keys":step.keys.iter().map(|k|k.qcode()).collect::<Vec<_>>(),
+                "changes":step.weight_changes,"formed":step.formed.len(),"pruned":step.pruned.len(),
+            });
+            if learning_audit {
+                details["learning"] =
+                    serde_json::to_value(learning::Window::read(&mut model, &step)?)?;
+            }
+            println!("{}", serde_json::to_string(&details)?);
+            return Ok(());
+        }
         println!("{}", serde_json::to_string_pretty(&details)?);
         return Ok(());
     }

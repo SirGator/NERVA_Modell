@@ -143,6 +143,28 @@ ausgeschaltet, auch wenn eine Regel eingerichtet ist. Der
 die räumliche Schaltung, vier Teile mit Schichten und freier Entwicklung
 sowie vier Teile mit Zellgruppen, fester Topologie und aktiver Paarregel.
 
+## Ein Bild ohne Gast verarbeiten
+
+`probe` verarbeitet ein einzelnes PPM-Bild mit binären RGB-Daten
+(P6, Kanalmaximum 255). Es nutzt den regulären Sensor und das
+erste 50-ms-Fenster der Anwendung. Die berechneten Tasten werden
+nur im JSON-Ergebnis ausgegeben. Der Aufruf startet keine VM,
+führt keine Aktion aus und speichert keinen Modellstand.
+
+Zum Beispiel kann man das [erste Bild des VGA-Versuchs](../research/sensory_model/results/visual-frame.ppm.xz)
+aus `research` mit dem oben gebauten Programm prüfen.
+
+```sh
+xz -dc sensory_model/results/visual-frame.ppm.xz | target/release/nerva-vm probe /dev/stdin --architecture hippocampal --fixed-topology --hemispheres 4 --clusters 4
+```
+
+In `frame.core` stehen Zellkennung und Zeitpunkt in Mikrosekunden
+je Impuls, in `frame.motor` Motorkanal und Zeitpunkt. `frame.keys`
+enthält die vorgeschlagenen Tastencodes. Mit `--learning-audit`
+erscheint die unten beschriebene Beobachtung unter `learning`
+im selben Ergebnis. Die Felder außerhalb von `frame` und `learning`
+beschreiben wie bei `inspect` den Netzaufbau vor dem Bild.
+
 ## Lernspuren und kleine Gewichtsänderungen beobachten
 
 `--learning-audit` aktiviert die [Lernbeobachtung](src/learning.rs).
