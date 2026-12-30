@@ -1,5 +1,7 @@
 # Modell- und Versuchscode
 
+[Freie Debian-Beobachtung, Dunkelphasen und Kontaktabbau](research/observatory/OPEN_LINE.md)
+
 [Zusammenspiel der vier Funktionen](research/REGIONEN_ZUSAMMENSPIEL.md) ·
 [Vier Regionsfunktionen im Experiment](research/REGIONEN_TEST.md) ·
 [Welche Regionen und Gewebe braucht NERVA?](research/REGIONEN_UND_GEWEBE.md) ·

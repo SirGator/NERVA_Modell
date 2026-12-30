@@ -1,5 +1,7 @@
 # Netzbeobachtung in Debian 13
 
+[Freie Debian-Beobachtung, Dunkelphasen und Kontaktabbau](OPEN_LINE.md)
+
 NERVA läuft auf dem Host. QEMU liefert die ganze Gastanzeige und nimmt
 Tastatur- und Zeigerereignisse entgegen. Im Gast wird für diesen Versuch
 kein NERVA-Programm benötigt. Ein lokaler Betrachter liest die

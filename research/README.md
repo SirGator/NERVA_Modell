@@ -1,5 +1,7 @@
 # Research-Harness
 
+[Freie Debian-Beobachtung, Dunkelphasen und Kontaktabbau](observatory/OPEN_LINE.md)
+
 [Zusammenspiel der vier Funktionen](REGIONEN_ZUSAMMENSPIEL.md) ·
 [Vier Regionsfunktionen im Experiment](REGIONEN_TEST.md) ·
 [Welche Regionen und Gewebe braucht NERVA?](REGIONEN_UND_GEWEBE.md) ·
