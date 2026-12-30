@@ -36,6 +36,20 @@ class SplitGraph(TestCase):
         self.assertEqual(args.hemisphere_sizes, [192, 64])
         self.assertEqual(args.layers, 4)
 
+    def test_select_delayed_publication_on_both_native_experiments(self):
+        for action, default in [("hemispheres", "pair"), ("rules", "automatic")]:
+            parser = setup()
+            options = parser.parse_args([action])
+            self.assertEqual(options.rule, default)
+            self.assertFalse(options.neuromodulation)
+            for flag in ("--learning-rule", "--rule"):
+                select = parser.parse_args([action, flag, "three-accumulated", "--neuromodulation"])
+                self.assertEqual(select.rule, "three-accumulated")
+                self.assertTrue(select.neuromodulation)
+        for kwargs in ({"rule": "other"}, {"neuromodulation": 1}):
+            with self.assertRaises(ValueError):
+                evaluate(Path(__file__), **kwargs)
+
     def test_invalid_cli_parameters_never_need_a_running_model(self):
         with self.assertRaisesRegex(ValueError, "sensory_model.build"):
             evaluate(Path("no-visual-program"))

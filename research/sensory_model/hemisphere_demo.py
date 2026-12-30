@@ -1,6 +1,7 @@
 """Show both learning orders on the native visual model, including each part's activity."""
 
 from . import visual_hemispheres as study
+from .rules_demo import RULE_OPTIONS
 
 
 def layout(*, native=False, hemispheres=None, sizes=None, bridges=None, layers=None, clusters=None):
@@ -56,7 +57,15 @@ def activity(z):
     return result
 
 
-def evaluate(binary, seed=study.SEEDS[0], *, architecture="cortical", **options):
+def evaluate(
+    binary,
+    seed=study.SEEDS[0],
+    *,
+    architecture="cortical",
+    rule="pair",
+    neuromodulation=False,
+    **options,
+):
     if not binary.is_file():
         raise ValueError(
             f"{binary} fehlt. In research zuerst python3 -B -S -m sensory_model.build --visual-placement ausführen."
@@ -65,8 +74,14 @@ def evaluate(binary, seed=study.SEEDS[0], *, architecture="cortical", **options)
         raise ValueError("Startnummer außerhalb des gültigen Bereichs.")
     if architecture not in study.base.PROFILE:
         raise ValueError("Unbekanntes Architekturprofil.")
+    if rule not in RULE_OPTIONS or type(neuromodulation) is not bool:
+        raise ValueError("Unbekannte Lernregel oder Neuromodulation.")
     plan = layout(**options)
-    z = study.capture(binary, seed, study.specification(architecture, plan))["response"]
+    spec = study.specification(architecture, plan) | {
+        "rule": RULE_OPTIONS[rule],
+        "neuromodulation": neuromodulation,
+    }
+    z = study.capture(binary, seed, spec)["response"]
     return {
         "seed": seed,
         "architecture": architecture,

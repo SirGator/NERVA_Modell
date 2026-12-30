@@ -125,7 +125,7 @@ impl Trial {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{Job, observe, tests::sample};
+    use super::super::{Job, Rule, observe, tests::sample};
     use super::*;
 
     #[test]
@@ -147,6 +147,37 @@ mod tests {
             assert_eq!(y["first"]["history"][0], y["both"]["history"][0]);
             assert_eq!(y["second"]["history"][0], y["none"]["history"][0]);
             assert_eq!(y["both"]["trials"][1]["input"], 0);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn accumulated_and_direct_runs_share_inputs_and_the_frozen_control() -> Result<()> {
+        let run = |rule| {
+            observe(Job {
+                rule,
+                neuromodulation: true,
+                lessons: vec![0, 0, 1, 1, 0, 1, 1, 1],
+                interference: Some(Trial {
+                    layout: None,
+                    probes: vec![0, 1],
+                }),
+                ..sample()
+            })
+        };
+        let direct = run(Rule::Three)?;
+        let carry = run(Rule::ThreeAccumulated)?;
+        assert_eq!(carry["rule"], "ThreeAccumulated");
+        for key in ["sensor", "config", "graph", "initial"] {
+            assert_eq!(direct[key], carry[key]);
+        }
+        for order in ["ab", "ba"] {
+            let a = &direct["interference"][order];
+            let b = &carry["interference"][order];
+            assert_eq!(a["none"], b["none"]);
+            assert_eq!(b["none"]["weights"], carry["initial"]);
+            assert_eq!(b["first"]["history"][0], b["both"]["history"][0]);
+            assert_eq!(b["second"]["history"][0], b["none"]["history"][0]);
         }
         Ok(())
     }

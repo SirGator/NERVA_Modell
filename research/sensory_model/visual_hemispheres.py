@@ -88,11 +88,10 @@ def check(seed, spec, record):
         or z["config"]["seed"] != seed
         or z["architecture"] != spec["architecture"]
         or z["config"]["architecture"] != z["architecture"]
-        or z["rule"] != "Pair"
+        or z["rule"] != spec["rule"]
+        or z["config"]["neuromodulation"] != spec["neuromodulation"]
         or not z["config"]["learning"]
-        or any(
-            z["config"][k] for k in ("feedback", "development", "homeostasis", "neuromodulation")
-        )
+        or any(z["config"][k] for k in ("feedback", "development", "homeostasis"))
         or z["sensor"]
         != {"mode": "Rgb", "resolution": 16, "coding": "Deterministic", "max_rate_hz": 120.0}
         or a["layout"] != layout

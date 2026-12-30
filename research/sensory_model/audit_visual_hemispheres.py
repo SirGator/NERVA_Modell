@@ -162,11 +162,12 @@ def verify(row, task, layout, native, counts, binary=None):
         or cfg["seed"] != task["seed"]
         or z["architecture"] != task["architecture"]
         or cfg["architecture"] != task["architecture"]
-        or z["rule"] != "Pair"
+        or z["rule"] != task["rule"]
+        or cfg["neuromodulation"] != task["neuromodulation"]
         or cfg["kind"] != "Recurrent"
         or cfg["keyboard"] != "Full"
         or not cfg["learning"]
-        or any(cfg[k] for k in ("feedback", "development", "neuromodulation", "homeostasis"))
+        or any(cfg[k] for k in ("feedback", "development", "homeostasis"))
         or a["layout"] != task["interference"]["layout"]
         or z["sensor"]
         != {"mode": "Rgb", "resolution": 16, "coding": "Deterministic", "max_rate_hz": 120.0}

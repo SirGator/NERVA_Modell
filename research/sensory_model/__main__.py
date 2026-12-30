@@ -17,6 +17,7 @@ from .practice_order import SCHEDULES
 from .questions import PAIRS, PROFILES
 from .recall_demo import evaluate as recall
 from .retina import RETINAS
+from .rules_demo import RULE_OPTIONS
 from .rules_demo import evaluate as rules
 from .samples import (
     DEFAULT_SEED,
@@ -76,10 +77,17 @@ def setup():
     learning.add_argument(
         "--architecture", choices=("cortical", "hippocampal"), default="hippocampal"
     )
-    learning.add_argument("--rule", choices=("automatic", "pair", "three"), default="automatic")
-    learning.add_argument(
-        "--neuromodulation", action="store_true", help="Lokale Neuromodulation aktivieren"
-    )
+    for parser, default in ((graph, "pair"), (learning, "automatic")):
+        parser.add_argument(
+            "--rule",
+            "--learning-rule",
+            choices=tuple(RULE_OPTIONS),
+            default=default,
+            help="Lernregel (Standard %(default)s)",
+        )
+        parser.add_argument(
+            "--neuromodulation", action="store_true", help="Lokale Neuromodulation aktivieren"
+        )
     learning.add_argument("--vm-binary", type=Path, help="Pfad zum Programm visual_placement")
     vm = commands.add_parser("placement", help="Gewichte am regulären visuellen Modell vergleichen")
     vm.add_argument("--seed", type=int, default=31620)
@@ -384,6 +392,8 @@ def execute(args):
             args.vm_binary or args.binary.with_name("visual_placement"),
             args.seed,
             architecture=args.architecture,
+            rule=args.rule,
+            neuromodulation=args.neuromodulation,
             native=args.native,
             hemispheres=args.hemispheres,
             sizes=args.hemisphere_sizes,

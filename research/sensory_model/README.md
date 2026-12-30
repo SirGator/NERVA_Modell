@@ -44,6 +44,22 @@ einem Teil elf. Im hippocampalen Profil sind es 18 und 15.
 Keiner der vier geplanten Vergleiche erreicht die vorab
 geforderte Verbesserung.
 
+Die Befehle `hemispheres` und `rules` unterstützen dieselbe
+Regelwahl wie das [reguläre Modell](../../Modell/README.md#welche-lernregel-ist-aktiv).
+Die früheren Versuchseinstellungen bleiben erhalten. Bei
+`hemispheres` ist die Paarregel voreingestellt, bei `rules` die
+automatische Wahl. Beide Versuche schalten die Neuromodulation
+nur mit `--neuromodulation` ein. Mit `--rule three` und
+`--rule three-accumulated` lässt sich der
+[Einfluss von Restbeträgen](VISUAL_CARRY_PLAN.md) untersuchen.
+Beispiele für das Verzeichnis `NERVA_Modell/research` sind
+
+```sh
+python3 -B -S -m sensory_model.build --offline --test --visual-placement
+python3 -B -S -m sensory_model rules --seed 31899 --architecture hippocampal --neuromodulation --rule three-accumulated
+python3 -B -S -m sensory_model hemispheres --seed 31899 --architecture cortical --hemispheres 4 --clusters 4 --neuromodulation --rule three-accumulated
+```
+
 Der [Gastversuch](visual_guest.md) zeigt an einem Start, wie sich
 eine fehlende Neuromodulation und ein Rundungsverlust unterscheiden
 lassen. Mit der vorhandenen Restbetragsrechnung änderten sich 524

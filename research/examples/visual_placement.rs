@@ -1,7 +1,7 @@
 //! Replay archived RGB contrasts on the regular visual VM model, without a guest or keyboard.
 //! Input numbers index pictures only. Neither labels nor an expected action enter Model.
 
-use nerva::core::Polarity;
+use nerva::{core::Polarity, learning::WeightUpdateMode};
 use nerva_qemu::capture::Frame;
 use nerva_vm::{
     Result,
@@ -26,6 +26,7 @@ enum Rule {
     Automatic,
     Pair,
     Three,
+    ThreeAccumulated,
 }
 
 #[derive(Deserialize)]
@@ -319,6 +320,7 @@ fn observe(data: Job) -> Result<Value> {
         Rule::Automatic => LearningRule::Automatic,
         Rule::Pair => LearningRule::PairStdp,
         Rule::Three => LearningRule::ThreeFactor,
+        Rule::ThreeAccumulated => LearningRule::ThreeFactorAccumulated,
     };
     let cfg = ModelConfig {
         seed: data.seed,
@@ -345,6 +347,18 @@ fn observe(data: Job) -> Result<Value> {
         Some(plan) => Model::with_hemispheres(cfg, sensor, rule, plan)?,
         None => Model::with_sensor_and_learning(cfg, sensor, rule)?,
     };
+    let active = model.diagnostic_learning_rule();
+    let expected_three = match data.rule {
+        Rule::Automatic => data.architecture == Architecture::Hippocampal || data.neuromodulation,
+        Rule::Pair => false,
+        Rule::Three | Rule::ThreeAccumulated => true,
+    };
+    if active.three_factor_config().is_some() != expected_three
+        || (active.weight_update_mode() == WeightUpdateMode::Accumulated)
+            != matches!(data.rule, Rule::ThreeAccumulated)
+    {
+        return Err("wrong native learning or publication rule".into());
+    }
     let mut result = json!({"seed":data.seed,"architecture":data.architecture,"graph":graph(&model)?,
               "sensor":model.sensor_config(),"config":model.config(),"rule":data.rule,"initial":weights(&model)});
     if let Some(trial) = data.interference {

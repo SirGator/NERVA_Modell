@@ -19,14 +19,18 @@ def name(profile, active, rule):
     return f"{profile}_{'on' if active else 'off'}_{rule.lower()}"
 
 
+def specification(profile, active, rule):
+    return {
+        "architecture": base.PROFILE[profile],
+        "neuromodulation": active,
+        "rule": rule,
+        "rule_probes": list(range(49)),
+    }
+
+
 def designs():
     return {
-        name(k, m, r): {
-            "architecture": base.PROFILE[k],
-            "neuromodulation": m,
-            "rule": r,
-            "rule_probes": list(range(49)),
-        }
+        name(k, m, r): specification(k, m, r)
         for k, m, r in product(base.PROFILE, (False, True), RULES)
     }
 

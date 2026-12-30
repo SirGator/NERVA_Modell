@@ -1,6 +1,8 @@
 """Run one native sensory learning rule and show the matched intervention during silence."""
 
-from .visual_rules import RULES, SEEDS, base, capture, designs, name, outcomes
+from .visual_rules import RULES, SEEDS, base, capture, outcomes, specification
+
+RULE_OPTIONS = {r.lower(): r for r in RULES} | {"three-accumulated": "ThreeAccumulated"}
 
 
 def evaluate(
@@ -15,10 +17,10 @@ def evaluate(
     if (
         architecture not in base.PROFILE
         or type(neuromodulation) is not bool
-        or rule not in tuple(r.lower() for r in RULES)
+        or rule not in RULE_OPTIONS
     ):
         raise ValueError("Unbekanntes Profil, Lernregel oder Neuromodulation.")
-    spec = designs()[name(architecture, neuromodulation, rule)]
+    spec = specification(architecture, neuromodulation, RULE_OPTIONS[rule])
     z = capture(binary, seed, spec)["response"]
     a = z["assay"]
     windows = []
