@@ -1,8 +1,8 @@
 """Reconstruct every topology change and pair the actual sensory and action histories."""
 
 from collections import Counter
-from functools import cache
-from itertools import pairwise
+from functools import cache, lru_cache
+from itertools import groupby, pairwise
 from math import dist, isfinite
 from statistics import median
 
@@ -33,6 +33,7 @@ MAIN = ("h4", "h4_layers", "h4_clusters")
 CELLS = range(4096, 4352)
 FIRST_CONTACT = 4 * 4096
 INITIAL_IDS = range(FIRST_CONTACT, FIRST_CONTACT + 1024)
+RADIUS = 0.250001  # Model radius 0.25 plus tolerance for stored positions.
 
 
 @cache
@@ -232,38 +233,68 @@ def check_graph(data, layout, reference):
     return old, new, parts
 
 
-def replay(data, old, new):
+@lru_cache(maxsize=1)
+def neighborhoods(positions):
+    """Positions are shared by all layouts for this seed."""
+    return {
+        target: frozenset(
+            source for source, x in positions if target != source and dist(x, y) <= RADIUS
+        )
+        for target, y in positions
+    }
+
+
+def replay(data, old, new, positions, labels):
     active = {i: (e["source"], e["target"]) for i, e in old.items()}
+    incoming = {c: set() for c in CELLS}
+    for src, dst in active.values():
+        incoming[dst].add(src)
+    if sum(map(len, incoming.values())) != len(active):
+        raise ValueError("duplicate starting endpoints")
+    near = neighborhoods(tuple((c, tuple(x)) for c, x in positions.items()))
+    expected_inner = []
     created = {}
     last = -1
     counts = Counter()
     curve = []
-    for event in data["events"]:
-        step, i = int(event["step"]), int(event["synapse"])
-        if not 0 <= step < 40 or step < last:
-            raise ValueError("out of order structural event")
+    for step, events in groupby(data["events"], lambda e: int(e["step"])):
+        if not 0 <= step < 40 or step < last or (step + 1) % 2:
+            raise ValueError("out of order event or outside the 100 ms development clock")
         last = step
         while len(curve) < step:
             curve.append(len(active))
-        kind = event["event"]
-        counts[kind] += 1
-        if kind == "formed":
-            src, dst = int(event["source"]), int(event["target"])
-            if (
-                i <= INITIAL_IDS[-1]
-                or i in created
-                or src == dst
-                or src not in CELLS
-                or dst not in CELLS
-            ):
-                raise ValueError("invalid or reused formation")
-            active[i] = created[i] = (src, dst)
-        elif kind == "pruned":
-            if i not in active or event["source"] or event["target"]:
-                raise ValueError("invalid removal")
-            del active[i]
-        else:
-            raise ValueError("unknown structural event")
+        # All choices see the graph before the entire development step.
+        additions = {}
+        removals = set()
+        targets = set()
+        for event in events:
+            i = int(event["synapse"])
+            kind = event["event"]
+            counts[kind] += 1
+            if kind == "formed":
+                src, dst = int(event["source"]), int(event["target"])
+                if i <= INITIAL_IDS[-1] or i in created or dst not in CELLS or dst in targets:
+                    raise ValueError("invalid or reused formation")
+                choices = near[dst] - incoming[dst]
+                if src not in choices:
+                    raise ValueError("source is outside the free neighborhood")
+                # Exploratory geometric comparison, before any activity or score filter.
+                local = sum(labels[c][0] == labels[dst][0] for c in choices)
+                expected_inner.append(local / len(choices))
+                targets.add(dst)
+                additions[i] = created[i] = (src, dst)
+            elif kind == "pruned":
+                if i not in active or i in removals or event["source"] or event["target"]:
+                    raise ValueError("invalid removal")
+                removals.add(i)
+            else:
+                raise ValueError("unknown structural event")
+        for i in removals:
+            src, dst = active.pop(i)
+            incoming[dst].remove(src)
+        for i, (src, dst) in additions.items():
+            active[i] = (src, dst)
+            incoming[dst].add(src)
     curve.extend([len(active)] * (40 - len(curve)))
     r = data["report"]
     if (
@@ -274,7 +305,7 @@ def replay(data, old, new):
         or any(old[i]["delay_us"] != new[i]["delay_us"] for i in new.keys() & old.keys())
     ):
         raise ValueError("replayed and observed topology disagree")
-    return created, curve
+    return created, curve, expected_inner
 
 
 def population(edges, positions, labels, tissue):
@@ -290,7 +321,7 @@ def population(edges, positions, labels, tissue):
     n = len(lengths)
     result = {
         "count": n,
-        "near": sum(v <= 0.250001 for v in lengths),
+        "near": sum(v <= RADIUS for v in lengths),
         "mean_distance": sum(lengths) / n if n else None,
         "max_distance": max(lengths, default=None),
     }
@@ -305,9 +336,9 @@ def single(row, seed, name, reference):
     layout = check_session(row, seed, name)
     data = row["records"]
     old, new, parts = check_graph(data, layout, reference)
-    created, curve = replay(data, old, new)
     positions = {v["id"]: v["position"] for v in data["initial"]["cells"]}
     labels = {cell: (i, j // 16) for i, part in enumerate(parts) for j, cell in enumerate(part)}
+    created, curve, expected_inner = replay(data, old, new, positions, labels)
     retained = old.keys() & new.keys()
     grown = new.keys() - old.keys()
     result = {
@@ -328,6 +359,8 @@ def single(row, seed, name, reference):
     result["formed"] = population(
         created.values(), positions, labels, layout[2] if layout else None
     )
+    if layout and expected_inner:
+        result["formed"]["free_neighbor_fraction"] = sum(expected_inner) / len(expected_inner)
     if name in MAIN:
         a = result["retained"]
         b = result["grown"]
@@ -387,6 +420,10 @@ def summarize(items):
         if "inner" in totals:
             fractions = [d["fraction"] for d in panels if d["count"]]
             totals["median_fraction"] = median(fractions) if fractions else None
+            if stage == "formed" and count:
+                totals["median_free_neighbor_fraction"] = median(
+                    d["free_neighbor_fraction"] for d in panels if d["count"]
+                )
     if "contrast" in items[0]:
         outcome = [v["contrast"] for v in items]
         result["paired"] = {

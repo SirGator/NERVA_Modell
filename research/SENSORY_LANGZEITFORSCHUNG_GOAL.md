@@ -235,6 +235,7 @@ und Kontaktbudgets. Miss bei wachsender Topologie die tatsächlichen
 Werte über die Zeit.
 
 Nutze [Hemisphären und Gewebe](sensory_model/visual_hemispheres.md),
+[Wachstum im VGA-Gast](sensory_model/visual_growth.md),
 [Zeitkoordination](sensory_model/timing_pairs_confirmation.md)
 und [regionale Vorhersage](sensory_model/regulation.md) als
 begründete Kandidaten. Prüfe zuerst, welche Varianten im regulären

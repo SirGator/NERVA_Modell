@@ -109,6 +109,35 @@ class LiveCore(TestCase):
         with self.assertRaisesRegex(ValueError, "reference"):
             audit.contrast(data, later)
 
+    def test_geometric_control_uses_pre_step_free_incoming_sources(self):
+        centers = {
+            4096: (0, 0, 0),
+            4097: (0, 0.2, 0),
+            4098: (0, 0.25, 0),
+            4099: (0, 0.3, 0),
+            4100: (0, 0.1, 0),
+        }
+        labels = {c: (int(c > 4098), 0) for c in centers}
+        old = {16384: {"source": 4097, "target": 4096}}
+        end = {20000: {"source": 4098, "target": 4096}}
+        formed = {"event": "formed", "step": 1, "synapse": 20000, "source": 4098, "target": 4096}
+        pruned = {"event": "pruned", "step": 1, "synapse": 16384, "source": "", "target": ""}
+        data = {
+            "events": [pruned, formed],
+            "report": {"formed": 1, "pruned": 1, "development_enabled": True},
+        }
+        # 4097 is occupied, 4099 outside, 4098 inside and 4100 across the partition.
+        self.assertEqual(audit.replay(data, old, end, centers, labels)[2], [0.5])
+        data["events"].reverse()
+        self.assertEqual(audit.replay(data, old, end, centers, labels)[2], [0.5])
+        for src in (4096, 4097, 4099):
+            formed["source"] = src
+            with self.subTest(source=src), self.assertRaisesRegex(ValueError, "free neighborhood"):
+                audit.replay(data, old, end, centers, labels)
+        formed.update(step=0, source=4098)
+        with self.assertRaisesRegex(ValueError, "100 ms"):
+            audit.replay(data, old, end, centers, labels)
+
     def test_all_counts_and_predefined_decisions(self):
         x = audit.evaluate(records(study.ARCHIVE))
         self.assertEqual(x["time"]["sessions"], 288)
@@ -119,6 +148,9 @@ class LiveCore(TestCase):
             self.assertEqual(old, 24 * 1024)
             self.assertEqual(start_alive + new_alive, group["final"]["count"])
             self.assertEqual(group["pruned"], old - start_alive + group["new_lost"])
+            self.assertEqual(group["formed"]["near"], group["formed"]["count"])
+            if name == "h1":
+                self.assertEqual(group["formed"]["median_free_neighbor_fraction"], 1.0)
             if name in audit.MAIN:
                 passes = 0
                 for item in x["starts"].values():

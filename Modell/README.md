@@ -165,8 +165,10 @@ Die Kontaktkennung erlaubt zusammen mit `structure.csv` die
 Unterscheidung zwischen erhaltenen, neu gebildeten und wieder
 abgebauten Verbindungen. Der [Gasttest](tests/visual_qemu.rs)
 rekonstruiert aus den protokollierten Änderungen die Endpunkte
-jedes verbliebenen Kontakts. Der [Versuchsplan zum Wachstum](../research/sensory_model/VISUAL_GROWTH_PLAN.md)
-beschreibt die Gegenproben. Zum Fortsetzen eines Modells dient
+jedes verbliebenen Kontakts. Im [Wachstumsversuch mit 288 Gastläufen](../research/sensory_model/visual_growth.md)
+lagen bei vier Hemisphären rund drei Viertel der erhaltenen alten
+Kontakte innerhalb eines Teils. Bei erhaltenen neuen Kontakten
+war es knapp ein Viertel. Zum Fortsetzen eines Modells dient
 der [vollständige Modellstand](#neuronalen-zustand-direkt-fortsetzen).
 
 ## Welche Lernregel ist aktiv?

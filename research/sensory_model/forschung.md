@@ -73,6 +73,7 @@ In diesen Versuchen gibt es keine vorgegebene korrekte Taste.
 | [Hemisphären und innere Verschaltung](visual_hemispheres.md) | 672 Schaltungen mit 1, 2, 3, 4, 6, 8 oder 16 Teilen und der räumlichen Referenz durchliefen beide Übungsreihenfolgen. Keiner der vier geplanten Vergleiche erreichte den geforderten Erhalt. |
 | [Kleine Gewichtsänderungen im VGA-Gast](visual_guest.md) | Bei einem Start gingen alle Beiträge durch Rundung verloren. Mit Restbeträgen änderten sich 524 Endgewichte. Die Tastenauswahl blieb gleich. |
 | [Dasselbe Bild auf 24 neuen Starts](visual_frame.md) | Im räumlichen Kern erfüllten 23 von 24 Starts das Kriterium für vollständigen Rundungsverlust, bei vier Teilen mit Zellgruppen 22 von 24. Beide Speicherverfahren führten in allen 96 Paaren zu denselben Impulsen und Tasten. |
+| [Wachstum in 288 kurzen VM-Sitzungen](visual_growth.md) | Bei vier Hemisphären lagen rund 75 % der erhaltenen alten Kontakte und 22,5 bis 24,1 % der erhaltenen neuen Kontakte innerhalb eines Teils. Die räumliche Verteilung freier Nachbarn ergibt ähnliche Anteile wie die beobachteten Neubildungen. |
 
 ### Welche Regionen lohnen sich?
 
@@ -109,6 +110,7 @@ keine Tasten.
 python3 -B -S -m sensory_model.build --offline --test --vm
 target/release/nerva-vm inspect --hemispheres 4 --clusters 4 --architecture hippocampal
 python3 -B -S -m sensory_model.visual_frame
+python3 -B -S -m sensory_model.visual_growth
 python3 -B -S -m sensory_model.build --offline --test --visual-placement
 python3 -B -S -m sensory_model hemispheres --seed 31720 --hemispheres 4 --layers 4
 python3 -B -S -m sensory_model rules --seed 31650 --architecture hippocampal --neuromodulation
