@@ -57,6 +57,8 @@ Das zeigt die Abhängigkeit von der konkreten Bildpaarung.
 Aus dieser Suche lässt sich keine allgemein überlegene
 Messung ableiten. Die [getrennte Prüfung der Gewichtsgrenzen](QUESTION_PLAN.md)
 bleibt bei der unveränderten lokalen Messung und bei u zuerst.
+Bei der [Verteilung der Lernraten](question_rates.md) prüfen
+wir wieder beide Zuordnungen der Fragebilder.
 
 ## Reproduktion
 
