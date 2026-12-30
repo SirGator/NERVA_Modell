@@ -96,3 +96,16 @@ class CoupledInputs(TestCase):
                     else:
                         self.assertEqual(frame["cue"], images[img])
             self.assertEqual(len(masks), 6)
+
+    def test_transfer_changes_only_question_pixels_in_probes(self):
+        for seed in (33000, 33001):
+            old, labels = build(seed)
+            new, other = build(seed, transfer=True)
+            self.assertEqual(labels, other)
+            for before, after, label in zip(
+                old.pop("probes"), new.pop("probes"), labels, strict=True
+            ):
+                key = label["view"], "wg"[label["query"]]
+                self.assertNotEqual(before["cue"], after["cue"])
+                self.assertEqual(before | {"cue": bank("still")[key]}, after)
+            self.assertEqual(old, new)

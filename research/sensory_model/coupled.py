@@ -30,12 +30,12 @@ ARMS = (*range(16), 31)
 DEADLINE = 10600
 
 
-def generate(binary, workers, destination):
+def generate(binary, workers, destination, *, transfer=False):
     """Write all 24 starts in order, even when their processes finish out of order."""
     engine = sha256(binary.read_bytes()).hexdigest()
 
     def simulate(seed):
-        job, _ = build(seed)
+        job, _ = build(seed, transfer=transfer)
         raw = subprocess.check_output([binary, "--coupled"], input=encode(job))
         record = json.loads(raw)
         if record["seed"] != seed:
@@ -72,7 +72,11 @@ def prediction(trial, banks):
 
 
 def score(pair, label, job):
-    triggers = [i - 675 for i, t in pair[0]["spikes"] if 675 <= i < 679 and t <= DEADLINE]
+    triggers, other = (
+        [i - 675 for i, t in r["spikes"] if 675 <= i < 679 and t <= DEADLINE] for r in pair
+    )
+    if triggers != other:
+        raise ValueError("the physical action changed between lamp worlds")
     target = label["target"]
     guesses = [prediction(t, job["senses"]) for t in pair]
     if target is None:
@@ -98,8 +102,8 @@ def upstream(trials):
     return [[x for x in t["spikes"] if x[0] < 679] for t in trials]
 
 
-def check(row, seed):
-    job, labels = build(seed)
+def check(row, seed, *, transfer=False):
+    job, labels = build(seed, transfer=transfer)
     if (
         row["seed"],
         row["input_sha256"],
@@ -172,12 +176,12 @@ def contrasts(values, draws, denominator):
     return effects
 
 
-def estimate(rows):
+def estimate(rows, *, transfer=False):
     by_seed = []
     engines = set()
     for seed, row in zip(SEEDS, rows, strict=True):
         engines.add(row["engine"])
-        by_seed.append(check(row, seed))
+        by_seed.append(check(row, seed, transfer=transfer))
     if len(engines) != 1:
         raise ValueError("different builds in the same cohort")
     draws = np.random.default_rng(33000).integers(len(SEEDS), size=(100000, len(SEEDS)))
@@ -200,14 +204,23 @@ if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path)
     parser.add_argument("--workers", type=int, default=4)
-    parser.add_argument("--archive", type=Path, default=ARCHIVE)
-    parser.add_argument("--report", type=Path, default=REPORT)
+    parser.add_argument("--archive", type=Path)
+    parser.add_argument("--report", type=Path)
+    parser.add_argument(
+        "--transfer", action="store_true", help="Show the question in the new view as well"
+    )
     args = parser.parse_args()
+    args.archive = args.archive or (
+        ROOT / "coupled-transfer.jsonl.xz" if args.transfer else ARCHIVE
+    )
+    args.report = args.report or (
+        ROOT / "coupled-transfer-estimates.json.gz" if args.transfer else REPORT
+    )
     if args.binary:
         started = time.monotonic()
-        generate(args.binary, args.workers, args.archive)
+        generate(args.binary, args.workers, args.archive, transfer=args.transfer)
         print(f"simulation and compression {time.monotonic() - started:.1f} s")
-    results = estimate(records(args.archive))
+    results = estimate(records(args.archive), transfer=args.transfer)
     if args.report.exists():
         if read(args.report) != results:
             raise ValueError("saved estimates disagree with archive")

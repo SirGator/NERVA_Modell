@@ -13,7 +13,7 @@ ORDERS = ("im", "mi")
 TIMES = (2400, 3600)
 
 
-def build(seed):
+def build(seed, *, transfer=False):
     """Return a native request and aligned labels. Only the request goes to the simulator."""
     world = seed % 2
     job = temporal.build(seed, world, regulated())
@@ -59,6 +59,8 @@ def build(seed):
     labels = []
     for kind, view, order, query, state in product(KINDS, NOVEL, range(2), range(2), range(2)):
         job["probes"].append(stimulus(kind, view, order, query, state))
+        if transfer:
+            job["probes"][-1]["cue"] = images[view, "wg"[query]]
         labels.append(
             {
                 "kind": kind,

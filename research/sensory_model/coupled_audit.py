@@ -73,11 +73,40 @@ def outcome(trial, job, label, arm, invert, counts):
     return moved, moved and clear and votes.index(max(votes)) == lamp
 
 
-def audit(rows, estimates):
+def archived(path):
+    with lzma.open(path) as source:
+        yield from map(json.loads, source)
+
+
+def match_training(reference, row, job, labels):
+    original, previous = build(job["seed"])
+    if reference["input_sha256"] != digest(original) or labels != previous:
+        raise ValueError("unmatched reference inputs or labels")
+    if job | {"probes": original["probes"]} != original:
+        raise ValueError("changed training request or physical connections")
+    for a, b in zip(original["probes"], job["probes"], strict=True):
+        if a["cue"] == b["cue"] or a | {"cue": b["cue"]} != b:
+            raise ValueError("only the question image should change")
+    for key in ("seed", "framework", "engine", "deadline", "cells", "contacts", "training"):
+        if reference[key] != row[key]:
+            raise ValueError(("mismatched training or graph", key))
+    for a, b in zip(reference["worlds"], row["worlds"], strict=True):
+        if any(a[k] != b[k] for k in ("split", "invert", "exposure")):
+            raise ValueError("different world or exposure trace")
+        if [g["arm"] for g in a["groups"]] != [g["arm"] for g in b["groups"]]:
+            raise ValueError("unmatched intervention IDs")
+
+
+def audit(rows, estimates, *, transfer=False):
     counts = Counter(feedback=0, multiple=0, disconnected=0, silent=0)
     totals = Counter()
-    for seed, row in zip(range(33000, 33024), rows, strict=True):
-        job, labels = build(seed)
+    seeds = range(33000, 33024)
+    reference = archived(BASE / "coupled.jsonl.xz") if transfer else [None] * len(seeds)
+    for seed, row, original in zip(seeds, rows, reference, strict=True):
+        job, labels = build(seed, transfer=transfer)
+        if transfer:
+            match_training(original, row, job, labels)
+            counts["matched_starts"] += 1
         if row["seed"] != seed or row["input_sha256"] != digest(job) or row["deadline"] != 10600:
             raise ValueError("wrong input, seed or deadline")
         paired = {}
@@ -110,10 +139,15 @@ def audit(rows, estimates):
 
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("archive", nargs="?", type=Path, default=BASE / "coupled.jsonl.xz")
+    parser.add_argument("archive", nargs="?", type=Path)
+    parser.add_argument("estimates", nargs="?", type=Path)
     parser.add_argument(
-        "estimates", nargs="?", type=Path, default=BASE / "coupled-estimates.json.gz"
+        "--transfer",
+        action="store_true",
+        help="Audit new question views against the original histories",
     )
     args = parser.parse_args()
-    with lzma.open(args.archive) as source:
-        print(audit(map(json.loads, source), read(args.estimates)))
+    name = "coupled-transfer" if args.transfer else "coupled"
+    source = args.archive or BASE / f"{name}.jsonl.xz"
+    report = args.estimates or BASE / f"{name}-estimates.json.gz"
+    print(audit(archived(source), read(report), transfer=args.transfer))

@@ -62,3 +62,33 @@ class Coupled(TestCase):
         self.assertEqual(table["1x8"]["delta"], 0)
         counts[15] += np.array([2, 0])
         self.assertEqual(contrasts(counts, samples, 8)["1x2x4x8"]["delta"], 0.125)
+
+    def test_inconsistent_actions_are_not_a_matched_trial(self):
+        with self.assertRaises(ValueError):
+            score((trial(4), trial(0, 4, (1,))), {"target": 0, "state": 0}, JOB)
+
+    def test_correct_motor_lead_can_fail_to_trigger(self):
+        from .coupled_transfer import diagnostic
+
+        trials = [{"spikes": [(624, 8101), (625, 8101), (626, 8101), (617, 8101)]}]
+        row = {"worlds": [{"invert": False, "groups": [{"arm": a, "tests": trials} for a in ARMS]}]}
+        result = diagnostic(row, JOB, [{"kind": "weak", "target": 0}])
+        self.assertEqual(result["15/weak/lead"], 1)
+        self.assertEqual(result["15/weak/lead_without_success"], 1)
+        self.assertEqual(result["7/weak/different_from_full"], 0)
+
+    def test_missing_copy_and_early_actuation_are_detected(self):
+        from collections import Counter
+
+        from .coupled_audit import physical
+
+        motor = [(i, 8101) for i in range(624, 628)]
+        copies = [(i, 8701) for i in range(807, 815)]
+        for t, extra in [(8300, copies), (8301, copies[1:])]:
+            record = {"spikes": motor + [(677, t)] + extra}
+            with self.assertRaises(ValueError):
+                physical(record, JOB["outputs"], False, Counter())
+        actions, _ = physical(
+            {"spikes": motor + [(677, 8301)] + copies}, JOB["outputs"], False, Counter()
+        )
+        self.assertEqual(actions, [2])
