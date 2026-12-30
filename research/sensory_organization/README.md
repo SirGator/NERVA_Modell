@@ -23,6 +23,7 @@ Die erste Messung bestimmt, welche Unterschiede den Graphen erreichen.
 [Handlung und Schweigen bei fehlenden Zeichen](selection.md) ·
 [Wechsel beider Fragebilder auf 36 neuen Starts](conditioned.md) ·
 [Visuelle Auswahl nach Einzelübungen](temporal.md) ·
+[Wechsel von Fragebild, Cursor und Zeitpunkt](visual_limits.md) ·
 [Folgen eigener Handlungen](forecast.md) ·
 [Bündelung und Erregung auf 32 neuen Starts](effects.md) ·
 [Wie aus Bewegungssignalen Bündel entstehen](formation.md) ·
