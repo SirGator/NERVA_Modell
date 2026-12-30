@@ -4,13 +4,35 @@ from unittest import TestCase, skipUnless
 
 from sensory_organization.temporal import inspect, simulate
 
+from .clock_replay import split
 from .model import executable
+from .onset_replay import Tissue
 from .pacing import CLOCK, request, variant
 from .retention import verify_limits
+from .time_gate import designs
 
 
 @skipUnless(executable().is_file(), "build the sensory_organization example for native tests")
 class Onset(TestCase):
+    def test_inhibitory_senders_cannot_strengthen_even_with_ordered_pairings(self):
+        setup = {"seed": 31440, "timed_visual": designs()["tissue"]["config"]}
+        setup["lessons"] = [
+            {
+                "cue": list(range(10)),
+                "frames": [{"at": 180, "cue": list(range(10, 20))}],
+                "effect": None,
+            }
+        ]
+        setup["probes"] = [{"cue": []}]
+        result = simulate(executable(), setup)["response"]
+        inspect(setup, result)
+        region = Tissue(31440, setup["timed_visual"])
+        trial = result["training"][0]
+        split(trial, setup["timed_visual"]["clock"], region, practice=True)
+        self.assertGreater(trial["changes"][3], 0)
+        self.assertEqual(trial["changes"][4], 0)
+        region.verify(result)
+
     def test_only_the_enabled_banks_can_learn_and_the_copy_is_immutable(self):
         for incoming in (True, False):
             with self.subTest(incoming=incoming):

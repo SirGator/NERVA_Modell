@@ -73,5 +73,7 @@ einer und 22 Elektroden. Die Abbrüche sind gezielte Einzeltests
 mit `predict`. `--show-timing` ist auch bei früheren Modellen
 mit Zeitregion verfügbar. Der [Versuchsplan](TIME_GATE_PLAN.md)
 beschreibt den Vergleich mit zwei gleich großen Kontrollen.
+Die [Ergebnisse auf 24 weiteren Starts](time_gate_confirmation.md)
+zeigen die getrennte Wirkung von Hemmung und Leitungszeit.
 Die gemessenen Grenzen hängen von der Zahl aktiver Elektroden
 und den verwendeten Zeitabständen ab.

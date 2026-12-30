@@ -6,6 +6,11 @@ In der ungestörten Referenz gelingen 423 von 432 Fällen.
 **Alle 423 Erfolge bleiben erhalten.** Bei 13 frühen Eingängen
 gelingt kein einziger Fall.
 
+Die [spätere Schaltung mit verzögerter Hemmung](time_gate_confirmation.md)
+erreicht auf weiteren Starts 22 frühe Eingänge. Sie lässt
+sich mit [`--full-cue`](full_cue.md) getrennt von der hier
+untersuchten Schaltung verwenden.
+
 [Vorab veröffentlichter Plan][plan] · [Versuchsablauf](window_confirmation.py) ·
 [Archiv](results/onset-held.json.gz) · [Auswertung](results/onset-held-estimates.json.gz) ·
 [Nachrechnung](audit_window_confirmation.py)

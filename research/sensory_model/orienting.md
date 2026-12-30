@@ -7,6 +7,11 @@ Hemisphärenzahlen hinweg bleibt dieses Problem bestehen.
 Eine Änderung an vier Parametern der kleineren Schaltung erhält
 in derselben Vorserie alle 69 vorher gelösten Fälle.
 
+In einer [zweiten Untersuchung](time_suppression.md) stehen
+die 384 Zellen als hemmende Region parallel zum direkten
+Eingang. Dort vergleichen wir auch die verschiedenen
+Impulsfolgen im Inneren des Gewebes.
+
 [Gewebeversuch](orienting.py) · [Daten](results/onset-trial.json.gz) ·
 [Auswertung](results/onset-trial-estimates.json.gz) · [Zeitvarianten](window.py) ·
 [Daten](results/onset-window.json.gz) · [Auswertung](results/onset-window-estimates.json.gz)

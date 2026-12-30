@@ -97,6 +97,13 @@ Eingängen alle drei Bilder an. Bei einer abgebrochenen Frage
 bleibt die Freigabe aus. Bei 23 Eingängen wird das falsche
 Zeichen gewählt.
 
+Bei [24 weiteren Starts](time_gate_confirmation.md) bleiben
+alle 7.488 Impulsfolgen mit 22 frühen Eingängen nach Zeitabgleich
+identisch. Die [Aufteilung in sieben verschiedene Anzahlen
+von Hemisphären](time_suppression.md) verändert bei 16 frühen
+Elektroden die Aktivität im Gewebe. Der Auslösezeitpunkt
+bleibt in allen sieben Varianten gleich.
+
 Für räumliche Bildmuster untersuchen wir in der Vorstufe die
 [Wirkung einzelner Störpixel](retinal_field.md).
 [Zwei zusätzliche Schichten](retinal_support.md) erhalten

@@ -66,8 +66,10 @@ class Tissue:
         self.w = np.empty(self.paths.shape, dtype=np.float32)
         self.w[:, :8] = c["drive"]
         self.w[:, 8:] = c["recurrent"]
-        self.learn = (c["learn_input"], c["learn_inner"])
         self.inhibitory = "suppression" in c
+        # PairStdp accepts only excitatory sources. Marking a contact
+        # plastic does not make an inhibitory sender eligible.
+        self.learn = (c["learn_input"], c["learn_inner"] and not self.inhibitory)
         self.threshold = np.float32(c["threshold"])
         self.tau = np.float32(c["integration"])
         self.rate = np.float32(config["rate"])
