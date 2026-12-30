@@ -3,6 +3,8 @@
 import json
 import os
 import subprocess
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
@@ -178,8 +180,44 @@ def validate(items, train):
             previous = frame["at"]
 
 
+_measurements = ContextVar("frozen_measurements", default=None)
+
+
+@contextmanager
+def reuse_frozen_batches():
+    """Reuse identical sensor batches within one local evaluation only."""
+    cache = {}
+    token = _measurements.set(cache)
+    try:
+        yield
+    finally:
+        _measurements.reset(token)
+        cache.clear()
+
+
+def _read_cues(binary, path, measurements):
+    cache = _measurements.get()
+    if cache is not None:
+        # Key the full native request, including the blank control and
+        # settings. Time, target and task are absent from this projection.
+        key = (fingerprint(binary), fingerprint(path), sha256(encode(measurements)).digest())
+        if key in cache:
+            return cache[key]
+    samples = compute(binary, "--foreground", measurements, load=path)["tests"]
+    if (
+        len(samples) != len(measurements["tests"])
+        or any(samples[-1].values())
+        or any(t["changes"] for t in samples)
+    ):
+        raise ValueError("Unerwartete Aktivität in der eingefrorenen Vorstufe.")
+    cues = tuple(tuple(s["cue"]) for s in samples[:-1])
+    if cache is not None:
+        cache[key] = cues
+    return cues
+
+
 def transduce(binary, path, items, train=False, *, retina=None, regional=False):
-    """Deduplicate identical changes. Every distinct frame is a fresh frozen probe."""
+    """Deduplicate identical changes and keep all timestamps and demonstrations separate."""
     validate(items, train)
     images = []
     index = {}
@@ -194,19 +232,12 @@ def transduce(binary, path, items, train=False, *, retina=None, regional=False):
             schedule.append((f["at"], index[key]))
         streams.append(schedule)
     measurements = field([], images + [[]], retina=retina, regional=regional)
-    response = compute(binary, "--foreground", measurements, load=path)
-    samples = response["tests"]
-    if (
-        len(samples) != len(images) + 1
-        or any(samples[-1].values())
-        or any(t["changes"] for t in samples)
-    ):
-        raise ValueError("Unerwartete Aktivität in der eingefrorenen Vorstufe.")
+    cues = _read_cues(binary, path, measurements)
     trials = []
     for case, timeline in zip(items, streams, strict=True):
         trial = {"cue": [], "frames": []}
         for t, i in timeline:
-            cue = samples[i]["cue"]
+            cue = list(cues[i])
             if t == 0:
                 trial["cue"] = cue
             elif cue:

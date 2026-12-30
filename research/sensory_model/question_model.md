@@ -22,6 +22,15 @@ in allen drei Ansichten geprüft. Das sind 624 Entscheidungen
 je Stand. Eine zusätzliche Leerprobe pro Modell muss still
 bleiben. Die Übung geht am gespeicherten Stand weiter.
 
+Innerhalb dieses Aufrufs kann die eingefrorene Vorstufe ihre
+Elektrodenmessungen für dieselbe Bildserie wiederverwenden.
+Dazu müssen das Rust-Programm, der Inhalt von `field.nerva`,
+die Einstellungen und die gesamte Serie von Bildänderungen
+übereinstimmen. Zeiten, Bewegungen und Entscheidungen bleiben
+außerhalb dieses Zwischenspeichers. Jeder Stand durchläuft
+seine eigene Auswahl und Vorhersage. Am Ende des Aufrufs
+verfallen die gespeicherten Messungen.
+
 Die Ausgabe zählt vollständige Fälle für das alte und das neue
 Fragepaar. Unter `joint` muss derselbe Fall für die alte Regel
 bereits nach den ersten 96 Übungen und jetzt für beide Regeln

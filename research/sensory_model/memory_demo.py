@@ -10,7 +10,7 @@ from sensory_organization.position import PAIRS
 from sensory_organization.temporal import UNSEEN
 from sensory_organization.trials import NOVEL, targets
 
-from .model import Model
+from .model import Model, reuse_frozen_batches
 from .questions import PAIRS as PROMPTS
 from .samples import QUESTIONS, SIGNS, reference, stimulation, teaching
 
@@ -122,7 +122,7 @@ def evaluate(
     images = [raw("stimuli")[v, "h"] for v in views]
     targets_by_view = {v: reference(binary, v, retina) for v in views}
     stages = {"96": [], "192": [], "288": []}
-    with TemporaryDirectory() as tmp:
+    with TemporaryDirectory() as tmp, reuse_frozen_batches():
         for w in range(2):
             parent = None
             for i, (step, rows) in enumerate(stages.items()):

@@ -1,13 +1,15 @@
 """Cross the real checkpoint interface with synthetic failure modes and archived case masks."""
 
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
+from unittest.mock import patch
 
 from sensory_organization.trials import NOVEL, read, targets
 
 from .__main__ import setup
 from .memory_demo import KNOWN, METRICS, describe, evaluate, joint, panel, score
-from .model import executable
+from .model import executable, reuse_frozen_batches, transduce
 from .samples import SIGNS
 
 
@@ -72,6 +74,58 @@ class Evaluation(TestCase):
         ):
             with self.assertRaises(ValueError):
                 evaluate(Path("no-engine"), **opts)
+
+
+class FrozenBatches(TestCase):
+    def test_only_identical_native_inputs_can_reuse_a_frozen_batch(self):
+        response = {"tests": [{"cue": [12, 15], "changes": []}, {"changes": [], "cue": []}]}
+        with (
+            TemporaryDirectory() as tmp,
+            patch("sensory_model.model.compute", return_value=response) as compute,
+        ):
+            binary = Path(tmp) / "engine"
+            field = Path(tmp) / "field"
+            binary.write_bytes(b"engine")
+            field.write_bytes(b"first")
+
+            def measure(t=0, key=0, port=None, **other):
+                exercise = {"frames": [{"changes": [[key, [255] * 3]], "at": t}], "effect": port}
+                return transduce(binary, field, [exercise], True, **other)[0]
+
+            with reuse_frozen_batches():
+                trial = measure()
+                trial["cue"].append(42)
+                self.assertEqual(
+                    measure(2400, port=1),
+                    {"cue": [], "frames": [{"at": 2400, "cue": [12, 15]}], "effect": 1},
+                )
+                self.assertEqual(compute.call_count, 1)
+                measure(regional=True)
+                measure(retina="dual")
+                measure(key=1)
+                field.write_bytes(b"other")
+                measure()
+                binary.write_bytes(b"new")
+                measure()
+                self.assertEqual(compute.call_count, 6)
+            measure()
+            self.assertEqual(compute.call_count, 7)
+            with reuse_frozen_batches():
+                measure()
+                self.assertEqual(compute.call_count, 8)
+
+    def test_failed_probe_does_not_enter_the_cache(self):
+        bad = {"tests": [{"changes": [7], "cue": [2]}, {"changes": [], "cue": []}]}
+        with (
+            reuse_frozen_batches(),
+            patch("sensory_model.model.compute", return_value=bad) as compute,
+        ):
+            for _ in range(2):
+                with self.assertRaises(ValueError):
+                    transduce(
+                        Path(__file__), Path(__file__), [{"frames": [{"at": 0, "changes": []}]}]
+                    )
+            self.assertEqual(compute.call_count, 2)
 
 
 @skipUnless(executable().is_file(), "build sensory_organization first")
