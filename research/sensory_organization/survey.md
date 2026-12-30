@@ -6,6 +6,8 @@ durchläuft auf getrennten Netzen beide Übungsreihenfolgen und vier
 Zuordnungen. Die **8.448 Durchläufe** dienen der Auswahl. Die
 [anschließende Prüfung](PLAN.md) verwendet andere Starts.
 
+![Anzahl der Hemisphären und innere Verschaltung](figures/survey.svg)
+
 ## Wie viele Hemisphären und Brücken?
 
 Die Tabelle zeigt den Anteil strenger [Wechsel](development.md)

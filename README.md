@@ -1,5 +1,8 @@
 # Modell- und Versuchscode
 
+[Sensory · Hemisphären und innere Verschaltung](research/sensory_organization/README.md) ·
+[Erhalt visueller Zuordnungen auf 48 neuen Starts](research/sensory_organization/confirmation.md)
+
 [Gemeinsame neuronale Tokenports](research/token_ports/README.md)
 
 [NERVA Sensory auf dem Debian-Desktop](research/SENSORY_DESKTOP_RESEARCH.md)
