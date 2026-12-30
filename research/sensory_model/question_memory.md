@@ -9,7 +9,7 @@ Fällen für beide Regeln**.
 
 [Übungsfolgen](question_memory.py) · [Schwellenversuch](question_scale.py) ·
 [Unabhängige Nachrechnung](audit_question_memory.py) ·
-[Plan für 24 neue Starts](QUESTION_PLAN.md)
+[Plan für 24 neue Starts](QUESTION_PLAN.md) · [Ergebnisse](question_confirmation.md)
 
 ## Die beiden Zuordnungen
 
