@@ -9,6 +9,7 @@ mod partition;
 mod split;
 #[cfg(test)]
 mod tests;
+mod timed_visual;
 
 use engine::{Frame, Settings, Stimulus, Teaching, build, present, weights};
 use layout::*;
@@ -229,9 +230,17 @@ fn run(mut job: Job) -> Result<Value> {
 }
 
 fn main() -> Result<()> {
+    let timed_visual = std::env::args_os()
+        .nth(1)
+        .is_some_and(|s| s == "--timed-visual");
     let mut stdout = io::BufWriter::new(io::stdout().lock());
     for line in io::stdin().lock().lines() {
-        let value = run(serde_json::from_str(&line?)?)?;
+        let line = line?;
+        let value = if timed_visual {
+            timed_visual::run(serde_json::from_str(&line)?)?
+        } else {
+            run(serde_json::from_str(&line)?)?
+        };
         serde_json::to_writer(&mut stdout, &value)?;
         writeln!(stdout)?;
         stdout.flush()?;

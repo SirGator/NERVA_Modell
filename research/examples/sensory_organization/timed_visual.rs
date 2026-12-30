@@ -1,0 +1,261 @@
+//! Supervised selection with one stream of visual stimuli and no external time-slot labels.
+//! At test the complete input consists of electrode addresses and timestamps.
+mod graph;
+#[cfg(test)]
+mod tests;
+
+use crate::{
+    Lesson, Probe, Result,
+    engine::{Brain, Stimulus, WINDOW},
+    layout::{ACTIONS, CELLS, EYE, OUTPUT, POOL},
+};
+use nerva::{
+    core::{NeuronId, SimTime, SynapseId},
+    runtime::ObservationEvent,
+};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+const BELL: usize = EYE;
+const BURST: usize = BELL + OUTPUT;
+const GATE: usize = BURST + 32;
+const RELAY: usize = GATE + 32;
+const CODE: usize = RELAY + 2 * EYE;
+const MOTOR: usize = CODE + EYE;
+const _: () = assert!(MOTOR + OUTPUT == CELLS);
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Timing {
+    Paired,
+    Mixed,
+    Cross,
+    Short,
+    Long,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+struct Settings {
+    timing: Timing,
+    /// Relative delays built into the two physical pathways, in microseconds.
+    paths: [u64; 2],
+    threshold: f32,
+    presence: f32,
+    support: f32,
+    integration: f32,
+    image: f32,
+    drive: f32,
+    low: f32,
+    high: f32,
+    rate: f32,
+    depression: f32,
+    learn_gate: bool,
+    learn_response: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            timing: Timing::Paired,
+            paths: [2400, 3600],
+            threshold: 1.28,
+            presence: 0.87,
+            support: 0.89,
+            integration: 340.,
+            image: 0.75,
+            drive: 0.75,
+            low: 0.105,
+            high: 0.41,
+            rate: 0.002,
+            depression: 0.,
+            learn_gate: true,
+            learn_response: true,
+        }
+    }
+}
+
+impl Settings {
+    fn validate(&self) -> Result<()> {
+        if self.paths.iter().any(|d| !(600..=5400).contains(d))
+            || !(100.0..=5000.0).contains(&self.integration)
+            || !(0.1..=3.0).contains(&self.threshold)
+            || !(0.01..=1.0).contains(&self.low)
+            || !(self.low..=1.0).contains(&self.high)
+            || [self.image, self.drive, self.presence, self.support]
+                .iter()
+                .any(|x| !(0.0..=1.6).contains(x))
+            || [self.rate, self.depression]
+                .iter()
+                .any(|x| !(0.0..=0.1).contains(x))
+        {
+            return Err("invalid visual timing or strength".into());
+        }
+        Ok(())
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Study {
+    seed: u64,
+    timed_visual: Settings,
+    lessons: Vec<Lesson>,
+    probes: Vec<Probe>,
+}
+
+#[derive(Serialize, Debug)]
+struct Trace {
+    // One entry per emitted spike, sorted by cell then time. The common
+    // motor primer during practice is checked separately and omitted.
+    spikes: Vec<(u16, u16)>,
+    changes: [u32; 2],
+}
+
+fn episode(
+    sim: &mut Brain,
+    step: usize,
+    input: Stimulus<'_>,
+    lesson: Option<&Lesson>,
+) -> Result<Trace> {
+    let events = input.events()?;
+    let origin = step as u64 * WINDOW;
+    let onset = origin + if lesson.is_some() { 2400 } else { 0 };
+    if sim.pending_event_count() != 0 || sim.current_time().0 > origin {
+        return Err("unsettled previous stimulus".into());
+    }
+    let mut previous = [None; EYE];
+    for &(t, i) in &events {
+        if (lesson.is_some() && t >= 6200)
+            || t > 10000
+            || previous[i].is_some_and(|last| t - last < 300)
+        {
+            return Err("visual signal overlaps recovery or teaching time".into());
+        }
+        previous[i] = Some(t);
+    }
+    if let Some(item) = lesson {
+        sim.set_learning_enabled(!item.frozen);
+        for i in MOTOR..CELLS {
+            sim.schedule_external_input(SimTime(origin + 1), NeuronId(i as u64), 3.)?;
+        }
+        if let Some(k) = item.effect {
+            if k >= ACTIONS {
+                return Err("invalid motor demonstration".into());
+            }
+            for i in BELL + k * POOL..BELL + (k + 1) * POOL {
+                sim.schedule_external_input(SimTime(onset + 6201), NeuronId(i as u64), 1.6)?;
+            }
+        }
+    }
+    for &(t, i) in &events {
+        sim.schedule_external_input(SimTime(onset + 1 + t), NeuronId(i as u64), 1.6)?;
+    }
+    sim.run_until(SimTime(origin + WINDOW))?;
+    if sim.pending_event_count() != 0 {
+        return Err("late visual transmission".into());
+    }
+    let mut spikes = Vec::new();
+    let mut prime = [false; OUTPUT];
+    let mut observed = Vec::new();
+    let mut changes = [0, 0];
+    for e in sim.drain_event_log().into_events() {
+        match e {
+            ObservationEvent::SpikeEmitted(s) => {
+                let i = s.neuron_id.0 as usize;
+                if s.time.0 <= onset {
+                    if lesson.is_none()
+                        || s.time.0 != origin + 1
+                        || !(MOTOR..CELLS).contains(&i)
+                        || std::mem::replace(&mut prime[i - MOTOR], true)
+                    {
+                        return Err("unexpected activity before image".into());
+                    }
+                    continue;
+                }
+                let t = s.time.0 - onset;
+                if i < EYE {
+                    observed.push((t - 1, i));
+                }
+                if (BELL..BURST).contains(&i)
+                    && (t != 6201 || lesson.and_then(|m| m.effect) != Some((i - BELL) / POOL))
+                {
+                    return Err("unrequested motor demonstration".into());
+                }
+                spikes.push((i.try_into()?, t.try_into()?));
+            }
+            ObservationEvent::WeightChanged { synapse_id, .. } => {
+                let i = synapse_id.0 as usize;
+                if lesson.is_none_or(|m| m.frozen) {
+                    return Err("unexpected test update".into());
+                }
+                if graph::QUESTION.contains(&i) {
+                    changes[0] += 1;
+                } else if graph::RESPONSE.contains(&i) {
+                    changes[1] += 1;
+                } else {
+                    return Err("fixed timing contact changed".into());
+                }
+            }
+            _ => (),
+        }
+    }
+    observed.sort_unstable();
+    if observed != events || prime.iter().any(|&v| v != lesson.is_some()) {
+        return Err("input spikes do not match presentation".into());
+    }
+    spikes.sort_unstable();
+    Ok(Trace { spikes, changes })
+}
+
+fn learned(sim: &Brain) -> Result<[Vec<f32>; 2]> {
+    let mut data = [Vec::new(), Vec::new()];
+    for (j, range) in [graph::QUESTION, graph::RESPONSE].into_iter().enumerate() {
+        for i in range {
+            data[j].push(
+                sim.network()
+                    .synapse(SynapseId(i as u64))
+                    .ok_or("missing visual contact")?
+                    .weight()
+                    .get(),
+            );
+        }
+    }
+    Ok(data)
+}
+
+pub(super) fn run(study: Study) -> Result<Value> {
+    if study.probes.is_empty() {
+        return Err("empty visual test".into());
+    }
+    let mut sim = graph::build(study.seed, &study.timed_visual)?;
+    let mut training = Vec::new();
+    for (i, q) in study.lessons.iter().enumerate() {
+        let input = Stimulus {
+            cue: &q.cue,
+            second: &q.second,
+            frames: &q.frames,
+            after: q.after,
+            stagger: 0,
+        };
+        training.push(episode(&mut sim, i, input, Some(q))?);
+    }
+    let weights = learned(&sim)?;
+    sim.freeze_learning();
+    let mut tests = Vec::new();
+    for q in &study.probes {
+        let mut probe = sim.diagnostic_fork()?;
+        let input = Stimulus {
+            cue: &q.cue,
+            second: &q.second,
+            frames: &q.frames,
+            after: q.after,
+            stagger: q.stagger,
+        };
+        tests.push(episode(&mut probe, study.lessons.len(), input, None)?);
+    }
+    Ok(
+        json!({"seed":study.seed,"timed_visual":study.timed_visual,"cells":CELLS,
+          "contacts":graph::CONTACTS,"training":training,"tests":tests,"weights":weights}),
+    )
+}
