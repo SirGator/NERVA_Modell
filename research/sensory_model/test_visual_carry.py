@@ -90,6 +90,13 @@ class CrossedRules(TestCase):
         self.assertEqual(diff["core_counts"], 0)
         self.assertEqual(diff["motor_counts"], 1)
         self.assertEqual(diff["keys"], 1)
+        frozen = audit.learning_control(x)
+        changed = audit.learning_control(y)
+        self.assertEqual((frozen["probes"], frozen["active_choices"]), (24, 24))
+        self.assertEqual(changed["active_choices"], 23)
+        for level in study.READOUTS:
+            self.assertEqual(frozen[level + "_vs_frozen"], 0)
+            self.assertEqual(changed[level + "_vs_frozen"], 1)
         for change in ("control", "initial", "blank", "input", "lessons"):
             z = deepcopy(y)
             ab = z["interference"]["ab"]

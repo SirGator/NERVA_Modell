@@ -1,7 +1,12 @@
 # Modell- und Versuchscode
 
 [Goal-Prompt für die Langzeitforschung in der VM](research/SENSORY_LANGZEITFORSCHUNG_GOAL.md) ·
-[Debian-Desktop und Versuchsaufgaben](research/SENSORY_DESKTOP_RESEARCH.md)
+[Debian-Desktop und Versuchsaufgaben](research/SENSORY_DESKTOP_RESEARCH.md) ·
+[Zeitplan und Fortschritt](research/observatory/README.md#zeitplan-und-fortschritt)
+
+[Drei Neustarts in 52 Konfigurationen](research/observatory/PARTITIONS.md) ·
+[Kontaktumbau in 288 Gastläufen](research/sensory_model/visual_growth.md) ·
+[Gewichtsänderungen und Tastenauswahl](research/sensory_model/visual_carry.md)
 
 [Sensory und das reguläre Modell im Vergleich](research/sensory_model/forschung.md) ·
 [Reguläres Modell offline starten](Modell/README.md#hemisphären-und-innere-verschaltung) ·

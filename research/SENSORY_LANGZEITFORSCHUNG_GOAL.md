@@ -261,7 +261,7 @@ Lasse Spezialisierung durch neuronale Verbindungen und Erfahrung
 entstehen. Vermeide fest programmierte Auswahl-, Ziel- und
 Gedächtnisfunktionen zwischen Regionen.
 
-## 6. Messe kontinuierlich auf mehreren Ebenen
+## 6. Miss kontinuierlich auf mehreren Ebenen
 
 Speichere pro Fenster eine kompakte Folge aus Zeit, Eingabe,
 ausgeführter Aktion, Aktivität und Änderungen. Verdichte sie zusätzlich
@@ -283,12 +283,22 @@ anlassbezogenen Proben von der repräsentativen Stichprobe.
 | Neuromodulation | Lernsignale, markierte Kontakte, Überlappung, angeforderte und tatsächlich gespeicherte Änderungen | Fehlendes Signal, Begrenzung, Rundung und Restbeträge auseinanderhalten |
 | Ruhe und Konsolidierung | Spontanaktivität, Änderungen ohne äußeres Ereignis, Leistung vor und nach der Ruhe | Gleich lange Gegenphasen mit identischem Ausgangszustand |
 
-Trenne sensorische, innere und motorische Antworten. Ähnliche
-Impulszahlen können unterschiedliche Zeitfolgen verdecken. Eine
-neue Gewichtsverteilung kann bei jeder geprüften Handlung wirkungslos
-bleiben. Ein Bildwechsel kann durch Uhr, Cursor oder Anwendung
-entstehen. Zähle eine Wirkung erst dann als handlungsabhängig, wenn
-die passende Gegenprobe sie stützt.
+Verwende die Ergebnisse der Kurzversuche, um die Messungen zu prüfen.
+
+* **Wachstum im laufenden Gast.** In den [kurzen VGA-Versuchen](sensory_model/visual_growth.md)
+  lagen bei vier Hemisphären rund 75 Prozent der erhaltenen alten
+  Kontakte innerhalb einer Hemisphäre. Bei den erhaltenen neuen
+  Kontakten waren es je nach Gewebe 22,5 bis 24,1 Prozent. Prüfe
+  an jedem Messpunkt, welche Zielzellen räumlich erreichbar und
+  noch frei waren. Vergleiche die Neubildungen mit dieser Verteilung,
+  bevor du einen Trend zur Arbeitsteilung annimmst.
+* **Bildreaktion bei fester Eingabefolge.** Im [Lernvergleich](sensory_model/visual_carry.md)
+  änderten sich mit Restbeträgen mehr als doppelt so viele Endgewichte.
+  In allen 2.304 Bildpaaren blieben die gewählten Tasten gleich.
+  Trenne deshalb Gewichtsänderungen, Impulszeiten, motorische
+  Auswahl und die Wirkung im Gast. Ein Bildwechsel kann durch Uhr,
+  Cursor oder Anwendung entstehen. Zähle eine Wirkung erst dann als
+  handlungsabhängig, wenn die passende Gegenprobe sie stützt.
 
 Verwende die vorhandene [Lernbeobachtung](sensory_model/visual_spacing.md)
 für ausgewählte Diagnosefenster. Prüfe insbesondere, ob die Beträge an

@@ -51,7 +51,10 @@ Die früheren Versuchseinstellungen bleiben erhalten. Bei
 automatische Wahl. Beide Versuche schalten die Neuromodulation
 nur mit `--neuromodulation` ein. Mit `--rule three` und
 `--rule three-accumulated` lässt sich der
-[Einfluss von Restbeträgen](VISUAL_CARRY_PLAN.md) untersuchen.
+[Einfluss von Restbeträgen](visual_carry.md) untersuchen.
+Bei 2.304 gepaarten Bildprüfungen wichen elf Impulsfolgen im
+Verarbeitungskern voneinander ab. Die gewählten Tasten blieben
+in allen Paaren gleich.
 Beispiele für das Verzeichnis `NERVA_Modell/research` sind
 
 ```sh

@@ -53,6 +53,21 @@ def differences(x, y):
     return counts
 
 
+def learning_control(model):
+    """Descriptive check for a silent readout or equal responses without any training."""
+    counts = Counter()
+    for order in ("ab", "ba"):
+        data = model["interference"][order]
+        for learned, frozen in zip(
+            data["both"]["trials"][:12], data["none"]["trials"][:12], strict=True
+        ):
+            counts["probes"] += 1
+            counts["active_choices"] += bool(learned["keys"])
+            for key in ("core", "motor", "keys"):
+                counts[key + "_vs_frozen"] += sorted(learned[key]) != sorted(frozen[key])
+    return counts
+
+
 def judgments(starts):
     out = {}
     for profile, graph in GROUPS:
@@ -113,6 +128,8 @@ def single(seed, group, binary=None):
             observed.append(z)
             initial = native.setdefault(profile, z)
             result[mode] = verify.verify(row, task, verify.LAYOUTS[graph], initial, counts, binary)
+            for metric, value in learning_control(z).items():
+                counts[mode + "_" + metric] += value
         result["difference"] = differences(*observed)
         values[label] = result
     if next(rows, None) is not None:
