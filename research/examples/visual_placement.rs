@@ -16,6 +16,8 @@ use std::io;
 
 #[path = "visual_placement/cells.rs"]
 mod cells;
+#[path = "visual_placement/interference.rs"]
+mod interference;
 #[path = "visual_placement/rules.rs"]
 mod rules;
 
@@ -39,6 +41,8 @@ struct Job {
     transfer_cells: bool,
     #[serde(default)]
     rule_probes: Option<Vec<usize>>,
+    #[serde(default)]
+    interference: Option<interference::Trial>,
     pictures: Vec<Vec<u8>>,
     lessons: Vec<usize>,
 }
@@ -316,28 +320,40 @@ fn observe(data: Job) -> Result<Value> {
         Rule::Pair => LearningRule::PairStdp,
         Rule::Three => LearningRule::ThreeFactor,
     };
-    let model = Model::with_sensor_and_learning(
-        ModelConfig {
-            seed: data.seed,
-            architecture: data.architecture,
-            neuromodulation: data.neuromodulation,
-            processing_neurons: 256,
-            learning: true,
-            homeostasis: false,
-            development: false,
-            feedback: false,
-            ..ModelConfig::default()
-        },
-        SensorConfig {
-            resolution: 16,
-            mode: SensorMode::Rgb,
-            coding: SpikeCoding::Deterministic,
-            max_rate_hz: 120.0,
-        },
-        rule,
-    )?;
+    let cfg = ModelConfig {
+        seed: data.seed,
+        architecture: data.architecture,
+        neuromodulation: data.neuromodulation,
+        processing_neurons: 256,
+        learning: true,
+        homeostasis: false,
+        development: false,
+        feedback: false,
+        ..ModelConfig::default()
+    };
+    let sensor = SensorConfig {
+        resolution: 16,
+        mode: SensorMode::Rgb,
+        coding: SpikeCoding::Deterministic,
+        max_rate_hz: 120.0,
+    };
+    let model = match data
+        .interference
+        .as_ref()
+        .and_then(|trial| trial.layout.as_ref())
+    {
+        Some(plan) => Model::with_hemispheres(cfg, sensor, rule, plan)?,
+        None => Model::with_sensor_and_learning(cfg, sensor, rule)?,
+    };
     let mut result = json!({"seed":data.seed,"architecture":data.architecture,"graph":graph(&model)?,
               "sensor":model.sensor_config(),"config":model.config(),"rule":data.rule,"initial":weights(&model)});
+    if let Some(trial) = data.interference {
+        if data.reset_release || data.transfer_cells || data.rule_probes.is_some() {
+            return Err("select only one study on a visual model".into());
+        }
+        result["interference"] = trial.observe(&model, &pictures, &data.lessons)?;
+        return Ok(result);
+    }
     if let Some(probes) = data.rule_probes {
         if data.reset_release || data.transfer_cells {
             return Err("select only one study on a visual model".into());
@@ -377,6 +393,7 @@ mod tests {
             reset_release: false,
             transfer_cells: false,
             rule_probes: None,
+            interference: None,
             pictures: vec![input, vec![0; 1024]],
             lessons: vec![0, 0, 1, 1],
         }
