@@ -12,7 +12,7 @@ from .cohort import batches, run
 from .glyph_field import electrodes
 from .glyph_inputs import CHECKSUM
 from .practice_order import weave
-from .question_inputs import measurement, remeasure
+from .question_inputs import measurement, question_pair, remeasure
 from .reacquisition import PANEL, measures
 from .retention import job, verify_limits
 from .reversal import practice
@@ -70,7 +70,7 @@ def groups(seed, spec):
         return prompts(seed, spec["second"])
     if spec["second"] != "physical":
         raise ValueError("the retinal comparison uses unchanged electrode addresses")
-    questions, _ = measurement(spec["layout"], spec["flip"])
+    questions, _ = measurement(spec["layout"], spec["flip"], question_pair(seed, spec))
     mapping = dict(questions.values())
     if len(mapping) != len(questions):
         raise ValueError("ambiguous question projection")
