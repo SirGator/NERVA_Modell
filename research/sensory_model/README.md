@@ -48,6 +48,9 @@ Der [Gastversuch](visual_guest.md) zeigt an einem Start, wie sich
 eine fehlende Neuromodulation und ein Rundungsverlust unterscheiden
 lassen. Mit der vorhandenen Restbetragsrechnung änderten sich 524
 Endgewichte. Die Tastenauswahl blieb in allen 40 Fenstern gleich.
+Am [ersten Bild des Gastes](visual_frame.md) lässt sich mit dem
+regulären Modell auch ohne QEMU prüfen, was bei 24 neuen Starts
+mit der Speicherung, den Impulszeitpunkten und den Tasten geschieht.
 
 Mit `--continuous` lässt sich auch die gelernte Bedeutung der
 Fragebilder umkehren und anschließend zurücklernen. Die

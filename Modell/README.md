@@ -165,6 +165,16 @@ erscheint die unten beschriebene Beobachtung unter `learning`
 im selben Ergebnis. Die Felder außerhalb von `frame` und `learning`
 beschreiben wie bei `inspect` den Netzaufbau vor dem Bild.
 
+Im [Vergleich von vier Verschaltungen auf 24 neuen Starts](../research/sensory_model/visual_frame.md)
+stimmen die Impulszeitpunkte und Tasten bei direkter Speicherung
+und mit Restbeträgen in allen 96 Paaren überein. Die Gewichtsbilanzen
+zeigen dagegen bei 91 Paaren einen Unterschied. Das vollständige
+Archiv lässt sich aus `research` auch ohne Gast nachrechnen.
+
+```sh
+python3 -B -S -m sensory_model.visual_frame
+```
+
 ## Lernspuren und kleine Gewichtsänderungen beobachten
 
 `--learning-audit` aktiviert die [Lernbeobachtung](src/learning.rs).

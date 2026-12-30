@@ -131,7 +131,13 @@ python3 -B -S -m sensory_model.visual_guest --simulate target/guest-repeat --job
 python3 -B -S -m sensory_model.visual_guest --sessions target/guest-repeat
 ```
 
-Wir verwendeten QEMU 11.2.0 mit Standard-VGA. Der Befund gilt für
-diese eine Bildfolge und einen bereits bekannten Start. Beim
-[Versuch mit anderen Bildern](visual_rules.md) änderte auch die
-direkte Speicherung zahlreiche Gewichte.
+Wir verwendeten QEMU 11.2.0 mit Standard-VGA. Bei einer erneuten
+Ausführung aller fünf Sitzungen mit dem regulären Build stimmten
+sämtliche archivierten Messwerte einschließlich der vier
+Lernprotokolle überein. Das gilt für diese eine Bildfolge und
+einen bereits bekannten Start.
+
+Die [Wiederholung des ersten Fensters](visual_frame.md) prüft
+24 weitere Starts in vier Schaltungen. Beim [Versuch mit anderen
+Bildern](visual_rules.md) änderte auch die direkte Speicherung
+zahlreiche Gewichte.

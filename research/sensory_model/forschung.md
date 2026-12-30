@@ -70,6 +70,7 @@ In diesen Versuchen gibt es keine vorgegebene korrekte Taste.
 | [Lernregel und Pause](visual_rules.md) | Nach dem letzten Bild änderten sich in einer halben Sekunde ohne Impulse 5.944 Gewichte im kortikalen und 3.432 im hippocampalen Profil, summiert über je 24 Starts. Das Löschen der kurzfristigen Spuren verhinderte diese Änderungen. |
 | [Hemisphären und innere Verschaltung](visual_hemispheres.md) | 672 Schaltungen mit 1, 2, 3, 4, 6, 8 oder 16 Teilen und der räumlichen Referenz durchliefen beide Übungsreihenfolgen. Keiner der vier geplanten Vergleiche erreichte den geforderten Erhalt. |
 | [Kleine Gewichtsänderungen im VGA-Gast](visual_guest.md) | Bei einem Start gingen alle Beiträge durch Rundung verloren. Mit Restbeträgen änderten sich 524 Endgewichte. Die Tastenauswahl blieb gleich. |
+| [Dasselbe Bild auf 24 neuen Starts](visual_frame.md) | Im räumlichen Kern erfüllten 23 von 24 Starts das Kriterium für vollständigen Rundungsverlust, bei vier Teilen mit Zellgruppen 22 von 24. Beide Speicherverfahren führten in allen 96 Paaren zu denselben Impulsen und Tasten. |
 
 ### Welche Regionen lohnen sich?
 
@@ -105,6 +106,7 @@ keine Tasten.
 ```sh
 python3 -B -S -m sensory_model.build --offline --test --vm
 target/release/nerva-vm inspect --hemispheres 4 --clusters 4 --architecture hippocampal
+python3 -B -S -m sensory_model.visual_frame
 python3 -B -S -m sensory_model.build --offline --test --visual-placement
 python3 -B -S -m sensory_model hemispheres --seed 31720 --hemispheres 4 --layers 4
 python3 -B -S -m sensory_model rules --seed 31650 --architecture hippocampal --neuromodulation
