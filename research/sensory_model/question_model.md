@@ -59,6 +59,37 @@ von sechs alten Fällen einschließlich der inneren Auswahl.
 Die Bewegungsvorhersage muss also auch über die gleichzeitig
 gespeicherten Orte geprüft werden.
 
+### Die Vorhersage auf aktive Bereiche begrenzen
+
+~~~sh
+python3 -B -S -m sensory_model memory --regional --motion 111
+python3 -B -S -m sensory_model memory --regional --motion 101 --seed 31340 --question-memory reverse --questions fu --fragmented --timing-test edge
+~~~
+
+Die erste Zeile liefert bei demselben Start und denselben
+drei Cursororten **alle Werte der Tabelle für ruhende Bilder**,
+einschließlich der Aufteilung je Ansicht. Die 18 alten Fälle
+vor dem Weiterlernen und die sechs gemeinsamen Fälle am Ende
+zeigen zugleich die Grenze dieser Korrektur.
+
+Im zweiten Beispiel treffen zwölf verfrühte Eingänge vor den
+zeitlich verteilten Fragebildern ein. Hier wechseln auch die
+Lernraten, der Start und die Zuordnung der neuen Fragen.
+Nach 192 Übungen gelingen alle 18 gemeinsamen Fälle, nach
+288 Übungen noch zwölf. Die sechs verlorenen Fälle betreffen
+`joint`. Der Unterschied zur ersten Zeile lässt sich wegen
+der gemeinsam geänderten Bedingungen keinem einzelnen Faktor
+zurechnen.
+
+Die [örtliche Kopplung](../examples/sensory_organization/foreground/regions.rs)
+gibt die Bewegungsvorhersage für eine Gruppe von vier mal
+vier Pixeln frei, wenn der gemeinsame Beginn und mindestens
+acht aktive Rezeptoren in der Gruppe und ihrem Nachbarring
+zusammentreffen. Die Bilder liefern die Impulse. Ein
+Ortskennzeichen ist beim Abruf überflüssig. Der
+[Vergleich an sechs Cursororten](REGIONS_PLAN.md) prüft
+die Wirkung verschiedener Gruppengrößen und Lernreihenfolgen.
+
 ## In drei Ständen üben
 
 Diese Befehle beginnen im Ordner `research` nach dem
@@ -131,6 +162,21 @@ verwendet deren kalibrierte Motorschwellen. Die
 [Tests](test_question_model.py) vergleichen die aus RGB gewonnenen
 Übungsreize mit der Forschungsreihe und die gespeicherten
 Dateien mit einem durchgängigen Training.
+
+Für drei gespeicherte Cursororte lautet der erste Aufruf
+in einem neuen Arbeitsverzeichnis wie folgt.
+
+~~~sh
+d=$(mktemp -d)
+python3 -B -S -m sensory_model train "$d/initial" --question-memory source --regional --view zoom2 --extra-view joint --extra-view bold --world 0 --seed 31310
+~~~
+
+Die zusätzlichen Ansichten liefern je ein bewegtes h vor
+der ersten Übung. Auf diesen Stand lassen sich die gleichen
+Befehle für `learn` anwenden. Format 11 speichert die örtliche
+Freigabe auch in Verbindung mit einer eigenen Bildmessung
+oder einer anderen Lernrate. Bei eigenen Übungsdateien stehen
+die zusätzlichen Vorbilder in `exposure`.
 
 Das Beispiel oben prüft eine Zeichenreihenfolge und eine
 Bedeutung. In der [vollständigen Messung](question_confirmation.md)

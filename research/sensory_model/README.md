@@ -87,6 +87,13 @@ Pixeln direkt am Rand gelingen nur vier. Die
 diesen Wert auf 96. Ein echtes Zeichen, das über den
 gelernten Rand reicht, verliert dabei ebenfalls Pixel.
 
+Lernt die Vorstufe mehrere Cursororte, kann die gemeinsame
+Vorhersage Bilder von anderen Orten einblenden. Die
+[örtliche Freigabe mit `--regional`](question_model.md#die-vorhersage-auf-aktive-bereiche-begrenzen)
+hebt bei drei gleichzeitig gespeicherten Orten die ersten
+vollständigen Fälle von 1 auf 18. Sie lässt sich auch mit
+der Zeitregion und beiden Bildfeldern verwenden.
+
 Mit `--retina paired` gelten die [kalibrierten Schwellen](retinal_calibrated.md)
 für eine breite und eine schmale Karte. Bei [14 neuen Buchstaben](glyph_roles.md)
 steigt das Mittel aus richtigen Bewegungen und Stille gegenüber

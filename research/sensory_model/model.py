@@ -28,6 +28,7 @@ FRAGMENTED_FORMAT = 7
 FRAGMENTED_SELECTIVE_FORMAT = 8
 RETINAL_FORMAT = 9
 QUESTION_FORMAT = 10
+REGIONAL_FORMAT = 11
 FEATURES = {
     FORMAT: (),
     REGULATED_FORMAT: ("regulator",),
@@ -90,8 +91,10 @@ def compute(binary, mode, request, *, load=None, save=None):
     return json.loads(raw.stdout)
 
 
-def field(exposure, tests, *, retina=None):
+def field(exposure, tests, *, retina=None, regional=False):
     settings = config(0.1)["settings"]
+    if regional:
+        settings["regions"] = {"width": 4, "radius": 1, "minimum": 8, "mode": "local"}
     if retina is not None:
         configure(settings, retina)
     return {
@@ -175,7 +178,7 @@ def validate(items, train):
             previous = frame["at"]
 
 
-def transduce(binary, path, items, train=False, *, retina=None):
+def transduce(binary, path, items, train=False, *, retina=None, regional=False):
     """Deduplicate identical changes. Every distinct frame is a fresh frozen probe."""
     validate(items, train)
     images = []
@@ -190,7 +193,8 @@ def transduce(binary, path, items, train=False, *, retina=None):
                 images.append(f["changes"])
             schedule.append((f["at"], index[key]))
         streams.append(schedule)
-    response = compute(binary, "--foreground", field([], images + [[]], retina=retina), load=path)
+    measurements = field([], images + [[]], retina=retina, regional=regional)
+    response = compute(binary, "--foreground", measurements, load=path)
     samples = response["tests"]
     if (
         len(samples) != len(images) + 1
@@ -240,6 +244,7 @@ class Model:
     fragmented: bool = False
     retina: str | None = None
     question_memory: str | None = None
+    regional: bool = False
 
     def circuit(self):
         return {
@@ -248,6 +253,7 @@ class Model:
             "selective": self.selective,
             "buffered": self.buffered,
             "fragmented": self.fragmented,
+            **({"regional": True} if self.regional else {}),
             **({"retina": self.retina} if self.retina is not None else {}),
             **(
                 {"question_memory": self.question_memory}
@@ -262,24 +268,31 @@ class Model:
         if (
             not isinstance(meta, dict)
             or type(meta.get("format")) is not int
-            or meta["format"] not in (*FEATURES, RETINAL_FORMAT, QUESTION_FORMAT)
+            or meta["format"] not in (*FEATURES, RETINAL_FORMAT, QUESTION_FORMAT, REGIONAL_FORMAT)
             or type(meta.get("seed")) is not int
             or not 0 <= meta["seed"] < 2**64
         ):
             raise ValueError("Unbekannter Modellstand.")
         version = meta["format"]
         keys = {"format", "seed", "files"}
-        if version == QUESTION_FORMAT:
+        regional = version == REGIONAL_FORMAT
+        if regional:
+            if meta.get("regional") is not True:
+                raise ValueError("Unbekannte örtliche Bewegungsvorhersage.")
+            keys.add("regional")
+        questions = version == QUESTION_FORMAT or (regional and "question_memory" in meta)
+        if questions:
             profile = meta.get("question_memory")
             if not isinstance(profile, str) or profile not in RATES:
                 raise ValueError("Unbekannte Verteilung der Lernraten.")
             keys.add("question_memory")
-        if version in (RETINAL_FORMAT, QUESTION_FORMAT):
+        if version in (RETINAL_FORMAT, QUESTION_FORMAT, REGIONAL_FORMAT):
             image = version == RETINAL_FORMAT or "retina" in meta
             version = meta.get("circuit")
             if (
                 type(version) is not int
-                or "continuous" not in FEATURES.get(version, ())
+                or version not in FEATURES
+                or ((image or questions) and "continuous" not in FEATURES[version])
                 or (image and meta.get("retina") not in RETINAS)
             ):
                 raise ValueError("Unbekannte Bildmessung oder Schaltung.")
@@ -297,6 +310,7 @@ class Model:
             binary,
             retina=meta.get("retina"),
             question_memory=meta.get("question_memory"),
+            regional=regional,
             **{k: True for k in flags},
         )
 
@@ -317,6 +331,7 @@ class Model:
         fragmented=None,
         retina=None,
         question_memory=None,
+        regional=None,
     ):
         """Fit both parts or resume only selection, carrying over the learned sensor."""
         validate(items, True)
@@ -332,6 +347,8 @@ class Model:
             retina = parent.retina
         if question_memory is None and parent:
             question_memory = parent.question_memory
+        if regional is None:
+            regional = parent.regional if parent else False
         if continuous is None:
             continuous = (
                 parent.continuous
@@ -350,6 +367,7 @@ class Model:
         flags = frozenset(k for k, enabled in options.items() if enabled)
         if (
             any(type(value) is not bool for value in options.values())
+            or type(regional) is not bool
             or flags not in FORMATS
             or (retina is not None and (retina not in RETINAS or not continuous))
             or (
@@ -364,6 +382,7 @@ class Model:
                 parent
                 and (
                     retina != parent.retina
+                    or regional != parent.regional
                     or question_memory != parent.question_memory
                     or any(getattr(parent, k) != v for k, v in options.items())
                 )
@@ -383,9 +402,12 @@ class Model:
                 (work / FIELD).write_bytes((parent.folder / FIELD).read_bytes())
             else:
                 compute(
-                    binary, "--foreground", field(exposure, [], retina=retina), save=work / FIELD
+                    binary,
+                    "--foreground",
+                    field(exposure, [], retina=retina, regional=regional),
+                    save=work / FIELD,
                 )
-            lessons = transduce(binary, work / FIELD, items, True, retina=retina)
+            lessons = transduce(binary, work / FIELD, items, True, retina=retina, regional=regional)
             request = selection(
                 seed,
                 lessons,
@@ -414,6 +436,8 @@ class Model:
                 tag.update(
                     format=QUESTION_FORMAT, circuit=FORMATS[flags], question_memory=question_memory
                 )
+            if regional:
+                tag.update(format=REGIONAL_FORMAT, circuit=FORMATS[flags], regional=True)
             # Publish the manifest last. Never replace a previous run.
             (work / META).write_bytes(encode(tag) + b"\n")
             folder.mkdir(mode=0o700)
@@ -422,10 +446,14 @@ class Model:
         return cls.load(folder, binary)
 
     def predict(self, items, *, timing_test=None):
-        probes = transduce(self.binary, self.folder / FIELD, items, retina=self.retina)
+        probes = transduce(
+            self.binary, self.folder / FIELD, items, retina=self.retina, regional=self.regional
+        )
         if timing_test is not None:
             probes = challenge(probes, self.seed, timing_test)
-        request = selection(self.seed, [], probes + [{"cue": []}], **self.circuit())
+        settings = self.circuit()
+        settings.pop("regional", None)
+        request = selection(self.seed, [], probes + [{"cue": []}], **settings)
         result = compute(self.binary, "--timed-visual", request, load=self.folder / VISUAL)
         patterns = inspect(request, pack(result))
         return [decode(cells, request["timed_visual"]) for cells in patterns[:-1]]

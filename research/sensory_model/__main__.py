@@ -96,6 +96,11 @@ def setup():
         )
     for cmd in (demo, train, memory):
         cmd.add_argument(
+            "--regional",
+            action="store_true",
+            help="Die Bewegungsvorhersage nur bei örtlicher Aktivität freigeben",
+        )
+        cmd.add_argument(
             "--question-memory",
             choices=RATES,
             help="Ausgänge zu Auswahl und Vorhersage begrenzen und ihre Schwellen anpassen. source behält die Lernraten bei. Die übrigen Profile verändern die Lernraten. Enthält --continuous.",
@@ -152,6 +157,13 @@ def setup():
         "--world", type=int, choices=(0, 1), default=0, help="Bedeutung der beiden Fragebilder"
     )
     source = train.add_mutually_exclusive_group()
+    train.add_argument(
+        "--extra-view",
+        action="append",
+        default=[],
+        choices=VIEWS,
+        help="Vor der Übung eine weitere Cursorposition zeigen. Mehrfach verwendbar.",
+    )
     for cmd in (lessons, source):
         cmd.add_argument(
             "--questions",
@@ -203,6 +215,7 @@ def execute(args):
             args.seed,
             questions=args.questions,
             question_memory=args.question_memory,
+            regional=args.regional,
             view=args.view,
             motion=args.motion,
             timing_test=args.timing_test,
@@ -230,9 +243,12 @@ def execute(args):
             near=args.near,
             retina=args.retina,
             question_memory=args.question_memory,
+            regional=args.regional,
         )
     if args.action == "train":
         if args.input:
+            if args.extra_view:
+                raise ValueError("Bei --input die zusätzlichen Vorbilder in exposure angeben.")
             study = read(args.input)
             if set(study) != {"exposure", "lessons"} or not isinstance(study["exposure"], list):
                 raise ValueError("Erwartet werden exposure und lessons.")
@@ -249,6 +265,7 @@ def execute(args):
                 fragmented=args.fragmented,
                 retina=args.retina,
                 question_memory=args.question_memory,
+                regional=args.regional,
             )
             return {
                 "model": str(model.folder),
@@ -269,10 +286,13 @@ def execute(args):
             args.retina,
             questions=args.questions,
             question_memory=args.question_memory,
+            regional=args.regional,
+            extra_views=args.extra_view,
         )
         return {
             "model": str(model.folder),
             "view": args.view,
+            **({"extra_views": args.extra_view} if args.extra_view else {}),
             "lessons": 96,
             "world": args.world,
             **({"questions": args.questions} if args.questions != "wg" else {}),

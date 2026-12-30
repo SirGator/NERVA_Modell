@@ -102,6 +102,7 @@ def evaluate(
     motion="000",
     timing_test=None,
     retina=None,
+    regional=False,
     selective=False,
     buffered=False,
     fragmented=False,
@@ -134,6 +135,7 @@ def evaluate(
                     if parent
                     else {
                         "retina": retina,
+                        "regional": regional,
                         "question_memory": question_memory,
                         "selective": selective,
                         "buffered": buffered or fragmented,

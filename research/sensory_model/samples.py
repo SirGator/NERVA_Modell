@@ -122,8 +122,10 @@ def fit_example(
     *,
     questions=QUESTIONS,
     question_memory=None,
+    regional=False,
+    extra_views=(),
 ):
-    one = [raw("stimuli")[view, "h"]]
+    images = [raw("stimuli")[v, "h"] for v in (view, *extra_views)]
     buffered = buffered or fragmented
     continuous = continuous or retina is not None or question_memory is not None
     return Model.fit(
@@ -131,7 +133,7 @@ def fit_example(
         dest,
         seed,
         teaching(seed, world, questions=questions),
-        one,
+        images,
         regulator=regulator or continuous or selective or buffered,
         continuous=continuous or selective or buffered,
         selective=selective,
@@ -139,6 +141,7 @@ def fit_example(
         fragmented=fragmented,
         retina=retina,
         question_memory=question_memory,
+        regional=regional,
     )
 
 
@@ -206,6 +209,7 @@ def demonstrate(
     pixels=0,
     near=False,
     question_memory=None,
+    regional=False,
 ):
     if timing_test and delays != (0, 0):
         raise ValueError(
@@ -236,6 +240,7 @@ def demonstrate(
                 fragmented,
                 retina,
                 question_memory=question_memory,
+                regional=regional,
             )
             samples = Model.load(folder, binary).predict(inputs, timing_test=timing_test)
             if samples[-1]["state"] != "silent" or samples[-1]["electrodes"]:
@@ -277,6 +282,7 @@ def demonstrate(
         "timing_test": timing_test,
         **({"retina": retina} if retina is not None else {}),
         **({"question_memory": question_memory} if question_memory is not None else {}),
+        **({"regional": True} if regional else {}),
         **({"pixels": pixels} if pixels else {}),
         **({"near": True} if near else {}),
         "offsets_us": list(delays),
