@@ -13,13 +13,24 @@ PAIRS = ((0, 1), (2, 3), (0, 2), (1, 3), (0, 3), (1, 2))
 BITS = (0, 1)
 VIEWS = TRAIN + NOVEL
 QUESTIONS = ("w", "g")
+PREFIX = (
+    "first_cue",
+    "blank_cue",
+    "cue_alone",
+    "cue_first_only",
+    "cue_second_only",
+    "earlier_cue",
+    "later_cue",
+    "early_first",
+    "late_first",
+)
 PROBES = (
     "asked",
     "no_question",
     "no_first",
     "no_second",
     "question_only",
-    "first_cue",
+    *PREFIX,
     "short_gap",
     "long_gap",
     "early_question",
@@ -51,10 +62,21 @@ def question(spec, view, pair, reverse, request, condition):
     i, j = PAIRS[pair][:: (-1 if reverse else 1)]
     a, b = eyes[view, SYMBOLS[i]], eyes[view, SYMBOLS[j]]
     d = spec["lag"]
+    if condition in PREFIX:
+        start = spec.get("prefix", d)
+        if not 600 <= start <= 3600 or start + d > 4800:
+            raise ValueError("invalid lead time")
+        # Alter one interval while preserving the identities and order of all other pulses.
+        start += {"earlier_cue": 200, "later_cue": -200}.get(condition, 0)
+        offset = {"early_first": -200, "late_first": 200}.get(condition, 0)
+        frames = []
+        if condition not in ("cue_alone", "cue_second_only"):
+            frames.append({"at": start + offset, "cue": a})
+        if condition not in ("cue_alone", "cue_first_only"):
+            frames.append({"at": start + d, "cue": b})
+        return {"cue": () if condition == "blank_cue" else q, "frames": frames}
     gap = {"short_gap": d // 2, "long_gap": d * 2}.get(condition, d)
     pause = {"early_question": d // 2, "late_question": d * 2}.get(condition, d)
-    if condition == "first_cue":
-        a, b, q = q, a, b
     if condition in ("no_first", "question_only"):
         a = ()
     if condition in ("no_second", "question_only"):
@@ -81,7 +103,7 @@ def build(seed, world, spec):
     schedule_items = schedule(seed, spec.get("turns", 2))
     if world not in BITS or not schedule_items or not 600 <= spec["lag"] <= 2400:
         raise ValueError("invalid timeline")
-    delay = 2 * spec["lag"]
+    delay = spec["lag"] + spec.get("prefix", spec["lag"])
     settings = spec["settings"] | {
         "eye_refractory": 300,
         "interval": delay + 2600,
@@ -207,7 +229,10 @@ def metrics(row):
             for label, pairs in [("old", learned(seed)), ("held", split(seed))]:
                 values = performance(data, seed, spec, k, views, pairs)
                 if spec.get("rule", "question") == "question" and (
-                    (k in ("no_question", "question_only") and values["full"])
+                    (
+                        k in ("no_question", "question_only", "blank_cue", "cue_alone")
+                        and values["full"]
+                    )
                     or (spec.get("freeze") and values["switch"])
                 ):
                     raise ValueError("solved an unobservable position")

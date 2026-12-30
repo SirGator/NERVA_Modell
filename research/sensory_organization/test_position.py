@@ -63,3 +63,21 @@ class PositionBinding(TestCase):
         self.assertEqual(q(0, "no_first")["cue"], ())
         self.assertEqual(q(0, "no_second")["frames"], item["frames"][1:])
         self.assertEqual(q(0, "late_question")["frames"][-1]["at"], 3600)
+
+    def test_irregular_gaps_and_masked_questions(self):
+        spec = variant(prefix=2400, training="first_cue")
+        a = build(29701, 0, spec)
+        self.assertEqual(a["settings"]["interval"], 6200)
+        self.assertTrue(all([f["at"] for f in p["frames"]] == [2400, 3600] for p in a["lessons"]))
+
+        def q(i, k):
+            return question(spec, "base", 0, 0, i, k)
+
+        self.assertEqual(q(0, "blank_cue"), q(1, "blank_cue"))
+        self.assertEqual(q(0, "blank_cue")["frames"], q(0, "first_cue")["frames"])
+        self.assertEqual(q(0, "cue_second_only")["frames"], q(0, "first_cue")["frames"][1:])
+        self.assertEqual(q(0, "cue_alone")["frames"], [])
+        self.assertEqual([f["at"] for f in q(0, "later_cue")["frames"]], [2200, 3400])
+        self.assertEqual([f["at"] for f in q(0, "early_first")["frames"]], [2200, 3600])
+        with self.assertRaises(ValueError):
+            build(29701, 0, variant(prefix=3800, training="first_cue"))
