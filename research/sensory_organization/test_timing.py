@@ -1,11 +1,22 @@
 from unittest import TestCase
 
 from .confirm import SEEDS as EARLIER
+from .recovered import ratio, totals
 from .timing import DELAY, FIELDS, SEEDS, contrast, designs, local, report
 from .trials import build
 
 
 class RegionalTiming(TestCase):
+    def test_return_and_collateral_loss_have_distinct_denominators(self):
+        x = totals([{"100": 5, "101": 2, "111": 8, "110": 1, "001": 3}] * 2)
+        self.assertAlmostEqual(x["rescue"]["mean"], 2 / 7)
+        self.assertAlmostEqual(x["harm"]["mean"], 1 / 9)
+        self.assertAlmostEqual(x["net"]["mean"], 1 / 19)
+        self.assertAlmostEqual(x["retention"]["mean"], 9 / 16)
+        self.assertIsNone(ratio([0, 0], [0, 0]))
+        with self.assertRaises(ValueError):
+            ratio([0, 3], [1, 2])
+
     def test_only_local_slots_and_only_two_regions(self):
         self.assertEqual(len(local()), 1440)
         self.assertTrue(all(240 <= i // 12 < 480 and i % 12 < 6 for i in local()))

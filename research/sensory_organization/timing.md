@@ -80,9 +80,10 @@ Bei der gemischten Anordnung hilft bereits die kurze Sperre am
 fertig gelernten Netz um 11,57 Punkte. Dafür braucht es keine weitere
 Übung. Die Verbesserung ist an die Sperre gebunden. Nach ihrer
 Aufhebung kehrt die ursprüngliche Antwort zurück. Das belegt einen
-reversiblen Anteil des beobachteten Leistungsunterschieds. Offen
-bleibt, ob eine einzelne verlorene Antwort auf diesem Weg zurückkehrt
-oder ein anderer Fall erstmals richtig gelöst wird.
+reversiblen Anteil des beobachteten Leistungsunterschieds. Die
+[Auswertung einzelner Lernverläufe](recovered.md) unterscheidet
+die Rückkehr einer früher richtigen Antwort und einen erstmaligen
+Erfolg bei einer anderen Zuordnung.
 
 ## Wo tritt der Unterschied auf?
 
