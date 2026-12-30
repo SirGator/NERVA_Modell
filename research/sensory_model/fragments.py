@@ -8,6 +8,23 @@ from sensory_organization.trials import NOVEL, bank
 MODES = ("nominal", "varied", "edge", "overload")
 
 
+def challenge(probes, seed, mode):
+    """Stress only the link from the sensor to the graph, after RGB transduction."""
+    if mode not in MODES[1:]:
+        raise ValueError("Unbekannte zeitliche Störung.")
+    disturbed = []
+    for i, probe in enumerate(probes):
+        if not probe["cue"] and not probe["frames"]:
+            disturbed.append(probe)
+            continue
+        if len(probe["cue"]) != 24 or any(t["at"] not in (2400, 3600) for t in probe["frames"]):
+            raise ValueError(
+                "Der Zeittest setzt 24 aktive Elektroden bei 0 µs und weitere Bilder nur bei 2.400 oder 3.600 µs voraus."
+            )
+        disturbed.append(perturb(probe, seed, i, mode))
+    return disturbed
+
+
 def perturb(probe, seed, index, mode):
     if mode not in MODES[1:]:
         raise ValueError("unrecognized fragment condition")

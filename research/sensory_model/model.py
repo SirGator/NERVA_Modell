@@ -13,12 +13,16 @@ from sensory_organization.competition import gated
 from sensory_organization.temporal import choose, inspect, pack
 from sensory_organization.trials import encode
 
+from .fragments import challenge
+
 FORMAT = 1
 REGULATED_FORMAT = 2
 CONTINUOUS_FORMAT = 3
 SELECTIVE_FORMAT = 4
 BUFFERED_FORMAT = 5
 BUFFERED_SELECTIVE_FORMAT = 6
+FRAGMENTED_FORMAT = 7
+FRAGMENTED_SELECTIVE_FORMAT = 8
 FEATURES = {
     FORMAT: (),
     REGULATED_FORMAT: ("regulator",),
@@ -26,9 +30,17 @@ FEATURES = {
     SELECTIVE_FORMAT: ("regulator", "continuous", "selective"),
     BUFFERED_FORMAT: ("regulator", "continuous", "buffered"),
     BUFFERED_SELECTIVE_FORMAT: ("regulator", "continuous", "selective", "buffered"),
+    FRAGMENTED_FORMAT: ("regulator", "continuous", "buffered", "fragmented"),
+    FRAGMENTED_SELECTIVE_FORMAT: ("regulator", "continuous", "selective", "buffered", "fragmented"),
 }
 FORMATS = {frozenset(flags): tag for tag, flags in FEATURES.items()}
 BUFFER = {"threshold": 12.0, "drive": 0.4, "pulse": 0.87, "cancel": 0.87, "integration": 800.0}
+FRAGMENT_BUFFER = BUFFER | {
+    "threshold": 13.0,
+    "trigger_tau": 400.0,
+    "integration": 1000.0,
+    "hold_refractory": 100,
+}
 CODE_LIMIT = 0.05
 PLASTIC_INPUTS = {"gate": 1.075, "motor": 0.5, "prediction": 1.0}
 REGULATOR = {
@@ -84,9 +96,17 @@ def field(exposure, tests):
 
 
 def selection(
-    seed, lessons, tests, regulator=False, continuous=False, selective=False, buffered=False
+    seed,
+    lessons,
+    tests,
+    regulator=False,
+    continuous=False,
+    selective=False,
+    buffered=False,
+    fragmented=False,
 ):
     settings = gated(threshold=1.08, span=0.08, inhibition=0.75)["config"]
+    buffered = buffered or fragmented
     continuous = continuous or selective or buffered
     if regulator or continuous:
         settings["regulator"] = REGULATOR.copy()
@@ -95,7 +115,7 @@ def selection(
         settings["support"] = 0.92
         settings["maintenance"] = {"every": 1, "caps": PLASTIC_INPUTS.copy()}
     if buffered:
-        settings["clock"] = BUFFER.copy()
+        settings["clock"] = (FRAGMENT_BUFFER if fragmented else BUFFER).copy()
     request = {"seed": seed, "timed_visual": settings, "lessons": lessons, "probes": tests}
     if selective:
         settings.update(low=0.042, high=0.09)
@@ -197,6 +217,7 @@ class Model:
     continuous: bool = False
     selective: bool = False
     buffered: bool = False
+    fragmented: bool = False
 
     def circuit(self):
         return {
@@ -204,6 +225,7 @@ class Model:
             "continuous": self.continuous,
             "selective": self.selective,
             "buffered": self.buffered,
+            "fragmented": self.fragmented,
         }
 
     @classmethod
@@ -240,6 +262,7 @@ class Model:
         continuous=None,
         selective=None,
         buffered=None,
+        fragmented=None,
     ):
         """Fit both parts or resume only selection, carrying over the learned sensor."""
         validate(items, True)
@@ -247,8 +270,10 @@ class Model:
             raise ValueError("Der Netzstart muss eine vorzeichenlose 64-Bit-Ganzzahl sein.")
         if selective is None:
             selective = parent.selective if parent else False
+        if fragmented is None:
+            fragmented = parent.fragmented if parent else False
         if buffered is None:
-            buffered = parent.buffered if parent else False
+            buffered = parent.buffered if parent else fragmented
         if continuous is None:
             continuous = parent.continuous if parent else selective or buffered
         if regulator is None:
@@ -258,6 +283,7 @@ class Model:
             "continuous": continuous,
             "selective": selective,
             "buffered": buffered,
+            "fragmented": fragmented,
         }
         flags = frozenset(k for k, enabled in options.items() if enabled)
         if (
@@ -302,8 +328,10 @@ class Model:
                 (work / f).rename(folder / f)
         return cls.load(folder, binary)
 
-    def predict(self, items):
+    def predict(self, items, *, timing_test=None):
         probes = transduce(self.binary, self.folder / FIELD, items)
+        if timing_test is not None:
+            probes = challenge(probes, self.seed, timing_test)
         request = selection(self.seed, [], probes + [{"cue": []}], **self.circuit())
         result = compute(self.binary, "--timed-visual", request, load=self.folder / VISUAL)
         patterns = inspect(request, pack(result))

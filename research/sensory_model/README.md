@@ -41,6 +41,9 @@ Der [Vergleich von einer bis sechzehn Hemisphären](orienting.md)
 untersucht einen verteilten Fragebeginn nach einem Störimpuls.
 In der Vorserie sind die Zeiten für das Auslösen, Speichern und
 Erholen wichtiger als die Anzahl der Hemisphären.
+Mit `--fragmented` bleiben in der [anschließenden Prüfung](window.md)
+alle 423 zuvor gelösten Fälle bei bis zu zwölf frühen Eingängen
+erhalten. Bei 13 Eingängen löst der Takt zu früh aus.
 
 ## Direkt ausprobieren
 
@@ -95,7 +98,9 @@ mit der Kennzeichnung `regulator`. Bisherige Stände bleiben in
 Format 1 nutzbar. Format 3 speichert die Schaltung zum Umlernen,
 Format 4 deren Variante mit zusätzlicher Ausgangsbegrenzung.
 Format 5 enthält die Zeitregion und Format 6 zusätzlich die
-Ausgangsbegrenzung. Alle Schalter gehören zum erlernten Stand.
+Ausgangsbegrenzung. Die entsprechenden Stände mit der veränderten
+Zeitregion für verteilte Fragen verwenden Format 7 und 8.
+Alle Schalter gehören zum erlernten Stand.
 `learn` übernimmt sie beim Laden.
 
 ## Wenn zwei Bilder zeitlich näher zusammenrücken
@@ -132,6 +137,48 @@ ankommende Impulse in 128 Zellen und liest sie gemeinsam aus.
 Der Beginn der Frage und die beiden erwarteten Zeitabstände sind
 in diesem Versuch verlässlich. Die Schaltung kennt die spätere
 Zeichenfolge beim Auslösen des ersten Impulses noch nicht.
+
+## Eine Frage mit Vorimpuls und verteiltem Beginn
+
+`--fragmented` wählt eine Zeitregion mit längerer Integration,
+kürzerer Sperrzeit und höherer Auslöseschwelle. Das Modell
+lernt mit ungestörten Bildern. Der separate Schalter
+`--timing-test` erzeugt beim Abruf eine kontrollierte Störung
+zwischen der RGB-Vorstufe und der Auswahl. Er verteilt die 24
+Eingänge des ersten Bildes auf drei Zeitpunkte, verschiebt
+die Eingänge der beiden Zeichen einzeln und fügt vorab einen
+kurzen Störimpuls hinzu. Kein Zeitsignal nennt die richtige
+Position. Ohne diesen Testschalter erhält das Modell vollständig
+die Zeiten aus den gelieferten Bildern.
+
+~~~sh
+python3 -B -m sensory_model demo --buffered --timing-test edge
+python3 -B -m sensory_model demo --fragmented --timing-test edge
+python3 -B -m sensory_model demo --fragmented --selective --timing-test varied
+python3 -B -m sensory_model demo --fragmented --timing-test overload
+~~~
+
+Die vier Läufe mit Start 30530 und Ansicht bold erreichen
+nacheinander 0, 384, 384 und 0 richtige Entscheidungen von 384.
+Die Variante `edge` verwendet zwölf frühe Eingänge und um 330 bis
+400 µs verfrühte Zeichen. `varied` und `overload` streuen die
+Zeichen um bis zu 400 µs in beide Richtungen. Der Unterschied
+liegt im Vorimpuls mit ein bis zwölf beziehungsweise 13 Eingängen.
+Bei `varied` und zusätzlicher Ausgangsbegrenzung bleiben alle
+acht Entscheidungen für die ungeübten r und y still.
+
+~~~sh
+d=$(mktemp -d)
+python3 -B -m sensory_model train "$d/zeit" --fragmented
+python3 -B -m sensory_model sample wim --motion 101 |
+    python3 -B -m sensory_model predict "$d/zeit" --timing-test edge
+~~~
+
+Der Zeittest setzt das erste Bild bei 0 µs voraus und akzeptiert
+weitere Bilder bei 2.400 und 3.600 µs. Vollständig leere Folgen
+bleiben leer. Die Störung hängt vom Netzstart und der Position
+in der Eingabeliste ab. Die [Tests](test_fragmented_model.py)
+prüfen auch das Weiterlernen nach dem Laden.
 
 ## Ein ungeübtes Zeichen verarbeiten
 

@@ -82,8 +82,10 @@ def fit_example(
     continuous=False,
     selective=False,
     buffered=False,
+    fragmented=False,
 ):
     one = [raw("stimuli")[view, "h"]]
+    buffered = buffered or fragmented
     return Model.fit(
         binary,
         dest,
@@ -94,6 +96,7 @@ def fit_example(
         continuous=continuous or selective or buffered,
         selective=selective,
         buffered=buffered,
+        fragmented=fragmented,
     )
 
 
@@ -131,8 +134,15 @@ def demonstrate(
     selective=False,
     buffered=False,
     *,
+    fragmented=False,
+    timing_test=None,
     delays=(0, 0),
 ):
+    if timing_test and delays != (0, 0):
+        raise ValueError(
+            "Der Zeittest erzeugt seine eigenen Abweichungen. Die Bildzeiten müssen unverändert bleiben."
+        )
+    buffered = buffered or fragmented
     continuous = continuous or selective or buffered
     cases = list(panel(view, delays=delays))
     extras = list(checks(view, delays=delays))
@@ -142,8 +152,19 @@ def demonstrate(
     with TemporaryDirectory() as tmp:
         for w in (0, 1):
             folder = Path(tmp) / str(w)
-            fit_example(binary, folder, view, seed, w, regulator, continuous, selective, buffered)
-            samples = Model.load(folder, binary).predict(inputs)
+            fit_example(
+                binary,
+                folder,
+                view,
+                seed,
+                w,
+                regulator,
+                continuous,
+                selective,
+                buffered,
+                fragmented,
+            )
+            samples = Model.load(folder, binary).predict(inputs, timing_test=timing_test)
             if samples[-1]["state"] != "silent" or samples[-1]["electrodes"]:
                 raise ValueError("Aktivität ohne Bildreiz.")
             rows.append(samples[:-1])
@@ -178,6 +199,8 @@ def demonstrate(
         "continuous": continuous,
         "selective": selective,
         "buffered": buffered,
+        "fragmented": fragmented,
+        "timing_test": timing_test,
         "offsets_us": list(delays),
         "decisions": len(cases) * 2,
         "correct": correct,
