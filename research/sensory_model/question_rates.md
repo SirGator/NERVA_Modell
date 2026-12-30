@@ -69,7 +69,10 @@ Die [Prüfung auf 24 weiteren Starts](RANK_PLAN.md) wurde nach
 dem ersten Start dieser offenen Suche festgelegt. Sie prüft
 primär die unteren Ränge beider Regionen gegenüber dem
 gleichmäßigen Faktor. Die jetzt sichtbar gewordene beste
-Verteilung bleibt dort eine Gegenprobe.
+Verteilung bleibt dort eine Gegenprobe. Die
+[Auswertung nach dem ersten Lernerfolg](question_rank.md)
+zeigt, wie viel der spätere Abstand bereits beim ersten
+Fragepaar entsteht.
 
 ## Reproduktion
 

@@ -24,6 +24,11 @@ erlaubter Gewichtssumme an den Zielzellen gelingt dann keiner.
 Die [Anleitung mit gespeicherten Modellen](question_model.md)
 zeigt, wie man mit `--question-memory source` zuerst w und g
 und anschließend mit `--questions uf` die neuen Fragen übt.
+Bei [gleicher mittlerer Lernrate](question_rank.md) erreichen
+die langsamen unteren Schwellenränge nach 96 neuen Übungen
+787 statt 565 von 864 gemeinsamen Erfolgen. Der Vorsprung
+entsteht beim ersten Lernen und fällt beim Vergleich der
+anfangs von beiden Varianten gelösten Fälle weg.
 
 Beim [Wiederlernen nach Gegenübungen](reacquisition.md) hilft
 die frühere Erfahrung gegenüber derselben Gegenübung ohne

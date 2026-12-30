@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="864pt" height="475.2pt" viewBox="0 0 864 475.2" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 475.2
+L 864 475.2
+L 864 0
+L 0 0
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 38.88 381.5856
+L 374.112 381.5856
+L 374.112 143.0352
+L 38.88 143.0352
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1">
+      <path d="M 38.88 381.5856
+L 38.88 143.0352
+" clip-path="url(#p2403622732)" style="fill: none; stroke: #dae4e9; stroke-width: 0.9; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_2"/>
+     <g id="text_1">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #425d70" x="38.88" y="393.443022" transform="rotate(-0 38.88 393.443022)">0</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_3">
+      <path d="M 374.112 381.5856
+L 374.112 143.0352
+" clip-path="url(#p2403622732)" style="fill: none; stroke: #dae4e9; stroke-width: 0.9; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_4"/>
+     <g id="text_2">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #425d70" x="374.112" y="393.443022" transform="rotate(-0 374.112 393.443022)">864</text>
+     </g>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2"/>
+   <g id="patch_3">
+    <path d="M 38.88 192.377058
+L 268.576 192.377058
+L 268.576 176.836315
+L 38.88 176.836315
+z
+" clip-path="url(#p2403622732)" style="fill: #b64619"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 38.88 213.357061
+L 366.352 213.357061
+L 366.352 197.816318
+L 38.88 197.816318
+z
+" clip-path="url(#p2403622732)" style="fill: #00766c"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 38.88 270.080771
+L 258.1 270.080771
+L 258.1 254.540029
+L 38.88 254.540029
+z
+" clip-path="url(#p2403622732)" style="fill: #b64619"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 38.88 291.060774
+L 344.236 291.060774
+L 344.236 275.520031
+L 38.88 275.520031
+z
+" clip-path="url(#p2403622732)" style="fill: #00766c"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 38.88 347.784485
+L 181.276 347.784485
+L 181.276 332.243742
+L 38.88 332.243742
+z
+" clip-path="url(#p2403622732)" style="fill: #b64619"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 38.88 368.764487
+L 221.24 368.764487
+L 221.24 353.223745
+L 38.88 353.223745
+z
+" clip-path="url(#p2403622732)" style="fill: #00766c"/>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #425d70" x="38.88" y="166.657129" transform="rotate(-0 38.88 166.657129)">Erstes Lernen</text>
+   </g>
+   <g id="text_4">
+    <text style="font-weight: 700; font-size: 11.2px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #b64619" x="275.951104" y="187.516062" transform="rotate(-0 275.951104 187.516062)">592</text>
+   </g>
+   <g id="text_5">
+    <text style="font-weight: 700; font-size: 11.2px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #00766c" x="373.727104" y="208.496064" transform="rotate(-0 373.727104 208.496064)">844</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #425d70" x="38.88" y="244.360842" transform="rotate(-0 38.88 244.360842)">Nach 96 neuen Übungen</text>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 700; font-size: 11.2px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #b64619" x="265.475104" y="265.219775" transform="rotate(-0 265.475104 265.219775)">565</text>
+   </g>
+   <g id="text_8">
+    <text style="font-weight: 700; font-size: 11.2px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #00766c" x="351.611104" y="286.199778" transform="rotate(-0 351.611104 286.199778)">787</text>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #425d70" x="38.88" y="322.064556" transform="rotate(-0 38.88 322.064556)">Nach 192 neuen Übungen</text>
+   </g>
+   <g id="text_10">
+    <text style="font-weight: 700; font-size: 11.2px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #b64619" x="188.651104" y="342.923488" transform="rotate(-0 188.651104 342.923488)">367</text>
+   </g>
+   <g id="text_11">
+    <text style="font-weight: 700; font-size: 11.2px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #00766c" x="228.615104" y="363.903491" transform="rotate(-0 228.615104 363.903491)">470</text>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="patch_9">
+    <path d="M 466.56 381.5856
+L 801.792 381.5856
+L 801.792 143.0352
+L 466.56 143.0352
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="matplotlib.axis_3">
+    <g id="xtick_3">
+     <g id="line2d_5">
+      <path d="M 466.56 381.5856
+L 466.56 143.0352
+" clip-path="url(#p47d90a2f22)" style="fill: none; stroke: #dae4e9; stroke-width: 0.9; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_6"/>
+     <g id="text_12">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #425d70" x="466.56" y="393.443022" transform="rotate(-0 466.56 393.443022)">0</text>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_7">
+      <path d="M 801.792 381.5856
+L 801.792 143.0352
+" clip-path="url(#p47d90a2f22)" style="fill: none; stroke: #dae4e9; stroke-width: 0.9; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_8"/>
+     <g id="text_13">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #425d70" x="801.792" y="393.443022" transform="rotate(-0 801.792 393.443022)">592</text>
+     </g>
+    </g>
+   </g>
+   <g id="matplotlib.axis_4"/>
+   <g id="patch_10">
+    <path d="M 466.56 219.573358
+L 786.502703 219.573358
+L 786.502703 204.032615
+L 466.56 204.032615
+z
+" clip-path="url(#p47d90a2f22)" style="fill: #b64619"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 466.56 240.55336
+L 769.514595 240.55336
+L 769.514595 225.012618
+L 466.56 225.012618
+z
+" clip-path="url(#p47d90a2f22)" style="fill: #00766c"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 466.56 347.784485
+L 674.381189 347.784485
+L 674.381189 332.243742
+L 466.56 332.243742
+z
+" clip-path="url(#p47d90a2f22)" style="fill: #b64619"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 466.56 368.764487
+L 664.754595 368.764487
+L 664.754595 353.223745
+L 466.56 353.223745
+z
+" clip-path="url(#p47d90a2f22)" style="fill: #00766c"/>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #425d70" x="466.56" y="193.853429" transform="rotate(-0 466.56 193.853429)">Nach 96 neuen Übungen</text>
+   </g>
+   <g id="text_15">
+    <text style="font-weight: 700; font-size: 11.2px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #b64619" x="793.877807" y="214.712361" transform="rotate(-0 793.877807 214.712361)">565</text>
+   </g>
+   <g id="text_16">
+    <text style="font-weight: 700; font-size: 11.2px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #00766c" x="776.889699" y="235.692364" transform="rotate(-0 776.889699 235.692364)">535</text>
+   </g>
+   <g id="text_17">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #425d70" x="466.56" y="322.064556" transform="rotate(-0 466.56 322.064556)">Nach 192 neuen Übungen</text>
+   </g>
+   <g id="text_18">
+    <text style="font-weight: 700; font-size: 11.2px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #b64619" x="681.756293" y="342.923488" transform="rotate(-0 681.756293 342.923488)">367</text>
+   </g>
+   <g id="text_19">
+    <text style="font-weight: 700; font-size: 11.2px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #00766c" x="672.129699" y="363.903491" transform="rotate(-0 672.129699 363.903491)">350</text>
+   </g>
+   <g id="text_20">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #142e43" x="466.56" y="280.570773" transform="rotate(-0 466.56 280.570773)">Nur Fälle, die beide Varianten anfangs lösten</text>
+   </g>
+  </g>
+  <g id="text_21">
+   <text style="font-weight: 700; font-size: 19px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #142e43" x="38.88" y="35.64" transform="rotate(-0 38.88 35.64)">Wann entsteht der Vorsprung der langsameren unteren Ränge?</text>
+  </g>
+  <g id="text_22">
+   <text style="font-size: 11.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #425d70" x="38.88" y="64.152" transform="rotate(-0 38.88 64.152)">24 Starts · beide Zuordnungen von u und f · gleiche mittlere Lernrate in Auswahl und Vorhersage</text>
+  </g>
+  <g id="text_23">
+   <text style="font-weight: 700; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #142e43" x="38.88" y="121.176" transform="rotate(-0 38.88 121.176)">Alle 864 Fälle</text>
+  </g>
+  <g id="text_24">
+   <text style="font-weight: 700; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #142e43" x="466.56" y="121.176" transform="rotate(-0 466.56 121.176)">Gemeinsame Ausgangsbasis von 592 Fällen</text>
+  </g>
+  <g id="text_25">
+   <text style="font-size: 15px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #b64619" x="38.88" y="440.0352" transform="rotate(-0 38.88 440.0352)">●</text>
+  </g>
+  <g id="text_26">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #142e43" x="59.616" y="440.0352" transform="rotate(-0 59.616 440.0352)">Alle Ränge mit Faktor 0,75</text>
+  </g>
+  <g id="text_27">
+   <text style="font-size: 15px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #00766c" x="466.56" y="440.0352" transform="rotate(-0 466.56 440.0352)">●</text>
+  </g>
+  <g id="text_28">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #142e43" x="487.296" y="440.0352" transform="rotate(-0 487.296 440.0352)">Untere Hälfte 0,5 und obere Hälfte 1</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p2403622732">
+   <rect x="38.88" y="143.0352" width="335.232" height="238.5504"/>
+  </clipPath>
+  <clipPath id="p47d90a2f22">
+   <rect x="466.56" y="143.0352" width="335.232" height="238.5504"/>
+  </clipPath>
+ </defs>
+</svg>
