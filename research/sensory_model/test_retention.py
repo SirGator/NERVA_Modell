@@ -11,9 +11,28 @@ from .audit_retention_confirmation import tests as verify_tests
 from .budget_replay import FLOOR, project
 from .retention import CAPS, condition, job, swapped, verify_caps
 from .retention_confirmation import SEEDS, bits, designs, paired
+from .transitions import history
 
 
 class Intervention(TestCase):
+    def test_recovery_requires_loss_of_the_same_case(self):
+        masks = {0: {k: {"full": v} for k, v in zip("abc", (7, 9, 11), strict=True)}}
+        self.assertEqual(
+            history(masks, "full", "a", "b", "c"),
+            {
+                "acquired": 3,
+                "lost": 2,
+                "kept": 1,
+                "new": 1,
+                "recovered": 1,
+                "still_correct": 1,
+                "outside": 1,
+            },
+        )
+        masks[0]["c"]["full"] = 1 << 18
+        with self.assertRaises(ValueError):
+            history(masks, "full", "a", "b", "c")
+
     def test_confirmatory_tests_count_whole_starts_and_two_gains_beat_ten_points(self):
         samples = {i: {k: {"full": 1} for k in designs()} for i in SEEDS}
         for i, s in enumerate(samples.values()):

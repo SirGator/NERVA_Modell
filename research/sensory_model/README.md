@@ -176,11 +176,13 @@ leerem Ziel bleibt das Netz mit Vorhersage in 1.152 von 1.152
 Prüfungen still, die Grundschaltung in 668. Bei ungeübten Zeichen
 bleibt die Motorik beider Netze häufig aktiv.
 
-Die [Vorserie zum Weiterlernen](retention_pilot.md) zeigt eine
-Grenze des normalen Trainings. Nach 96 Übungsfällen kann weiteres
-Üben die Auswahl vollständig stören. `learn` schreibt deshalb den
-neuen Stand in ein eigenes Verzeichnis. Ein erfolgreicher Abschluss
-des Befehls sagt nichts über die Güte der nächsten Entscheidung aus.
+In der [Untersuchung zum Weiterlernen](retention.md) gelingen
+nach 96 Übungen 429 von 432 Fällen. Weitere 48 Übungen mit
+derselben Regel kosten 417 dieser Erfolge. Eine lokale Begrenzung
+allein an der Vorhersage stellt auf einer Kopie 403 davon ohne
+neues Training wieder her. `learn` schreibt den neuen Stand in
+ein eigenes Verzeichnis. Ein erfolgreicher Abschluss des Befehls
+sagt nichts über die Güte der nächsten Entscheidung aus.
 
 Die [Tests](test_model.py) laufen mit `python3 -B -m unittest
 sensory_model.test_model`. Für abweichende Build-Verzeichnisse

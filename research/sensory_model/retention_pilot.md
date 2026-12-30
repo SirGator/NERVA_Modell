@@ -11,7 +11,7 @@ Starts der offenen Suche.
 [Modell](README.md) · [Untersuchung](retention.py) ·
 [Einzelmessungen](results/visual-caps.json.gz) ·
 [Auswertung](results/visual-caps-estimates.json.gz) ·
-[Plan für weitere Starts](RETENTION_PLAN.md)
+[Plan für weitere Starts](RETENTION_PLAN.md) · [Prüfung auf 24 neuen Starts](retention.md)
 
 ## Eingriff erst auf einer Kopie
 
