@@ -172,13 +172,25 @@ Für gleich große Teile stimmen die beiden Rechnungen überein.
 Die Werte sind eine geometrische Referenz. Ein naher Partner
 erfüllt womöglich weitere Bedingungen der Wachstumsregel nicht.
 
-Der Unterschied hat eine praktische Konsequenz. Bei vier Teilen
-standen in der Regel Ersatzpartner zur Verfügung. Am Ende hatten
-trotzdem 176 Zellen im Median keinen direkten Kontakt in den
-nächsten Teil. Allein durch mehr räumliche Reichweite wird sich
-dieser Befund daher kaum erklären lassen. Die Auswahl der Quellen
-und der [einseitige Abbau erregender Kontakte](sensory_model/region_paths.md)
-verdienen einen eigenen Test.
+![Bei vier Teilen fehlt im Median für 0,7 Prozent der Quellen ohne Brücke ein nahes Ziel. Bei 16 Teilen sind es 25,7 Prozent.](sensory_organization/figures/region-geometry.svg)
+
+**Wie viel erklärt die Entfernung?** Betrachten wir jetzt nur die
+Quellzellen, die nach zwei Sekunden keine direkte Brücke in den
+nächsten Teil hatten. Bei vier Teilen waren das im Median 176
+Zellen je Start. Über alle 24 Starts zusammen hätten **4.109 von
+4.147** solchen Quellen noch ein nahes Ziel gehabt. Bei 16 Teilen
+waren es **3.311 von 4.438**. In der Grafik erhält jeder Start
+dasselbe Gewicht. Dazu teilen wir innerhalb jedes Starts die Zahl
+der Quellen ohne Ziel in Reichweite durch die Zahl der Quellen
+ohne Brücke und bilden erst dann den Median.
+
+In beiden Fällen bleibt die Mehrheit der fehlenden Brücken durch
+die bloße Abwesenheit naher Ziele unerklärt. Das lässt die Auswahl
+unter den Kandidaten, die Zahl freier Plätze am Ziel und den
+[einseitigen Abbau erregender Kontakte](sensory_model/region_paths.md)
+als wichtige weitere Prüfgrößen übrig. Eine größere Reichweite kann
+auch bei vorhandenem Ersatz die Wahrscheinlichkeit verändern, dass
+genau dieser Kandidat zum Zug kommt.
 
 ## 3. Warum unterschiedliche Gewebe ähnliche Leistungen ermöglichen
 
@@ -463,7 +475,10 @@ gepaart. Das Verfahren bestimmt die Entfernung aus den
 Konstruktionskoordinaten, die Kontaktklasse aus der festgelegten
 Framework-Version und die Reichweite aus den tatsächlich
 gespeicherten Endpunkten. Die Geometrie unterscheidet mögliche
-von unmöglichen Kontaktwegen. Das [Kleinhirnkapitel](KLEINHIRN_MATHEMATIK.md)
+von unmöglichen Kontaktwegen. Die [Auswertung für die Grafik](sensory_organization/region_geometry_figure.py)
+gibt auch die gepoolten Zählwerte aus. Sie lässt sich mit NumPy und
+Matplotlib über `python3 -B -m sensory_organization.region_geometry_figure`
+aus dem Verzeichnis `research` wiederholen. Das [Kleinhirnkapitel](KLEINHIRN_MATHEMATIK.md)
 erklärt gesondert die Zeit- und Wechselwirkungsbeweise.
 
 Aus `research` ausführen. Für die Feldrekonstruktion wird NumPy
