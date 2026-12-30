@@ -14,6 +14,7 @@ from sensory_organization.temporal import choose, inspect, pack
 from sensory_organization.trials import encode
 
 from .fragments import challenge
+from .retina import LEVELS, RETINAS, configure, layout
 
 FORMAT = 1
 REGULATED_FORMAT = 2
@@ -23,6 +24,7 @@ BUFFERED_FORMAT = 5
 BUFFERED_SELECTIVE_FORMAT = 6
 FRAGMENTED_FORMAT = 7
 FRAGMENTED_SELECTIVE_FORMAT = 8
+RETINAL_FORMAT = 9
 FEATURES = {
     FORMAT: (),
     REGULATED_FORMAT: ("regulator",),
@@ -85,11 +87,14 @@ def compute(binary, mode, request, *, load=None, save=None):
     return json.loads(raw.stdout)
 
 
-def field(exposure, tests):
+def field(exposure, tests, *, retina=None):
+    settings = config(0.1)["settings"]
+    if retina is not None:
+        configure(settings, retina)
     return {
         "width": 1280,
         "height": 800,
-        "settings": config(0.1)["settings"],
+        "settings": settings,
         "exposure": exposure,
         "tests": tests,
     }
@@ -104,10 +109,13 @@ def selection(
     selective=False,
     buffered=False,
     fragmented=False,
+    retina=None,
 ):
     settings = gated(threshold=1.08, span=0.08, inhibition=0.75)["config"]
     buffered = buffered or fragmented
-    continuous = continuous or selective or buffered
+    continuous = continuous or selective or buffered or retina is not None
+    if retina is not None:
+        settings["low"], settings["high"] = LEVELS[layout(retina)]
     if regulator or continuous:
         settings["regulator"] = REGULATOR.copy()
     if continuous:
@@ -156,7 +164,7 @@ def validate(items, train):
             previous = frame["at"]
 
 
-def transduce(binary, path, items, train=False):
+def transduce(binary, path, items, train=False, *, retina=None):
     """Deduplicate identical changes. Every distinct frame is a fresh frozen probe."""
     validate(items, train)
     images = []
@@ -171,7 +179,7 @@ def transduce(binary, path, items, train=False):
                 images.append(f["changes"])
             schedule.append((f["at"], index[key]))
         streams.append(schedule)
-    response = compute(binary, "--foreground", field([], images + [[]]), load=path)
+    response = compute(binary, "--foreground", field([], images + [[]], retina=retina), load=path)
     samples = response["tests"]
     if (
         len(samples) != len(images) + 1
@@ -218,6 +226,7 @@ class Model:
     selective: bool = False
     buffered: bool = False
     fragmented: bool = False
+    retina: str | None = None
 
     def circuit(self):
         return {
@@ -226,6 +235,7 @@ class Model:
             "selective": self.selective,
             "buffered": self.buffered,
             "fragmented": self.fragmented,
+            **({"retina": self.retina} if self.retina is not None else {}),
         }
 
     @classmethod
@@ -234,19 +244,30 @@ class Model:
         if (
             not isinstance(meta, dict)
             or type(meta.get("format")) is not int
-            or meta["format"] not in FEATURES
+            or meta["format"] not in (*FEATURES, RETINAL_FORMAT)
             or type(meta.get("seed")) is not int
             or not 0 <= meta["seed"] < 2**64
         ):
             raise ValueError("Unbekannter Modellstand.")
-        flags = set(FEATURES[meta["format"]])
-        if set(meta) != {"format", "seed", "files"} | flags or any(
-            meta[k] is not True for k in flags
-        ):
+        version = meta["format"]
+        keys = {"format", "seed", "files"}
+        if version == RETINAL_FORMAT:
+            version = meta.get("circuit")
+            if (
+                type(version) is not int
+                or "continuous" not in FEATURES.get(version, ())
+                or meta.get("retina") not in RETINAS
+            ):
+                raise ValueError("Unbekannte Bildmessung oder Schaltung.")
+            keys.update(("retina", "circuit"))
+        flags = set(FEATURES[version])
+        if set(meta) != keys | flags or any(meta[k] is not True for k in flags):
             raise ValueError("Unbekannte Schaltung.")
         if meta["files"] != {f: fingerprint(folder / f) for f in (FIELD, VISUAL)}:
             raise ValueError("Dateien gehören nicht zum gespeicherten Stand.")
-        return cls(folder, meta["seed"], binary, **{k: True for k in flags})
+        return cls(
+            folder, meta["seed"], binary, retina=meta.get("retina"), **{k: True for k in flags}
+        )
 
     @classmethod
     def fit(
@@ -263,6 +284,7 @@ class Model:
         selective=None,
         buffered=None,
         fragmented=None,
+        retina=None,
     ):
         """Fit both parts or resume only selection, carrying over the learned sensor."""
         validate(items, True)
@@ -274,8 +296,12 @@ class Model:
             fragmented = parent.fragmented if parent else False
         if buffered is None:
             buffered = parent.buffered if parent else fragmented
+        if retina is None and parent:
+            retina = parent.retina
         if continuous is None:
-            continuous = parent.continuous if parent else selective or buffered
+            continuous = (
+                parent.continuous if parent else selective or buffered or retina is not None
+            )
         if regulator is None:
             regulator = parent.regulator if parent else continuous
         options = {
@@ -289,7 +315,14 @@ class Model:
         if (
             any(type(value) is not bool for value in options.values())
             or flags not in FORMATS
-            or (parent and options != parent.circuit())
+            or (retina is not None and (retina not in RETINAS or not continuous))
+            or (
+                parent
+                and (
+                    retina != parent.retina
+                    or any(getattr(parent, k) != v for k, v in options.items())
+                )
+            )
         ):
             raise ValueError("Beim Weiterlernen muss die Schaltung erhalten bleiben.")
         if folder.exists():
@@ -304,9 +337,11 @@ class Model:
             if parent:
                 (work / FIELD).write_bytes((parent.folder / FIELD).read_bytes())
             else:
-                compute(binary, "--foreground", field(exposure, []), save=work / FIELD)
-            lessons = transduce(binary, work / FIELD, items, True)
-            request = selection(seed, lessons, [{"cue": []}], **options)
+                compute(
+                    binary, "--foreground", field(exposure, [], retina=retina), save=work / FIELD
+                )
+            lessons = transduce(binary, work / FIELD, items, True, retina=retina)
+            request = selection(seed, lessons, [{"cue": []}], retina=retina, **options)
             result = compute(
                 binary,
                 "--timed-visual",
@@ -321,6 +356,8 @@ class Model:
                 "seed": seed,
                 "files": {f: fingerprint(work / f) for f in (FIELD, VISUAL)},
             }
+            if retina is not None:
+                tag.update(format=RETINAL_FORMAT, circuit=FORMATS[flags], retina=retina)
             # Publish the manifest last. Never replace a previous run.
             (work / META).write_bytes(encode(tag) + b"\n")
             folder.mkdir(mode=0o700)
@@ -329,7 +366,7 @@ class Model:
         return cls.load(folder, binary)
 
     def predict(self, items, *, timing_test=None):
-        probes = transduce(self.binary, self.folder / FIELD, items)
+        probes = transduce(self.binary, self.folder / FIELD, items, retina=self.retina)
         if timing_test is not None:
             probes = challenge(probes, self.seed, timing_test)
         request = selection(self.seed, [], probes + [{"cue": []}], **self.circuit())

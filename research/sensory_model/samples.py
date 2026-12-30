@@ -10,7 +10,7 @@ from sensory_organization.foreground import raw
 from sensory_organization.selection import parts
 from sensory_organization.trials import TRAIN, bank, targets
 
-from .model import Model
+from .model import Model, compute, field
 
 DEFAULT_SEED = 30530
 SIGNS = "imcx"
@@ -47,7 +47,7 @@ def teaching(seed, world, *, offset=0, blocks=2, alternate=False):
     return lessons
 
 
-def stimulation(view, sequence, motion, offsets, *, delays=(0, 0)):
+def stimulation(view, sequence, motion, offsets, *, delays=(0, 0), pixels=0):
     if (
         len(sequence) != 3
         or len(motion) != 3
@@ -58,6 +58,8 @@ def stimulation(view, sequence, motion, offsets, *, delays=(0, 0)):
             "Drei Zeichen aus imcxwghry- und drei Bits für die Cursorbewegung angeben."
         )
     first, second = delays
+    if type(pixels) is not int or not 0 <= pixels <= 9:
+        raise ValueError("Zwischen 0 und 9 zusätzliche Pixel angeben.")
     if type(first) is not int or type(second) is not int:
         raise ValueError("Die Verschiebungen müssen ganze Mikrosekunden sein.")
     times = (0, 2400 + first, 3600 + second)
@@ -68,7 +70,14 @@ def stimulation(view, sequence, motion, offsets, *, delays=(0, 0)):
     frames = []
     for k, t, b, (dx, dy) in zip(sequence, times, motion, offsets, strict=True):
         image = raw("stimuli" if b == "1" else "still")[view, k]
-        frames.append({"at": t, "changes": shift(image, dx, dy)})
+        moved = shift(image, dx, dy)
+        if pixels and moved:
+            ids = {p for p, _ in moved}
+            for d in (0, 1, 1280, 1281, 2, 1282, 2560, 2561, 2562)[:pixels]:
+                if 20496 + d in ids:
+                    raise ValueError("Zusatzpixel überdeckt die verschobene Vorlage.")
+                moved.append([20496 + d, [255] * 3])
+        frames.append({"at": t, "changes": moved})
     return {"frames": frames}
 
 
@@ -83,9 +92,11 @@ def fit_example(
     selective=False,
     buffered=False,
     fragmented=False,
+    retina=None,
 ):
     one = [raw("stimuli")[view, "h"]]
     buffered = buffered or fragmented
+    continuous = continuous or retina is not None
     return Model.fit(
         binary,
         dest,
@@ -97,10 +108,11 @@ def fit_example(
         selective=selective,
         buffered=buffered,
         fragmented=fragmented,
+        retina=retina,
     )
 
 
-def panel(view, *, delays=(0, 0)):
+def panel(view, *, delays=(0, 0), pixels=0):
     for (a, b), reverse, query, flags in product(
         combinations(SIGNS, 2), range(2), range(2), product("01", repeat=3)
     ):
@@ -108,21 +120,42 @@ def panel(view, *, delays=(0, 0)):
         # The three displacements vary within the same query. There is no
         # shared host correction and no offset field in the input records.
         trial = stimulation(
-            view, QUESTIONS[query] + pair, flags, [(1, -1), (-1, 0), (0, 1)], delays=delays
+            view,
+            QUESTIONS[query] + pair,
+            flags,
+            [(1, -1), (-1, 0), (0, 1)],
+            delays=delays,
+            pixels=pixels,
         )
         yield pair, query, trial
 
 
-def checks(view, *, delays=(0, 0)):
+def checks(view, *, delays=(0, 0), pixels=0):
     pairs = [k + "-" for k in SIGNS] + ["-" + k for k in SIGNS] + ["ry", "yr"]
     for pair, query in product(pairs, (0, 1)):
         yield (
             pair,
             query,
             stimulation(
-                view, QUESTIONS[query] + pair, "111", [(1, -1), (-1, 0), (0, 1)], delays=delays
+                view,
+                QUESTIONS[query] + pair,
+                "111",
+                [(1, -1), (-1, 0), (0, 1)],
+                delays=delays,
+                pixels=pixels,
             ),
         )
+
+
+def reference(binary, view, retina):
+    """Measure clean pictures only for scoring, independently of training and prediction."""
+    signs = SIGNS + "ry"
+    if retina in (None, "local"):
+        return {k: list(bank("still")[view, k]) for k in signs}
+    images = [raw("still")[view, k] for k in signs]
+    request = field([], images, retina="paired" if retina == "supported" else retina)
+    result = compute(binary, "--foreground", request)
+    return {k: t["cue"] for k, t in zip(signs, result["tests"], strict=True)}
 
 
 def demonstrate(
@@ -137,15 +170,17 @@ def demonstrate(
     fragmented=False,
     timing_test=None,
     delays=(0, 0),
+    retina=None,
+    pixels=0,
 ):
     if timing_test and delays != (0, 0):
         raise ValueError(
             "Der Zeittest erzeugt seine eigenen Abweichungen. Die Bildzeiten müssen unverändert bleiben."
         )
     buffered = buffered or fragmented
-    continuous = continuous or selective or buffered
-    cases = list(panel(view, delays=delays))
-    extras = list(checks(view, delays=delays))
+    continuous = continuous or selective or buffered or retina is not None
+    cases = list(panel(view, delays=delays, pixels=pixels))
+    extras = list(checks(view, delays=delays, pixels=pixels))
     inputs = [t[-1] for t in cases + extras] + [{"frames": []}]
     ports = targets(seed, 0)
     rows = []
@@ -163,11 +198,13 @@ def demonstrate(
                 selective,
                 buffered,
                 fragmented,
+                retina,
             )
             samples = Model.load(folder, binary).predict(inputs, timing_test=timing_test)
             if samples[-1]["state"] != "silent" or samples[-1]["electrodes"]:
                 raise ValueError("Aktivität ohne Bildreiz.")
             rows.append(samples[:-1])
+    electrode = reference(binary, view, retina)
     correct = 0
     exact = 0
     full = []
@@ -178,7 +215,7 @@ def demonstrate(
             hit = row[i]["motor"] == ports[SIGNS.index(key)]
             correct += hit
             ok = ok and hit
-            exact += row[i]["electrodes"] == list(bank("still")[view, key])
+            exact += row[i]["electrodes"] == electrode[key]
         full.append(ok)
     absent = present = routed = active = silent = 0
     for i, (pair, q, _) in enumerate(extras, len(cases)):
@@ -189,7 +226,7 @@ def demonstrate(
             elif key in SIGNS:
                 present += row[i]["motor"] == ports[SIGNS.index(key)]
             else:
-                routed += row[i]["electrodes"] == list(bank("still")[view, key])
+                routed += row[i]["electrodes"] == electrode[key]
                 active += row[i]["state"] == "active"
                 silent += row[i]["state"] == "silent"
     return {
@@ -201,6 +238,8 @@ def demonstrate(
         "buffered": buffered,
         "fragmented": fragmented,
         "timing_test": timing_test,
+        **({"retina": retina} if retina is not None else {}),
+        **({"pixels": pixels} if pixels else {}),
         "offsets_us": list(delays),
         "decisions": len(cases) * 2,
         "correct": correct,

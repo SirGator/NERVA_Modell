@@ -10,6 +10,7 @@ from sensory_organization.trials import targets
 
 from .fragments import MODES
 from .model import Model, executable
+from .retina import RETINAS
 from .samples import (
     DEFAULT_SEED,
     SIGNS,
@@ -55,6 +56,13 @@ def setup():
         cmd.add_argument("--view", default="bold", choices=VIEWS)
     for cmd in (demo, sample):
         cmd.add_argument(
+            "--pixels",
+            type=int,
+            choices=range(10),
+            default=0,
+            help="Bei jedem nichtleeren Bild bis zu neun helle Pixel im Abstand zum Zeichen ergänzen",
+        )
+        cmd.add_argument(
             "--offset-first",
             type=int,
             default=0,
@@ -67,6 +75,11 @@ def setup():
             help="Zweites Zeichen um ganze µs gegenüber 3.600 µs verschieben",
         )
     for cmd in (demo, train):
+        cmd.add_argument(
+            "--retina",
+            choices=RETINAS,
+            help="Kalibrierte Bildmessung mit --continuous wählen. supported ergänzt zwei Nachbarschichten. Mit --selective gelten dessen Motorschwellen.",
+        )
         cmd.add_argument("--seed", type=int, default=DEFAULT_SEED)
         cmd.add_argument(
             "--buffered",
@@ -135,6 +148,7 @@ def execute(args):
                 args.motion,
                 [(args.dx, args.dy)] * 3,
                 delays=(args.offset_first, args.offset_second),
+                pixels=args.pixels,
             )
         ]
     if args.action == "demo":
@@ -149,6 +163,8 @@ def execute(args):
             fragmented=args.fragmented,
             timing_test=args.timing_test,
             delays=(args.offset_first, args.offset_second),
+            pixels=args.pixels,
+            retina=args.retina,
         )
     if args.action == "train":
         if args.input:
@@ -166,6 +182,7 @@ def execute(args):
                 selective=args.selective,
                 buffered=args.buffered or None,
                 fragmented=args.fragmented,
+                retina=args.retina,
             )
             return {
                 "model": str(model.folder),
@@ -183,6 +200,7 @@ def execute(args):
             args.selective,
             args.buffered,
             args.fragmented,
+            args.retina,
         )
         return {
             "model": str(model.folder),

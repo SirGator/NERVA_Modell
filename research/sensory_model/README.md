@@ -50,7 +50,10 @@ Für räumliche Bildmuster untersuchen wir in der Vorstufe die
 [Zwei zusätzliche Schichten](retinal_support.md) erhalten
 bei einem oder zwei entfernten Störpixeln alle 63 Bilder.
 An einer bereits gelernten Cursorposition kann zusätzliche
-Plastizität die Störanfälligkeit erhöhen.
+Plastizität die Störanfälligkeit erhöhen. Mit
+[größerem Umfeld](retinal_span.md) und veränderter
+Bewegungskorrektur bleiben auf denselben Vorlagen auch bei
+acht entfernten Zusatzpixeln alle 63 Muster erhalten.
 
 ## Direkt ausprobieren
 
@@ -107,8 +110,60 @@ Format 4 deren Variante mit zusätzlicher Ausgangsbegrenzung.
 Format 5 enthält die Zeitregion und Format 6 zusätzlich die
 Ausgangsbegrenzung. Die entsprechenden Stände mit der veränderten
 Zeitregion für verteilte Fragen verwenden Format 7 und 8.
+Format 9 ergänzt die Angabe der Bildmessung und behält die
+Kennung der verwendeten Auswahlschaltung im Feld `circuit`.
 Alle Schalter gehören zum erlernten Stand.
 `learn` übernimmt sie beim Laden.
+
+## Ein räumliches Muster bei zusätzlichen Pixeln erhalten
+
+Mit `--retina` wählt man eine [kalibrierte Bildmessung](GLYPH_THRESHOLDS.md)
+für `train` und `demo`. Sie schließt `--continuous` ein.
+`local` nutzt die bisherigen Nachbarschaften mit angepassten
+Motorschwellen. Die räumlichen Varianten heißen `single`, `broad`,
+`focal` und `paired`. Bei `supported` verarbeiten zwei weitere
+Schichten die Restimpulse vor der gemischten Messung. Die
+Hemmung der Ausrichtung beträgt dann 0,03. Die Option
+`--selective` setzt bei allen Varianten ihre eigenen Motorschwellen
+und die bisherige Ausgangsbegrenzung ein.
+
+~~~sh
+python3 -B -m sensory_model demo --retina paired
+python3 -B -m sensory_model demo --retina paired --pixels 8
+python3 -B -m sensory_model demo --retina supported --pixels 8
+python3 -B -m sensory_model demo --retina supported --pixels 9
+python3 -B -m sensory_model demo --retina supported --pixels 8 --fragmented --timing-test edge
+~~~
+
+`--pixels` ergänzt an jedem nichtleeren Prüfbild helle Pixel
+in einem kleinen Quadrat oben links. Übungsbilder bleiben unverändert.
+Auf Start 30530 in der Ansicht bold ergeben sich für die obigen
+fünf Läufe die folgenden Werte.
+
+| Variante | Innere Auswahl exakt / 384 | Bewegung richtig / 384 |
+|---|---:|---:|
+| Gemischte Karten, sauber | 384 | 288 |
+| Gemischte Karten, acht zusätzliche Pixel | 0 | 0 |
+| Mit Nachbarschichten, acht zusätzliche Pixel | 384 | 288 |
+| Mit Nachbarschichten, neun zusätzliche Pixel | 0 | 0 |
+| Mit Nachbarschichten, acht zusätzliche Pixel und Zeitstörung | 384 | 288 |
+
+Die saubere Referenz für die innere Auswahl verwendet bei
+`supported` die gemischten Karten ohne Nachbarschichten.
+Die Motorzellen bleiben bei einem ausgewählten m trotz richtiger
+Weiterleitung still. Die zusätzlichen Nachbarschichten erhalten
+diese Grenze der sauberen Messung. Die acht ungeübten Anforderungen
+von r und y bleiben ebenfalls still. Mit `--selective` reagieren
+die Motorzellen dagegen in allen acht Fällen.
+
+~~~sh
+d=$(mktemp -d)
+python3 -B -m sensory_model train "$d/auge" --retina supported --fragmented
+python3 -B -m sensory_model sample wim --pixels 8 --dx=1 --dy=-1 |
+    python3 -B -m sensory_model predict "$d/auge" --timing-test edge
+python3 -B -m sensory_model lessons --offset 2 |
+    python3 -B -m sensory_model learn "$d/auge" "$d/weiter"
+~~~
 
 ## Wenn zwei Bilder zeitlich näher zusammenrücken
 
