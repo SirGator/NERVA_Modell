@@ -132,3 +132,34 @@ Zustand. In diesem Versuch fehlt eine Rückleitung aus der Motorik.
 Die Ergebnisse betreffen die unmittelbare Auslese nach dem Lernen.
 Sie belegen weder ein gelerntes Handlungsziel noch die Ursache des
 ursprünglichen Erwerbs.
+
+## D. Wie stark hängt die Ausgabe vom Ort der hellen Bildbereiche ab?
+
+Ergänzung nach der Auswertung von B. Der primäre Vergleich ergab
+zwölf Gleichstände, davon sieben am oberen Rand. Die archivierte
+VGA-Aufnahme ist mit 2.176 von 256.000 nichtschwarzen Pixeln ein
+besonderer Reiz. Deshalb prüfen wir die Verteilung der Eingänge.
+D ist explorativ und verwendet dieselben zwölf Starts wie B.
+
+Spiele für 64 × 64 mit verteilten Projektionen die gesamte Minute
+ohne den Zwischenhalt nach Fenster 200 durch. Fordere zu B identische
+Fenster, Detailprüfsummen, abschließende Modellbytes und Antworten
+bei erneutem Vorspielen von VGA und Schwarz. Andernfalls abbrechen.
+Erzeuge nur für die nachfolgenden Prüfungen synthetische Eingänge.
+Verschiebe das Bild zyklisch um die halbe Breite, die halbe Höhe
+oder beides. Damit bleiben Pixelzahl, Helligkeitsverteilung und
+Geometrie der Abtastung erhalten. Halbiere außerdem für jeden Ort
+die Kanalwerte durch ganzzahlige Division. Vergleiche die acht
+Eingänge auf Kopien desselben Zustands wie in B. Prüfe vier Arme
+und 72 Fenster je Reiz, ohne neue externe Aktionskopien.
+
+Primär für diese Zusatzfrage ist beim eingefrorenen Netz der
+Unterschied der aktiven Ausgabefenster zwischen der ursprünglichen
+Lage und der beidseitigen Verschiebung bei voller Helligkeit.
+Zähle zugleich Unterschiede der konkreten Kanalwahl, Motorimpulse
+und die Zahl verschiedener Ausgaben. Berichte die übrigen Lagen,
+die halbe Helligkeit und die beiden Eingangsgrenzen getrennt.
+Der Ortseffekt umfasst Adaptation, Eingangsverschaltung und
+zeitliche Reaktion. Andere belegte Pixel können die Zuordnung der
+Poisson-Ereignisse verändern. Die verschobenen Reize sind keine
+neuen Anwendungen, die Ausgabe ist kein Test auf richtige Bedienung.
