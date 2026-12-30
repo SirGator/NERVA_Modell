@@ -108,26 +108,25 @@ def audit(data, seeds, variants, revision=REVISION):
             check_twins(panel)
 
 
-def main():
-    parser = ArgumentParser(description=__doc__)
+def series(description, seeds, variants):
+    parser = ArgumentParser(description=description)
     parser.add_argument("archive", type=Path)
     parser.add_argument("--binary", type=Path)
     parser.add_argument("--folder", type=Path)
     parser.add_argument("--jobs", type=int, default=5)
     args = parser.parse_args()
-    variants = cases()
     if bool(args.binary) != bool(args.folder):
         parser.error("supply both binary and cache directory")
     if args.binary:
-        cost = collect(args.binary, args.folder, SEEDS, variants, args.jobs, revision=REVISION)
+        cost = collect(args.binary, args.folder, seeds, variants, args.jobs, revision=REVISION)
         print(json.dumps(cost), flush=True)
-        data = assemble(args.folder, SEEDS, variants, revision=REVISION)
+        data = assemble(args.folder, seeds, variants, revision=REVISION)
         write(args.archive, data)
     data = read(args.archive)
-    audit(data, SEEDS, variants)
+    audit(data, seeds, variants)
     for r in describe(data):
         print(json.dumps(r), flush=True)
 
 
 if __name__ == "__main__":
-    main()
+    series(__doc__, SEEDS, cases())
