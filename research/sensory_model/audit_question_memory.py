@@ -81,22 +81,28 @@ def check_design(name, spec, scale):
         raise ValueError("changed activation threshold")
 
 
-def reference(outputs, seed, kind, bank, totals, *, first=None, retrieval=None, opposite=False):
+def reference(
+    outputs, seed, kind, bank, totals, *, first=None, retrieval=None, opposite=False, practice=None
+):
     keys, old, new = supports(seed, kind, bank, original=first)
     primary = list(panel(seed, True, book=first))
     other = [((keys[v[0]], v[1], v[2]), pair, q) for v, pair, q in primary]
     ports = list(range(4))
     random.Random(f"ports/{seed}").shuffle(ports)
-    for start, stop, seq, stim in (
-        (0, 96, "NN" if opposite else "SS", primary),
-        (96, 288, "NNNN", other),
-    ):
-        phase = [{"training": r["training"][start:stop]} for r in outputs]
-        classroom(seq, stim, dict(zip("imcx", ports, strict=True)), phase)
+    if practice is None:
+        end = 288
+        for start, stop, seq, stim in (
+            (0, 96, "NN" if opposite else "SS", primary),
+            (96, 288, "NNNN", other),
+        ):
+            phase = [{"training": r["training"][start:stop]} for r in outputs]
+            classroom(seq, stim, dict(zip("imcx", ports, strict=True)), phase)
+    else:
+        end = practice(seed, outputs, primary, other, dict(zip("imcx", ports, strict=True)))
     states = []
     diffs = Counter({"gate": 0, "prediction": 0})
     for r in outputs:
-        if len(r["training"]) != 288 or [q["step"] for q in r["trajectory"]] != [96, 192]:
+        if len(r["training"]) != end or [q["step"] for q in r["trajectory"]] != [96, 192]:
             raise ValueError("missing time point")
         totals.update(verify_series(r, retrieval=retrieval))
         states.append([*r["trajectory"], r])
@@ -106,7 +112,7 @@ def reference(outputs, seed, kind, bank, totals, *, first=None, retrieval=None, 
                 last = r["weights"][j][i::128]
                 diffs[m] += sum(a != b for a, b in zip(orig, last, strict=True))
     grid = {}
-    for t, *readings in zip(("96", "192", "288"), *states, strict=True):
+    for t, *readings in zip(("96", "192", str(end)), *states, strict=True):
         if len(readings) != 2 or any(len(m["tests"]) != 313 for m in readings):
             raise ValueError("unbalanced task count")
         views = {}
@@ -127,7 +133,7 @@ def reference(outputs, seed, kind, bank, totals, *, first=None, retrieval=None, 
 
 
 def outcome(r):
-    a, e, f = r["masks"]["96"], r["masks"]["192"], r["masks"]["288"]
+    a, e, f = r["masks"]["96"], r["masks"]["192"], r["masks"][max(r["masks"], key=int)]
 
     def hit(sample, key):
         return sample[key]["correct"].bit_count()

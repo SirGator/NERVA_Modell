@@ -10,6 +10,7 @@ from sensory_organization.trials import NOVEL, TRAIN, bank, digest
 from .cohort import batches, run
 from .glyph_field import electrodes
 from .glyph_inputs import CHECKSUM
+from .practice_order import weave
 from .question_inputs import measurement, remeasure
 from .reacquisition import PANEL, measures
 from .retention import job, verify_limits
@@ -90,7 +91,16 @@ def request(seed, w, spec):
     def shift(entry):
         return entry | {"cue": mapping[tuple(entry["cue"])]}
 
-    setup["lessons"][96:] = [shift(entry) for entry in setup["lessons"][96:]]
+    lessons = setup["lessons"]
+    if "spacing" in spec:
+        if spec["program"] != "SSNNNNSS" or len(lessons) != 384:
+            raise ValueError("unapproved sequence for interleaving")
+        # All arms have the same first 192 exercises. Only the order
+        # of the last two equally long streams varies.
+        lessons[96:288] = [shift(entry) for entry in lessons[96:288]]
+        lessons[192:] = weave(lessons[288:], lessons[192:288], spec["spacing"])
+    else:
+        lessons[96:] = [shift(entry) for entry in lessons[96:]]
     probes = [setup["probes"][i] for i in PANEL[:-1]]
     setup["probes"] = probes + [shift(item) for item in probes] + [setup["probes"][-1]]
     setup["observe"] = [96, 192]
