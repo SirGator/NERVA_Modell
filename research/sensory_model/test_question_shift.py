@@ -6,6 +6,8 @@ from unittest import TestCase, skipUnless
 from sensory_organization.temporal import simulate
 
 from . import audit_question_shift as audit
+from . import audit_question_shift_confirmation as held_out
+from . import question_shift_confirmation as confirmation
 from .budget_replay import verify_series
 from .model import executable
 from .question_memory import request
@@ -13,6 +15,55 @@ from .question_shift import GRIDS, SEEDS, designs, label, metrics, shifts, summa
 
 
 class ThresholdStudies(TestCase):
+    def test_registered_counts_include_failed_starts_and_both_controls(self):
+        plans = confirmation.designs()
+        self.assertEqual(list(held_out.SEEDS), confirmation.SEEDS)
+        grid = audit.shifts(held_out.GRID["target"])
+        self.assertEqual(len(plans), 4)
+        for p in plans.values():
+            self.assertEqual(p["threshold_probes"], list(grid.values()))
+
+        def result(reduction):
+            def score(c, t):
+                row = {"correct": (1 << c) - 1, "internal": 0, "transfer": (1 << t) - 1}
+                return {"first": row, "second": row}
+
+            starts = {}
+            for i, n in enumerate(confirmation.SEEDS):
+                a = 6 if i < 7 else 5 if i < 16 else 0
+                b = 4 if i < 8 else 3 if i < 12 else 0
+                if i == 0:
+                    a -= reduction
+                    b -= reduction
+                control = 3 if i < 11 else 2 if i < 16 else 0
+                main = {
+                    "96": score(18, 9),
+                    "288": score(0, 0),
+                    "g0p0": score(0, 0),
+                    "g0p55": score(a, b),
+                    "g55p0": score(control, 0),
+                    "g0p65": score(0, 0),
+                }
+                starts[str(n)] = {
+                    k: main
+                    if "-original-" in k
+                    else main | {"g0p55": score(0, 0), "g55p0": score(0, 0)}
+                    for k in plans
+                }
+            return {
+                "starts": starts,
+                "decisions": confirmation.decisions(starts),
+                **summary(starts, plans),
+            }
+
+        yes, no = result(0), result(1)
+        for sample in (yes, no):
+            held_out.thresholds(sample)
+        self.assertTrue(all(v["passed"] for v in yes["decisions"].values()))
+        self.assertFalse(any(v["passed"] for v in no["decisions"].values()))
+        with self.assertRaises(ValueError):
+            held_out.thresholds(no | {"decisions": yes["decisions"]})
+
     def test_only_the_diagnostic_series_enters_the_task_after_teaching(self):
         self.assertEqual(list(audit.SEEDS), SEEDS)
         self.assertEqual(set(GRIDS), set(audit.GRID))
