@@ -89,7 +89,7 @@ noch ein passendes Signal erhalten.
 Die beiden Gruppen teilen sich jeweils dieselben Bilder. Die
 35 Auswahlen sind deshalb kein Maß für die Zahl unabhängiger
 Schriftarten. Der Vergleich gilt für diese Raster und den
-ruhenden Cursor. Eine [getrennte Prüfung](FIELD_TRANSFER_PLAN.md)
+ruhenden Cursor. Eine [getrennte Prüfung](field_transfer.md)
 untersucht Bewegung und Störpixel.
 
 ## Reproduktion
