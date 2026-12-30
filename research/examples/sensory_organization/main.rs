@@ -47,9 +47,9 @@ struct Job {
 }
 
 fn run(job: Job) -> Result<Value> {
-    let rows = recurrent(job.seed, &job.layout)?;
+    let (rows, trades) = wire(job.seed, &job.layout)?;
     let mut result = json!({"seed":job.seed,"layout":job.layout,"settings":job.settings,
-                          "cells":CELLS,"contacts":CONTACTS});
+                          "cells":CELLS,"contacts":CONTACTS, "trades":trades});
     if job.inspect {
         result["internal"] = json!(rows);
         result["afferents"] = json!(eyes(job.seed));

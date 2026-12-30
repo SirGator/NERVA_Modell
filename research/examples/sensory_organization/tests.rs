@@ -104,6 +104,41 @@ fn local_structure_never_changes_the_boundary() -> Result<()> {
 }
 
 #[test]
+fn nominal_partitions_preserve_every_wire_and_report_randomization() -> Result<()> {
+    let (flat, stats) = wire(72, &plan(1, 0))?;
+    assert_eq!(stats.proposed, 8 * K * INNER);
+    assert!((1..stats.proposed).contains(&stats.accepted));
+    for parts in [2, 3, 4, 6, 8, 16] {
+        let labels = Layout {
+            labels_only: true,
+            ..plan(parts, 0)
+        };
+        let (rows, trades) = wire(72, &labels)?;
+        assert_eq!(rows, flat);
+        assert_eq!(stats.accepted, trades.accepted);
+        validate(&rows, &labels)?;
+        assert!(
+            wire(
+                72,
+                &Layout {
+                    bridges: 1,
+                    ..labels
+                }
+            )
+            .is_err()
+        );
+        let (_, stats) = wire(72, &plan(parts, 3))?;
+        assert_eq!(stats.proposed, 8 * (K - 3) * INNER);
+    }
+    let regular = Layout {
+        regular: true,
+        ..plan(2, 1)
+    };
+    assert_eq!(wire(72, &regular)?.1.proposed, 0);
+    Ok(())
+}
+
+#[test]
 fn transduction_and_motor_contacts_are_balanced() {
     let eye = eyes(1);
     let mut counts = [0; EYE];

@@ -49,6 +49,9 @@ pub struct Layout {
     pub tissue: Vec<Tissue>,
     #[serde(default)]
     pub regular: bool,
+    /// Partition observations only, leaving the single-part circuit exactly intact.
+    #[serde(default)]
+    pub labels_only: bool,
 }
 
 impl Layout {
@@ -57,6 +60,11 @@ impl Layout {
             || self.bridges > 6
             || (self.parts == 1 && self.bridges > 0)
             || (self.route == Route::Pairs && self.parts % 2 != 0)
+            || (self.labels_only
+                && (self.bridges != 0
+                    || !self.tissue.is_empty()
+                    || self.route != Route::Ring
+                    || self.regular))
             || !matches!(self.tissue.len(), 0 | 1) && self.tissue.len() != self.parts
         {
             return Err("unsupported partition, route or tissue list".into());
@@ -166,7 +174,7 @@ fn shifts(rng: &mut Draw, width: usize, same: bool, slot: usize, used: &[usize])
     Ok(offsets[rng.index(offsets.len())])
 }
 
-fn trade(rows: &mut [Row], a: (usize, usize), b: (usize, usize)) {
+fn trade(rows: &mut [Row], a: (usize, usize), b: (usize, usize)) -> bool {
     let (u, i) = a;
     let (v, j) = b;
     let (x, y) = (rows[u][i], rows[v][j]);
@@ -179,11 +187,34 @@ fn trade(rows: &mut [Row], a: (usize, usize), b: (usize, usize)) {
     {
         rows[u][i] = y;
         rows[v][j] = x;
+        return true;
     }
+    false
 }
 
+#[derive(Default, Debug, Serialize)]
+pub struct Trades {
+    pub proposed: usize,
+    pub accepted: usize,
+}
+
+#[cfg(test)]
 pub fn recurrent(seed: u64, layout: &Layout) -> Result<Vec<Row>> {
+    Ok(wire(seed, layout)?.0)
+}
+
+pub fn wire(seed: u64, layout: &Layout) -> Result<(Vec<Row>, Trades)> {
     let width = layout.width()?;
+    if layout.labels_only {
+        return wire(
+            seed,
+            &Layout {
+                parts: 1,
+                ..Layout::default()
+            },
+        );
+    }
+    let mut stats = Trades::default();
     let local = K - layout.bridges;
     let mut rows = vec![[INNER; K]; INNER];
     for p in 0..layout.parts {
@@ -224,17 +255,27 @@ pub fn recurrent(seed: u64, layout: &Layout) -> Result<Vec<Row>> {
                 for _ in 0..(8 * choices.len()) {
                     let a = choices[rng.index(choices.len())];
                     let b = choices[rng.index(choices.len())];
-                    trade(&mut rows, a, b);
+                    stats.proposed += 1;
+                    stats.accepted += usize::from(trade(&mut rows, a, b));
                 }
             }
         }
     }
     validate(&rows, layout)?;
-    Ok(rows)
+    Ok((rows, stats))
 }
 
 pub fn validate(rows: &[Row], layout: &Layout) -> Result<()> {
     let width = layout.width()?;
+    if layout.labels_only {
+        return validate(
+            rows,
+            &Layout {
+                parts: 1,
+                ..Layout::default()
+            },
+        );
+    }
     if rows.len() != INNER {
         return Err("invalid tissue size".into());
     }
