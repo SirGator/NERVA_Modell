@@ -14,6 +14,8 @@ use nerva_vm::model::{
     Architecture, HomeostasisScope, KeyboardLayout, Model, ModelConfig, SensorConfig, SensorMode,
     SpikeCoding, Step, WINDOW_US, motor_metaplasticity_config,
 };
+#[path = "observe/open_forks.rs"]
+mod open_forks;
 #[path = "observe/protocol.rs"]
 mod protocol;
 use protocol::{Input, Settings, octant};
@@ -557,6 +559,9 @@ fn start(
 }
 
 fn main() -> Result<()> {
+    if std::env::args_os().nth(1).is_some_and(|arg| arg == "--open-forks") {
+        return open_forks::run();
+    }
     let paths = Checkpoints::parse(std::env::args_os().skip(1))?;
     let mut lines = io::stdin().lock().lines();
     let config: Settings = serde_json::from_str(&lines.next().ok_or("missing settings")??)?;
