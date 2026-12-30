@@ -93,6 +93,17 @@ struct Field {
     edge: BTreeSet<usize>,
 }
 
+#[derive(Debug)]
+struct EdgeReached;
+
+impl std::fmt::Display for EdgeReached {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        out.write_str("predictor spike reaches the edge of the sparse field")
+    }
+}
+
+impl std::error::Error for EdgeReached {}
+
 fn neighbors(a: usize, w: usize, h: usize) -> impl Iterator<Item = usize> {
     let (x, y) = (a % w, a / w);
     (y.saturating_sub(1)..=(y + 1).min(h - 1)).flat_map(move |b| {
@@ -108,7 +119,7 @@ impl Field {
         FIRST + self.pixels.len() * BANK
     }
 
-    fn new(job: &Study, memory: &[(usize, [f32; 2])]) -> Result<Self> {
+    fn new(job: &Study, memory: &[(usize, [f32; 2])], margin: usize) -> Result<Self> {
         let (width, height) = (job.width, job.height);
         let area = width.checked_mul(height).ok_or("oversized plane")?;
         if area == 0
@@ -159,8 +170,19 @@ impl Field {
             }
         }
         let mut field = active.clone();
-        for &p in &active {
-            field.extend(neighbors(p, width, height));
+        for _ in 0..margin {
+            let mut next = BTreeSet::new();
+            for &p in &active {
+                for other in neighbors(p, width, height) {
+                    if field.insert(other) {
+                        next.insert(other);
+                    }
+                }
+            }
+            active = next;
+            if active.is_empty() {
+                break;
+            }
         }
         let pixels: Vec<_> = field.into_iter().collect();
         let edge = if job.settings.spread.is_some() {
@@ -199,7 +221,7 @@ impl Field {
                 continue;
             }
             if (cell - FIRST) % BANK < 2 && self.edge.contains(&((cell - FIRST) / BANK)) {
-                return Err("predictor spike reaches the edge of the sparse field".into());
+                return Err(EdgeReached.into());
             }
             if (cell - FIRST) % BANK < RESIDUAL {
                 continue;
@@ -365,11 +387,29 @@ pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
         Some(_) => return Err("incompatible prediction field or settings".into()),
         None => vec![],
     };
-    let field = Field::new(&study, &memory)?;
+    // At an allocation boundary a spike may have omitted destinations.
+    // Discard the whole attempt, including all learning. A wider silent
+    // margin is the only change. No guessed completion enters the network.
+    let mut margin = 1;
+    loop {
+        let field = Field::new(&study, &memory, margin)?;
+        match attempt(&study, files, &memory, field) {
+            Err(e) if e.is::<EdgeReached>() => margin *= 2,
+            other => return other,
+        }
+    }
+}
+
+fn attempt(
+    study: &Study,
+    files: &Files,
+    memory: &[(usize, [f32; 2])],
+    field: Field,
+) -> Result<Value> {
     let mut sim = graph::build(&field, &study.settings)?;
     if !memory.is_empty() {
         let mut changes = Vec::with_capacity(2 * memory.len());
-        for (p, pair) in memory {
+        for &(p, pair) in memory {
             let first = 2 * ((field.offsets[&p] - FIRST) / BANK);
             for (j, w) in pair.into_iter().enumerate() {
                 changes.push((SynapseId((first + j) as u64), Weight::new(w)?));
@@ -420,8 +460,8 @@ pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
         files.write(
             TAG,
             &Snapshot {
-                dimensions,
-                settings,
+                dimensions: [study.width, study.height],
+                settings: serde_json::to_vec(&study.settings)?,
                 memory,
             },
         )?;

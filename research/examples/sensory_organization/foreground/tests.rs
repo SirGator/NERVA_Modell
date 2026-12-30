@@ -220,6 +220,27 @@ fn alignment_follows_a_new_displacement_at_every_presentation() -> Result<()> {
 }
 
 #[test]
+fn reaching_the_boundary_restarts_from_the_same_initial_weights() -> Result<()> {
+    let rows = json!([
+        [16, [255, 255, 255]],
+        [17, [255, 255, 255]],
+        [18, [255, 255, 255]],
+        [23, [255, 255, 255]],
+        [30, [255, 255, 255]],
+        [0, [-255, -255, -255]]
+    ]);
+    let item = json!({"width":7,"height":7,"exposure":[rows],"tests":[rows],
+        "settings":{"rate":0.3,"threshold":48,"onset":{"minimum":1,"both":true},
+                    "spread":{"strength":0.049,"probe":0.049,"delay":30},
+                    "direct":0.7,"neighbor":0.0,"feedback":"subtract"}});
+    let job: Study = serde_json::from_value(item.clone())?;
+    let trial = |r| attempt(&job, &Files::default(), &[], Field::new(&job, &[], r)?);
+    assert!(trial(1).unwrap_err().is::<EdgeReached>());
+    assert_eq!(trial(2)?, run(serde_json::from_value(item)?)?);
+    Ok(())
+}
+
+#[test]
 fn restored_predictions_follow_physical_addresses_across_new_test_fields() -> Result<()> {
     let path = crate::state::scratch("field");
     let save = Files {
