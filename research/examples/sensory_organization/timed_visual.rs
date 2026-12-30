@@ -2,6 +2,7 @@
 //! At test the complete input consists of electrode addresses and timestamps.
 mod budget;
 mod clock;
+mod exchange;
 mod graph;
 mod onset;
 mod regulator;
@@ -158,6 +159,8 @@ pub(super) struct Study {
     probes: Vec<Probe>,
     // Applied only to a disposable copy after the final lesson.
     retrieval: Option<budget::Caps>,
+    // Diagnostic only. Donor and recipient share every visual stimulus.
+    exchange: Option<exchange::Plan>,
     // Absolute completed lesson counts before the terminal measurement.
     #[serde(default)]
     observe: Vec<usize>,
@@ -171,11 +174,17 @@ struct Trace {
     changes: Vec<u32>,
 }
 
+#[derive(Clone, Copy)]
+struct Demonstration {
+    effect: Option<usize>,
+    frozen: bool,
+}
+
 fn episode(
     sim: &mut Brain,
     step: usize,
     input: Stimulus<'_>,
-    lesson: Option<&Lesson>,
+    lesson: Option<Demonstration>,
 ) -> Result<Trace> {
     let events = input.events()?;
     let origin = step as u64 * WINDOW;
@@ -380,10 +389,45 @@ struct Reading {
     tests: Vec<Trace>,
 }
 
+fn practice(
+    sim: &mut Brain,
+    step: usize,
+    q: &Lesson,
+    effect: Option<usize>,
+    maintenance: Option<(usize, &budget::Pools)>,
+) -> Result<(Trace, Option<budget::Boundary>)> {
+    let input = Stimulus {
+        cue: &q.cue,
+        second: &q.second,
+        frames: &q.frames,
+        after: q.after,
+        stagger: 0,
+    };
+    let demo = Demonstration {
+        effect,
+        frozen: q.frozen,
+    };
+    let trace = episode(sim, step, input, Some(demo))?;
+    let boundary = if let Some((every, pools)) = maintenance
+        && !q.frozen
+        && (step + 1).is_multiple_of(every)
+    {
+        Some(pools.apply(sim, step + 1)?)
+    } else {
+        None
+    };
+    Ok((trace, boundary))
+}
+
 pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
     if study.probes.is_empty() && files.save.is_none() {
         return Err("empty visual test".into());
     }
+    let mut donor = study
+        .exchange
+        .as_ref()
+        .map(|p| p.prepare(&study, files))
+        .transpose()?;
     let mut state = Snapshot::start(&study, files)?;
     if (state.step as u64)
         .checked_add(study.lessons.len() as u64)
@@ -410,6 +454,8 @@ pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
         .map(|p| p.caps.prepare(&state.sim))
         .transpose()?;
     let mut boundaries = Vec::new();
+    let policy = maintenance.map(|p| p.every).zip(limits.as_ref());
+    let mut extra = serde_json::Map::new();
     for q in &study.lessons {
         if study.observe.get(readings.len()) == Some(&state.step) {
             readings.push(Reading {
@@ -418,24 +464,20 @@ pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
                 tests: test_panel(&state.sim, state.step, &study.probes)?,
             });
         }
-        let input = Stimulus {
-            cue: &q.cue,
-            second: &q.second,
-            frames: &q.frames,
-            after: q.after,
-            stagger: 0,
-        };
-        training.push(episode(&mut state.sim, state.step, input, Some(q))?);
-        state.step += 1;
-        if let (Some(m), Some(pools)) = (maintenance, &limits)
-            && !q.frozen
-            && state.step.is_multiple_of(m.every)
+        let (trace, boundary) = practice(&mut state.sim, state.step, q, q.effect, policy)?;
+        training.push(trace);
+        boundaries.extend(boundary);
+        if let (Some(plan), Some(other)) = (&study.exchange, &mut donor)
+            && let Some(&effect) = plan.effects.get(state.step)
         {
-            boundaries.push(pools.apply(&mut state.sim, state.step)?);
+            practice(other, state.step, q, effect, policy)?;
+            if state.step + 1 == plan.effects.len() {
+                extra.insert("exchange".into(), plan.apply(&mut state.sim, other)?);
+            }
         }
+        state.step += 1;
     }
     let weights = learned(&state.sim)?;
-    let mut extra = serde_json::Map::new();
     if !readings.is_empty() {
         extra.insert("trajectory".to_string(), serde_json::to_value(readings)?);
     }

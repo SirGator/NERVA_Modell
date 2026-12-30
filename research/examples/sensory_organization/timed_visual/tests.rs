@@ -28,6 +28,57 @@ fn original_spikes(t: &Value) -> Vec<(u64, u64)> {
 }
 
 #[test]
+fn exchanging_a_projection_only_moves_the_selected_learned_weights() -> Result<()> {
+    let mut cfg = regulated();
+    cfg["regulator"]["practice"] = json!({"strength":0.44,"delay":7400});
+    cfg["support"] = json!(0.92);
+    cfg["maintenance"] = json!({"every":1,"caps":{"gate":1.075,"motor":0.5,"prediction":1.0}});
+    let q: Vec<_> = (0..24).collect();
+    let a: Vec<_> = (24..48).collect();
+    let task = |effect: Option<usize>| {
+        let lesson = json!({"cue":q,"frames":[{"at":2400,"cue":a}],"effect":effect});
+        json!({"seed":31,"timed_visual":cfg,"lessons":vec![lesson;17],
+            "probes":[{"cue":q,"frames":[{"at":2400,"cue":a}]}],"observe":[5,16]})
+    };
+    let original = run(serde_json::from_value(task(None))?)?;
+    let other = run(serde_json::from_value(task(Some(1)))?)?;
+    let before = &original["trajectory"][1]["weights"];
+    let source = &other["trajectory"][1]["weights"];
+    for mode in 1..8 {
+        let mut job = task(None);
+        job["exchange"] = json!({"effects":vec![Some(1);16],"gate":mode&1!=0,
+            "motor":mode&2!=0,"prediction":mode&4!=0});
+        let out = run(serde_json::from_value(job)?)?;
+        assert_eq!(out["trajectory"][0], original["trajectory"][0]);
+        assert_eq!(out["exchange"]["before"], *before);
+        assert_eq!(out["exchange"]["source"], *source);
+        for i in 0..3 {
+            assert_ne!(before[i], source[i]);
+            let take = mode & (1 << i) != 0;
+            let donor = if take { source } else { before };
+            assert_eq!(out["trajectory"][1]["weights"][i], donor[i]);
+            assert_eq!(out["exchange"]["changed"][i].as_u64().unwrap() > 0, take);
+        }
+        for i in 0..16 {
+            assert_eq!(out["training"][i], original["training"][i]);
+            assert_eq!(out["boundaries"][i], original["boundaries"][i]);
+        }
+    }
+    let mut sham = task(None);
+    sham["exchange"] =
+        json!({"effects":vec![None::<usize>;16],"gate":true,"motor":true,"prediction":true});
+    let mut control = run(serde_json::from_value(sham.clone())?)?;
+    assert_eq!(control["exchange"]["changed"], json!([0, 0, 0]));
+    control.as_object_mut().unwrap().remove("exchange");
+    assert_eq!(control, original);
+    for bad in [vec![], vec![1; 18], vec![4]] {
+        sham["exchange"]["effects"] = json!(bad);
+        assert!(run(serde_json::from_value(sham.clone())?).is_err());
+    }
+    Ok(())
+}
+
+#[test]
 fn timing_tissue_learns_without_a_path_from_the_demonstration() -> Result<()> {
     let mut cfg = clocked();
     cfg["clock"]["threshold"] = json!(90.);
