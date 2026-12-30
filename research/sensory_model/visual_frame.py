@@ -38,7 +38,7 @@ def tasks():
     yield from product(SEEDS, GROUPS, MODES)
 
 
-def launch(binary, image, task):
+def launch(binary, image, task, *, compact=False):
     seed, layout, mode = task
     args = [
         binary.resolve(),
@@ -51,19 +51,19 @@ def launch(binary, image, task):
         str(seed),
         "--learning-rule",
         MODES[mode],
-        "--learning-audit",
+        "--learning-summary" if compact else "--learning-audit",
         *GROUPS[layout],
     ]
     model = json.loads(subprocess.check_output(args))
     return {"seed": seed, "layout": layout, "mode": mode, "model": model}
 
 
-def simulate(binary, jobs):
+def simulate(binary, jobs, *, compact=False):
     with TemporaryDirectory(prefix="nerva-frame-") as root:
         image = Path(root) / "first.ppm"
         image.write_bytes(stimulus())
         with ThreadPoolExecutor(max_workers=jobs) as pool:
-            yield from pool.map(lambda task: launch(binary, image, task), tasks())
+            yield from pool.map(lambda task: launch(binary, image, task, compact=compact), tasks())
 
 
 def read(path):

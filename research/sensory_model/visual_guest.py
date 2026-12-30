@@ -38,7 +38,7 @@ CONDITIONS = {
 }
 
 
-def simulate(binary, directory, jobs=1):
+def simulate(binary, directory, jobs=1, *, summaries=False):
     """Use only the disposable smoke guest. Each condition gets a new directory."""
     if not binary.is_file():
         raise ValueError(
@@ -48,6 +48,8 @@ def simulate(binary, directory, jobs=1):
 
     def run(name):
         options = CONDITIONS[name]
+        if summaries and name != "untapped":
+            options += ("--learning-summary",)
         dest = directory / name
         subprocess.run(
             [

@@ -103,6 +103,11 @@ ein Lernsignal. Auch dann zeigt der gewöhnliche Zähler null
 Gewichtsänderungen. Die beiden Ursachen lassen sich erst mit
 der zusätzlichen Beobachtung trennen.
 
+Die [Prüfung der speicherbaren Gewichtsschritte](visual_spacing.md)
+zeigt, dass selbst bei ungedämpfter Addition jeder einzelne
+Beitrag zu klein gewesen wäre. Der größte erreichte rund
+90,05 Prozent der jeweiligen Rundungsschwelle.
+
 ## Auswerten oder wiederholen
 
 Der erste Aufruf aus `NERVA_Modell/research` verwendet nur das

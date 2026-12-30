@@ -66,6 +66,11 @@ Gewichtsänderungen allein nicht unterscheiden. Dafür enthält
 `--learning-audit` die Signal- und Beitragszählungen sowie den
 Restbetrag je Kontakt.
 
+Mit der [Kurzdiagnose](visual_spacing.md) des regulären Modells
+haben wir den Abstand zum nächsten speicherbaren Gewicht geprüft.
+Alle 34.154.622 Einzelbeiträge der neuen Starts lagen unter der
+jeweiligen Rundungsschwelle.
+
 ## Wie die Einzelmessung zum Gast passt
 
 Für den bekannten Start 42 wiederholt `nerva-vm probe` die erste
