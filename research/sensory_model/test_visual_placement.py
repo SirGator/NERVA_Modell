@@ -1,16 +1,67 @@
 """Cross the native VM, sensory rates and independent projection and action checks."""
 
 from copy import deepcopy
+from pathlib import Path
 from unittest import TestCase, skipUnless
 
 from . import audit_visual_placement as audit
 from . import visual_placement as study
+from .__main__ import execute, setup
 from .model import executable
+from .placement_demo import evaluate
 
 BINARY = executable().with_name("visual_placement")
 
 
 class Placement(TestCase):
+    def test_command_validates_before_starting_the_vm(self):
+        args = setup().parse_args(["placement", "--vm-binary", "absent-placement-binary"])
+        with self.assertRaisesRegex(ValueError, "sensory_model.build"):
+            execute(args)
+        for kwargs in (
+            {"architecture": "automatic"},
+            {"letter": "im"},
+            {"letter": ""},
+            {"view": "new"},
+        ):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                evaluate(Path(__file__), 31620, **kwargs)
+        for n in (-1, 2**64, True, 1.5):
+            with self.subTest(seed=n), self.assertRaises(ValueError):
+                evaluate(Path(__file__), n)
+
+    @skipUnless(BINARY.is_file(), "build visual_placement first")
+    def test_command_reproduces_held_out_start_and_sample(self):
+        from sensory_organization.trials import read
+
+        args = setup().parse_args(
+            [
+                "placement",
+                "--vm-binary",
+                str(BINARY),
+                "--architecture",
+                "hippocampal",
+                "--letter",
+                "i",
+                "--view",
+                "bold",
+            ]
+        )
+        result = execute(args)
+        self.assertEqual(list(result["profiles"]), ["hippocampal"])
+        expected = read(Path(__file__).parent / "results/visual-placement-estimates.json.gz")
+        observed = result["profiles"]["hippocampal"]
+        self.assertEqual(observed["counts"], expected["starts"]["31620"]["hippocampal"])
+        self.assertEqual(
+            observed["sample"]["learned"]["reference"],
+            {
+                "changed_contacts": 0,
+                "core_spikes": 111,
+                "motor_spikes": 69,
+                "keys": [58, 70, 72, 77, 26],
+            },
+        )
+
     def test_registered_graph_and_lessons(self):
         self.assertEqual(study.SEEDS, list(audit.SEEDS))
         for seed in study.SEEDS:

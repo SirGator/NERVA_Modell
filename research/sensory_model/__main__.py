@@ -11,6 +11,7 @@ from sensory_organization.trials import NOVEL, targets
 from .fragments import CHALLENGES, INTERRUPTED
 from .memory_demo import evaluate
 from .model import Model, executable
+from .placement_demo import evaluate as placement
 from .practice_order import SCHEDULES
 from .questions import PAIRS, PROFILES
 from .recall_demo import evaluate as recall
@@ -34,6 +35,8 @@ from .timing_tissue import (
     SHAPES,
     TimingTissue,
 )
+from .visual_placement import SIGNS as VM_SIGNS
+from .visual_placement import VIEWS as VM_VIEWS
 
 
 def read(path):
@@ -46,6 +49,22 @@ def setup():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--binary", type=Path, default=executable(), help="Pfad zu sensory_organization")
     commands = p.add_subparsers(dest="action", required=True)
+    vm = commands.add_parser("placement", help="Gewichte am regulären visuellen Modell vergleichen")
+    vm.add_argument("--seed", type=int, default=31620)
+    vm.add_argument("--architecture", choices=("cortical", "hippocampal", "both"), default="both")
+    vm.add_argument(
+        "--view",
+        choices=VM_VIEWS,
+        default="bold",
+        help="Ansicht für das zusätzliche Einzelbeispiel",
+    )
+    vm.add_argument(
+        "--letter",
+        choices=tuple(VM_SIGNS),
+        default="i",
+        help="Zeichen für das zusätzliche Einzelbeispiel",
+    )
+    vm.add_argument("--vm-binary", type=Path, help="Pfad zum Programm visual_placement")
     test = commands.add_parser(
         "recall", help="Alte Antworten nach zwei entgegengesetzten Vorgeschichten prüfen"
     )
@@ -318,6 +337,14 @@ def tissue(args):
 
 
 def execute(args):
+    if args.action == "placement":
+        return placement(
+            args.vm_binary or args.binary.with_name("visual_placement"),
+            args.seed,
+            architecture=args.architecture,
+            view=args.view,
+            letter=args.letter,
+        )
     if args.action == "recall":
         return recall(
             args.binary,
