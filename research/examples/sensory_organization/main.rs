@@ -237,7 +237,10 @@ fn main() -> Result<()> {
     let files = state::Files::parse(args)?;
     let mode = match mode.as_deref().and_then(|v| v.to_str()) {
         None if mode.is_none() => None,
-        Some(s @ ("--timed-visual" | "--foreground")) => Some(s),
+        Some("--coupled") if files.save.is_some() || files.load.is_some() => {
+            return Err("coupled studies do not accept checkpoints".into());
+        }
+        Some(s @ ("--timed-visual" | "--foreground" | "--coupled")) => Some(s),
         _ => return Err("unknown sensory study".into()),
     };
     let mut stdout = io::BufWriter::new(io::stdout().lock());
@@ -250,6 +253,7 @@ fn main() -> Result<()> {
         let line = line?;
         let value = match mode {
             Some("--timed-visual") => timed_visual::evaluate(serde_json::from_str(&line)?, &files)?,
+            Some("--coupled") => timed_visual::coupled::evaluate(serde_json::from_str(&line)?)?,
             Some("--foreground") => foreground::evaluate(serde_json::from_str(&line)?, &files)?,
             _ => run(serde_json::from_str(&line)?)?,
         };

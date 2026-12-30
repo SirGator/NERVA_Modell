@@ -2,6 +2,7 @@
 //! At test the complete input consists of electrode addresses and timestamps.
 mod budget;
 mod clock;
+pub(super) mod coupled;
 mod dual;
 mod exchange;
 mod graph;

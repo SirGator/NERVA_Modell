@@ -12,6 +12,7 @@ use crate::{
     engine::{Brain, WINDOW, weights},
     layout::{ACTIONS, CELLS, CONTACTS, EYE, OUTPUT, Row},
 };
+pub(crate) use graph::bundled_relays;
 use graph::{COPY, EDGES, PREDICT_START, RELAY, SCENE, SENSE, TOTAL, TRIGGER};
 use nerva::{
     core::{NeuronId, SimTime},

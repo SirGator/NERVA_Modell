@@ -95,6 +95,26 @@ fn timings(seed: u64, inputs: &[[usize; 22]], timing: Option<RelayTiming>) -> Ve
     times
 }
 
+/// Reuse the bundled forecast projection in a larger graph. Draw the delays
+/// in the original coordinates before shifting the two input populations.
+pub(crate) fn bundled_relays(
+    seed: u64,
+    scene: usize,
+    split: bool,
+) -> impl Iterator<Item = ([usize; 22], [u64; 6])> {
+    let inputs = wiring(seed, true, 0);
+    let timing = if split {
+        RelayTiming::Split
+    } else {
+        RelayTiming::Mixed
+    };
+    let delays = timings(seed, &inputs, Some(timing));
+    inputs
+        .into_iter()
+        .zip(delays)
+        .map(move |(row, times)| (row.map(|source| scene + (source - SCENE)), times))
+}
+
 pub(super) fn copy_contacts(sim: &Brain) -> Result<Value> {
     let mut out = Vec::new();
     for target in 0..SENSE - RELAY {
