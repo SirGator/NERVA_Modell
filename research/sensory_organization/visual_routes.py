@@ -1,12 +1,26 @@
-"""Identify the presynaptic visual field for each of the 4,096 motor contacts."""
+"""Identify the presynaptic field for each visual, predictive and motor contact."""
 
 from .audit_draw import Draw
 
 
 def routes(seed, dual):
+    return partition(seed ^ 0x5D84FCEA, dual)
+
+
+def questions(seed, dual):
+    if not dual or "questions" not in dual:
+        return None
+    settings = dual["questions"]
+    selection = partition(seed ^ 0xD8434A61, settings)
+    if not settings["opposite"]:
+        return selection, selection
+    return selection, tuple(tuple(not v for v in row) for row in selection)
+
+
+def partition(key, dual):
     if dual["routing"] not in ("mixed", "blocks", "interleaved", "segregated"):
         raise ValueError("unapproved dual field layout")
-    rng = Draw(seed ^ 0x5D84FCEA)
+    rng = Draw(key)
     rows = []
     for _ in range(4):
         order = list(range(128))

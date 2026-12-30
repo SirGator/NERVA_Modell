@@ -77,7 +77,7 @@ fn neurons(seed: u64, cfg: &Settings) -> Result<Network> {
     Ok(net)
 }
 
-fn gate(net: &mut Network, seed: u64, cfg: &Settings) -> Result<()> {
+fn gate(net: &mut Network, seed: u64, cfg: &Settings, first: usize) -> Result<()> {
     // Each electrode excites eight burst detectors. A detector has 32 distinct
     // visual contacts. They respond to any sufficiently occupied field.
     let mut rng = Draw(seed ^ 0x1030_043a);
@@ -91,11 +91,8 @@ fn gate(net: &mut Network, seed: u64, cfg: &Settings) -> Result<()> {
     if net.synapse_count() != QUESTION.start {
         return Err("wrong burst budget".into());
     }
-    for dst in GATE..RELAY {
-        for src in 0..EYE {
-            connect(net, src, dst, 0.0001, 7300, cfg.learn_gate)?;
-        }
-    }
+    let rows = cfg.dual.and_then(|d| d.inputs(seed, first, false));
+    questions(net, GATE, cfg.learn_gate, rows.as_ref())?;
     if net.synapse_count() != QUESTION.end {
         return Err("wrong question budget".into());
     }
@@ -117,6 +114,21 @@ fn gate(net: &mut Network, seed: u64, cfg: &Settings) -> Result<()> {
             // All 32 demonstration cells have the same weight. There is no
             // direct contact specifying an early or late movement.
             connect(net, src, dst, cfg.support / 8., 1200, false)?;
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn questions(
+    net: &mut Network,
+    start: usize,
+    plastic: bool,
+    rows: Option<&dual::Sources>,
+) -> Result<()> {
+    for dst in start..start + 32 {
+        for i in 0..EYE {
+            let src = rows.map_or(i, |r| r[(dst - start) % POOL][i]);
+            connect(net, src, dst, 0.0001, 7300, plastic)?;
         }
     }
     Ok(())
@@ -190,13 +202,14 @@ pub(super) fn build(seed: u64, cfg: &Settings) -> Result<Brain> {
     if cfg.dual.is_some() {
         dual::append(&mut net)?;
     }
-    gate(&mut net, seed, cfg)?;
+    gate(&mut net, seed, cfg, first)?;
     relay(&mut net, cfg, seed, first)?;
     if net.synapse_count() != CONTACTS {
         return Err("unexpected timing budget".into());
     }
     if let Some(region) = &cfg.regulator {
-        region.wire(&mut net)?;
+        let rows = cfg.dual.and_then(|d| d.inputs(seed, first, true));
+        region.wire(&mut net, rows.as_ref())?;
     }
     if cfg.dual.is_some() {
         transmit(&mut net, cfg, first, first + EYE, first + 3 * EYE)?;

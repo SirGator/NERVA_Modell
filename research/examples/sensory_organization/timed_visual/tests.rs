@@ -74,6 +74,80 @@ fn two_fields_split_every_motor_target_pair_without_creating_plastic_contacts() 
 }
 
 #[test]
+fn both_fields_can_share_selection_and_prediction_at_fixed_degree() -> Result<()> {
+    for routing in ["segregated", "mixed", "blocks", "interleaved"] {
+        for opposite in [false, true] {
+            let mut cfg = regulated();
+            cfg["dual"] = json!({"routing":"mixed","reverse":false,
+                "questions":{"routing":routing,"reverse":true,"opposite":opposite}});
+            let sim = graph::build(41, &serde_json::from_value(cfg)?)?;
+            let net = sim.network();
+            assert_eq!(net.neuron_count(), 1187);
+            assert_eq!(net.synapse_count(), 24768);
+            let mut counts = [0; 2 * EYE];
+            for (g, p) in graph::QUESTION.zip(regulator::WEIGHTS) {
+                let i = g - graph::QUESTION.start;
+                let mut from = [0; 2];
+                for (j, id) in [g, p].into_iter().enumerate() {
+                    let edge = net.synapse(SynapseId(id as u64)).unwrap();
+                    assert!(edge.is_plastic());
+                    assert_eq!(edge.post().0 as usize, [GATE, CELLS][j] + i / EYE);
+                    let source = edge.pre().0 as usize;
+                    let other = usize::from(source >= regulator::SIZE);
+                    assert_eq!(source, i % EYE + other * regulator::SIZE);
+                    counts[other * EYE + i % EYE] += 1;
+                    from[j] = other;
+                }
+                assert_eq!(from[0] != from[1], opposite);
+            }
+            assert_eq!(counts, [32; 2 * EYE]);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn balanced_field_budgets_are_applied_at_each_actual_physical_question_source() -> Result<()> {
+    let mut cfg = regulated();
+    cfg["dual"] = json!({"routing":"segregated","reverse":true,
+        "questions":{"routing":"mixed","reverse":true,"opposite":true}});
+    cfg["maintenance"] = json!({"every":1,"caps":{"question":0.012,"motor":0.5}});
+    let field: Vec<_> = (0..24).chain(EYE + 48..EYE + 72).collect();
+    let picture: Vec<_> = (48..72).chain(EYE..EYE + 24).collect();
+    let trial = json!({"cue":field,"frames":[{"at":2400,"cue":picture}],"effect":1});
+    let mut req = json!({"seed":31,"timed_visual":cfg,"lessons":vec![trial;16],
+        "retrieval":{"question":0.007},"probes":[{"cue":field},{"cue":[]}]});
+    let out = run(serde_json::from_value(req.clone())?)?;
+    let sim = graph::build(31, &serde_json::from_value(cfg)?)?;
+    assert_eq!(out["boundaries"][15]["cells"], json!(288));
+    assert_eq!(out["retrieval"]["boundary"]["cells"], json!(256));
+    assert!(out["retrieval"]["boundary"]["limited"].as_u64().unwrap() > 0);
+    for (record, cap) in [(&out, 0.012), (&out["retrieval"], 0.007)] {
+        let mut totals = [0.; 2 * EYE];
+        for (ids, pool) in [(graph::QUESTION, 0), (regulator::WEIGHTS, 2)] {
+            for (i, id) in ids.enumerate() {
+                let neuron = sim.network().synapse(SynapseId(id as u64)).unwrap().pre().0 as usize;
+                let index = if neuron >= regulator::SIZE {
+                    EYE + neuron - regulator::SIZE
+                } else {
+                    neuron
+                };
+                totals[index] += record["weights"][pool][i].as_f64().unwrap();
+            }
+        }
+        for (i, v) in totals.iter().enumerate() {
+            assert!(*v <= cap + 1e-8);
+            if field.contains(&i) {
+                assert!(*v > 0.00321);
+            }
+        }
+    }
+    req["retrieval"]["question"] = json!(33.);
+    assert!(run(serde_json::from_value(req)?).is_err());
+    Ok(())
+}
+
+#[test]
 fn duplicate_inputs_preserve_the_entire_learned_response_with_or_without_a_clock() -> Result<()> {
     let mut onset = clocked();
     onset["clock"]["threshold"] = json!(90.);
@@ -99,6 +173,13 @@ fn duplicate_inputs_preserve_the_entire_learned_response_with_or_without_a_clock
         };
         let single = run(serde_json::from_value(request(false))?)?;
         let double = run(serde_json::from_value(request(true))?)?;
+        let mut mixed = request(true);
+        mixed["timed_visual"]["dual"]["questions"] =
+            json!({"routing":"mixed","reverse":false,"opposite":true});
+        let shared = run(serde_json::from_value(mixed)?)?;
+        for k in ["weights", "boundaries", "training", "tests"] {
+            assert_eq!(shared[k], double[k]);
+        }
         assert_eq!(single["weights"], double["weights"]);
         assert_eq!(single["boundaries"], double["boundaries"]);
         assert_eq!(

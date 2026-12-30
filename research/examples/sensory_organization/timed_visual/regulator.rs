@@ -1,7 +1,7 @@
 //! A learned prediction of relative activity in the two gate populations.
 //! The existing motor primer suppresses direct visual recruitment during
 //! practice. Only collaterals from local excitatory gates can then teach.
-use super::{CELLS, EYE, GATE, MOTOR, Result, graph};
+use super::{CELLS, GATE, MOTOR, Result, dual, graph};
 use crate::engine::connect;
 use nerva::{
     config::NeuronConfig,
@@ -100,14 +100,10 @@ impl Settings {
         Ok(())
     }
 
-    pub(super) fn wire(&self, net: &mut Network) -> Result<()> {
+    pub(super) fn wire(&self, net: &mut Network, questions: Option<&dual::Sources>) -> Result<()> {
         // No contact from any teaching cell to this area. Every image
         // uses the same delay line. Training and test graphs are identical.
-        for dst in CELLS..DIFFERENCE {
-            for src in 0..EYE {
-                connect(net, src, dst, 0.0001, 7300, self.learn)?;
-            }
-        }
+        graph::questions(net, CELLS, self.learn, questions)?;
         for i in 0..32 {
             let dst = CELLS + i;
             let group = i / 16;

@@ -62,7 +62,7 @@ def job(seed, w, spec):
     return request
 
 
-def verify_caps(weights, caps, sources=None):
+def verify_caps(weights, caps, sources=None, questions=None):
     if not caps or set(caps) - {*GROUPS, "code", "question"}:
         raise ValueError("invalid contact limit")
     if len(weights) != 3:
@@ -74,10 +74,14 @@ def verify_caps(weights, caps, sources=None):
             sum(values[i : i + 128]) > caps[group] + 1e-6 for i in range(0, 4096, 128)
         ):
             raise ValueError("unsatisfied local budget")
-    if "question" in caps and any(
-        sum(sum(weights[k][i::128]) for k in (0, 2)) > caps["question"] + 1e-6 for i in range(128)
-    ):
-        raise ValueError("unsatisfied question output budget")
+    if "question" in caps:
+        for i in range(128):
+            sums = [0.0, 0.0]
+            for idx, k in enumerate((0, 2)):
+                for j, w in enumerate(weights[k][i::128]):
+                    sums[0 if questions is None else int(questions[idx][i][j])] += w
+            if max(sums) > caps["question"] + 1e-6:
+                raise ValueError("unsatisfied question output budget")
     if "code" in caps:
         for i in range(128):
             sums = [0.0, 0.0]
@@ -87,12 +91,15 @@ def verify_caps(weights, caps, sources=None):
                 raise ValueError("unsatisfied motor output budget")
 
 
-def check_boundary(report, step, caps, sources=None):
+def check_boundary(report, step, caps, sources=None, questions=None):
     code_cells = 128 if sources is None else 256
+    question_cells = 128 if questions is None else 256
     if (
         report["step"] != step
         or report["cells"]
-        != 32 * len(caps) + (code_cells - 32) * ("code" in caps) + 96 * ("question" in caps)
+        != 32 * len(caps)
+        + (code_cells - 32) * ("code" in caps)
+        + (question_cells - 32) * ("question" in caps)
         or not 0 <= report["limited"] <= report["cells"]
         or not report["limited"] <= report["changed"] <= 128 * report["limited"]
         or not 0 <= report["removed"] <= report["changed"]
@@ -103,10 +110,12 @@ def check_boundary(report, step, caps, sources=None):
 
 def verify_limits(request, data):
     sources = None
+    inputs = None
     if dual := request["timed_visual"].get("dual"):
-        from sensory_organization.visual_routes import routes
+        from sensory_organization.visual_routes import questions, routes
 
         sources = routes(request["seed"], dual)
+        inputs = questions(request["seed"], dual)
     maintenance = request["timed_visual"].get("maintenance")
     n = 5 if "onset" in request["timed_visual"].get("clock", {}) else 3
     if len(data["weights"]) != n:
@@ -123,17 +132,17 @@ def verify_limits(request, data):
             if i % maintenance["every"] == 0 and not x["frozen"]
         ]
         for step, rep in zip(steps, data["boundaries"], strict=True):
-            check_boundary(rep, step, maintenance["caps"], sources)
+            check_boundary(rep, step, maintenance["caps"], sources, inputs)
         if steps and steps[-1] == count:
-            verify_caps(data["weights"][:3], maintenance["caps"], sources)
+            verify_caps(data["weights"][:3], maintenance["caps"], sources, inputs)
     if "retrieval" in request:
         extra = data["retrieval"]
         if extra["caps"] != request["retrieval"]:
             raise ValueError("wrong retrieval treatment")
         if extra["weights"][3:] != data["weights"][3:]:
             raise ValueError("budget changed the timing circuit")
-        verify_caps(extra["weights"][:3], extra["caps"], sources)
-        check_boundary(extra["boundary"], count, extra["caps"], sources)
+        verify_caps(extra["weights"][:3], extra["caps"], sources, inputs)
+        check_boundary(extra["boundary"], count, extra["caps"], sources, inputs)
         for group, orig, new in zip(GROUPS, data["weights"][:3], extra["weights"][:3], strict=True):
             if (
                 group not in extra["caps"]

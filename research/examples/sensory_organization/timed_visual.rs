@@ -496,8 +496,12 @@ pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
     let mut readings = Vec::with_capacity(study.observe.len());
     let mut training = Vec::new();
     let maintenance = study.timed_visual.maintenance;
+    let split = study
+        .timed_visual
+        .dual
+        .is_some_and(|d| d.questions.is_some());
     let limits = maintenance
-        .map(|p| p.caps.prepare(&state.sim))
+        .map(|p| p.caps.prepare(&state.sim, split))
         .transpose()?;
     let mut boundaries = Vec::new();
     let policy = maintenance.map(|p| p.every).zip(limits.as_ref());
@@ -536,7 +540,7 @@ pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
         // The budget is a transaction at rest. No input or teaching
         // event can occur before learning is frozen for the tests.
         copy.set_learning_enabled(true);
-        let report = caps.prepare(&copy)?.apply(&mut copy, state.step)?;
+        let report = caps.prepare(&copy, split)?.apply(&mut copy, state.step)?;
         extra.insert(
             "retrieval".to_string(),
             json!({"caps":caps,"boundary":report,"weights":learned(&copy)?}),

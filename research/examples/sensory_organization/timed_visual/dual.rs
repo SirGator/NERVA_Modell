@@ -28,6 +28,18 @@ enum Routing {
 pub(super) struct Settings {
     routing: Routing,
     reverse: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) questions: Option<Questions>,
+}
+
+/// Divide the existing visual contacts to the selection and prediction
+/// cells between both fields, optionally crossing just the latter.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Questions {
+    routing: Routing,
+    reverse: bool,
+    opposite: bool,
 }
 
 /// Fixed ranges are also used to recognize the physical input addresses in
@@ -82,24 +94,42 @@ pub(super) type Sources = [[usize; EYE]; POOL];
 
 impl Settings {
     pub(super) fn sources(self, seed: u64, first: usize) -> Sources {
-        let mut rng = Draw(seed ^ 0x5d84_fcea);
+        self.routing
+            .sources(seed ^ 0x5d84_fcea, self.reverse, CODE, first + 3 * EYE)
+    }
+
+    pub(super) fn inputs(self, seed: u64, first: usize, prediction: bool) -> Option<Sources> {
+        self.questions.map(|q| {
+            q.routing.sources(
+                seed ^ 0xd843_4a61,
+                q.reverse ^ (prediction && q.opposite),
+                0,
+                first,
+            )
+        })
+    }
+}
+
+impl Routing {
+    fn sources(self, seed: u64, reverse: bool, primary: usize, secondary: usize) -> Sources {
+        let mut rng = Draw(seed);
         let mut inputs = [[0; EYE]; POOL];
         for pair in inputs.as_chunks_mut::<2>().0 {
             let mut ids: Vec<_> = (0..EYE).collect();
-            if matches!(self.routing, Routing::Mixed) {
+            if matches!(self, Routing::Mixed) {
                 rng.shuffle(&mut ids);
             }
             for (j, &i) in ids.iter().enumerate() {
-                let other = match self.routing {
+                let other = match self {
                     Routing::Segregated => false,
                     Routing::Blocks | Routing::Mixed => j >= EYE / 2,
                     Routing::Interleaved => j % 2 == 1,
                 };
                 for (offset, slot) in pair.iter_mut().enumerate() {
-                    let start = if other ^ self.reverse ^ (offset == 1) {
-                        first + 3 * EYE
+                    let start = if other ^ reverse ^ (offset == 1) {
+                        secondary
                     } else {
-                        CODE
+                        primary
                     };
                     slot[i] = start + i;
                 }

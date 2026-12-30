@@ -20,8 +20,8 @@ pub(super) struct Caps {
     /// Total available to the 32 motor contacts of each code cell.
     #[serde(skip_serializing_if = "Option::is_none")]
     code: Option<f64>,
-    /// One limit for the 32 gate and 32 prediction outputs of each
-    /// primary visual cell. The burst and relay contacts stay fixed.
+    /// One limit per physical visual cell across gate and prediction.
+    /// With split inputs each cell has 16 + 16 instead of 32 + 32.
     #[serde(skip_serializing_if = "Option::is_none")]
     question: Option<f64>,
 }
@@ -49,7 +49,7 @@ pub(super) struct Pools {
 }
 
 impl Caps {
-    pub(super) fn prepare(self, sim: &Brain) -> Result<Pools> {
+    pub(super) fn prepare(self, sim: &Brain, split: bool) -> Result<Pools> {
         let mut pools = Pools::default();
         let net = sim.network();
         let first = super::dual::base(net.neuron_count());
@@ -62,12 +62,14 @@ impl Caps {
             (CODE, EYE, self.code),
             (second_code, EYE, self.code.filter(|_| paired)),
             (0, EYE, self.question),
+            (first, EYE, self.question.filter(|_| split)),
         ] {
             let Some(cap) = cap else { continue };
-            let outgoing = start == 0 || start == CODE || start == second_code;
+            let input = start == 0 || (split && start == first);
+            let outgoing = input || start == CODE || start == second_code;
             let (limits, degree, minimum) = if outgoing {
-                let degree = if start == 0 {
-                    2 * OUTPUT
+                let degree = if input {
+                    if split { OUTPUT } else { 2 * OUTPUT }
                 } else if paired {
                     OUTPUT / 2
                 } else {

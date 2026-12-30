@@ -5,7 +5,7 @@ from math import exp
 import numpy as np
 
 from sensory_organization.temporal_replay import amplitudes, compare, replay
-from sensory_organization.visual_routes import routes
+from sensory_organization.visual_routes import questions, routes
 
 FLOOR = np.float32(0.0001)
 PATHS = ("gate", "motor", "prediction")
@@ -33,7 +33,7 @@ def potentiate(w, pre, post, rate, dt, scale=None):
     return changed
 
 
-def project(weights, caps, step, report, sources=None):
+def project(weights, caps, step, report, sources=None, inputs_by_field=None):
     removed = 0.0
     limited = changed = 0
     cells = 0
@@ -45,13 +45,14 @@ def project(weights, caps, step, report, sources=None):
             continue
         if name == "question":
             w = np.vstack([weights[0].T, weights[2].T])
-        # Dual measurement divides the same learned matrix between two
-        # disjoint sets of 16 outgoing contacts for every electrode index.
-        split = name == "code" and sources is not None
-        if split:
-            cols = np.argsort(sources, axis=1, kind="stable")
-            grouped = np.take_along_axis(weights[1], cols, axis=1)
-            w = grouped.reshape(256, 16).T
+        # A joint budget must follow physical sources, including where
+        # selection and prediction receive complementary observations.
+        assignment = {"code": sources, "question": inputs_by_field}.get(name)
+        if assignment is not None:
+            cols = np.argsort(assignment, axis=1, kind="stable")
+            original = w.T
+            grouped = np.take_along_axis(original, cols, axis=1)
+            w = grouped.reshape(256, -1).T
         degree, size = w.shape
         cells += size
         if not (degree * 0.0001 if name in ("code", "question") else 0.02) <= caps[name] <= degree:
@@ -69,8 +70,9 @@ def project(weights, caps, step, report, sources=None):
         above = new > exact
         new[above] = np.nextafter(new[above], np.float32(0))
         w[:, active] = new
-        if split:
-            np.put_along_axis(weights[1], cols, w.T.reshape(128, 32), axis=1)
+        if assignment is not None:
+            np.put_along_axis(original, cols, w.T.reshape(original.shape), axis=1)
+            w = original.T
         if name == "question":
             weights[0][:] = w[:32].T
             weights[2][:] = w[32:].T
@@ -115,6 +117,11 @@ def reconstruction(
         gate, motor, guide = arrays
         dual = cfg.get("dual")
         sources = np.array(routes(result["seed"], dual)) if dual else None
+        fields = questions(result["seed"], dual)
+        if fields:
+            fields = tuple(map(np.asarray, fields))
+        inputs_by_field = np.hstack(fields) if fields else None
+        second = {t: observed(t, 675, 803) for t in eye} if fields else None
         support = {t: np.empty((total, 32)) for t in eye}
         arrivals = {t + 7300: np.empty((total, 32)) for t in eye}
         changes = np.zeros((total, 3), dtype=np.int32)
@@ -134,8 +141,14 @@ def reconstruction(
             selection = amplitudes(gate, decay[:128, 192:224])
             prediction = amplitudes(guide, decay[:128, 640:672])
             for t, x in eye.items():
-                support[t][rows] = x[rows] @ selection
-                arrivals[t + 7300][rows] = x[rows] @ prediction
+                if fields:
+                    y = second[t][rows]
+                    a, b = fields
+                    support[t][rows] = x[rows] @ (selection * ~a) + y @ (selection * a)
+                    arrivals[t + 7300][rows] = x[rows] @ (prediction * ~b) + y @ (prediction * b)
+                else:
+                    support[t][rows] = x[rows] @ selection
+                    arrivals[t + 7300][rows] = x[rows] @ prediction
 
         # Every retinal impulse has already left the source before the
         # synapses of this lesson change. Each target spikes at most once.
@@ -147,7 +160,12 @@ def reconstruction(
                     for idx, lo in ((0, 192), (2, 640)):
                         after = z[:n, lo : lo + 32]
                         if np.any(after):
-                            driver.append((idx, pre, after, dt))
+                            selected = pre
+                            if fields:
+                                selected = np.where(
+                                    fields[idx // 2], second[t][:n, :, None], pre[:n, :, None]
+                                )
+                            driver.append((idx, selected, after, dt))
         code = observed(7901, 480, 608)
         if dual:
             other = observed(7901, 1059, 1187)
@@ -165,7 +183,14 @@ def reconstruction(
                     arrays[idx], pre[i], post[i], cfg["rate"], dt, scaled.get(idx)
                 )
             if limits and (i + 1) % limits["every"] == 0:
-                project(arrays, limits["caps"], i + 1, next(observed_boundaries), sources)
+                project(
+                    arrays,
+                    limits["caps"],
+                    i + 1,
+                    next(observed_boundaries),
+                    sources,
+                    inputs_by_field,
+                )
             if intervention and i + 1 == intervention["step"]:
                 identical(arrays, intervention["before"], exact=checkpoints is not None)
                 for bank, selected, reference in zip(
@@ -179,7 +204,7 @@ def reconstruction(
             raise ValueError("projection during frozen practice")
         identical(arrays, result["weights"], exact=checkpoints is not None)
         if r := result.get("retrieval"):
-            project(arrays, r["caps"], n, r["boundary"], sources)
+            project(arrays, r["caps"], n, r["boundary"], sources, inputs_by_field)
             identical(arrays, r["weights"], exact=checkpoints is not None)
         collect_inputs(slice(n, None))
         feedback = compare(
