@@ -11,7 +11,7 @@ use nerva::{
     config::{LearningConfig, NeuronConfig, RuntimeConfig},
     core::{Network, Neuron, NeuronId, Polarity, SimTime},
     framework::GraphBuilder,
-    learning::PairStdp,
+    learning::{PairStdp, PlasticityScale, WeightContribution},
     math::Position3D,
 };
 
@@ -56,7 +56,13 @@ fn neurons(seed: u64, cfg: &Settings) -> Result<Network> {
             } else {
                 Polarity::Excitatory
             },
-            None,
+            cfg.slow.and_then(|s| {
+                if (GATE..RELAY).contains(&i) {
+                    super::Slow::role(s.gate, i - GATE)
+                } else {
+                    None
+                }
+            }),
             NeuronConfig {
                 threshold,
                 reset_potential: 0.,
@@ -175,7 +181,7 @@ pub(super) fn build(seed: u64, cfg: &Settings) -> Result<Brain> {
     cfg.validate()?;
     let mut net = neurons(seed, cfg)?;
     if let Some(region) = &cfg.regulator {
-        region.add_cells(&mut net)?;
+        region.add_cells(&mut net, cfg.slow.map_or(0, |s| s.prediction))?;
     }
     if let Some(c) = &cfg.clock {
         c.add_cells(&mut net)?;
@@ -213,11 +219,12 @@ pub(super) fn build(seed: u64, cfg: &Settings) -> Result<Brain> {
         stdp_window_us: 600,
         ..Default::default()
     };
-    Ok(GraphBuilder::new(
-        net,
-        PairStdp::try_from_config(&learning)?,
-        RuntimeConfig::default(),
-        5.,
-    )
-    .build()?)
+    let mut rule = PairStdp::try_from_config(&learning)?;
+    if let Some(s) = cfg.slow {
+        rule = rule.with_contribution_filter(WeightContribution::PostsynapticRole {
+            role: nerva::core::NeuronRole::Processing,
+            scale: PlasticityScale::new(s.scale, s.scale)?,
+        });
+    }
+    Ok(GraphBuilder::new(net, rule, RuntimeConfig::default(), 5.).build()?)
 }

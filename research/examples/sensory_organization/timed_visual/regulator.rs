@@ -36,7 +36,7 @@ pub(super) struct Settings {
     collateral: f32,
     delay: u64,
     opposite: bool,
-    learn: bool,
+    pub(super) learn: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     practice: Option<Practice>,
 }
@@ -59,7 +59,7 @@ impl Settings {
                 .is_none_or(|p| (0.0..=4.0).contains(&p.strength) && (1..=16000).contains(&p.delay))
     }
 
-    pub(super) fn add_cells(&self, net: &mut Network) -> Result<()> {
+    pub(super) fn add_cells(&self, net: &mut Network, slow: u8) -> Result<()> {
         for i in CELLS..SIZE {
             let k = i - CELLS;
             let (threshold, tau, inhibitory) = if i == GUARD {
@@ -81,7 +81,11 @@ impl Settings {
                 } else {
                     Polarity::Excitatory
                 },
-                None,
+                if i < DIFFERENCE {
+                    super::Slow::role(slow, k)
+                } else {
+                    None
+                },
                 NeuronConfig {
                     threshold,
                     reset_potential: 0.,

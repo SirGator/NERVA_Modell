@@ -17,7 +17,7 @@ use crate::{
     state::Files,
 };
 use nerva::{
-    core::{NeuronId, SimTime, SynapseId},
+    core::{NeuronId, NeuronRole, SimTime, SynapseId},
     runtime::ObservationEvent,
 };
 use serde::{Deserialize, Serialize};
@@ -51,6 +51,22 @@ struct Competition {
     opposite: bool,
 }
 
+/// One fixed gain for selected positions in each eight-cell threshold
+/// gradient. Repeat both masks for either timing and both polarities.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Slow {
+    gate: u8,
+    prediction: u8,
+    scale: f32,
+}
+
+impl Slow {
+    fn role(mask: u8, position: usize) -> Option<NeuronRole> {
+        (mask & (1 << (position % POOL)) != 0).then_some(NeuronRole::Processing)
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 struct Settings {
@@ -79,6 +95,8 @@ struct Settings {
     clock: Option<clock::Settings>,
     #[serde(skip_serializing_if = "Option::is_none")]
     dual: Option<dual::Settings>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    slow: Option<Slow>,
 }
 
 impl Default for Settings {
@@ -103,6 +121,7 @@ impl Default for Settings {
             maintenance: None,
             clock: None,
             dual: None,
+            slow: None,
         }
     }
 }
@@ -127,6 +146,12 @@ impl Settings {
 
     fn validate(&self) -> Result<()> {
         if self.maintenance.is_some_and(|p| p.every == 0)
+            || self.slow.is_some_and(|s| {
+                !(0. < s.scale && s.scale <= 1.)
+                    || (s.gate | s.prediction) == 0
+                    || (s.gate != 0 && !self.learn_gate)
+                    || (s.prediction != 0 && self.regulator.as_ref().is_none_or(|r| !r.learn))
+            })
             || (self.dual.is_some() && self.regulator.is_none())
             || self
                 .clock

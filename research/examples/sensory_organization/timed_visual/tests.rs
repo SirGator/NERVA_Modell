@@ -128,6 +128,49 @@ fn duplicate_inputs_preserve_the_entire_learned_response_with_or_without_a_clock
 }
 
 #[test]
+fn slower_learning_follows_threshold_rank_with_identical_early_spikes() -> Result<()> {
+    let mut cfg = regulated();
+    cfg["support"] = json!(0.92);
+    cfg["regulator"]["practice"] = json!({"strength":0.44,"delay":7400});
+    let q: Vec<_> = (0..24).collect();
+    let picture: Vec<_> = (24..48).collect();
+    let mut trial = json!({"seed":31,"timed_visual":cfg,
+        "lessons":[{"cue":q,"frames":[{"at":2400,"cue":picture}],"effect":1}],
+        "probes":[{"cue":[]}]});
+    let plain = run(serde_json::from_value(trial.clone())?)?;
+    for (gate, prediction) in [(255, 0), (0, 255), (85, 170), (15, 240)] {
+        trial["timed_visual"]["slow"] = json!({"gate":gate,"prediction":prediction,"scale":0.5});
+        let half = run(serde_json::from_value(trial.clone())?)?;
+        for key in ["cells", "contacts", "training", "tests"] {
+            assert_eq!(half[key], plain[key]);
+        }
+        assert_eq!(half["weights"][1], plain["weights"][1]);
+        for (group, mask) in [(0, gate), (2, prediction)] {
+            let mut changed = 0;
+            for i in 0..4096 {
+                let a = plain["weights"][group][i].as_f64().unwrap();
+                let b = half["weights"][group][i].as_f64().unwrap();
+                let reduced = mask & (1 << ((i / EYE) % POOL)) != 0;
+                assert_eq!(a != b, reduced && a > 0.00011);
+                if a != b {
+                    assert!(b > 0.0001 && b < a);
+                    changed += 1;
+                }
+            }
+            assert_eq!(changed > 0, mask != 0);
+        }
+        trial["timed_visual"]["slow"]["scale"] = json!(1.);
+        let original = run(serde_json::from_value(trial.clone())?)?;
+        assert_eq!(original["weights"], plain["weights"]);
+    }
+    for (gate, scale) in [(0, 0.5), (1, 0.), (1, 1.1)] {
+        trial["timed_visual"]["slow"] = json!({"gate":gate,"prediction":0,"scale":scale});
+        assert!(run(serde_json::from_value(trial.clone())?).is_err());
+    }
+    Ok(())
+}
+
+#[test]
 fn a_second_visual_measurement_changes_motor_learning_without_teaching_the_gate() -> Result<()> {
     let mut cfg = regulated();
     cfg["dual"] = json!({"routing":"segregated","reverse":false});

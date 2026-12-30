@@ -11,7 +11,7 @@ FLOOR = np.float32(0.0001)
 PATHS = ("gate", "motor", "prediction")
 
 
-def potentiate(w, pre, post, rate, dt):
+def potentiate(w, pre, post, rate, dt, scale=None):
     # This panel only has exact coincidences or delays of 100 or 200 us.
     # Plastic pairs therefore lie inside the full-strength part of the window.
     if pre.ndim == 2:
@@ -26,6 +26,8 @@ def potentiate(w, pre, post, rate, dt):
     if dt not in (0, 100, 200):
         raise ValueError("unexpected temporal pairing")
     gain = np.float32(rate) * np.float32(exp(float(np.float32(-dt / 1200))))
+    if scale is not None:
+        gain = gain * scale[idx[1]]
     room = np.float32(1.0) - w[idx]
     w[idx] -= room * np.expm1(-(gain / room).astype(float)).astype(np.float32)
     return changed
@@ -116,6 +118,13 @@ def reconstruction(
         support = {t: np.empty((total, 32)) for t in eye}
         arrivals = {t + 7300: np.empty((total, 32)) for t in eye}
         changes = np.zeros((total, 3), dtype=np.int32)
+        scaled = {}
+        if slow := cfg.get("slow"):
+            for idx, key in ((0, "gate"), (2, "prediction")):
+                scaled[idx] = np.array(
+                    [slow["scale"] if slow[key] & (1 << (p % 8)) else 1.0 for p in range(32)],
+                    dtype=np.float32,
+                )
         observed_boundaries = iter(result.get("boundaries", []))
         limits = cfg.get("maintenance")
         if not (cfg["learn_gate"] and cfg["learn_response"] and cfg["regulator"]["learn"]):
@@ -150,7 +159,9 @@ def reconstruction(
             if active_until is not None and i >= active_until:
                 continue
             for idx, pre, post, dt in driver:
-                changes[i, idx] += potentiate(arrays[idx], pre[i], post[i], cfg["rate"], dt)
+                changes[i, idx] += potentiate(
+                    arrays[idx], pre[i], post[i], cfg["rate"], dt, scaled.get(idx)
+                )
             if limits and (i + 1) % limits["every"] == 0:
                 project(arrays, limits["caps"], i + 1, next(observed_boundaries), sources)
             if intervention and i + 1 == intervention["step"]:
