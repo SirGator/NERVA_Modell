@@ -136,6 +136,41 @@ ausgeschaltet, auch wenn eine Regel eingerichtet ist. Der
 die räumliche Schaltung, vier Teile mit Schichten und freier Entwicklung
 sowie vier Teile mit Zellgruppen, fester Topologie und aktiver Paarregel.
 
+## Lernspuren und kleine Gewichtsänderungen beobachten
+
+`--learning-audit` aktiviert die [Lernbeobachtung](src/learning.rs).
+Sie schreibt je 50-ms-Fenster eine Zeile in `learning.jsonl`. Der
+Sitzungsbericht nennt den Dateinamen und unter `weight_update_mode`
+das Verfahren zur Gewichtsänderung. Die Beobachtung erhöht die
+Laufzeit und kann bei einem laufenden Gast dadurch die Abstände der
+Bildaufnahmen verändern. Sie ist standardmäßig ausgeschaltet.
+
+| Feld | Bedeutung |
+|---|---|
+| `tagged` | Kontakte mit einer Lernspur am Fensterende |
+| `signal_cells` | Zellen mit einem von null verschiedenen Lernsignal am Fensterende |
+| `tagged_with_signal` | Markierte Kontakte, deren Zielzelle gerade ein Lernsignal hat |
+| `weight_changes` | Einzelne Änderungen während des Fensters, abgeglichen mit dem normalen Schrittprotokoll |
+| `delayed` | Beiträge der zeitverzögerten Regel je Kontakt innerhalb des Fensters |
+
+Ein Kontakt kann innerhalb eines Fensters viele Änderungsbeiträge
+erhalten. `requests` zählt alle Beiträge ungleich null,
+`requests_without_change` jene ohne sofortige Gewichtsänderung.
+`requested`, `published`, `clipped` und `rounding` enthalten jeweils
+die positive und die negative Summe. `carry` enthält den Restbetrag
+zu Beginn und Ende der erfassten Integrationen des Kontakts.
+Die Paarregel arbeitet unmittelbar. Ihr Feld `delayed` bleibt leer.
+Wenn die native Beobachtung ihr Limit von einer Million Einträgen
+innerhalb eines Fensters überschreitet, bricht der Versuch mit einer
+Fehlermeldung ab.
+
+Mit `--learning-rule three-accumulated` wählt man die vorhandene
+[Dreifaktorregel mit Restbeträgen](../research/PRECISION.md).
+Sie speichert den noch nicht übertragenen Teil kleiner Beiträge
+je Kontakt für spätere Schritte. Die automatische Auswahl verwendet
+weiterhin die direkte Aktualisierung. Die Beobachtung ist von der
+Regelwahl unabhängig.
+
 ## Neuronalen Zustand direkt fortsetzen
 
 Nach einem erfolgreich abgeschlossenen Modellfenster kann der Host den

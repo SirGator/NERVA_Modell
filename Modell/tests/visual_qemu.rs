@@ -64,6 +64,31 @@ fn smoke(options: &[&str]) -> serde_json::Value {
         106
     );
     assert!(stdout.contains("VISUAL_CONTROL_PASS"));
+    let ledger = output_dir.join("learning.jsonl");
+    if options.contains(&"--learning-audit") {
+        assert_eq!(report["learning_audit"], "learning.jsonl");
+        let rows: Vec<serde_json::Value> = fs::read_to_string(ledger)
+            .unwrap()
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+        assert_eq!(rows.len(), 40);
+        for (index, row) in rows.iter().enumerate() {
+            assert_eq!(row["start_us"], index * 50_000 + 1);
+            assert_eq!(row["end_us"], (index + 1) * 50_000);
+            assert_eq!(row["tagged"], 0);
+            assert_eq!(row["delayed"], serde_json::json!([]));
+        }
+        assert_eq!(
+            report["weight_changes"],
+            rows.iter()
+                .map(|r| r["weight_changes"].as_u64().unwrap())
+                .sum::<u64>()
+        );
+    } else {
+        assert!(!ledger.exists());
+        assert!(report.get("learning_audit").is_none());
+    }
     fs::remove_dir_all(output_dir).unwrap();
     report
 }
@@ -122,6 +147,7 @@ fn guest_preserves_fixed_bridges_and_counts_actual_growth_when_enabled() {
         "hippocampal",
         "--fixed-topology",
         "--no-neuromodulation",
+        "--learning-audit",
         "--learning-rule",
         "pair",
     ]);

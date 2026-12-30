@@ -1,3 +1,4 @@
+mod learning;
 mod partitions;
 mod telemetry;
 
@@ -47,6 +48,10 @@ fn record_learning(report: &mut serde_json::Value, model: &Model, selected: Lear
     };
     report["requested_learning_rule"] = json!(format!("{selected:?}"));
     report["learning_rule"] = json!(active);
+    report["weight_update_mode"] = json!(format!(
+        "{:?}",
+        model.diagnostic_learning_rule().weight_update_mode()
+    ));
     report["neuromodulation"] = json!(model.config().neuromodulation);
 }
 
@@ -55,7 +60,7 @@ fn run() -> Result<()> {
     let command = args.next().unwrap_or_else(|| "help".into());
     if matches!(command.as_str(), "help" | "--help" | "-h") {
         println!(
-            "Usage:\n  nerva-vm demo [OPTIONS]\n  nerva-vm smoke [OPTIONS]\n  nerva-vm attach QMP_SOCKET [OPTIONS]\n  nerva-vm inspect [OPTIONS]\n  nerva-vm layout\n\nOptions: --dashboard (write live observations), --record-frames (save numbered PPMs),\n --pulse-keys (release each decision), --steps N (40), --seed N (42),\n --keyboard navigation|full|wasd|ad (attach: navigation, demo/smoke: full),\n navigation: arrows, Enter, Esc, Backspace, unique count >= 3, automatic key pulses,\n --encoding brightness|change, --visual-exposure (with brightness),\n --sensor-resolution 8|16|64, --motor-decoder timing|count (default timing),\n --model recurrent|direct, --processing N (256), --frozen,\n --architecture cortical|hippocampal (default cortical),\n --learning-rule automatic|pair|three (default automatic),\n --neuromodulation / --no-neuromodulation (hippocampal default on),\n --hemispheres N or --hemisphere-sizes N,N,... (optional recurrent scaffold),\n --bridges N (per cell, default 1 between parts), --layers N or --clusters N,\n --area-transition-width F (0.16; 0 is sharp-boundary control),\n --distributed-io (recurrent A/D), --fixed-topology, --no-feedback, --no-homeostasis,\n --homeostasis-scope all|core|core_sensor|sensor|motor (default all),\n --initial-drive F (2.5), --pruning-min-us N (300000), --output NEW_DIRECTORY\n\nInspect prints the assembled network without starting a guest.\nDemo/smoke boot a disposable VGA guest. Attach leaves the existing VM running.\nSmoke verifies A/D key effects and all 105 physical keyboard codes.\nResearch protocols live in research/run.sh."
+            "Usage:\n  nerva-vm demo [OPTIONS]\n  nerva-vm smoke [OPTIONS]\n  nerva-vm attach QMP_SOCKET [OPTIONS]\n  nerva-vm inspect [OPTIONS]\n  nerva-vm layout\n\nOptions: --dashboard (write live observations), --record-frames (save numbered PPMs),\n --pulse-keys (release each decision), --steps N (40), --seed N (42),\n --keyboard navigation|full|wasd|ad (attach: navigation, demo/smoke: full),\n navigation: arrows, Enter, Esc, Backspace, unique count >= 3, automatic key pulses,\n --encoding brightness|change, --visual-exposure (with brightness),\n --sensor-resolution 8|16|64, --motor-decoder timing|count (default timing),\n --model recurrent|direct, --processing N (256), --frozen,\n --architecture cortical|hippocampal (default cortical),\n --learning-rule automatic|pair|three|three-accumulated (default automatic),\n --learning-audit (write per-window learning.jsonl),\n --neuromodulation / --no-neuromodulation (hippocampal default on),\n --hemispheres N or --hemisphere-sizes N,N,... (optional recurrent scaffold),\n --bridges N (per cell, default 1 between parts), --layers N or --clusters N,\n --area-transition-width F (0.16; 0 is sharp-boundary control),\n --distributed-io (recurrent A/D), --fixed-topology, --no-feedback, --no-homeostasis,\n --homeostasis-scope all|core|core_sensor|sensor|motor (default all),\n --initial-drive F (2.5), --pruning-min-us N (300000), --output NEW_DIRECTORY\n\nInspect prints the assembled network without starting a guest.\nDemo/smoke boot a disposable VGA guest. Attach leaves the existing VM running.\nSmoke verifies A/D key effects and all 105 physical keyboard codes.\nResearch protocols live in research/run.sh."
         );
         return Ok(());
     }
@@ -93,6 +98,7 @@ fn run() -> Result<()> {
     let mut pulse_keys = false;
     let mut neuromodulation_override = None;
     let mut learning_rule = None;
+    let mut learning_audit = false;
     let mut regions = partitions::Options::default();
     while let Some(option) = args.next() {
         match option.as_str() {
@@ -141,12 +147,19 @@ fn run() -> Result<()> {
                     _ => return Err("architecture must be cortical or hippocampal".into()),
                 }
             }
+            "--learning-audit" => learning_audit = true,
             "--learning-rule" if learning_rule.is_none() => {
                 learning_rule = Some(match args.next().as_deref() {
                     Some("automatic") => LearningRule::Automatic,
                     Some("pair") => LearningRule::PairStdp,
                     Some("three") => LearningRule::ThreeFactor,
-                    _ => return Err("learning rule must be automatic, pair or three".into()),
+                    Some("three-accumulated") => LearningRule::ThreeFactorAccumulated,
+                    _ => {
+                        return Err(
+                            "learning rule must be automatic, pair, three or three-accumulated"
+                                .into(),
+                        );
+                    }
                 });
             }
             "--neuromodulation" => neuromodulation_override = Some(true),
@@ -216,7 +229,7 @@ fn run() -> Result<()> {
         model.enable_visual_exposure()?;
     }
     if command == "inspect" {
-        if dashboard_enabled || record_frames || output.is_some() {
+        if dashboard_enabled || record_frames || output.is_some() || learning_audit {
             return Err("inspect prints the initial model without creating a session".into());
         }
         let mut details = partitions::describe(&model, plan.as_ref())?;
@@ -251,6 +264,9 @@ fn run() -> Result<()> {
         fs::create_dir_all(parent)?;
     }
     fs::create_dir(&output)?;
+    let mut ledger = learning_audit
+        .then(|| learning::Audit::start(&mut model, &output))
+        .transpose()?;
     let frames_dir = output.join("frames");
     if record_frames {
         fs::create_dir(&frames_dir)?;
@@ -375,6 +391,9 @@ fn run() -> Result<()> {
         let changed = previous.as_ref().is_some_and(|previous| *previous != frame);
         frame_changes += usize::from(changed);
         let result = model.step(&frame)?;
+        if let Some(ledger) = ledger.as_mut() {
+            ledger.write(&mut model, &result)?;
+        }
         keyboard.set_keys(result.keys.iter().copied())?;
         model.record_executed_keys(&result.keys)?;
         core_spikes += result.core_events.len();
@@ -480,6 +499,9 @@ fn run() -> Result<()> {
         "key_frames": key_frames, "frame_changes": frame_changes,
         "output": output});
     record_learning(&mut report, &model, selected);
+    if learning_audit {
+        report["learning_audit"] = json!("learning.jsonl");
+    }
     if visual_exposure {
         report["visual_exposure"] = json!(true);
     }

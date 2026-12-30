@@ -175,11 +175,25 @@ fn explicit_learning_does_not_change_the_profile_or_graph() {
     assert_eq!(plain["learning_rule"], "ThreeFactor");
     assert_eq!(plain["config"]["learning"], false);
     assert_eq!(plain["hemispheres"], Value::Null);
+    let accumulated = inspect(&[
+        "--architecture",
+        "hippocampal",
+        "--learning-rule",
+        "three-accumulated",
+    ]);
+    assert_eq!(plain["weight_update_mode"], "DirectF32");
+    assert_eq!(accumulated["learning_rule"], "ThreeFactor");
+    assert_eq!(accumulated["weight_update_mode"], "Accumulated");
+    assert_eq!(
+        accumulated["requested_learning_rule"],
+        "ThreeFactorAccumulated"
+    );
 }
 
 #[test]
 fn bad_recipes_fail_before_creating_a_session() {
     for s in [
+        "--learning-audit",
         "--learning-rule",
         "--learning-rule unknown",
         "--learning-rule three --learning-rule pair",
