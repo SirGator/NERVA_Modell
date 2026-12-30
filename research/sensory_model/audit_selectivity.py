@@ -3,7 +3,7 @@
 import random
 from argparse import ArgumentParser
 from collections import Counter, defaultdict
-from itertools import combinations, product
+from itertools import combinations, permutations, product
 from pathlib import Path
 from statistics import mean
 
@@ -48,7 +48,7 @@ def classroom(output, program, ports, world, bank=None):
             raise ValueError("different exposure or motor supervision")
 
 
-def assess(row, counts, rotation=None, *, signals=None):
+def assess(row, counts, rotation=None, *, signals=None, ordered=False):
     info = row["description"]
     spec = info["spec"]
     seed = info["seed"]
@@ -78,14 +78,25 @@ def assess(row, counts, rotation=None, *, signals=None):
         if z["tests"][-1] != {"events": [], "changes": [0, 0, 0]}:
             raise ValueError("blank input must be silent")
         last = spec["program"][-1]
+        if ordered:
+            order = iter(product(VIEWS, permutations(SYMBOLS + "-", 2), (0, 1)))
         for trial in z["tests"][:-1]:
             obs = observed(trial)
             cue, left, right = input_bits(obs)
-            v, q = queries[cue]
-            pair = lookup[v][left], lookup[v][right]
-            if left == right or (cue, left, right) in seen:
-                raise ValueError("repeated sign or repeated question")
-            seen.add((cue, left, right))
+            if ordered:
+                # Different templates can share a physical readout. Verify the
+                # entire recorded sequence without decoding a name from it.
+                v, pair, q = next(order)
+                expected = tuple(signals[v, key] for key in ("wg"[q], *pair))
+                if (cue, left, right) != expected:
+                    raise ValueError("different electrode sequence")
+                seen.add((v, pair, q))
+            else:
+                v, q = queries[cue]
+                pair = lookup[v][left], lookup[v][right]
+                if left == right or (cue, left, right) in seen:
+                    raise ValueError("repeated sign or repeated question")
+                seen.add((cue, left, right))
             index = int(bool(q) != bool(w)) ^ int(last == "N")
             key, other = pair[index], pair[1 - index]
             motor = action(obs)
