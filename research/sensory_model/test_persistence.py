@@ -4,6 +4,7 @@ import numpy as np
 
 from sensory_organization.temporal_replay import prediction_crossings
 
+from . import audit_return_curve, return_curve
 from .audit_persistence import STEPS, distance, equal
 from .budget_replay import identical, verify_series
 from .memory_trace import difference, magnitude
@@ -11,6 +12,54 @@ from .persistence import TIMES, designs, request
 
 
 class LongTraining(TestCase):
+    def test_return_forks_keep_absolute_steps_and_never_advance_the_main_sequence(self):
+        self.assertEqual(list(return_curve.COUNTER), audit_return_curve.COUNTER)
+        self.assertEqual(return_curve.BACK, audit_return_curve.STEPS)
+        for w in (0, 1):
+            reference = None
+            for spec in designs().values():
+                setup = request(31050, w, spec)
+                previous = 0
+                for step, prefix, branch in return_curve.commands(setup):
+                    end = 96 + step
+                    self.assertEqual(prefix["lessons"], setup["lessons"][previous:end])
+                    self.assertEqual(prefix["probes"], branch["probes"])
+                    self.assertEqual(prefix["observe"], [])
+                    self.assertEqual(branch["observe"], [end + t for t in (72, 84, 96, 108)])
+                    self.assertEqual(branch["lessons"], setup["lessons"][4704:4824])
+                    if reference is None:
+                        reference = branch["lessons"]
+                    self.assertEqual(reference, branch["lessons"])
+                    previous = end
+        with self.assertRaises(ValueError):
+            list(return_curve.commands({"lessons": list(range(4823))}))
+        trial = {"lessons": [{}], "observe": []}
+        with self.assertRaisesRegex(ValueError, "absolute"):
+            return_curve.verify(trial, {"boundaries": [{"step": 1}]}, 192)
+        for intervention in ("retrieval", "exchange"):
+            with self.assertRaisesRegex(ValueError, "unapproved"):
+                return_curve.verify(trial, {intervention: None}, 192)
+
+    def test_equal_totals_do_not_hide_changes_of_identity(self):
+        row = {
+            "scores": {k: {"96": {"72": {"correct": v}}} for k, v in (("x", 3), ("y", 5))},
+            "different": {"x": {"96": {"72": [0, 11]}}},
+        }
+        counts = return_curve.aggregate([row], "x", "y", "96", "72")
+        self.assertEqual(
+            counts,
+            {
+                "previous": 2,
+                "control": 2,
+                "gained": 1,
+                "lost": 1,
+                "positive": 0,
+                "negative": 0,
+                "different_pairs": 1,
+                "different_trials": 11,
+            },
+        )
+
     def test_interference_dose_and_return_are_matched(self):
         self.assertEqual(list(TIMES), STEPS)
         self.assertEqual(TIMES[-1], 4896)
