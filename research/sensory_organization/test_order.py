@@ -9,6 +9,7 @@ from .order_task import (
     TRAIN,
     VIEWS,
     action,
+    adjacent,
     build,
     item,
     single_frame_ceiling,
@@ -84,3 +85,16 @@ class TemporalOrder(TestCase):
         self.assertEqual(build(29001, 1, spec)["settings"]["eye_refractory"], 300)
         with self.assertRaises(ValueError):
             item(self.spec, "base", 0, 0, "sorted")
+
+    def test_adjacent_requires_two_roles_of_the_same_image(self):
+        from itertools import product
+
+        keys = list(product((0, 1), ["base"], range(4), DIRECTIONS))
+        correct = dict.fromkeys(keys, True)
+        self.assertEqual(adjacent(correct, ["base"]), 1)
+        correct[1, "base", 0, 1] = False
+        self.assertEqual(adjacent(correct, ["base"]), 0.5)
+        for port in (0, 1):
+            for choices in product(DIRECTIONS, repeat=4):
+                hits = {(w, v, i, d): choices[PAIRS[i][d ^ port]] == d for w, v, i, d in keys}
+                self.assertEqual(adjacent(hits, ["base"]), 0)

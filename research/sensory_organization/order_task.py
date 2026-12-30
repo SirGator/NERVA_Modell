@@ -160,6 +160,19 @@ def capture(binary, seed, spec):
     return records
 
 
+def adjacent(hit, views):
+    """Two complete adjacent pairs share one image in opposite roles.
+
+    Neither frame alone nor any function of their unordered multiset can
+    pass even one such set of eight decisions.
+    """
+    return mean(
+        all(hit[w, v, j, d] for j in (i, (i + 1) % 4) for w in WORLDS for d in DIRECTIONS)
+        for v in views
+        for i in range(len(PAIRS))
+    )
+
+
 def metrics(row):
     info = row["description"]
     spec, seed = info["spec"], info["seed"]
@@ -171,6 +184,8 @@ def metrics(row):
             hit = {}
             responses = []
             count = []
+            saturated = []
+            motor = []
             for w in WORLDS:
                 for v in views:
                     for i in range(4):
@@ -180,6 +195,12 @@ def metrics(row):
                             hit[w, v, i, d] = port == action(seed, w, spec, i, d)
                             responses.append(port)
                             count.append(sum(reply["spikes"]))
+                            votes = [
+                                sum(t != 0 for t in reply["motor"][p : p + 8])
+                                for p in (0, 8, 16, 24)
+                            ]
+                            saturated.append(votes.count(8) >= 2)
+                            motor.append(sum(votes))
             result[c + "_" + k] = {
                 "items": mean(hit.values()),
                 "switch": mean(
@@ -199,6 +220,7 @@ def metrics(row):
                     for v in views
                     for i in range(4)
                 ),
+                "adjacent": adjacent(hit, views),
                 "whole": mean(
                     all(hit[w, v, i, d] for w in WORLDS for d in DIRECTIONS for i in range(4))
                     for v in views
@@ -206,5 +228,16 @@ def metrics(row):
                 "silent": mean(n == -2 for n in responses),
                 "tie": mean(n == -1 for n in responses),
                 "activity": mean(count),
+                "saturated": mean(saturated),
+                "motor": mean(motor),
             }
+            if (
+                not spec.get("simple")
+                and (
+                    c in ("first", "last", "sorted", "flat")
+                    or (c == "late" and spec.get("full_frames"))
+                )
+                and result[c + "_" + k]["adjacent"]
+            ):
+                raise ValueError("the panel retained a hidden order cue")
     return result
