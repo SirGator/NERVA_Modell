@@ -124,7 +124,7 @@ def schedule(n, k, key, images):
     return signals
 
 
-def evidence(item, counts):
+def evidence(item, counts, *, extra_lessons=None):
     n = item["description"]["seed"]
     modes = item["description"]["spec"]["modes"]
     data = {key: [{}, {}] for key in modes}
@@ -138,6 +138,8 @@ def evidence(item, counts):
         if z["seed"] != n or len(z["tests"]) != 156 * len(modes) + 1 or z["tests"][-1]["events"]:
             raise ValueError("incorrect panel")
         earlier, base, charge = audit_practice(z, region)
+        if extra_lessons is not None:
+            extra_lessons(item["description"], z, base, counts)
         reference.append(base)
         counts["boundaries"] += earlier["boundaries"]
         counts["updates"] += earlier["updates"]
@@ -198,7 +200,10 @@ def evidence(item, counts):
                     rates[key]["unseen"] += routed == target[chosen]
     ports = list(range(4))
     random.Random(f"ports/{n}").shuffle(ports)
-    classroom("SS", tasks, dict(zip("imcx", ports, strict=True)), reference)
+    instruction = reference
+    if extra_lessons is not None:
+        instruction = [r | {"training": r["training"][:96]} for r in reference]
+    classroom("SS", tasks, dict(zip("imcx", ports, strict=True)), instruction)
     results = {}
     for key in modes:
         if key in ("abort1", "abort2"):
@@ -212,7 +217,7 @@ def evidence(item, counts):
     return results, reference
 
 
-def audit(rows, x, seeds, names):
+def audit(rows, x, seeds, names, *, extra_lessons=None):
     expected = {(n, k) for n in seeds for k in names}
     counts = Counter()
     references = {}
@@ -220,7 +225,7 @@ def audit(rows, x, seeds, names):
         meta = item["description"]
         n, k = meta["seed"], meta["name"]
         expected.remove((n, k))
-        rates, ctrl = evidence(item, counts)
+        rates, ctrl = evidence(item, counts, extra_lessons=extra_lessons)
         if references.setdefault(n, ctrl) != ctrl:
             raise ValueError("changed downstream circuit or training")
         target = x["starts"][str(n)][k]

@@ -82,8 +82,26 @@ def modify(probe, seed, index, mode):
     }
 
 
+def exposure(seed, index, mode):
+    """Matched flashes without a movement or other instruction."""
+    if mode == "silent":
+        cue, frames = [], []
+    else:
+        field = random.Random(f"flash/{seed}/{index}").sample(range(128), 20)
+        if mode == "split":
+            cue = sorted(field[:10])
+            frames = [{"at": 180, "cue": sorted(field[10:])}]
+        elif mode == "together":
+            cue, frames = sorted(field), []
+        else:
+            raise ValueError("unrecognized timing exposure")
+    return {"cue": cue, "frames": frames, "effect": None, "frozen": False}
+
+
 def request(seed, world, spec):
     setup = job(seed, world, spec)
+    if "timing_exposure" in spec:
+        setup["lessons"].extend(exposure(seed, i, spec["timing_exposure"]) for i in range(96))
     original = setup["probes"]
     setup["probes"] = [modify(original[i], seed, i, k) for k in spec["modes"] for i in PANEL] + [
         {"cue": ()}

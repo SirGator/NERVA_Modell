@@ -73,7 +73,7 @@ def expected_clock(name):
     return clock
 
 
-def check_design(row, clock, modes):
+def check_design(row, clock, modes, *, lessons=96):
     desc = row["description"]
     spec = desc["spec"]
     large = "onset" in clock
@@ -87,6 +87,8 @@ def check_design(row, clock, modes):
     ):
         raise ValueError("unexpected timing protocol")
     expected = (1321, 30432) if large else (937, 21984)
+    if clock.get("onset", {}).get("paired_relay"):
+        expected = (1513, 29664)
     if "inhibitory_copy" in clock:
         expected = (1065, 22880)
     a, b = [r["response"] for r in row["records"]]
@@ -94,7 +96,7 @@ def check_design(row, clock, modes):
         raise ValueError("timing contacts depend on the lesson meaning")
     for z in (a, b):
         if (
-            len(z["training"]) != 96
+            len(z["training"]) != lessons
             or not same_config(spec["config"], z["timed_visual"])
             or (z["cells"], z["contacts"]) != expected
             or len(z["weights"]) != (5 if large else 3)
