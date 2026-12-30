@@ -6,6 +6,7 @@ from pathlib import Path
 from statistics import mean
 
 from .calibration import TIMINGS, assigned, record
+from .calibration import sample as impulses
 from .measures import pairs
 from .recruitment import ordered
 from .regional_survey import combination
@@ -29,7 +30,7 @@ MODES = (
 )
 
 
-def study_plan(seed, calibrations, modes):
+def study_plan(seed, calibrations, modes, native=False):
     arms = {}
     if any(calibrations[t]["initial"] != calibrations[TIMINGS[0]]["initial"] for t in TIMINGS):
         raise ValueError("orientation changed contacts")
@@ -37,7 +38,9 @@ def study_plan(seed, calibrations, modes):
         masks = assigned(seed, t, calibrations[t])
         for mode in modes:
             spec = combination(timing=t)
-            if masks[mode]:
+            if native and mode in ("onset", "pair"):
+                spec["calibration"] = {"parts": [2, 3], "inputs": impulses(seed), "rule": mode}
+            elif masks[mode]:
                 spec["intervention"] = {
                     "practice": True,
                     "baseline": True,
@@ -48,14 +51,14 @@ def study_plan(seed, calibrations, modes):
     return ordered(arms)
 
 
-def acquire(args, seeds, modes):
+def acquire(args, seeds, modes, revision=REVISION, native=False):
     archive = []
     costs = []
     for s in seeds:
         probes = {t: record(args.binary, s, t) for t in TIMINGS}
-        plans = study_plan(s, probes, modes)
-        costs.append(collect(args.binary, args.folder, [s], plans, args.jobs, revision=REVISION))
-        rows = assemble(args.folder, [s], plans, revision=REVISION)
+        plans = study_plan(s, probes, modes, native)
+        costs.append(collect(args.binary, args.folder, [s], plans, args.jobs, revision=revision))
+        rows = assemble(args.folder, [s], plans, revision=revision)
         archive.append({"seed": s, "calibration": probes, "trials": rows})
     print(
         json.dumps({k: sum(r[k] for r in costs) for k in ("complete", "executed", "wall", "cpu")}),
@@ -64,25 +67,31 @@ def acquire(args, seeds, modes):
     return archive
 
 
-def check(archive, seeds, modes):
+def check(archive, seeds, modes, revision=REVISION, native=False):
     engine = set()
     sample = {}
     for s, x in zip(seeds, archive, strict=True):
         if x["seed"] != s:
             raise ValueError("different starts")
-        plans = study_plan(s, x["calibration"], modes)
+        plans = study_plan(s, x["calibration"], modes, native)
         rows = x["trials"]
-        verify(rows, [s], plans, revision=REVISION)
+        verify(rows, [s], plans, revision=revision)
+        masks = {t: assigned(s, t, x["calibration"][t]) for t in TIMINGS}
         bases = {}
         for q in rows:
             desc = q["description"]
             engine.add(desc["engine"])
             tag = desc["spec"]["layout"]["timing"]
+            if "calibration" in desc["spec"]:
+                rule = desc["spec"]["calibration"]["rule"]
+                if any(r["response"]["calibrated"] != masks[tag][rule] for r in q["records"]):
+                    raise ValueError(
+                        "native contact selection differs from the pre-training spike audit"
+                    )
             before = q["records"][0]["response"]["series"][0]
             if bases.setdefault(tag, before) != before:
                 raise ValueError("different responses before any learning")
         stats = pairs(rows)
-        masks = {t: assigned(s, t, x["calibration"][t]) for t in TIMINGS}
         data = {}
         for mode in modes:
             records = []
@@ -107,7 +116,7 @@ def check(archive, seeds, modes):
     return sample
 
 
-def run(seeds, modes, report):
+def run(seeds, modes, report, *, revision=REVISION, native=False):
     p = ArgumentParser(description=__doc__)
     p.add_argument("archive", type=Path)
     p.add_argument("--binary", type=Path)
@@ -118,8 +127,8 @@ def run(seeds, modes, report):
     if bool(args.binary) != bool(args.folder):
         p.error("specify both folder and binary")
     if args.binary:
-        write(args.archive, acquire(args, seeds, modes))
-    estimates = report(check(read(args.archive), seeds, modes))
+        write(args.archive, acquire(args, seeds, modes, revision, native))
+    estimates = report(check(read(args.archive), seeds, modes, revision, native))
     write(args.estimates, estimates)
     print(json.dumps(estimates.get("primary", list(estimates))))
 
