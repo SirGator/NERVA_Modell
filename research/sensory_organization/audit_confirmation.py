@@ -1,4 +1,4 @@
-"""Re-score the 48-start confirmation from motor times using only the standard library."""
+"""Re-score the hemisphere studies from motor times using only the standard library."""
 
 import gzip
 import json
@@ -89,8 +89,16 @@ def recount(raw, required=None):
     return outcomes
 
 
-def compare(raw, estimates):
-    outcomes = recount(raw)
+def size_panel():
+    arms = [f"n{x}-{b}" for x in (60, 80, 120, 160, 240, 320, 360, 400, 420) for b in (0, 1, 3)]
+    arms.extend(f"n{x}-from_{side}" for x in (120, 240, 360) for side in ("left", "right"))
+    return {(arm, order, s) for arm in arms for order in ("ab", "ba") for s in range(29500, 29532)}
+
+
+def compare(raw, estimates, required=None):
+    outcomes = recount(raw, required)
+    if set(outcomes) != {(arm, int(s)) for arm, row in estimates["starts"].items() for s in row}:
+        raise ValueError("unmatched estimates")
     fields = (
         "known",
         "both",
@@ -117,7 +125,7 @@ def compare(raw, estimates):
             if abs(stats[key] / size - estimates["starts"][arm][str(seed)][key]) > 1e-10:
                 raise ValueError((arm, seed, key))
     return {
-        "starts": 48,
+        "starts": len({s for arm, s in outcomes}),
         "arm_starts": len(outcomes),
         "independent_checks": len(outcomes) * len(fields),
     }
@@ -127,6 +135,7 @@ if __name__ == "__main__":
     p = ArgumentParser(description=__doc__)
     p.add_argument("archive", type=Path)
     p.add_argument("estimates", type=Path)
+    p.add_argument("--sizes", action="store_true")
     args = p.parse_args()
     print(
         compare(
@@ -136,5 +145,6 @@ if __name__ == "__main__":
                 if args.estimates.suffix == ".gz"
                 else args.estimates.read_bytes()
             ),
+            size_panel() if args.sizes else None,
         )
     )

@@ -1,11 +1,15 @@
 from unittest import TestCase
 
 from .asymmetry import FIELDS, SEEDS, designs, estimates, layouts
+from .audit_confirmation import size_panel
 
 
 class UnequalParts(TestCase):
     def test_equal_resources_in_both_roles(self):
         self.assertEqual(len(designs()), 66)
+        self.assertEqual(
+            size_panel(), {(*name.rsplit("-", 1), s) for name in designs() for s in SEEDS}
+        )
         top = layouts()
         self.assertEqual(len(top), 33)
         for size in (120, 240, 360):
