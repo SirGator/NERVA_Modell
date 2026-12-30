@@ -17,12 +17,30 @@ class Supported:
         if cfg["spread"] is None or settings != result["settings"]:
             raise ValueError("unapproved field")
         self.base = result["cells"] - 4 * n
-        # The predictor has two recurrent contacts for each directed pair
-        # of adjacent pixels. Each new layer adds two more per such pair.
+        # The last layer and the predictor use immediate neighbors. The
+        # middle layer can allocate a larger square, including silent contacts.
+        radius = support.get("span", {"radius": 1, "inner": 1, "outer": 1})
+        edge = radius["radius"]
+        lookup = {divmod(p, 1280): j for j, p in enumerate(result["pixels"])}
+        counts = 0
+        sources = []
+        factors = []
+        for y in range(-edge, edge + 1):
+            for x in range(-edge, edge + 1):
+                distance = max(abs(x), abs(y))
+                if distance == 0:
+                    continue
+                ids = [lookup.get((row + y, col + x), n) for row, col in lookup]
+                counts += n - ids.count(n)
+                if radius["inner"] <= distance <= radius["outer"]:
+                    sources.append(ids)
+                    factors.append(exp(-0.05 * np.hypot(x / 1280, y / 800)))
+        self.neighbors = np.array(sources, dtype=np.intp)
+        self.scale = np.array(factors)[:, None, None] * support["lateral"]
         self.last = result["contacts"] - 2 * n
         original = result | {
             "cells": self.base,
-            "contacts": result["contacts"] - 6 * n - 2 * result["recurrent_contacts"],
+            "contacts": result["contacts"] - 6 * n - result["recurrent_contacts"] - 2 * counts,
             "settings": cfg,
         }
         self.previous = Spatial(original, cfg)
@@ -54,7 +72,8 @@ class Supported:
         for t in log["signal"]:
             pulse[project.idx[abs(t) - 1], int(t < 0)] = True
         cfg = self.settings
-        core = project.drive(pulse, self.center, cfg["lateral"]) >= 1
+        sources = np.vstack([pulse, [[False, False]]])[self.neighbors]
+        core = (self.scale * sources).sum(axis=0) + pulse * self.center >= 1
         gain = 0.08 if cfg["restore"] else 0.0
         passed = pulse * 0.94 + project.drive(core, 0.08, gain) >= 1
         expected = {}
@@ -77,7 +96,9 @@ class Supported:
             for j in np.flatnonzero(pulse & core):
                 room = 1 - self.center.flat[j]
                 if room > 0:
-                    self.center.flat[j] = 1 - room * exp(-project.cfg["rate"] / room)
+                    # The native synapse stores f32. Near saturation the
+                    # stored value can reach the firing threshold exactly.
+                    self.center.flat[j] = np.float32(1 - room * exp(-project.cfg["rate"] / room))
                     changes.append(self.last + int(j))
                     self.counts["support_updates"] += 1
                     self.counts["updates"] += 1

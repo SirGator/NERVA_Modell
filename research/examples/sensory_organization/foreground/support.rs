@@ -1,5 +1,5 @@
 //! Two layers of same-polarity cells between retinal residuals and electrode measurement.
-//! The first combines a local input with eight neighbors. The second can recover
+//! The first combines a local input with its neighbors. The second can recover
 //! a weak edge from nearby concurrent activity, but still needs its own residual.
 
 use super::{BANK, FIRST, Field, IMAGE, RESIDUAL, Result, connect, graph::cell, neighbors};
@@ -12,22 +12,63 @@ const CONTEXT: f32 = 0.08;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
+struct Span {
+    /// Radius of the allocated square. Contacts outside the selected rings
+    /// remain in the graph with zero gain for matched wiring comparisons.
+    radius: usize,
+    inner: usize,
+    outer: usize,
+}
+
+impl Span {
+    fn valid(self, gain: f32) -> bool {
+        (1..=4).contains(&self.radius)
+            && (1..=self.radius).contains(&self.outer)
+            && (1..=self.outer).contains(&self.inner)
+            && gain * ((self.inner..=self.outer).map(|d| 8 * d).sum::<usize>() as f32) < 1.
+    }
+
+    fn inputs(self, p: usize, w: usize, h: usize) -> impl Iterator<Item = (usize, bool)> {
+        let x = p % w;
+        let y = p / w;
+        let rows = y.saturating_sub(self.radius)..=(y + self.radius).min(h - 1);
+        rows.flat_map(move |row| {
+            let cols = x.saturating_sub(self.radius)..=(x + self.radius).min(w - 1);
+            cols.filter_map(move |col| {
+                let d = x.abs_diff(col).max(y.abs_diff(row));
+                (d != 0).then_some((row * w + col, (self.inner..=self.outer).contains(&d)))
+            })
+        })
+    }
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub(super) struct Settings {
     pub center: f32,
     pub lateral: f32,
     pub restore: bool,
     pub learn: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    span: Option<Span>,
 }
 
 impl Settings {
     pub(super) fn valid(&self) -> bool {
-        (super::INITIAL..=1.0).contains(&self.center) && (0.0..=0.1).contains(&self.lateral)
+        (super::INITIAL..=1.0).contains(&self.center)
+            && (0.0..=0.1).contains(&self.lateral)
+            && self.span.is_none_or(|s| s.valid(self.lateral))
     }
 
     pub(super) fn wire(&self, net: &mut Network, field: &Field, plastic: bool) -> Result<()> {
         let start = net.neuron_count();
         let size = field.pixels.len();
         let last = start + 2 * size;
+        let span = self.span.unwrap_or(Span {
+            radius: 1,
+            inner: 1,
+            outer: 1,
+        });
         for _ in 0..2 {
             for &p in &field.pixels {
                 for _ in 0..2 {
@@ -41,17 +82,21 @@ impl Settings {
                 let local = base + RESIDUAL + sign;
                 connect(net, local, last + j, LOCAL, 2 * DELAY, false)?;
                 connect(net, start + j, last + j, CONTEXT, DELAY, false)?;
-                for q in neighbors(p, field.width, field.height) {
+                for (q, active) in span.inputs(p, field.width, field.height) {
                     if let Some(&next) = field.offsets.get(&q) {
-                        let peer = 2 * ((next - FIRST) / BANK) + sign;
                         connect(
                             net,
                             next + RESIDUAL + sign,
                             start + j,
-                            self.lateral,
+                            if active { self.lateral } else { 0. },
                             DELAY,
                             false,
                         )?;
+                    }
+                }
+                for q in neighbors(p, field.width, field.height) {
+                    if let Some(&next) = field.offsets.get(&q) {
+                        let peer = 2 * ((next - FIRST) / BANK) + sign;
                         // Keep the entire contact footprint in the isolated control.
                         let gain = if self.restore { CONTEXT } else { 0. };
                         connect(net, start + peer, last + j, gain, DELAY, false)?;

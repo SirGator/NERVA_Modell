@@ -352,6 +352,46 @@ fn local_support_uses_two_neural_layers_and_preserves_contrast_sign() -> Result<
 }
 
 #[test]
+fn distant_support_changes_only_the_first_arbor_and_never_excites_an_empty_pixel() -> Result<()> {
+    let dot = |p: usize| json!([p, [255, 255, 255]]);
+    let mut study = sample(false);
+    study["width"] = json!(12);
+    study["height"] = json!(8);
+    study["exposure"] = json!([]);
+    study["settings"]["support"] = json!({
+        "center":0.985,"lateral":0.01,"restore":true,"learn":false,
+        "span":{"radius":4,"inner":1,"outer":4}
+    });
+    study["tests"] = json!([
+        [dot(24), dot(27), dot(28)],
+        [dot(24), dot(25), dot(26)],
+        [dot(23), dot(24), dot(25)],
+        [dot(22), dot(23), dot(24), dot(25)],
+        []
+    ]);
+    let full = run(serde_json::from_value(study.clone())?)?;
+    assert_eq!(full["tests"][0]["supported"], json!([25, 28, 29]));
+    assert_eq!(full["tests"][1]["supported"], json!([25, 26, 27]));
+    for i in 2..5 {
+        assert_eq!(full["tests"][i]["supported"], json!([]));
+    }
+    study["settings"]["support"]["span"]["outer"] = json!(1);
+    let near = run(serde_json::from_value(study.clone())?)?;
+    assert_eq!(near["cells"], full["cells"]);
+    assert_eq!(near["contacts"], full["contacts"]);
+    assert_eq!(near["tests"][0]["supported"], json!([]));
+    assert_eq!(near["tests"][1]["supported"], json!([25, 26, 27]));
+    for (inner, outer, r) in [(0, 1, 1), (3, 2, 4), (1, 3, 2), (1, 4, 5)] {
+        study["settings"]["support"]["span"] = json!({"radius":r,"inner":inner,"outer":outer});
+        assert!(run(serde_json::from_value(study.clone())?).is_err());
+    }
+    study["settings"]["support"]["span"] = json!({"radius":4,"inner":1,"outer":4});
+    study["settings"]["support"]["lateral"] = json!(0.08);
+    assert!(run(serde_json::from_value(study)?).is_err());
+    Ok(())
+}
+
+#[test]
 fn learned_local_support_survives_reload_across_different_sparse_fields() -> Result<()> {
     let path = crate::state::scratch("support");
     let save = Files {
