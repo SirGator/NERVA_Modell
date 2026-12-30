@@ -7,6 +7,7 @@ Die erste Messung bestimmt, welche Unterschiede den Graphen erreichen.
 [Aufnahmen und bestehender Sensor](../sensory_field/README.md) ·
 [Prüfer](inputs.py) · [Einzelwerte](results/inputs.json) ·
 [Erste Lernversuche](development.md) · [Reihenfolge und Vorimpuls](priming.md) ·
+[Innere Kontaktstärke](recruitment.md) ·
 [Architekturauftrag][arch] · [Gewebeauftrag][tissue]
 
 ## Welche Bildwechsel sind wirklich neu?
