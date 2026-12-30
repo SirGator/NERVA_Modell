@@ -409,6 +409,48 @@ vorsehen. Eine nachträglich trainierte Auslese ist ein Hinweis auf
 verfügbare Information. Die Fähigkeit des bestehenden Netzes,
 sie selbst zu verwenden, verlangt eine Verhaltensprobe.
 
+### Warum der Vergleich in jedem einzelnen Netz nötig ist
+
+Nehmen wir ein besonders einfaches Gegenmodell. Jeder Eingriff
+beeinträchtigt dieselbe allgemeine Ressource um einen Wert $s$.
+Der Verlust bei jeder Aufgabe wächst monoton mit $s$ oder bleibt
+gleich. Für zwei Eingriffe mit $s_1 \le s_2$ folgt für **beide**
+Aufgaben $D_{1,t}\le D_{2,t}$. Bei umgekehrter Ordnung kehren sich
+beide Ungleichungen um. Eine strenge Rangumkehr innerhalb desselben
+Netzes schließt also dieses Gegenmodell aus. Dabei dürfen die beiden
+Aufgaben beliebig unterschiedliche, auch nichtlineare Empfindlichkeiten
+haben. Die Annahme der gemeinsamen Richtung ist wesentlich.
+[Ashby und Bamber (2022)](https://www.sciencedirect.com/science/article/pii/S0022249622000128)
+diskutieren die Grenzen von Rückschlüssen aus Leistungskurven
+auf die Zahl zugrunde liegender Systeme.
+
+Schon das Mitteln über zwei Starts kann die Rangumkehr erzeugen.
+Das folgende **konstruierte Beispiel** benutzt für beide Starts
+dieselben Verlustfunktionen. Bei Belastung 1, 2 und 3 sind die
+Vorhersageverluste 1, 9 und 10 Punkte, die Auswahlverluste 1, 2 und 10.
+
+| Start | Belastung durch Eingriffe 1 und 2 | Vorhersageverlust 1 und 2 | Auswahlverlust 1 und 2 | Größerer Verlust |
+|---|---|---|---|---|
+| A | 2 und 1 | 9 und 1 | 2 und 1 | Beide Male Region 1 |
+| B | 2 und 3 | 9 und 10 | 2 und 10 | Beide Male Region 2 |
+| Mittel | 2 und 2 | **9** und 5,5 | 2 und **5,5** | Je Aufgabe eine andere Region |
+
+Die [Lean-Prüfung](sensory_model/RegionEffects.lean) umfasst die
+Ordnungsregel für nichtnegative ganzzahlige Kosten und das
+Gegenbeispiel. Bei gleich vielen Prüfungen pro Bedingung können
+Fehlerzahlen direkt als solche Kosten dienen. Die Mittelwerte im
+Beispiel haben sogar die gleiche mittlere Belastung. In keinem
+einzelnen Netz wechselt die Rangfolge zwischen den Aufgaben.
+
+Für NERVA daher pro Start die **beiden vorzeichenbehafteten
+Differenzen zusammen** zeigen. Getrennt zählen, wie oft eine Umkehr in
+der vorhergesagten Richtung, in der Gegenrichtung, ein Gleichstand
+oder dieselbe Rangfolge auftritt. Eingriffe auf unabhängigen
+Aufgabenfolgen wiederholen, damit eine einzelne zufällige Fehlantwort
+keine Spezialisierung vortäuscht. Ein wiederholbarer Effekt im
+Mittel und eine wiederholbare Aufgabenteilung im einzelnen Netz
+beantworten verschiedene Fragen.
+
 ### Der nächste Versuch in der Reihenfolge des Informationsgewinns
 
 1. **Bestehende Wege prüfen.** Je Start gleiche Bilder und
@@ -494,5 +536,6 @@ python3 -B -S -m sensory_model.region_turnover
 python3 -B -S -m unittest sensory_model.test_region_paths
 python3 -B -m unittest sensory_model.test_region_field
 lean +leanprover/lean4:v4.36.0 sensory_model/RegionPaths.lean
+lean +leanprover/lean4:v4.36.0 sensory_model/RegionEffects.lean
 lean +leanprover/lean4:v4.36.0 sensory_model/Cerebellum.lean
 ```
