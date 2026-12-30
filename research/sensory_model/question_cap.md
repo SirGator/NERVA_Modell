@@ -44,6 +44,8 @@ nur mit der Gewichtsgrenze. Das sieht man an
 mit der Schwelle allein liegen in `bold`. Die zweite Zuordnung
 verändert diese Verteilung. Für die [Prüfung auf 24 Starts](PATHS_PLAN.md)
 sind daher beide Zuordnungen festgelegt.
+Die [Ergebnisse aller 24 Starts](question_paths.md) zeigen auch
+Fälle, in denen ausschließlich die Gewichtsgrenze hilft.
 
 `shared` bedeutet hier, dass zwei getrennte Kopien die alte
 Regel wieder zeigen. Ob die neue Regel zugleich erhalten

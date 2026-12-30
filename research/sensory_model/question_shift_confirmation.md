@@ -88,7 +88,7 @@ als auch nach den vier Eingriffen. Eine frühere Information
 wird wieder nutzbar. Es gibt hier keinen gemeinsamen Abruf
 beider Regeln. Die anderen Fälle lassen offen, ob ein weiterer
 Eingriff helfen würde. Der [direkte Vergleich mit einer
-Gewichtsbegrenzung](PATHS_PLAN.md) verwendet für beide
+Gewichtsbegrenzung](question_paths.md) verwendet für beide
 Eingriffe dieselben Lernstände.
 
 ## Nachrechnung

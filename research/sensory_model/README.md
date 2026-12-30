@@ -69,6 +69,9 @@ Mit [`recall --question-cap 1.3`](question_cap.md) lassen sich
 beide Eingriffe an denselben RGB-Bildern und Lernständen
 getrennt prüfen. Die Ausgabe zeigt auch, in welchen Fällen
 beide oder nur einer der Eingriffe hilft.
+Im [direkten Vergleich](question_paths.md) an denselben
+864 Fällen helfen die Schwelle allein in 189, die Gewichtsgrenze
+allein in 81 und beide getrennt in 15 Fällen.
 
 Beim [Wiederlernen nach Gegenübungen](reacquisition.md) hilft
 die frühere Erfahrung gegenüber derselben Gegenübung ohne

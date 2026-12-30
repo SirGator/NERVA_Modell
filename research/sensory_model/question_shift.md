@@ -81,8 +81,9 @@ Gegenprobe zurück. Alle 18 liegen in der Ansicht `bold`.
 In `joint` gelingen neun einfache Rückkehrfälle und in
 `zoom2` keiner. Nach der anderen [Messung mit einer Begrenzung
 der Gewichte](question_recall.md) lagen die strengen Erfolge
-auf anderen Starts nur in `joint`. Ein direkter Vergleich der
-beiden Eingriffe braucht identische Starts und Fälle.
+auf anderen Starts nur in `joint`. Der spätere
+[direkte Vergleich](question_paths.md) prüft beide Eingriffe
+an denselben Starts und Fällen.
 
 Bei exakter innerer Auswahl bestehen 24 von 108 Fällen die
 Gegenprobe. Für die drei Zeichen h, r und y ohne gelernte
