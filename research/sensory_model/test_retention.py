@@ -115,6 +115,26 @@ class Intervention(TestCase):
         with self.assertRaises(ValueError):
             condition("SSQ")
 
+    def test_question_contacts_compete_across_banks_only_with_the_same_source(self):
+        w = [np.full((128, 32), FLOOR, dtype=np.float32) for _ in range(3)]
+        w[0][0, 5] = 0.28
+        w[2][0, 12] = 0.18
+        w[0][1, 5] = 0.21
+        w[1][0, 5] = 0.7
+        before = [a.copy() for a in w]
+        caps = {"question": 0.32}
+        with self.assertRaises(ValueError):
+            verify_caps([a.T.ravel().tolist() for a in w], caps)
+        report = {"step": 48, "cells": 128, "limited": 1, "changed": 2, "removed": 0.1462}
+        project(w, caps, 48, report)
+        self.assertAlmostEqual(sum(w[k][0].sum(dtype=float) for k in (0, 2)), 0.32)
+        self.assertLess(w[0][0, 5], before[0][0, 5])
+        self.assertLess(w[2][0, 12], before[2][0, 12])
+        np.testing.assert_array_equal(w[1], before[1])
+        for a, b in zip(w, before, strict=True):
+            np.testing.assert_array_equal(a[1:], b[1:])
+        verify_caps([a.T.ravel().tolist() for a in w], caps)
+
     def test_outgoing_limit_applies_to_the_same_source_across_all_destinations(self):
         matrices = [np.full((128, 32), FLOOR, dtype=np.float32) for _ in range(3)]
         matrices[1][0, 0:2] = [0.3, 0.2]

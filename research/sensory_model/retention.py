@@ -63,7 +63,7 @@ def job(seed, w, spec):
 
 
 def verify_caps(weights, caps, sources=None):
-    if not caps or set(caps) - {*GROUPS, "code"}:
+    if not caps or set(caps) - {*GROUPS, "code", "question"}:
         raise ValueError("invalid contact limit")
     if len(weights) != 3:
         raise ValueError("missing learned pathway")
@@ -74,6 +74,10 @@ def verify_caps(weights, caps, sources=None):
             sum(values[i : i + 128]) > caps[group] + 1e-6 for i in range(0, 4096, 128)
         ):
             raise ValueError("unsatisfied local budget")
+    if "question" in caps and any(
+        sum(sum(weights[k][i::128]) for k in (0, 2)) > caps["question"] + 1e-6 for i in range(128)
+    ):
+        raise ValueError("unsatisfied question output budget")
     if "code" in caps:
         for i in range(128):
             sums = [0.0, 0.0]
@@ -87,7 +91,8 @@ def check_boundary(report, step, caps, sources=None):
     code_cells = 128 if sources is None else 256
     if (
         report["step"] != step
-        or report["cells"] != 32 * len(caps) + (code_cells - 32) * ("code" in caps)
+        or report["cells"]
+        != 32 * len(caps) + (code_cells - 32) * ("code" in caps) + 96 * ("question" in caps)
         or not 0 <= report["limited"] <= report["cells"]
         or not report["limited"] <= report["changed"] <= 128 * report["limited"]
         or not 0 <= report["removed"] <= report["changed"]
@@ -133,6 +138,7 @@ def verify_limits(request, data):
             if (
                 group not in extra["caps"]
                 and not (group == "motor" and "code" in extra["caps"])
+                and not (group in ("gate", "prediction") and "question" in extra["caps"])
                 and new != orig
             ):
                 raise ValueError("non-targeted projection changed")

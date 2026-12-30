@@ -36,10 +36,13 @@ def project(weights, caps, step, report, sources=None):
     limited = changed = 0
     cells = 0
     inputs = list(zip(PATHS, weights, strict=True))
-    # The outgoing projection operates on the already limited motor bank.
-    for name, w in [*inputs, ("code", weights[1].T)]:
+    # Outgoing budgets follow the incoming ones. Concatenate the two
+    # sets of 32 question outputs only after the incoming projections.
+    for name, w in [*inputs, ("code", weights[1].T), ("question", None)]:
         if name not in caps:
             continue
+        if name == "question":
+            w = np.vstack([weights[0].T, weights[2].T])
         # Dual measurement divides the same learned matrix between two
         # disjoint sets of 16 outgoing contacts for every electrode index.
         split = name == "code" and sources is not None
@@ -49,7 +52,7 @@ def project(weights, caps, step, report, sources=None):
             w = grouped.reshape(256, 16).T
         degree, size = w.shape
         cells += size
-        if not (degree * 0.0001 if name == "code" else 0.02) <= caps[name] <= degree:
+        if not (degree * 0.0001 if name in ("code", "question") else 0.02) <= caps[name] <= degree:
             raise ValueError("invalid capacity")
         sums = w.sum(axis=0, dtype=float)
         active = sums > caps[name]
@@ -66,6 +69,9 @@ def project(weights, caps, step, report, sources=None):
         w[:, active] = new
         if split:
             np.put_along_axis(weights[1], cols, w.T.reshape(128, 32), axis=1)
+        if name == "question":
+            weights[0][:] = w[:32].T
+            weights[2][:] = w[32:].T
         limited += int(active.sum())
         changed += int((old != new).sum())
         removed += float((old - new).sum())

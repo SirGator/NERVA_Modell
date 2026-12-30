@@ -877,11 +877,53 @@ fn code_limits_act_per_source_and_preserve_every_other_route() -> Result<()> {
 }
 
 #[test]
+fn each_question_cell_shares_one_budget_between_selection_and_prediction() -> Result<()> {
+    let q: Vec<_> = (0..24).collect();
+    let a: Vec<_> = (24..48).collect();
+    let item = json!({"cue":q,"frames":[{"at":2400,"cue":a}],"effect":1});
+    let mut job = json!({"seed":31,"timed_visual":regulated(),"lessons":vec![item;16],
+        "retrieval":{"question":0.16},"probes":[{"cue":[]}]});
+    let result = run(serde_json::from_value(job.clone())?)?;
+    let projected = &result["retrieval"];
+    assert_eq!(projected["boundary"]["cells"], 128);
+    assert_eq!(projected["boundary"]["limited"], 24);
+    assert_eq!(result["weights"][1], projected["weights"][1]);
+    for k in [0, 2] {
+        assert_ne!(result["weights"][k], projected["weights"][k]);
+    }
+    for i in 0..EYE {
+        let total: f64 = [0, 2]
+            .into_iter()
+            .map(|k| {
+                projected["weights"][k]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .skip(i)
+                    .step_by(EYE)
+                    .map(|w| w.as_f64().unwrap())
+                    .sum::<f64>()
+            })
+            .sum();
+        assert!((total - if i < 24 { 0.16 } else { 0.0064 }).abs() < 1e-7);
+    }
+    for val in [0.0063, 64.1] {
+        job["retrieval"]["question"] = json!(val);
+        assert!(run(serde_json::from_value(job.clone())?).is_err());
+    }
+    job["retrieval"]["question"] = json!(0.16);
+    job["timed_visual"]["regulator"]["learn"] = json!(false);
+    assert!(run(serde_json::from_value(job)?).is_err());
+    Ok(())
+}
+
+#[test]
 fn refuse_invalid_local_budget_settings() -> Result<()> {
     let request = json!({"seed":1,"timed_visual":{},"lessons":[],"probes":[{"cue":[]}]});
     for caps in [
         json!({}),
         json!({"prediction":1.0}),
+        json!({"question":0.16}),
         json!({"gate":0.01}),
         json!({"motor":130.}),
         json!({"code":0.003}),

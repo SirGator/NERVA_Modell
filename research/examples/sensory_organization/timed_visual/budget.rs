@@ -20,6 +20,10 @@ pub(super) struct Caps {
     /// Total available to the 32 motor contacts of each code cell.
     #[serde(skip_serializing_if = "Option::is_none")]
     code: Option<f64>,
+    /// One limit for the 32 gate and 32 prediction outputs of each
+    /// primary visual cell. The burst and relay contacts stay fixed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    question: Option<f64>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
@@ -57,11 +61,18 @@ impl Caps {
             (CELLS, OUTPUT, self.prediction),
             (CODE, EYE, self.code),
             (second_code, EYE, self.code.filter(|_| paired)),
+            (0, EYE, self.question),
         ] {
             let Some(cap) = cap else { continue };
-            let outgoing = start == CODE || start == second_code;
+            let outgoing = start == 0 || start == CODE || start == second_code;
             let (limits, degree, minimum) = if outgoing {
-                let degree = if paired { OUTPUT / 2 } else { OUTPUT };
+                let degree = if start == 0 {
+                    2 * OUTPUT
+                } else if paired {
+                    OUTPUT / 2
+                } else {
+                    OUTPUT
+                };
                 (&mut pools.outgoing, degree, 0.0001 * degree as f64)
             } else {
                 (&mut pools.incoming, EYE, 0.02)
