@@ -104,6 +104,12 @@ von Hemisphären](time_suppression.md) verändert bei 16 frühen
 Elektroden die Aktivität im Gewebe. Der Auslösezeitpunkt
 bleibt in allen sieben Varianten gleich.
 
+Mit [`--timing-parts` und `flashes`](timing_tissue.md) lässt sich
+die innere Verschaltung der Zeitregion am gespeicherten Modell
+untersuchen. Bei der Beispielfrage wählen alle drei Modelle
+denselben Motor. Erst beim Abbruch sieht man, ob die unvollständige
+Frage bereits an die nächste Region gelangt.
+
 Für räumliche Bildmuster untersuchen wir in der Vorstufe die
 [Wirkung einzelner Störpixel](retinal_field.md).
 [Zwei zusätzliche Schichten](retinal_support.md) erhalten
@@ -220,6 +226,11 @@ Ausgangsbegrenzung. Die entsprechenden Stände mit der veränderten
 Zeitregion für verteilte Fragen verwenden Format 7 und 8.
 Format 9 ergänzt die Angabe der Bildmessung und behält die
 Kennung der verwendeten Auswahlschaltung im Feld `circuit`.
+Format 10 enthält die Einstellungen für zwei Fragepaare,
+Format 11 die örtliche Bewegungsvorhersage. Die Schaltung mit
+verzögerter Hemmung pro Elektrode verwendet 12 und mit
+selektivem Abruf 13. Format 14 speichert die Aufteilung der
+lernenden Zeitregion mit allen gewählten Zusatzfunktionen.
 Alle Schalter gehören zum erlernten Stand.
 `learn` übernimmt sie beim Laden.
 

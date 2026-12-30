@@ -19,6 +19,8 @@ from .fragments import challenge
 from .questions import RATES
 from .questions import configure as configure_questions
 from .retina import DUAL, LEVELS, RETINAS, configure, layout
+from .timing_tissue import TimingTissue
+from .timing_tissue import exposure as flash
 
 FORMAT = 1
 REGULATED_FORMAT = 2
@@ -33,6 +35,7 @@ QUESTION_FORMAT = 10
 REGIONAL_FORMAT = 11
 FULL_CUE_FORMAT = 12
 FULL_CUE_SELECTIVE_FORMAT = 13
+TISSUE_FORMAT = 14
 FEATURES = {
     FORMAT: (),
     REGULATED_FORMAT: ("regulator",),
@@ -131,9 +134,15 @@ def selection(
     retina=None,
     question_memory=None,
     full_cue=False,
+    timing_tissue=None,
 ):
     settings = gated(threshold=1.08, span=0.08, inhibition=0.75)["config"]
-    fragmented = fragmented or full_cue
+    if timing_tissue is not None:
+        if full_cue:
+            raise ValueError("Nur eine Hemmschaltung der Zeitregion wählen.")
+        if not isinstance(timing_tissue, TimingTissue):
+            timing_tissue = TimingTissue.read(timing_tissue)
+    fragmented = fragmented or full_cue or timing_tissue is not None
     buffered = buffered or fragmented
     continuous = (
         continuous or selective or buffered or retina is not None or question_memory is not None
@@ -152,13 +161,12 @@ def selection(
         configure_questions(settings, question_memory)
     if buffered:
         settings["clock"] = (FRAGMENT_BUFFER if fragmented else BUFFER).copy()
+        if full_cue or timing_tissue is not None:
+            settings["clock"].update(threshold=22.25, trigger_tau=5000.0, hold_delay=330)
         if full_cue:
-            settings["clock"].update(
-                threshold=22.25,
-                trigger_tau=5000.0,
-                hold_delay=330,
-                inhibitory_copy={"strength": 0.84, "delay": 900},
-            )
+            settings["clock"]["inhibitory_copy"] = {"strength": 0.84, "delay": 900}
+        if timing_tissue is not None:
+            settings["clock"]["onset"] = timing_tissue.onset()
     request = {"seed": seed, "timed_visual": settings, "lessons": lessons, "probes": tests}
     if selective:
         settings.update(low=0.042, high=0.09)
@@ -283,11 +291,13 @@ def fingerprint(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
-def timing(trial):
+def timing(trial, *, tissue=False):
     """Report primary-field spikes in the native episode time base."""
     at = None
     inputs = []
     released = []
+    active = []
+    inhibited = []
     for t, code in trial["events"]:
         bits = int(code, 16)
         if (bits >> 931) & 63:
@@ -296,7 +306,24 @@ def timing(trial):
             inputs.append([t, raw.bit_count()])
         if eye := bits & ((1 << 128) - 1):
             released.append([t, eye.bit_count()])
-    return {"trigger_us": at, "input": inputs, "released": released}
+        if tissue:
+            if neurons := (bits >> 937) & ((1 << 384) - 1):
+                active.append([t, neurons.bit_count()])
+            if relay := (bits >> 1321) & ((1 << 192) - 1):
+                inhibited.append([t, relay.bit_count()])
+    result = {"trigger_us": at, "input": inputs, "released": released}
+    if tissue:
+        result.update(tissue=active, inhibitory_relays=inhibited)
+    return result
+
+
+def publish(work, folder, tag):
+    tag["files"] = {f: fingerprint(work / f) for f in (FIELD, VISUAL)}
+    # Publish the manifest last. Never replace a previous run.
+    (work / META).write_bytes(encode(tag) + b"\n")
+    folder.mkdir(mode=0o700)
+    for f in (FIELD, VISUAL, META):
+        (work / f).rename(folder / f)
 
 
 @dataclass(frozen=True)
@@ -313,6 +340,7 @@ class Model:
     question_memory: str | None = None
     regional: bool = False
     full_cue: bool = False
+    timing_tissue: TimingTissue | None = None
 
     def circuit(self):
         return {
@@ -322,6 +350,7 @@ class Model:
             "buffered": self.buffered,
             "fragmented": self.fragmented,
             **({"full_cue": True} if self.full_cue else {}),
+            **(self.timing_tissue.manifest() if self.timing_tissue else {}),
             **({"regional": True} if self.regional else {}),
             **({"retina": self.retina} if self.retina is not None else {}),
             **(
@@ -337,30 +366,41 @@ class Model:
         if (
             not isinstance(meta, dict)
             or type(meta.get("format")) is not int
-            or meta["format"] not in (*FEATURES, RETINAL_FORMAT, QUESTION_FORMAT, REGIONAL_FORMAT)
+            or meta["format"]
+            not in (*FEATURES, RETINAL_FORMAT, QUESTION_FORMAT, REGIONAL_FORMAT, TISSUE_FORMAT)
             or type(meta.get("seed")) is not int
             or not 0 <= meta["seed"] < 2**64
         ):
             raise ValueError("Unbekannter Modellstand.")
         version = meta["format"]
         keys = {"format", "seed", "files"}
-        regional = version == REGIONAL_FORMAT
+        tissue = None
+        if version == TISSUE_FORMAT:
+            tissue = TimingTissue.read(meta.get("timing_tissue"))
+            keys.add("timing_tissue")
+        regional = version == REGIONAL_FORMAT or (tissue is not None and "regional" in meta)
         if regional:
             if meta.get("regional") is not True:
                 raise ValueError("Unbekannte örtliche Bewegungsvorhersage.")
             keys.add("regional")
-        questions = version == QUESTION_FORMAT or (regional and "question_memory" in meta)
+        questions = version == QUESTION_FORMAT or (
+            (regional or tissue is not None) and "question_memory" in meta
+        )
         if questions:
             profile = meta.get("question_memory")
             if not isinstance(profile, str) or profile not in RATES:
                 raise ValueError("Unbekannte Verteilung der Lernraten.")
             keys.add("question_memory")
-        if version in (RETINAL_FORMAT, QUESTION_FORMAT, REGIONAL_FORMAT):
+        if version in (RETINAL_FORMAT, QUESTION_FORMAT, REGIONAL_FORMAT, TISSUE_FORMAT):
             image = version == RETINAL_FORMAT or "retina" in meta
             version = meta.get("circuit")
             if (
                 type(version) is not int
                 or version not in FEATURES
+                or (
+                    tissue is not None
+                    and version not in (FRAGMENTED_FORMAT, FRAGMENTED_SELECTIVE_FORMAT)
+                )
                 or ((image or questions) and "continuous" not in FEATURES[version])
                 or (image and meta.get("retina") not in RETINAS)
             ):
@@ -380,6 +420,7 @@ class Model:
             retina=meta.get("retina"),
             question_memory=meta.get("question_memory"),
             regional=regional,
+            timing_tissue=tissue,
             **{k: True for k in flags},
         )
 
@@ -402,6 +443,7 @@ class Model:
         question_memory=None,
         regional=None,
         full_cue=None,
+        timing_tissue=None,
     ):
         """Fit both parts or resume only selection, carrying over the learned sensor."""
         validate(items, True)
@@ -411,8 +453,10 @@ class Model:
             selective = parent.selective if parent else False
         if full_cue is None:
             full_cue = parent.full_cue if parent else False
+        if timing_tissue is None and parent:
+            timing_tissue = parent.timing_tissue
         if fragmented is None:
-            fragmented = parent.fragmented if parent else full_cue
+            fragmented = parent.fragmented if parent else full_cue or timing_tissue is not None
         if buffered is None:
             buffered = parent.buffered if parent else fragmented
         if retina is None and parent:
@@ -441,6 +485,10 @@ class Model:
         if (
             any(type(value) is not bool for value in options.values())
             or type(regional) is not bool
+            or (
+                timing_tissue is not None
+                and (not isinstance(timing_tissue, TimingTissue) or not fragmented or full_cue)
+            )
             or flags not in FORMATS
             or (retina is not None and (retina not in RETINAS or not continuous))
             or (
@@ -456,6 +504,7 @@ class Model:
                 and (
                     retina != parent.retina
                     or regional != parent.regional
+                    or timing_tissue != parent.timing_tissue
                     or question_memory != parent.question_memory
                     or any(getattr(parent, k) != v for k, v in options.items())
                 )
@@ -487,6 +536,7 @@ class Model:
                 [{"cue": []}],
                 retina=retina,
                 question_memory=question_memory,
+                timing_tissue=timing_tissue,
                 **options,
             )
             result = compute(
@@ -501,7 +551,6 @@ class Model:
                 "format": FORMATS[flags],
                 **{k: True for k in flags},
                 "seed": seed,
-                "files": {f: fingerprint(work / f) for f in (FIELD, VISUAL)},
             }
             if retina is not None:
                 tag.update(format=RETINAL_FORMAT, circuit=FORMATS[flags], retina=retina)
@@ -511,12 +560,65 @@ class Model:
                 )
             if regional:
                 tag.update(format=REGIONAL_FORMAT, circuit=FORMATS[flags], regional=True)
-            # Publish the manifest last. Never replace a previous run.
-            (work / META).write_bytes(encode(tag) + b"\n")
-            folder.mkdir(mode=0o700)
-            for f in (FIELD, VISUAL, META):
-                (work / f).rename(folder / f)
+            if timing_tissue is not None:
+                tag.update(format=TISSUE_FORMAT, circuit=FORMATS[flags], **timing_tissue.manifest())
+            publish(work, folder, tag)
         return cls.load(folder, binary)
+
+    def _selection(self, lessons, probes):
+        settings = self.circuit()
+        settings.pop("regional", None)
+        return selection(self.seed, lessons, probes + [{"cue": []}], **settings)
+
+    def flashes(self, folder, mode="split"):
+        """Create a new checkpoint after 96 unlabelled trains on the first input field."""
+        if self.timing_tissue is None:
+            raise ValueError("Für Lichtreize ist ein Modell mit --timing-parts erforderlich.")
+        if folder.exists():
+            raise ValueError(
+                f"{folder} existiert bereits. Der ursprüngliche Stand bleibt erhalten."
+            )
+        if Model.load(self.folder, self.binary) != self:
+            raise ValueError("Der geladene Stand hat sich geändert.")
+        lessons = [flash(self.seed, i, mode) for i in range(96)]
+        folder.parent.mkdir(parents=True, exist_ok=True)
+
+        def run(items, source, save=None):
+            job = self._selection(items, [])
+            result = pack(compute(self.binary, "--timed-visual", job, load=source, save=save))
+            inspect(job, result)
+            return result
+
+        with TemporaryDirectory(dir=folder.parent) as tmp:
+            work = Path(tmp)
+            source = self.folder / VISUAL
+            before = run([], source)
+            after = run(lessons, source, work / VISUAL)
+            if (
+                before["weights"][:3] != after["weights"][:3]
+                or any(any(t["changes"][:3]) for t in after["training"])
+                or any(b["changed"] or b["removed"] for b in after["boundaries"])
+                or any(
+                    (int(code, 16) >> 931) & 63 or (int(code, 16) & ((1 << 674) - 1))
+                    for t in after["training"]
+                    for _, code in t["events"]
+                )
+            ):
+                raise ValueError("Ein Lichtreiz hat die nachgeschaltete Schaltung erreicht.")
+            if run([], work / VISUAL)["weights"] != after["weights"]:
+                raise ValueError("Nach dem Laden weichen die Gewichte ab.")
+            counts = {}
+            for i, name in enumerate(("input", "inner"), 3):
+                counts[name] = {
+                    "updates": sum(t["changes"][i] for t in after["training"]),
+                    "contacts": sum(
+                        a != b
+                        for a, b in zip(before["weights"][i], after["weights"][i], strict=True)
+                    ),
+                }
+            (work / FIELD).write_bytes((self.folder / FIELD).read_bytes())
+            publish(work, folder, json.loads((self.folder / META).read_bytes()))
+        return Model.load(folder, self.binary), counts
 
     def predict(self, items, *, timing_test=None, show_timing=False):
         if show_timing and not self.buffered:
@@ -526,14 +628,12 @@ class Model:
         )
         if timing_test is not None:
             probes = challenge(probes, self.seed, timing_test)
-        settings = self.circuit()
-        settings.pop("regional", None)
-        request = selection(self.seed, [], probes + [{"cue": []}], **settings)
+        request = self._selection([], probes)
         result = compute(self.binary, "--timed-visual", request, load=self.folder / VISUAL)
         record = pack(result)
         patterns = inspect(request, record)
         outputs = [decode(cells, request["timed_visual"]) for cells in patterns[:-1]]
         if show_timing:
             for output, trial in zip(outputs, record["tests"][:-1], strict=True):
-                output["timing"] = timing(trial)
+                output["timing"] = timing(trial, tissue=self.timing_tissue is not None)
         return outputs

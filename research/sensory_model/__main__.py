@@ -23,6 +23,7 @@ from .samples import (
     stimulation,
     teaching,
 )
+from .timing_tissue import EXPOSURES, GAINS, LEARNING, PARTS, SHAPES, TimingTissue
 
 
 def read(path):
@@ -55,6 +56,17 @@ def setup():
     )
     predict = commands.add_parser("predict", help="Ein Modell auf Bildfolgen anwenden")
     resume = commands.add_parser("learn", help="Mit weiteren Bildfolgen einen neuen Stand erzeugen")
+    flashes = commands.add_parser(
+        "flashes", help="96 Lichtreize ohne Bewegungsbeispiele auf die Zeitregion geben"
+    )
+    flashes.add_argument("model", type=Path)
+    flashes.add_argument("output", type=Path)
+    flashes.add_argument(
+        "--mode",
+        choices=EXPOSURES,
+        default="split",
+        help="Zweimal zehn Elektroden mit 180 µs Abstand, alle 20 zugleich oder keine Eingabe",
+    )
     lessons = commands.add_parser("lessons", help="Rohe Übungsfolgen für den Befehl learn erzeugen")
     for cmd in (memory, lessons):
         cmd.add_argument(
@@ -130,10 +142,39 @@ def setup():
             action="store_true",
             help="Zeitregion für verteilte Fragebilder und bis zu zwölf frühe Eingänge verwenden, enthält --buffered",
         )
-        cmd.add_argument(
+        timing = cmd.add_mutually_exclusive_group()
+        timing.add_argument(
             "--full-cue",
             action="store_true",
             help="Zeitregion mit verzögerter Hemmung und längerer Leitung zum Bildspeicher einsetzen. Enthält --fragmented.",
+        )
+        timing.add_argument(
+            "--timing-parts",
+            type=int,
+            choices=PARTS,
+            help="Experimentelle Zeitregion mit 384 erregenden Zellen auf so viele Hemisphären verteilen",
+        )
+        cmd.add_argument(
+            "--timing-bridges",
+            type=int,
+            choices=range(5),
+            help="Kontakte von Nachbarhemisphären je Zelle bei --timing-parts",
+        )
+        cmd.add_argument(
+            "--timing-shape",
+            choices=SHAPES,
+            help="Gemischte Kontakte, Schichten oder Gruppen innerhalb einer Hemisphäre",
+        )
+        cmd.add_argument(
+            "--timing-learning",
+            choices=LEARNING,
+            help="Bei --timing-parts beide Kontaktgruppen, nur Eingänge, nur innere Kontakte oder keine lernen lassen",
+        )
+        cmd.add_argument(
+            "--timing-gain",
+            type=float,
+            choices=GAINS,
+            help="Gewicht der hemmenden Ausgänge bei --timing-parts (Standard 0.1)",
         )
         circuit = cmd
         if cmd is not memory:
@@ -206,7 +247,21 @@ def setup():
     return p
 
 
+def tissue(args):
+    kwargs = {
+        k: value
+        for k in ("bridges", "shape", "learning", "gain")
+        if (value := getattr(args, "timing_" + k)) is not None
+    }
+    if args.timing_parts is not None:
+        return TimingTissue(args.timing_parts, **kwargs)
+    if kwargs:
+        raise ValueError("Für Einstellungen der Zeitregion auch --timing-parts angeben.")
+    return None
+
+
 def execute(args):
+    timing_tissue = tissue(args) if args.action in ("train", "memory", "demo") else None
     if args.action == "lessons":
         if args.practice is not None:
             if args.alternate or args.offset < 0 or args.blocks <= 0:
@@ -256,6 +311,7 @@ def execute(args):
             buffered=args.buffered,
             fragmented=args.fragmented,
             full_cue=args.full_cue,
+            timing_tissue=timing_tissue,
             pixels=args.pixels,
             near=args.near,
             delays=(args.offset_first, args.offset_second),
@@ -271,6 +327,7 @@ def execute(args):
             args.buffered,
             fragmented=args.fragmented,
             full_cue=args.full_cue,
+            timing_tissue=timing_tissue,
             timing_test=args.timing_test,
             delays=(args.offset_first, args.offset_second),
             pixels=args.pixels,
@@ -296,8 +353,9 @@ def execute(args):
                 continuous=args.continuous or None,
                 selective=args.selective,
                 buffered=args.buffered or None,
-                fragmented=args.fragmented or args.full_cue,
+                fragmented=args.fragmented or args.full_cue or timing_tissue is not None,
                 full_cue=args.full_cue,
+                timing_tissue=timing_tissue,
                 retina=args.retina,
                 question_memory=args.question_memory,
                 regional=args.regional,
@@ -320,6 +378,7 @@ def execute(args):
             args.fragmented,
             args.retina,
             full_cue=args.full_cue,
+            timing_tissue=timing_tissue,
             questions=args.questions,
             question_memory=args.question_memory,
             regional=args.regional,
@@ -336,6 +395,15 @@ def execute(args):
             "ports": dict(zip(SIGNS, targets(model.seed, 0), strict=True)),
         }
     model = Model.load(args.model, args.binary)
+    if args.action == "flashes":
+        updated, counts = model.flashes(args.output, args.mode)
+        return {
+            "model": str(updated.folder),
+            "mode": args.mode,
+            "episodes": 96,
+            "changes": counts,
+            **updated.circuit(),
+        }
     items = read(args.input)
     if args.action == "predict":
         return model.predict(items, timing_test=args.timing_test, show_timing=args.show_timing)

@@ -1,6 +1,7 @@
 # Modell- und Versuchscode
 
 [NERVA Sensory trainieren, speichern und anwenden](research/sensory_model/README.md) ·
+[Hemisphären und Lernen durch Lichtreize](research/sensory_model/timing_tissue.md) ·
 [Abgebrochene Bildfragen und zeitliche Störungen](research/sensory_model/full_cue.md) ·
 [Zwei Regeln in einem Modell](research/sensory_model/question_model.md) ·
 [Übertragung des Lernvorsprungs](research/sensory_model/exchange_confirmation.md) ·

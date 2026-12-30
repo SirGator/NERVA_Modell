@@ -11,6 +11,7 @@ from . import fragments
 from .omission import joint
 from .pacing import CLOCK, PANEL, downstream, variant
 from .retention import job, verify_limits
+from .timing_tissue import exposure
 
 REVISION = "aedd53f915d1272b6621b5bc3a9c1e4b4d76ee52"
 SEEDS = list(range(30961, 30965))
@@ -80,22 +81,6 @@ def modify(probe, seed, index, mode):
             *[{"at": 1200 + f["at"], "cue": f["cue"]} for f in probe["frames"]],
         ],
     }
-
-
-def exposure(seed, index, mode):
-    """Matched flashes without a movement or other instruction."""
-    if mode == "silent":
-        cue, frames = [], []
-    else:
-        field = random.Random(f"flash/{seed}/{index}").sample(range(128), 20)
-        if mode == "split":
-            cue = sorted(field[:10])
-            frames = [{"at": 180, "cue": sorted(field[10:])}]
-        elif mode == "together":
-            cue, frames = sorted(field), []
-        else:
-            raise ValueError("unrecognized timing exposure")
-    return {"cue": cue, "frames": frames, "effect": None, "frozen": False}
 
 
 def request(seed, world, spec):

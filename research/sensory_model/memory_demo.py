@@ -109,6 +109,7 @@ def evaluate(
     buffered=False,
     fragmented=False,
     full_cue=False,
+    timing_tissue=None,
     pixels=0,
     near=False,
     delays=(0, 0),
@@ -146,9 +147,10 @@ def evaluate(
                         "regional": regional,
                         "question_memory": question_memory,
                         "selective": selective,
-                        "buffered": buffered or fragmented or full_cue,
-                        "fragmented": fragmented or full_cue,
+                        "buffered": buffered or fragmented or full_cue or timing_tissue is not None,
+                        "fragmented": fragmented or full_cue or timing_tissue is not None,
                         "full_cue": full_cue,
+                        "timing_tissue": timing_tissue,
                     }
                 )
                 Model.fit(
