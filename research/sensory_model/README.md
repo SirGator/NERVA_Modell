@@ -18,8 +18,8 @@ in allen drei Phasen.
 Mit `--selective` erhält jede Zelle des ausgewählten Bildes beim
 Abruf eine gemeinsame Grenze für ihre 32 Motorverbindungen.
 Diese Versuchsvariante soll bei Zeichen ohne geübte Bewegung
-still bleiben. In der [Vorserie](selectivity_pilot.md) gelingt
-das für acht von neun Kombinationen aus Zeichen und Ansicht.
+still bleiben. In der [Prüfung auf 24 Starts](selectivity.md)
+gelingt das für acht von neun Kombinationen aus Zeichen und Ansicht.
 Bei y in der Ansicht `joint` reagiert das Netz weiterhin.
 
 ## Direkt ausprobieren
