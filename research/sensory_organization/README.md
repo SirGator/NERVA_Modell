@@ -28,6 +28,7 @@ Die erste Messung bestimmt, welche Unterschiede den Graphen erreichen.
 [Sensorische Gewöhnung an die Cursorbewegung](foreground.md) ·
 [Von der Cursorbewegung zur Handlung](integrated.md) ·
 [Rückverbindungen beim Üben und Abrufen](spread.md) ·
+[Auswahl der Bildlage bei verschobenen Reizen](alignment.md) ·
 [Folgen eigener Handlungen](forecast.md) ·
 [Bündelung und Erregung auf 32 neuen Starts](effects.md) ·
 [Wie aus Bewegungssignalen Bündel entstehen](formation.md) ·

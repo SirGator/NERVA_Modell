@@ -78,10 +78,12 @@ class Replay:
             if result["recurrent_contacts"] != 2 * count:
                 raise ValueError("unaccounted lateral contacts")
             recurrent = 2 * count + 4 * self.n
-        if (
-            result["contacts"] != 12 * self.n + 4 * count + self.added + recurrent
-            or result["cells"] != 8 * self.n + 2 + self.added
-        ):
+        self.size = 8 * self.n + 2 + self.added
+        budget = 12 * self.n + 4 * count + self.added + recurrent
+        if "alignment" in settings:
+            self.size += 2 * self.n + 19 + 54 * self.n
+            budget += 36 + 108 * self.n + 6 * (self.n + count) - 4 * self.n
+        if result["contacts"] != budget or result["cells"] != self.size:
             raise ValueError("unexpected retinal budget")
         self.w = np.full((self.n, 2), 0.0001)
         self.counts = Counter()
@@ -130,17 +132,22 @@ class Replay:
         slow = (before * exp(-0.2) + self.drive(later, *gains) >= 1) & ~prompt
         return 101 * prior + 301 * later, 201 * prompt + 401 * slow
 
+    def project(self, cell, pulse, copies):
+        if "alignment" in self.cfg:
+            raise ValueError("use the spatial replay for graphs with alignment")
+        return copies == 201
+
     def frame(self, raw, log, learning):
         x = np.zeros(self.n)
         for p, rgb in raw:
             x[self.idx[p]] = sum(rgb) / 3
-        cell = np.zeros(2 + 8 * self.n + self.added, dtype=np.int64)
+        cell = np.zeros(self.size, dtype=np.int64)
         if raw:
             cell[:2] = 1
         pulse = np.column_stack((x, -x)) >= self.cfg["threshold"]
         if onset := self.cfg.get("onset"):
             fired = pulse.sum(axis=0) >= onset["minimum"]
-            cell[-2:] = fired
+            cell[2 + 8 * self.n : 4 + 8 * self.n] = fired
             cell[0] = 21 if sum(fired) >= 1 + onset["both"] else 0
         matrix = cell[2 : 2 + 8 * self.n].reshape(self.n, 8)
         if "spread" in self.cfg:
@@ -149,7 +156,7 @@ class Replay:
             times, copies = self.forward(cell[0], pulse)
         matrix[:, :2] = times
         matrix[:, 2:6] = np.repeat(copies, 2, axis=1)
-        prompt = copies == 201
+        prompt = self.project(cell, pulse, copies)
         predicted = prompt[:, 0].astype(int) - prompt[:, 1]
         method = {"subtract": -1, "cut": 0, "add": 1}[self.cfg["feedback"]]
         delta = x + 255 * method * predicted

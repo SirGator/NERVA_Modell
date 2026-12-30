@@ -82,6 +82,9 @@ bekannten Bestand entwickelt. Das Experiment identifiziert den Beitrag
 der lokalen Verschaltung bei dieser regelmäßigen Bildstörung. Es misst
 weder eine unbekannte Schriftfamilie noch das Verstehen von Buchstaben.
 
+Der [nächste Versuch](alignment.md) prüft, ob dieselbe Vorhersage
+bei einer Veränderung der Bildlage noch zugänglich ist.
+
 ## Reproduktion aus `research`
 
 [Ein Bild](once.py) · [Daten](results/once.json.gz) ·
