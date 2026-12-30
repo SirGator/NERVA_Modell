@@ -7,7 +7,14 @@ from unittest import TestCase
 from sensory_organization.temporal import mask
 from sensory_organization.trials import NOVEL, TRAIN, bank
 
-from . import question_confirmation, question_layout, question_rates, question_scale
+from . import (
+    audit_question_rank,
+    question_confirmation,
+    question_layout,
+    question_rank,
+    question_rates,
+    question_scale,
+)
 from .audit_glyph_roles import banks
 from .audit_question_confirmation import SEEDS as CONFIRM
 from .audit_question_confirmation import checks
@@ -18,6 +25,33 @@ from .question_memory import CAPS, TYPES, designs, prompts, request, variant
 
 
 class Maintenance(TestCase):
+    def test_paired_rank_comparison_requires_first_success_and_tracks_case_turnover(self):
+        self.assertEqual(list(audit_question_rank.SEEDS), question_rank.SEEDS)
+        self.assertEqual(set(audit_question_rank.NAMES), set(question_rank.ARMS))
+        self.assertTrue(set(question_rank.SEEDS).isdisjoint(CONFIRM))
+        names = question_rank.designs()
+
+        def cases(new):
+            def sample(a, b):
+                return {
+                    label: {"correct": value, "internal": value, "transfer": value}
+                    for label, value in zip(("first", "second"), (a, b), strict=True)
+                }
+
+            return {"masks": {"96": sample(7, 0), "192": sample(15, new), "288": sample(15, 14)}}
+
+        data = {"1": {k: cases(9 if k.startswith("uniform-") else 11) for k in names}}
+        measured = question_rank.summarize(data)
+        audit_question_rank.verify({"starts": data, "means": names} | measured)
+        self.assertEqual(measured["difference"], {"1": 2})
+        low = measured["totals"]["low"]
+        self.assertEqual(
+            [low[k] for k in ("early_correct", "late_correct", "gained", "lost")], [4, 4, 2, 2]
+        )
+        low["lost"] = 0
+        with self.assertRaises(ValueError):
+            audit_question_rank.verify({"starts": data, "means": names} | measured)
+
     def test_rank_gains_match_across_both_regions_and_leave_the_inputs_intact(self):
         reference = question_layout.designs()
         conditions = masks()
