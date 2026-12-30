@@ -138,8 +138,51 @@ fn asymmetric_groups_and_change_encoding_share_the_live_pixel_path() {
 }
 
 #[test]
+fn explicit_learning_does_not_change_the_profile_or_graph() {
+    for (profile, modulation, expected) in [
+        ("cortical", "--no-neuromodulation", "PairStdp"),
+        ("cortical", "--neuromodulation", "ThreeFactor"),
+        ("hippocampal", "--no-neuromodulation", "ThreeFactor"),
+        ("hippocampal", "--neuromodulation", "ThreeFactor"),
+    ] {
+        let flags = ["--architecture", profile, modulation, "--hemispheres", "4"];
+        let original = inspect(&flags);
+        assert_eq!(original["requested_learning_rule"], "Automatic");
+        assert_eq!(original["learning_rule"], expected);
+        for (arg, name) in [
+            ("pair", "PairStdp"),
+            ("three", "ThreeFactor"),
+            ("automatic", expected),
+        ] {
+            let mut args = vec!["--learning-rule", arg];
+            args.extend(flags);
+            let mut changed = inspect(&args);
+            assert_eq!(changed["learning_rule"], name);
+            assert_eq!(
+                changed["requested_learning_rule"],
+                if arg == "automatic" {
+                    "Automatic"
+                } else {
+                    name
+                }
+            );
+            changed["learning_rule"] = original["learning_rule"].clone();
+            changed["requested_learning_rule"] = original["requested_learning_rule"].clone();
+            assert_eq!(changed, original);
+        }
+    }
+    let plain = inspect(&["--learning-rule", "three", "--frozen"]);
+    assert_eq!(plain["learning_rule"], "ThreeFactor");
+    assert_eq!(plain["config"]["learning"], false);
+    assert_eq!(plain["hemispheres"], Value::Null);
+}
+
+#[test]
 fn bad_recipes_fail_before_creating_a_session() {
     for s in [
+        "--learning-rule",
+        "--learning-rule unknown",
+        "--learning-rule three --learning-rule pair",
         "--hemispheres",
         "--hemispheres 0",
         "--hemispheres 1 --bridges 1",

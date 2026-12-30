@@ -112,6 +112,30 @@ entstehen und verschwinden. Für eine feste Topologie gibt es
 Die [Tests](tests/hemisphere_cli.rs) prüfen auch asymmetrische Größen,
 die automatische Regelwahl und zusammen unzulässige Optionen.
 
+## Welche Lernregel ist aktiv?
+
+`--learning-rule automatic` bleibt die Voreinstellung. Das kortikale
+Profil ohne Neuromodulation verwendet dann die Paarregel. Bei aktiver
+Neuromodulation oder einem hippocampalen Profil wählt das Modell die
+Dreifaktorregel. Für das hippocampale Profil ist die Neuromodulation in
+der laufenden Anwendung standardmäßig aktiv. `--no-neuromodulation`
+schaltet dort das lokale Lernsignal aus und lässt die automatische
+Regelwahl unverändert. `--learning-rule pair` und `--learning-rule three`
+wählen die jeweilige Regel ausdrücklich.
+
+```sh
+target/release/nerva-vm inspect --architecture hippocampal --no-neuromodulation
+target/release/nerva-vm inspect --architecture hippocampal --no-neuromodulation --learning-rule pair --hemispheres 4 --clusters 4
+```
+
+`inspect` und der Sitzungsbericht nennen die angeforderte Regel
+(`requested_learning_rule`), die im Netz eingerichtete Regel
+(`learning_rule`) und die Neuromodulation. Bei `--frozen` bleibt das Lernen
+ausgeschaltet, auch wenn eine Regel eingerichtet ist. Der
+[Gasttest](tests/visual_qemu.rs) prüft in eigenen temporären Gästen
+die räumliche Schaltung, vier Teile mit Schichten und freier Entwicklung
+sowie vier Teile mit Zellgruppen, fester Topologie und aktiver Paarregel.
+
 ## Neuronalen Zustand direkt fortsetzen
 
 Nach einem erfolgreich abgeschlossenen Modellfenster kann der Host den

@@ -94,19 +94,10 @@ pub(super) fn counts(model: &Model, plan: &Hemispheres) -> Result<Value> {
 }
 
 pub(super) fn describe(model: &Model, plan: Option<&Hemispheres>) -> Result<Value> {
-    let rule = if model
-        .diagnostic_learning_rule()
-        .three_factor_config()
-        .is_some()
-    {
-        "ThreeFactor"
-    } else {
-        "PairStdp"
-    };
     let mut report = json!({
         "config":model.config(),"sensor":model.sensor_config(),
         "neurons":model.network().neuron_count(),"contacts":model.network().synapse_count(),
-        "core_contacts":model.core_synapse_count(),"learning_rule":rule,
+        "core_contacts":model.core_synapse_count(),
         "hemispheres":plan,
     });
     if let Some(plan) = plan {

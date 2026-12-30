@@ -4,9 +4,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-#[test]
-#[ignore = "requires QEMU, binutils and local Unix sockets; run explicitly"]
-fn real_vga_guest_responds_to_keys_and_neural_pixel_feedback() {
+fn smoke(options: &[&str]) -> serde_json::Value {
     let unique = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
@@ -16,6 +14,7 @@ fn real_vga_guest_responds_to_keys_and_neural_pixel_feedback() {
     let output = Command::new(env!("CARGO_BIN_EXE_nerva-vm"))
         .args(["smoke", "--steps", "40", "--output"])
         .arg(&output_dir)
+        .args(options)
         .output()
         .unwrap();
     assert!(
@@ -49,8 +48,6 @@ fn real_vga_guest_responds_to_keys_and_neural_pixel_feedback() {
     assert_eq!(report["model_kind"], "Recurrent");
     for field in [
         "core_spikes",
-        "formed",
-        "pruned",
         "raw_motor_feedback_arrivals",
         "executed_action_copy_arrivals",
     ] {
@@ -68,4 +65,75 @@ fn real_vga_guest_responds_to_keys_and_neural_pixel_feedback() {
     );
     assert!(stdout.contains("VISUAL_CONTROL_PASS"));
     fs::remove_dir_all(output_dir).unwrap();
+    report
+}
+
+#[test]
+#[ignore = "requires QEMU, binutils and local Unix sockets; run explicitly"]
+fn real_vga_guest_responds_to_keys_and_neural_pixel_feedback() {
+    let report = smoke(&[]);
+    for field in ["formed", "pruned"] {
+        assert!(
+            report[field].as_u64().unwrap() > 0,
+            "missing recurrent {field}: {report}"
+        );
+    }
+    assert!(report.get("hemispheres").is_none());
+    assert_eq!(report["requested_learning_rule"], "Automatic");
+    assert_eq!(report["learning_rule"], "PairStdp");
+}
+
+#[test]
+#[ignore = "requires QEMU, binutils and local Unix sockets; run explicitly"]
+fn guest_preserves_fixed_bridges_and_counts_actual_growth_when_enabled() {
+    use serde_json::json;
+    let initial =
+        json!({"local":[192,192,192,192],"incoming":[64,64,64,64],"outgoing":[64,64,64,64]});
+    let dynamic = smoke(&["--hemispheres", "4", "--layers", "4"]);
+    assert_eq!(dynamic["hemispheres"]["initial"], initial);
+    assert_eq!(
+        dynamic["hemispheres"]["recipe"]["tissue"],
+        json!({"Layers":4})
+    );
+    let graph = &dynamic["hemispheres"]["final"];
+    let sum = |name: &str| {
+        graph[name]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|n| n.as_u64().unwrap())
+            .sum::<u64>()
+    };
+    assert_eq!(sum("incoming"), sum("outgoing"));
+    let n = sum("local") + sum("outgoing");
+    assert_eq!(dynamic["final_core_synapses"], n);
+    assert_eq!(
+        n + dynamic["pruned"].as_u64().unwrap(),
+        1024 + dynamic["formed"].as_u64().unwrap()
+    );
+    assert_ne!(*graph, initial);
+
+    let fixed = smoke(&[
+        "--hemispheres",
+        "4",
+        "--clusters",
+        "4",
+        "--architecture",
+        "hippocampal",
+        "--fixed-topology",
+        "--no-neuromodulation",
+        "--learning-rule",
+        "pair",
+    ]);
+    assert_eq!(fixed["hemispheres"]["initial"], initial);
+    assert_eq!(fixed["hemispheres"]["final"], initial);
+    assert_eq!(
+        fixed["hemispheres"]["recipe"]["tissue"],
+        json!({"Clusters":4})
+    );
+    assert_eq!(fixed["learning_rule"], "PairStdp");
+    assert_eq!(fixed["requested_learning_rule"], "PairStdp");
+    assert_eq!(fixed["neuromodulation"], false);
+    assert_eq!(fixed["formed"], 0);
+    assert_eq!(fixed["pruned"], 0);
 }
