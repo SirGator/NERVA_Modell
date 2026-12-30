@@ -269,12 +269,60 @@ fn restored_predictions_follow_physical_addresses_across_new_test_fields() -> Re
     let mut redirected = study.clone();
     redirected["settings"]["spatial"] = json!("paired");
     assert!(evaluate(serde_json::from_value(redirected)?, &load).is_err());
+    let mut second = study.clone();
+    second["settings"]["secondary_local"] = json!(true);
+    assert!(evaluate(serde_json::from_value(second)?, &load).is_err());
+    study["settings"]["secondary_local"] = json!(false);
+    assert_eq!(
+        evaluate(serde_json::from_value(study.clone())?, &load)?,
+        reloaded
+    );
     study["width"] = json!(6);
     assert!(evaluate(serde_json::from_value(study.clone())?, &load).is_err());
     study["width"] = json!(5);
     study["settings"]["direct"] = json!(0.9);
     assert!(evaluate(serde_json::from_value(study)?, &load).is_err());
     std::fs::remove_file(path)?;
+    Ok(())
+}
+
+#[test]
+fn joined_electrodes_measure_the_same_spikes_and_keep_the_original_addresses() -> Result<()> {
+    let mut job = sample(false);
+    job["tests"][0] = json!([
+        [1, [250, 250, 250]],
+        [4, [-128, -128, -128]],
+        [6, [190, 190, 190]]
+    ]);
+    let local = run(serde_json::from_value(job.clone())?)?;
+    job["settings"]["spatial"] = json!("paired");
+    let mut expected = run(serde_json::from_value(job.clone())?)?;
+    assert!(expected["settings"].get("secondary_local").is_none());
+    for key in ["exposure", "tests"] {
+        for (frame, other) in expected[key]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .zip(local[key].as_array().unwrap())
+        {
+            frame["cue"].as_array_mut().unwrap().extend(
+                other["cue"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|i| json!(i.as_u64().unwrap() + 128)),
+            );
+        }
+    }
+    job["settings"]["secondary_local"] = json!(true);
+    expected["settings"]["secondary_local"] = json!(true);
+    let measured = run(serde_json::from_value(job)?)?;
+    assert_eq!(measured, expected);
+    // Sparse images can activate fewer than 24 receptors per field.
+    let active = measured["tests"][0]["cue"].as_array().unwrap();
+    assert!(active.iter().any(|i| i.as_u64().unwrap() < 128));
+    assert!(active.iter().any(|i| i.as_u64().unwrap() >= 128));
+    assert_eq!(measured["tests"][2]["cue"], json!([]));
     Ok(())
 }
 

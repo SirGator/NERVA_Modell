@@ -80,6 +80,9 @@ struct Settings {
     spatial: Option<spatial::Layout>,
     #[serde(skip_serializing_if = "Option::is_none")]
     support: Option<support::Settings>,
+    /// Also project the same final spikes onto the original local electrodes.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    secondary_local: bool,
 }
 
 #[derive(Deserialize)]
@@ -351,7 +354,11 @@ fn present(
         .support
         .map(|_| support::readout(field, &spikes, sim.network().neuron_count(), &signal))
         .transpose()?;
-    let cue = field.measure(supported.as_deref().unwrap_or(&signal), cfg.spatial)?;
+    let active = supported.as_deref().unwrap_or(&signal);
+    let mut cue = field.measure(active, cfg.spatial)?;
+    if cfg.secondary_local {
+        cue.extend(field.measure(active, None)?.into_iter().map(|j| 128 + j));
+    }
     let mut out = json!({"spikes":spikes,"changes":changes,"signal":signal,"cue":cue});
     if let Some(mask) = supported {
         out["supported"] = json!(mask);
