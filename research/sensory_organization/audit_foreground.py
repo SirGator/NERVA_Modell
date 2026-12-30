@@ -177,7 +177,48 @@ def contrast():
     return totals
 
 
-def audit(rows, estimates):
+def exposure(spec):
+    letters = spec["letters"]
+    if "history" not in spec:
+        return [(spec["source"], k) for k in letters]
+    moving = [("stimuli", k) for k in letters]
+    still = [("still", k) for k in letters]
+    mode = spec["history"]
+    if mode == "mixed":
+        return [(src, k) for k in letters for src in ("stimuli", "still")]
+    return {"moving": moving, "still": still, "before": still + moving, "after": moving + still}[
+        mode
+    ]
+
+
+def rates(net, v, source, tests, *, omit=None):
+    values = defaultdict(list)
+    for q, p in zip("imcxwghry-", tests, strict=True):
+        net.frame(archive(source)[v, q]["changes"], p, False)
+        if q == "-" or (q not in "imcxwg" if omit is None else q in omit):
+            continue
+        still = archive("still")[v, q]
+        ref = {i - 64 for i in still["compact"]}
+        cursor = {i - 64 for i in archive("stimuli")[v, q]["compact"]}
+        quiet = {i + 1 for i, c in still["changes"] if sum(c) >= 144}
+        values["residual"].append(len(quiet ^ set(p["signal"])))
+        values["field"].append(quiet == set(p["signal"]))
+        values["different"].append(len(ref ^ set(p["cue"])))
+        values["exact"].append(ref == set(p["cue"]))
+        values["same_input"].append(cursor == set(p["cue"]))
+    if omit is not None:
+        if len(values["exact"]) != 6:
+            raise ValueError("unbalanced rotated panel")
+        return {
+            "field": sum(values["field"]),
+            "exact": sum(values["exact"]),
+            "full": all(values["exact"]),
+            "complete": all(values["field"]),
+        }
+    return {m: mean(y) for m, y in values.items()}
+
+
+def audit(rows, estimates, rotated=False):
     totals = Counter()
     observed = set()
     for row in rows:
@@ -187,29 +228,53 @@ def audit(rows, estimates):
         spec = meta["spec"]
         result = row["records"][0]["response"]
         net = Replay(result, spec["settings"])
-        for q, p in zip(spec["letters"], result["exposure"], strict=True):
-            raw = archive(spec["source"])[v, q]["changes"]
-            net.frame([(i + spec["shift"], rgb) for i, rgb in raw], p, True)
+        for (src, q), p in zip(exposure(spec), result["exposure"], strict=True):
+            raw = archive(src)[v, q]["changes"]
+            net.frame([(i + spec.get("shift", 0), rgb) for i, rgb in raw], p, True)
         net.check_weights(result["weights"])
-        rates = defaultdict(list)
-        for q, p in zip("imcxwghry-", result["tests"], strict=True):
-            net.frame(archive(spec["test"])[v, q]["changes"], p, False)
-            if q not in "imcxwg":
-                continue
-            still = archive("still")[v, q]
-            ref = {i - 64 for i in still["compact"]}
-            cursor = {i - 64 for i in archive("stimuli")[v, q]["compact"]}
-            quiet = {i + 1 for i, c in still["changes"] if sum(c) >= 144}
-            rates["residual"].append(len(quiet ^ set(p["signal"])))
-            rates["field"].append(quiet == set(p["signal"]))
-            rates["different"].append(len(ref ^ set(p["cue"])))
-            rates["exact"].append(ref == set(p["cue"]))
-            rates["same_input"].append(cursor == set(p["cue"]))
-        if {m: mean(y) for m, y in rates.items()} != estimates["views"][v][k] or (v, k) in observed:
+        if "history" in spec:
+            if len(result["tests"]) != 20:
+                raise ValueError("the two recordings must share one graph")
+            measured = {
+                s: rates(
+                    net,
+                    v,
+                    s,
+                    result["tests"][j * 10 : j * 10 + 10],
+                    omit=spec["letters"] if rotated else None,
+                )
+                for j, s in enumerate(("stimuli", "still"))
+            }
+        else:
+            measured = rates(net, v, spec["test"], result["tests"])
+        if measured != estimates["views"][v][k] or (v, k) in observed:
             raise ValueError("incorrect view or repeated condition")
         observed.add((v, k))
         totals.update(net.counts)
-    if observed != {(v, k) for v in estimates["views"] for k in estimates["means"]}:
+    if rotated:
+        from itertools import combinations
+
+        expected = {
+            (v, arm + "-" + "".join(q))
+            for v in TRAIN + TEST
+            for arm in ("point", "neighbors")
+            for q in combinations("imcxwghry", 3)
+        }
+        for arm, groups in estimates["means"].items():
+            for source, tab in groups.items():
+                for f, val in tab.items():
+                    if (
+                        mean(
+                            estimates["views"][v][k][source][f]
+                            for v, k in observed
+                            if k.startswith(arm + "-")
+                        )
+                        != val
+                    ):
+                        raise ValueError("incorrect held-out score")
+    else:
+        expected = {(v, k) for v in estimates["views"] for k in estimates["means"]}
+    if observed != expected:
         raise ValueError("missing graph")
     return dict(totals, graphs=len(rows), offsets=contrast())
 
@@ -218,5 +283,6 @@ if __name__ == "__main__":
     p = ArgumentParser(description=__doc__)
     p.add_argument("archive", type=Path)
     p.add_argument("estimates", type=Path)
+    p.add_argument("--rotated", action="store_true")
     args = p.parse_args()
-    print(audit(read(args.archive), read(args.estimates)))
+    print(audit(read(args.archive), read(args.estimates), args.rotated))

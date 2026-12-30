@@ -25,6 +25,7 @@ Die erste Messung bestimmt, welche Unterschiede den Graphen erreichen.
 [Visuelle Auswahl nach Einzelübungen](temporal.md) ·
 [Wechsel von Fragebild, Cursor und Zeitpunkt](visual_limits.md) ·
 [Gegenseitige Hemmung bei neuen Fragebildern](competition.md) ·
+[Sensorische Gewöhnung an die Cursorbewegung](foreground.md) ·
 [Folgen eigener Handlungen](forecast.md) ·
 [Bündelung und Erregung auf 32 neuen Starts](effects.md) ·
 [Wie aus Bewegungssignalen Bündel entstehen](formation.md) ·
