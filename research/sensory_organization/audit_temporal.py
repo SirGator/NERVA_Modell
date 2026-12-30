@@ -32,8 +32,9 @@ def assert_equal(observed, expected):
         raise ValueError(("different rates", observed, expected))
 
 
-def panel(seed, vary):
-    book = pictures()
+def panel(seed, vary, *, book=None):
+    if book is None:
+        book = pictures()
     views = ("base", "zoom", "font", "zoom2", "joint", "bold")
 
     def item(v, q, a, b):

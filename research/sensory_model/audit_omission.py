@@ -16,13 +16,13 @@ from sensory_organization.audit_temporal import (
 from sensory_organization.trials import read
 
 
-def cases(row, reverse=False, alternate=False):
+def cases(row, reverse=False, alternate=False, *, stimuli=None):
     d = row["description"]
     seed = d["seed"]
     ports = list(range(4))
     random.Random(f"ports/{seed}").shuffle(ports)
     goals = dict(zip("mixc" if alternate else "imcx", ports, strict=True))
-    tasks = list(panel(seed, True))
+    tasks = list(panel(seed, True)) if stimuli is None else stimuli
     outputs = [x["response"]["tests"] for x in row["records"]]
     rates = defaultdict(list)
     one = defaultdict(list)

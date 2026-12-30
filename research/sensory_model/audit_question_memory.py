@@ -23,8 +23,9 @@ CAPS = {"incoming": None, "equal": 0.51875, "medium": 0.85, "large": 1.3, "open"
 SEEDS = range(31300, 31303)
 
 
-def supports(seed, kind, bank):
-    original = pictures()
+def supports(seed, kind, bank, *, original=None):
+    if original is None:
+        original = pictures()
 
     def active(x):
         return {i for v in VIEWS[:3] for q in "wg" for i in range(128) if (x[v, q] >> i) & 1}
@@ -80,9 +81,9 @@ def check_design(name, spec, scale):
         raise ValueError("changed activation threshold")
 
 
-def reference(outputs, seed, kind, bank, totals):
-    keys, old, new = supports(seed, kind, bank)
-    primary = list(panel(seed, True))
+def reference(outputs, seed, kind, bank, totals, *, first=None):
+    keys, old, new = supports(seed, kind, bank, original=first)
+    primary = list(panel(seed, True, book=first))
     other = [((keys[v[0]], v[1], v[2]), pair, q) for v, pair, q in primary]
     ports = list(range(4))
     random.Random(f"ports/{seed}").shuffle(ports)

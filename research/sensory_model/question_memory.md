@@ -105,7 +105,9 @@ Erfolge verteilen sich als 9, 12 und 12 auf die drei Starts.
 Die größere Summe und die geänderten Schwellen können zu diesem
 Befund beitragen. Die [Folgeprüfung](QUESTION_PLAN.md) vergleicht
 unter anderem Quellgrenzen und Zielgrenzen bei gleicher erlaubter
-Gesamtsumme und gleichen Schwellen.
+Gesamtsumme und gleichen Schwellen. Ein
+[Tausch der beiden Fragebilder bei fünf Messungen](question_layout.md)
+zeigt außerdem, wie viel von der konkreten Zuordnung abhängt.
 
 ## Belege und Nachrechnung
 

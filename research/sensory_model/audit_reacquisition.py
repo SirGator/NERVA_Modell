@@ -50,12 +50,12 @@ def score(seed, tasks, outputs):
                 for k in (0, 1):
                     novelty[k, i // 4].append(code == prompt[1 + (k ^ slot)])
     proxy = {"description": {"seed": seed}, "records": records}
-    base = cases(proxy)
+    base = cases(proxy, stimuli=tasks)
     return {
         "correct": number(base["full"]),
         "internal": number(base["exact"]),
-        "opposite": number(cases(proxy, reverse=True)["full"]),
-        "alternate": number(cases(proxy, alternate=True)["full"]),
+        "opposite": number(cases(proxy, reverse=True, stimuli=tasks)["full"]),
+        "alternate": number(cases(proxy, alternate=True, stimuli=tasks)["full"]),
         "transfer": number([all(novelty[0, i]) for i in range(60, 69)]),
         "reverse_transfer": number([all(novelty[1, i]) for i in range(60, 69)]),
     }

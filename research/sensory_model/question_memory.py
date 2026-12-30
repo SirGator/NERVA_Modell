@@ -10,6 +10,7 @@ from sensory_organization.trials import NOVEL, TRAIN, bank, digest
 from .cohort import batches, run
 from .glyph_field import electrodes
 from .glyph_inputs import CHECKSUM
+from .question_inputs import measurement, remeasure
 from .reacquisition import PANEL, measures
 from .retention import job, verify_limits
 from .reversal import practice
@@ -62,9 +63,29 @@ def prompts(seed, which):
     return remap, touched(a), touched(other)
 
 
+def groups(seed, spec):
+    if "layout" not in spec:
+        return prompts(seed, spec["second"])
+    if spec["second"] != "physical":
+        raise ValueError("the retinal comparison uses unchanged electrode addresses")
+    questions, _ = measurement(spec["layout"], spec["flip"])
+    mapping = dict(questions.values())
+    if len(mapping) != len(questions):
+        raise ValueError("ambiguous question projection")
+    sets = [
+        {j for v in TRAIN for k in "wg" for j in questions[bank("still")[v, k]][i]} for i in (0, 1)
+    ]
+    return mapping, *sets
+
+
+def original(seed, w, spec):
+    task = job(seed, w, spec)
+    return remeasure(task, spec) if "layout" in spec else task
+
+
 def request(seed, w, spec):
-    setup = job(seed, w, spec)
-    mapping, _, _ = prompts(seed, spec["second"])
+    setup = original(seed, w, spec)
+    mapping, _, _ = groups(seed, spec)
 
     def shift(entry):
         return entry | {"cue": mapping[tuple(entry["cue"])]}
@@ -106,7 +127,7 @@ def result(item):
     n, spec = d["seed"], d["spec"]
     recordings = item["records"]
     histories = check(n, spec, recordings)
-    ref = job(n, 0, spec)["probes"]
+    ref = original(n, 0, spec)["probes"]
     labels = {}
     for step in histories[0]:
         moment = {}
@@ -114,7 +135,7 @@ def result(item):
             selected = [histories[w ^ j][step][j * LENGTH : (j + 1) * LENGTH] + [0] for w in (0, 1)]
             moment[k] = measures(n, selected, ref)
         labels[str(step)] = moment
-    _, a, b = prompts(n, spec["second"])
+    _, a, b = groups(n, spec)
     dormant = a - b
     changed = {}
     for k, i in (("gate", 0), ("prediction", 2)):

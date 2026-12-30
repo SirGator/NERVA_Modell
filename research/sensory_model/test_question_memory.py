@@ -7,7 +7,7 @@ from unittest import TestCase
 from sensory_organization.temporal import mask
 from sensory_organization.trials import NOVEL, TRAIN, bank
 
-from . import question_confirmation, question_scale
+from . import question_confirmation, question_layout, question_scale
 from .audit_glyph_roles import banks
 from .audit_question_confirmation import SEEDS as CONFIRM
 from .audit_question_confirmation import checks
@@ -17,6 +17,27 @@ from .question_memory import CAPS, TYPES, designs, prompts, request, variant
 
 
 class Maintenance(TestCase):
+    def test_only_the_second_query_flips_and_local_addresses_replay_the_pilot(self):
+        seed = 31300
+        layout = question_layout.designs()
+        old = question_scale.designs()["physical-large-both"]
+        for w in (0, 1):
+            self.assertEqual(request(seed, w, layout["legacy-original"]), request(seed, w, old))
+            for name in ("legacy", "broad", "focal", "paired", "single"):
+                first, second = (
+                    request(seed, w, layout[name + "-" + order]) for order in ["original", "flip"]
+                )
+                self.assertEqual(first["lessons"][:96], second["lessons"][:96])
+                self.assertEqual(first["probes"][:156], second["probes"][:156])
+                for i in range(156, 312):
+                    a, b = first["probes"][i], second["probes"][i]
+                    self.assertEqual(a["frames"], b["frames"])
+                    self.assertEqual(a["cue"], second["probes"][i ^ 1]["cue"])
+                    self.assertNotEqual(a["cue"], b["cue"])
+                for a, b in zip(first["lessons"][96:], second["lessons"][96:], strict=True):
+                    self.assertEqual(a | {"cue": b["cue"]}, b)
+                    self.assertNotEqual(a["cue"], b["cue"])
+
     def test_registered_source_and_target_treatments_match_in_every_other_setting(self):
         self.assertEqual(list(CONFIRM), question_confirmation.SEEDS)
         plans = question_confirmation.designs()
