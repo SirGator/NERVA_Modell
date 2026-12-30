@@ -134,22 +134,38 @@ von der Zeichengruppe ab.
 
 ## Direkt ausprobieren
 
-Neben `NERVA_Modell` muss der Ordner `NERVA` mit dem Framework liegen.
-Für beide Repositories wurde der Zweig `feature/model-budget` verwendet.
-Die folgenden Befehle beginnen im Hauptverzeichnis von `NERVA_Modell`.
-Für das Programm genügt nach dem Rust-Build die Python-Standardbibliothek.
+Neben `NERVA_Modell` liegt das Git-Repository `NERVA` mit dem
+Framework. Die folgenden Befehle beginnen im Hauptverzeichnis
+von `NERVA_Modell`. Für das Programm genügt nach dem Rust-Build
+die Python-Standardbibliothek.
+
+[Der Build für Sensory](build.py) liest den
+[getesteten Stand von NERVA main](https://github.com/SirGator/NERVA/commit/4f2a8de084ebab9c90eb8ce10b8d6f9ae9946d51)
+direkt aus der lokalen Git-Historie. Cargo erhält die Quellen
+für diesen Aufruf in einem temporären Verzeichnis unter
+`research/target`. Dadurch bleiben der ausgecheckte Zweig und
+eigene Änderungen im Nachbarordner erhalten. Falls dieser Commit
+lokal fehlt, lässt er sich mit `git -C ../NERVA fetch origin main`
+vom Hauptverzeichnis des Modellprojekts aus abrufen.
 
 ~~~sh
 cd research
-cargo build --locked --release --example sensory_organization
+python3 -B -S -m sensory_model.build --test
 python3 -B -m sensory_model demo
 python3 -B -m sensory_model demo --regulator
 python3 -B -m sensory_model demo --continuous
 python3 -B -m sensory_model demo --selective
 python3 -B -m sensory_model demo --buffered --offset-first=400 --offset-second=-400
+python3 -B -m sensory_model demo --full-cue --timing-test lead22
 python3 -B -m sensory_model memory
 python3 -B -m sensory_model memory --questions ab --practice old96 --regional --motion 111
 ~~~
+
+Für bereits heruntergeladene Cargo-Abhängigkeiten gibt es
+`python3 -B -S -m sensory_model.build --offline --test`.
+Um stattdessen den gerade ausgecheckten Stand des Frameworks
+zu testen, genügt im selben Verzeichnis
+`cargo build --locked --release --example sensory_organization`.
 
 `demo` trainiert zwei Netze mit gegensätzlichen Bedeutungen, lädt
 beide in getrennten Prozessen und prüft sie auf denselben Bildfolgen.

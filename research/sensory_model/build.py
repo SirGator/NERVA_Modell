@@ -1,0 +1,57 @@
+"""Build the sensory example against a known NERVA revision without switching its checkout."""
+
+import json
+import subprocess
+from argparse import ArgumentParser
+from io import BytesIO
+from pathlib import Path
+from tarfile import open as open_tar
+from tempfile import TemporaryDirectory
+
+# This revision of NERVA main includes the cell budgets, ports and native
+# observations required by the research crate. Read only the Git objects.
+REVISION = "4f2a8de084ebab9c90eb8ce10b8d6f9ae9946d51"
+RESEARCH = Path(__file__).resolve().parents[1]
+
+
+def build(*, offline=False, test=False):
+    repo = RESEARCH.parents[1] / "NERVA"
+    archive = subprocess.check_output(
+        ["git", "-C", str(repo), "archive", REVISION, "Cargo.toml", "src"]
+    )
+    target = RESEARCH / "target"
+    target.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=target, prefix="sensory-framework-") as directory:
+        with open_tar(fileobj=BytesIO(archive)) as files:
+            files.extractall(directory, filter="data")
+        override = "paths=" + json.dumps([directory], ensure_ascii=False)
+        commands = ["build", "test"] if test else ["build"]
+        for command in commands:
+            args = [
+                "cargo",
+                "--config",
+                override,
+                command,
+                "--locked",
+                "--release",
+                "--example",
+                "sensory_organization",
+            ]
+            if offline:
+                args.append("--offline")
+            subprocess.run(args, cwd=RESEARCH, check=True)
+
+
+if __name__ == "__main__":
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--offline", action="store_true", help="Nur bereits verfügbare Abhängigkeiten verwenden"
+    )
+    parser.add_argument(
+        "--test", action="store_true", help="Anschließend die nativen Tests ausführen"
+    )
+    args = parser.parse_args()
+    try:
+        build(offline=args.offline, test=args.test)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        parser.error(str(exc))
