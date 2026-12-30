@@ -83,7 +83,7 @@ def setup():
         cmd.add_argument(
             "--retina",
             choices=RETINAS,
-            help="Bildmessung mit --continuous wählen. supported ergänzt Nachbarschichten, focused die lokale Hemmung, dual eine zweite Messung. dual-focused verbindet beide. Mit --selective gelten dessen Motorschwellen.",
+            help="Bildmessung mit --continuous wählen. supported ergänzt Nachbarschichten, focused die lokale Hemmung, contrast eine Gegenhemmung für ruhende Bilder. dual, dual-focused und dual-contrast verwenden zwei Messungen. Mit --selective gelten dessen Motorschwellen.",
         )
         cmd.add_argument("--seed", type=int, default=DEFAULT_SEED)
         cmd.add_argument(

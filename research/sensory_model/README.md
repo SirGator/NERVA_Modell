@@ -268,6 +268,40 @@ python3 -B -m sensory_model lessons --offset 2 |
     python3 -B -m sensory_model learn "$d/felder" "$d/weiter"
 ~~~
 
+## Helle Flecken bei ruhendem und bewegtem Cursor
+
+`--retina contrast` ergänzt die örtliche Hemmung um eine
+[Kontrastschicht](CONTRAST_PLAN.md) für ruhende Bilder.
+`--retina dual-contrast` verwendet dieselbe Schicht vor beiden
+Bildmessungen. Die Schaltung hemmt helle oder dunkle Flecken
+mit vielen starken Nachbarn und wenigen starken Impulsen im
+äußeren Ring. Sobald das Netz eine Verschiebung auswählt, hemmt
+es diesen zusätzlichen Weg. Ein echtes kleines Quadrat kann
+dabei im Stillstand ebenfalls verschwinden.
+
+~~~sh
+python3 -B -m sensory_model demo --retina contrast --pixels 8 --near
+python3 -B -m sensory_model demo --retina dual-contrast --pixels 8 --near
+python3 -B -m sensory_model demo --retina dual-contrast --pixels 8 --near --selective --fragmented --timing-test edge
+python3 -B -m sensory_model demo --retina dual-contrast --pixels 8 --near --selective --fragmented --timing-test varied
+python3 -B -m sensory_model demo --retina dual-contrast --pixels 16
+~~~
+
+| Variante in der Ansicht bold, Start 30530 | Störung | Auswahl exakt / 384 | Bewegung richtig / 384 | Stille bei r und y / 8 |
+|---|---|---:|---:|---:|
+| contrast | 8 am Rand | 384 | 288 | 8 |
+| dual-contrast | 8 am Rand | 384 | 384 | 4 |
+| dual-contrast mit Zeitregion und Ausgangsgrenze | 8 am Rand und edge | 384 | 384 | 8 |
+| dual-contrast mit Zeitregion und Ausgangsgrenze | 8 am Rand und varied | 384 | 384 | 8 |
+| dual-contrast | 16 fern | 96 | 144 | 4 |
+
+Die beiden Läufe mit Zeitstörung lösen alle sechs Zeichenpaare
+in allen acht Bewegungskombinationen und beiden Bedeutungen.
+Bei einzelnen Zeichen gelingen jeweils alle 16 Bewegungen mit
+Ziel und alle 16 leeren Ziele bleiben still. Bei 16 entfernten
+Pixeln bleibt die Lücke der früheren Schaltung bestehen. Die
+Werte beschreiben dieselbe Ansicht und denselben Start wie oben.
+
 ## Wenn zwei Bilder zeitlich näher zusammenrücken
 
 Im folgenden Beispiel erscheint das erste Zeichen 400 µs später

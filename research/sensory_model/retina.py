@@ -9,9 +9,10 @@ LEVELS = {
     "focal": (0.240, 0.385),
     "paired": (0.260, 0.405),
 }
-DUAL = ("dual", "dual-focused")
-FOCUSED = ("focused", "dual-focused")
-RETINAS = (*LEVELS, "supported", "focused", *DUAL)
+CONTRAST = ("contrast", "dual-contrast")
+DUAL = ("dual", "dual-focused", "dual-contrast")
+FOCUSED = ("focused", "dual-focused", *CONTRAST)
+RETINAS = (*LEVELS, "supported", "focused", "contrast", *DUAL)
 
 
 def layout(name):
@@ -38,3 +39,11 @@ def configure(settings, name):
         if name in FOCUSED:
             settings["support"]["focus"] = "opposite"
             settings["alignment"]["veto"] = 0.015
+        if name in CONTRAST:
+            settings["support"]["contrast"] = {
+                "level": 180,
+                "minimum": 7,
+                "surround": 1.0,
+                "motion": True,
+                "veto": 1.2,
+            }
