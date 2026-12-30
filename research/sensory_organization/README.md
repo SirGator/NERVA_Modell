@@ -26,6 +26,7 @@ Die erste Messung bestimmt, welche Unterschiede den Graphen erreichen.
 [Bündelung und Erregung auf 32 neuen Starts](effects.md) ·
 [Wie aus Bewegungssignalen Bündel entstehen](formation.md) ·
 [Zweite Handlung und Sperrzeit des Auslösers](motor_return.md) ·
+[Gelernte Hemmung und motorische Rückkopplung](inhibition.md) ·
 [Lokale Entwicklung](local_development.md) ·
 [Gepaarte Kontaktgruppen](matched.md) · [Gewichtsänderungen auf einzelnen Wegen](pathways.md) ·
 [Wirkung der Lernrichtung auf 40 Starts](path_confirmation.md) ·

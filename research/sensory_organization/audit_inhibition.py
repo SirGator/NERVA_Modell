@@ -98,8 +98,10 @@ def assess(frames, ports, sensors, policy, context, world, reply, times=(12000, 
     return score
 
 
-def audit(rows, estimates, confirmation=False, *, boundary=False):
+def audit(rows, estimates, confirmation=False, *, boundary=False, late=False):
     times = (10640, 10641, 10840, 10841, 12000) if boundary else (12000, 14000, 16000)
+    if late:
+        times = (11240, 11241, 11440, 11441, 12000)
     n = 24 * (1 + 2 * len(times))
     found = set()
     counts = Counter()
@@ -204,7 +206,14 @@ if __name__ == "__main__":
     group = p.add_mutually_exclusive_group()
     group.add_argument("--confirmation", action="store_true")
     group.add_argument("--boundary", action="store_true")
+    group.add_argument("--late", action="store_true")
     args = p.parse_args()
     print(
-        audit(read(args.archive), read(args.estimates), args.confirmation, boundary=args.boundary)
+        audit(
+            read(args.archive),
+            read(args.estimates),
+            args.confirmation,
+            boundary=args.boundary,
+            late=args.late,
+        )
     )
