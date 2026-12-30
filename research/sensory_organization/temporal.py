@@ -201,6 +201,8 @@ def inspect(job, result):
     if tissue is not None:
         size += 384
         edges += 7680
+        if "suppression" in tissue:
+            edges += 768
     second = second_field(config)
     if second is not None:
         size += 768 if buffered else 512

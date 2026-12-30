@@ -46,12 +46,7 @@ impl Settings {
     }
 
     pub(super) fn contacts(&self) -> usize {
-        EXTRA
-            + if self.onset.is_some() {
-                onset::EXTRA
-            } else {
-                0
-            }
+        EXTRA + self.onset.as_ref().map_or(0, onset::Settings::contacts)
     }
 
     pub(super) fn valid(&self, paths: [u64; 2]) -> bool {
@@ -121,7 +116,7 @@ impl Settings {
                 let inh = exc + 1;
                 // All pairs detect the first volley. Later visual inputs
                 // arrive during the refractory period of the same cells.
-                if raw == RAW && self.onset.is_none() {
+                if raw == RAW && self.onset.as_ref().is_none_or(|s| s.suppression.is_some()) {
                     connect(net, RAW + i, exc, 1., TRIGGER, false)?;
                     connect(net, RAW + i, inh, 1., TRIGGER, false)?;
                 }

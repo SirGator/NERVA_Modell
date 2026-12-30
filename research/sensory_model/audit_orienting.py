@@ -19,6 +19,8 @@ from .audit_pacing import IDS, summarize
 from .clock_replay import FIELD, audit_practice, direct, split
 from .onset_replay import Tissue
 
+TIMED = ("varied", "edge", "overload", "lead14", "lead15", "lead16", "lead17", "split16", "sweep")
+
 
 def active(b):
     return [i for i in range(128) if (b >> i) & 1]
@@ -36,8 +38,24 @@ def randomized(n, k, key, images):
     sign = "hry"[draw.randrange(3)]
     source = active(pictures()[view, sign]) if draw.randrange(2) else range(128)
     values = draw.sample(source, 13)
-    take = {"varied": 1 + draw.randrange(12), "edge": 12, "overload": 13}[key]
-    signals = {1: sum(2**i for i in values[:take])}
+    take = {
+        "varied": 1 + draw.randrange(12),
+        "edge": 12,
+        "overload": 13,
+        "lead14": 14,
+        "lead15": 15,
+        "lead16": 16,
+        "lead17": 17,
+        "split16": 16,
+        "sweep": 1 + (n + k) % 16,
+    }[key]
+    if take > 13:
+        remaining = sorted(i for i in source if i not in values)
+        values += random.Random(f"precursor/{n}/{k}").sample(remaining, 4)
+    signals = {}
+    for pos, bit in enumerate(values[:take]):
+        t = 181 if key == "split16" and pos >= 8 else 1
+        signals[t] = signals.get(t, 0) | (1 << bit)
     for j, i in enumerate(q):
         t = start if j < a else second if j < a + b else third
         signals[t] = signals.get(t, 0) | (1 << i)
@@ -51,7 +69,7 @@ def randomized(n, k, key, images):
 def schedule(n, k, key, images):
     if key == "nominal":
         return {t: b for t, b in zip((1, 2401, 3601), images, strict=True) if b}
-    if key in ("varied", "edge", "overload"):
+    if key in TIMED:
         return randomized(n, k, key, images)
     q = active(images[0])
     random.Random(f"fragment/{n}/{k}").shuffle(q)
@@ -119,10 +137,11 @@ def evidence(item, counts):
                 data[key][w][k] = inside
                 tick = [t - 51 for t, b in spikes.items() if (b >> 931) & 1]
                 if tick:
-                    if key in ("varied", "edge", "overload"):
+                    if key in TIMED:
                         events = sorted(raw)
-                        rates[key]["early"] += tick[0] + 1 < events[1]
-                        rates[key]["timely"] += tick[0] + 1 == events[2]
+                        start = 2 if key == "split16" else 1
+                        rates[key]["early"] += tick[0] + 1 < events[start]
+                        rates[key]["timely"] += tick[0] + 1 == events[start + 1]
                     else:
                         delta = tick[0] - (1600 if j else 0)
                         rates[key]["early"] += delta < 0

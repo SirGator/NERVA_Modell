@@ -436,6 +436,61 @@ fn timing_tissue_learns_without_a_path_from_the_demonstration() -> Result<()> {
 }
 
 #[test]
+fn delayed_inhibition_prevents_premature_triggering_with_sixteen_leading_inputs() -> Result<()> {
+    let mut cfg = clocked();
+    cfg["clock"]["threshold"] = json!(16.25);
+    cfg["clock"]["trigger_tau"] = json!(4000.);
+    cfg["clock"]["integration"] = json!(1000.);
+    cfg["clock"]["hold_refractory"] = json!(100);
+    cfg["clock"]["onset"] = json!({"parts":4,"bridges":2,"shape":"mixed","drive":0.72,
+        "threshold":1.08,"recurrent":0.04,"integration":400.,"learn_input":true,"learn_inner":true,
+        "suppression":{"strength":0.095,"delay":900}});
+    let q: Vec<_> = (0..24).collect();
+    let prefix: Vec<_> = (48..65).collect();
+    let target = json!({"cue":prefix[..16],"frames":[{"at":1600,"cue":q[..10]},
+        {"at":1800,"cue":q[10..18]},{"at":2000,"cue":q[18..]}]});
+    for (strength, delay, expected) in [(0.095, 900, 1851), (0., 900, 1651), (0.095, 2200, 1651)] {
+        let mut settings = cfg.clone();
+        settings["clock"]["onset"]["suppression"] = json!({"strength":strength,"delay":delay});
+        let out = run(serde_json::from_value(
+            json!({"seed":31,"timed_visual":settings,
+            "lessons":[],"probes":[target,{"cue":q},{"cue":prefix},{"cue":prefix[..16]}]}),
+        )?)?;
+        assert_eq!(out["cells"], 1321);
+        assert_eq!(out["contacts"], 30400);
+        for (trial, at) in
+            out["tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .zip([Some(expected), Some(51), Some(51), None])
+        {
+            let times: Vec<_> = trial["spikes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|s| {
+                    (clock::START..clock::SIZE).contains(&(s[0].as_u64().unwrap() as usize))
+                })
+                .map(|s| s[1].as_u64().unwrap())
+                .collect();
+            assert_eq!(times, at.map_or_else(Vec::new, |t| vec![t; 6]));
+        }
+    }
+    for (key, bad) in [
+        ("strength", json!(-0.1)),
+        ("strength", json!(1.7)),
+        ("delay", json!(0)),
+        ("delay", json!(16001)),
+    ] {
+        let mut invalid = cfg.clone();
+        invalid["clock"]["onset"]["suppression"][key] = bad;
+        assert!(graph::build(31, &serde_json::from_value(invalid)?).is_err());
+    }
+    Ok(())
+}
+
+#[test]
 fn timing_window_preserves_the_original_lesson_and_corrects_independent_image_offsets() -> Result<()>
 {
     let cue: Vec<_> = (0..24).collect();

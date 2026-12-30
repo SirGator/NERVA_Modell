@@ -6,11 +6,13 @@ from collections import defaultdict
 from sensory_organization.trials import NOVEL, bank
 
 MODES = ("nominal", "varied", "edge", "overload")
+EXTENDED = ("lead14", "lead15", "lead16", "lead17", "split16", "sweep")
+CHALLENGES = MODES[1:] + EXTENDED
 
 
 def challenge(probes, seed, mode):
     """Stress only the link from the sensor to the graph, after RGB transduction."""
-    if mode not in MODES[1:]:
+    if mode not in CHALLENGES:
         raise ValueError("Unbekannte zeitliche Störung.")
     disturbed = []
     for i, probe in enumerate(probes):
@@ -28,7 +30,7 @@ def challenge(probes, seed, mode):
 
 
 def perturb(probe, seed, index, mode):
-    if mode not in MODES[1:]:
+    if mode not in CHALLENGES:
         raise ValueError("unrecognized fragment condition")
     rng = random.Random(f"timing/{seed}/{index}")
     start = rng.randint(1200, 2200)
@@ -47,8 +49,17 @@ def perturb(probe, seed, index, mode):
     precursor = rng.sample(selection, 13)
     # Draw once, then vary the prefix without changing the later images.
     size = rng.randint(1, 12)
-    take = {"varied": size, "edge": 12, "overload": 13}[mode]
+    take = {"varied": size, "edge": 12, "overload": 13}.get(mode)
+    if take is None:
+        # Preserve every existing random draw, including all later
+        # picture times. The 13 original inputs remain a common prefix.
+        extra = random.Random(f"precursor/{seed}/{index}")
+        precursor.extend(extra.sample(sorted(set(selection) - set(precursor)), 4))
+        take = (index + seed) % 16 + 1 if mode == "sweep" else int(mode[-2:])
     frames = defaultdict(list)
+    if mode == "split16":
+        frames[180] = precursor[8:16]
+        take = 8
     frames[start] = cue[:first] + other[:first]
     frames[start + lag] = cue[first:second] + other[first:second]
     frames[start + end] = cue[second:] + other[second:]

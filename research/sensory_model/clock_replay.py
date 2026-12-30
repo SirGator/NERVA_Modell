@@ -51,13 +51,27 @@ def front(external, clock, tissue=None):
     if tissue is not None:
         for t, b in tissue.items():
             signals[t] |= b << 937
-    drive = external if tissue is None else tissue
-    for t, b in sorted(drive.items()):
+    pulses = defaultdict(float)
+    delayed = clock.get("onset", {}).get("suppression")
+    if tissue is None or delayed:
+        for t, b in external.items():
+            pulses[t + 50] += b.bit_count()
+    if tissue is not None:
+        for t, b in tissue.items():
+            if delayed:
+                pulses[t + delayed["delay"]] -= b.bit_count() * float(
+                    np.float32(delayed["strength"])
+                )
+            else:
+                pulses[t + 30] += b.bit_count()
+    for t, charge in sorted(pulses.items()):
+        if not charge:
+            continue
         factor = np.float32(exp(np.float32(last - t) / np.float32(clock.get("trigger_tau", 200))))
-        voltage = voltage * factor + np.float32(b.bit_count())
+        voltage = voltage * factor + np.float32(charge)
         last = t
         if voltage >= clock["threshold"]:
-            trigger = t + (50 if tissue is None else 30)
+            trigger = t
             break
     for t, b in sorted(external.items()):
         signals[t] |= b << 675

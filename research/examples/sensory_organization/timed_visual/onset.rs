@@ -21,6 +21,15 @@ pub(super) const SIZE: usize = FIRST + N;
 pub(super) const EXTRA: usize = N * (2 * K + 6) - EYE * 6;
 type Wiring = Vec<[usize; K]>;
 
+/// Retain the direct sensory drive and subtract delayed evidence of a
+/// previous volley. All decision cells see the same inhibitory signal.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Suppression {
+    strength: f32,
+    delay: u64,
+}
+
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum Shape {
@@ -41,6 +50,8 @@ pub(super) struct Settings {
     pub integration: f32,
     pub learn_input: bool,
     pub learn_inner: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub suppression: Option<Suppression>,
 }
 
 fn shuffle(n: usize, rng: &mut Draw) -> Vec<usize> {
@@ -64,9 +75,21 @@ fn afferents(seed: u64) -> Wiring {
 }
 
 impl Settings {
+    pub(super) fn contacts(&self) -> usize {
+        EXTRA
+            + if self.suppression.is_some() {
+                EYE * 6
+            } else {
+                0
+            }
+    }
+
     pub(super) fn valid(&self) -> bool {
         matches!(self.parts, 1 | 2 | 3 | 4 | 6 | 8 | 16)
             && self.bridges <= 4
+            && self
+                .suppression
+                .is_none_or(|s| (0.0..=1.6).contains(&s.strength) && (1..=16000).contains(&s.delay))
             && (self.parts > 1 || self.bridges == 0)
             && (0.0..=1.).contains(&self.drive)
             && (0.0..=1.).contains(&self.recurrent)
@@ -118,7 +141,11 @@ impl Settings {
             net.add_neuron(Neuron::new(
                 NeuronId(i as u64),
                 Position3D::new(0.45, 0.35, 0.35),
-                Polarity::Excitatory,
+                if self.suppression.is_some() {
+                    Polarity::Inhibitory
+                } else {
+                    Polarity::Excitatory
+                },
                 None,
                 NeuronConfig {
                     threshold: self.threshold,
@@ -135,9 +162,10 @@ impl Settings {
     }
 
     pub(super) fn wire(&self, net: &mut Network, seed: u64) -> Result<()> {
+        let (weight, delay) = self.suppression.map_or((1., 30), |s| (s.strength, s.delay));
         for id in FIRST..SIZE {
             for dst in clock::START..clock::SIZE {
-                connect(net, id, dst, 1., 30, false)?;
+                connect(net, id, dst, weight, delay, false)?;
             }
         }
         // The two potentially plastic banks are last, in destination order.
@@ -198,6 +226,7 @@ mod tests {
                             threshold: 0.95,
                             integration: 400.,
                             learn_inner: true,
+                            suppression: None,
                             learn_input: true,
                         };
                         assert_eq!(cfg.valid(), parts > 1 || bridges == 0);

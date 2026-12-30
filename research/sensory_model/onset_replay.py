@@ -67,6 +67,7 @@ class Tissue:
         self.w[:, :8] = c["drive"]
         self.w[:, 8:] = c["recurrent"]
         self.learn = (c["learn_input"], c["learn_inner"])
+        self.inhibitory = "suppression" in c
         self.threshold = np.float32(c["threshold"])
         self.tau = np.float32(c["integration"])
         self.rate = np.float32(config["rate"])
@@ -79,6 +80,7 @@ class Tissue:
         emitted = {}
         signals = {t: int(b) for t, b in external.items() if b}
         last = np.full(512, -64000, dtype=np.int32)
+        ready = np.ones(384, dtype=bool)
         charged = np.zeros(384, dtype=np.int32)
         v = np.zeros(384, dtype=np.float32)
         counts = [0, 0]
@@ -89,12 +91,14 @@ class Tissue:
                 bitorder="little",
             )
             last[sources != 0] = t
-            valid = last[128:] < 0
             active = sources[self.paths]
-            arrived = valid & active.any(axis=1)
+            arrived = ready & active.any(axis=1)
             if not arrived.any():
                 continue
-            current = (active * self.w).sum(axis=1, dtype=float).astype(np.float32)
+            contributions = active * self.w
+            if self.inhibitory:
+                contributions[:, 8:] *= -1
+            current = contributions.sum(axis=1, dtype=float).astype(np.float32)
             when = t + 20
             decay = np.exp(
                 ((charged[arrived] - when).astype(np.float32) / self.tau).astype(float)
@@ -104,6 +108,10 @@ class Tissue:
             fired = np.flatnonzero(arrived & (v >= self.threshold))
             if not len(fired):
                 continue
+            # All incoming delays here are exactly 20 µs. A second volley
+            # sent before "when" will arrive after the spike, during its
+            # refractory period. Keep the emission time for STDP separate.
+            ready[fired] = False
             b = sum(1 << int(i) for i in fired)
             emitted[when] = b
             signals[when] = signals.get(when, 0) | (b << 128)

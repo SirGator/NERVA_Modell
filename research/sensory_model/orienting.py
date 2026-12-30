@@ -55,7 +55,7 @@ def designs():
 def modify(probe, seed, index, mode):
     if mode == "nominal":
         return probe
-    if mode in fragments.MODES[1:]:
+    if mode in fragments.CHALLENGES:
         return fragments.perturb(probe, seed, index, mode)
     cue = list(probe["cue"])
     random.Random(f"fragment/{seed}/{index}").shuffle(cue)
@@ -133,14 +133,15 @@ def measure(item):
                 trial = z[start + i]
                 t = trigger(trial)
                 first = expected = 1651 if j else 51
-                if key in fragments.MODES[1:]:
+                if key in fragments.CHALLENGES:
                     steps = modify(original[k], seed, k, key)["frames"]
-                    first = steps[0]["at"] + 51
-                    expected = steps[1]["at"] + 51
+                    offset = int(key == "split16")
+                    first = steps[offset]["at"] + 51
+                    expected = steps[offset + 1]["at"] + 51
                 early = t is not None and t < first
                 ontime = (
                     (t == expected)
-                    if key in fragments.MODES[1:]
+                    if key in fragments.CHALLENGES
                     else t is not None and 0 <= t - expected <= 40
                 )
                 aligned = t is not None and downstream(trial, t - 51) == downstream(z[i], 0)
