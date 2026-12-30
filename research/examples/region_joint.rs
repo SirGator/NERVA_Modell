@@ -1,6 +1,6 @@
 //! Paired transfer experiment in the same NERVA model used by the desktop.
 //! The network sees pixels and its executed A/D channel. All scoring is offline.
-use nerva::core::NeuronId;
+use nerva::core::{NeuronId, SynapseId};
 use nerva_qemu::{
     capture::Frame,
     keyboard::Key,
@@ -166,7 +166,96 @@ fn output(step: &Step) -> Result<Value> {
         "pulses":step.motor_events.iter().map(|e|(e.channel,e.at_us-step.start_us)).collect::<Vec<_>>()}))
 }
 
-fn experiment(seed: u64, arm: u8) -> Result<Value> {
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Pause {
+    Same,
+    Slow,
+    Receiver,
+    Remote,
+}
+
+impl Pause {
+    fn parse(name: &str) -> Result<Self> {
+        match name {
+            "same" => Ok(Self::Same),
+            "slow" => Ok(Self::Slow),
+            "receiver" => Ok(Self::Receiver),
+            "remote" => Ok(Self::Remote),
+            _ => Err("expected same, slow, receiver or remote".into()),
+        }
+    }
+
+    fn local_weights(self, model: &Model, seed: u64) -> Result<Vec<(SynapseId, f32)>> {
+        let region = match self {
+            Self::Receiver => 1,
+            Self::Remote => 3,
+            _ => return Ok(vec![]),
+        };
+        let parts = Hemispheres::balanced(256, 4, 1)?.members(model.processing_ids(), seed)?;
+        let part = &parts[region];
+        let mut weights = Vec::new();
+        for &src in part {
+            for e in model.network().outgoing_synapses(src)? {
+                if part.contains(&e.post()) {
+                    weights.push((e.id(), e.weight().get()));
+                }
+            }
+        }
+        if weights.len() != 192 {
+            return Err("unexpected number of local contacts".into());
+        }
+        Ok(weights)
+    }
+
+    fn run(
+        self,
+        model: &mut Model,
+        weights: &[(SynapseId, f32)],
+        blank: &Frame,
+        mut us: u64,
+    ) -> Result<usize> {
+        if self == Self::Slow {
+            model.diagnostic_core_dynamics_at_window_end(1., 2.)?;
+        }
+        for &(id, _) in weights {
+            model.diagnostic_synapse_weight(id, 0.)?;
+        }
+        let mut copies = 0;
+        while us > 0 {
+            let span = us.min(50_000);
+            copies += model.step_for(blank, span)?.action_copy_arrivals;
+            us -= span;
+        }
+        if self == Self::Slow {
+            model.diagnostic_core_dynamics_at_window_end(1., 0.5)?;
+        }
+        for &(id, w) in weights {
+            model.diagnostic_synapse_weight(id, w)?;
+        }
+        Ok(copies)
+    }
+}
+
+/// Read at the last simulated microsecond. Cells integrate lazily, so the
+/// stored voltage without advancing a private copy can be arbitrarily stale.
+fn potentials(model: &Model, receiver: &[NeuronId]) -> Result<Vec<u32>> {
+    let at = nerva::core::SimTime(model.next_observation_us() - 1);
+    let mut out = Vec::new();
+    for &id in receiver {
+        let mut cell = model
+            .network()
+            .neuron(id)
+            .ok_or("receiver not found")?
+            .clone();
+        cell.advance_to(at)?;
+        out.push(cell.numerical_state().membrane_potential.to_bits());
+    }
+    Ok(out)
+}
+
+fn experiment(seed: u64, arm: u8, control: Option<(&str, bool)>) -> Result<Value> {
+    let (name, learn) = control.unwrap_or(("same", true));
+    let pause = Pause::parse(name)?;
     let Circuit {
         mut model,
         receiver,
@@ -174,7 +263,11 @@ fn experiment(seed: u64, arm: u8) -> Result<Value> {
     } = construct(seed, arm)?;
     let blank = rectangle(0, 0, 0, 0)?;
     let query = rectangle(6, 0, 4, 16)?;
+    if !learn {
+        model.freeze()?;
+    }
     let changed = experience(&mut model, &blank, &query)?;
+    let weights = pause.local_weights(&model, seed)?;
     model.freeze()?;
     let mut trials = Vec::new();
     let mut reference = None;
@@ -186,13 +279,8 @@ fn experiment(seed: u64, arm: u8) -> Result<Value> {
             shown.record_executed_keys(&stimulus.keys)?;
             for gap_ms in [16, 80] {
                 let mut trial = shown.diagnostic_fork()?;
-                let mut gap = gap_ms * 1000;
-                let mut copies = 0;
-                while gap > 0 {
-                    let span = gap.min(50_000);
-                    copies += trial.step_for(&blank, span)?.action_copy_arrivals;
-                    gap -= span;
-                }
+                let copies = pause.run(&mut trial, &weights, &blank, gap_ms * 1000)?;
+                let voltage = control.map(|_| potentials(&trial, &receiver)).transpose()?;
                 trial.enable_audit(AuditOptions {
                     input_spikes: true,
                     raw_events: false,
@@ -218,27 +306,129 @@ fn experiment(seed: u64, arm: u8) -> Result<Value> {
                     .iter()
                     .map(|n| counts[(n.0 - 256) as usize])
                     .collect();
-                trials.push(
-                    json!({"row":row,"right":right,"gap_ms":gap_ms,"copies":copies,
-                    "immediate":immediate,"query":output(&probe)?,"receiver":signals}),
-                );
+                let mut result = json!({"row":row,"right":right,"gap_ms":gap_ms,"copies":copies,
+                    "immediate":immediate,"query":output(&probe)?,"receiver":signals});
+                if let Some(v) = voltage {
+                    result["voltage"] = json!(v);
+                }
+                trials.push(result);
             }
         }
     }
-    Ok(
-        json!({"seed":seed,"arm":arm,"strong_bridges":strong_bridges,
+    let mut result = json!({"seed":seed,"arm":arm,"strong_bridges":strong_bridges,
         "cells":model.network().neuron_count(),"contacts":model.network().synapse_count(),
-        "changed":changed,"input":reference,"trials":trials}),
-    )
+        "changed":changed,"input":reference,"trials":trials});
+    if control.is_some() {
+        result["pause"] = json!(name);
+        result["learn"] = json!(learn);
+        result["blocked"] = json!(weights.len());
+    }
+    Ok(result)
 }
 
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let seed = args.next().ok_or("expected seed")?.parse()?;
     let arm = args.next().ok_or("expected arm")?.parse()?;
+    let name = args.next();
+    let control = if let Some(mode) = name.as_deref() {
+        Some((mode, args.next().ok_or("expected learning flag")?.parse()?))
+    } else {
+        None
+    };
     if args.next().is_some() {
-        return Err("expected seed and arm".into());
+        return Err("expected seed, arm and optionally pause condition and learning flag".into());
     }
-    println!("{}", experiment(seed, arm)?);
+    println!("{}", experiment(seed, arm, control)?);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn interventions_preserve_endpoints_and_delays() -> Result<()> {
+        let c = construct(32599, 0)?;
+        let all = construct(32599, 15)?;
+        let reference = construct(32599, REFERENCE)?;
+        assert_eq!(c.strong_bridges, [32, 32]);
+        assert_eq!(all.strong_bridges, [64, 0]);
+        assert_eq!(c.receiver, all.receiver);
+        assert!(construct(32599, 17).is_err());
+        for e in c.model.network().synapses() {
+            for new in [&all, &reference] {
+                let other = new.model.network().synapse(e.id()).unwrap();
+                assert_eq!(
+                    (e.pre(), e.post(), e.delay_us(), e.is_plastic()),
+                    (
+                        other.pre(),
+                        other.post(),
+                        other.delay_us(),
+                        other.is_plastic()
+                    )
+                );
+            }
+        }
+        for &n in c.model.processing_ids() {
+            let budget = |c: &Circuit| {
+                c.model
+                    .network()
+                    .outgoing_synapses(n)
+                    .unwrap()
+                    .map(|e| f64::from(e.weight().get()))
+                    .sum::<f64>()
+            };
+            assert_eq!(budget(&c), budget(&all));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn pause_interventions_restore_all_weights_and_time_constants() -> Result<()> {
+        let mut circuit = construct(32599, 15)?;
+        circuit.model.freeze()?;
+        circuit.model.step(&cue(true, 2)?)?;
+        let blank = rectangle(0, 0, 0, 0)?;
+        for pause in [Pause::Same, Pause::Slow, Pause::Receiver, Pause::Remote] {
+            let mut probe = circuit.model.diagnostic_fork()?;
+            let weights = pause.local_weights(&probe, 32599)?;
+            assert_eq!(
+                weights.len(),
+                if matches!(pause, Pause::Receiver | Pause::Remote) {
+                    192
+                } else {
+                    0
+                }
+            );
+            pause.run(&mut probe, &weights, &blank, 80_000)?;
+            for e in circuit.model.network().synapses() {
+                assert_eq!(
+                    probe.network().synapse(e.id()).unwrap().weight(),
+                    e.weight()
+                );
+            }
+            for &id in probe.processing_ids() {
+                assert_eq!(
+                    probe.network().neuron(id).unwrap().params().membrane_tau_us,
+                    20_000.
+                );
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn sham_replays_primary_and_fixed_weights_stay_fixed() -> Result<()> {
+        let primary = experiment(32599, 15, None)?;
+        let mut sham = experiment(32599, 15, Some(("same", true)))?;
+        for t in sham["trials"].as_array_mut().unwrap() {
+            let v = t.as_object_mut().unwrap().remove("voltage").unwrap();
+            assert_eq!(v.as_array().unwrap().len(), 64);
+        }
+        assert_eq!(primary["trials"], sham["trials"]);
+        assert_eq!(primary["changed"], sham["changed"]);
+        let fixed = experiment(32599, 15, Some(("slow", false)))?;
+        assert_eq!(fixed["changed"], 0);
+        Ok(())
+    }
 }

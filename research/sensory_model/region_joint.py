@@ -67,7 +67,7 @@ def audit(record):
     expected = [0, 0] if arm == 16 else [64 if arm & 4 else 32, 0 if arm & 8 else 32]
     if record["strong_bridges"] != expected or (record["cells"], record["contacts"]) != (518, 2080):
         raise ValueError("unmatched architecture")
-    if not 0 < record["changed"] <= 2064:
+    if not 0 <= record["changed"] <= 2064:
         raise ValueError("invalid number of modified weights")
     arrivals = [
         [c, t, 0x3F800000] for t in range(5000, 50000, 5000) for c in range(256) if 6 <= c % 16 < 10
@@ -104,6 +104,14 @@ def audit(record):
         "selected": motor["selected"] / 6,
         "changes": record["changed"],
     }
+    results["cue_stable"] = int(
+        stable(
+            [
+                [rows[16, row, right]["immediate"]["choice"] for right in (False, True)]
+                for row in (2, 1, 3)
+            ]
+        )
+    )
     for gap in GAPS:
         signals, choices = [], []
         for row in (2, 1, 3):

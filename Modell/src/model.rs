@@ -1031,9 +1031,31 @@ impl Model {
         &self.processing
     }
 
+    /// Apply a frozen dynamics probe at the inclusive end of the last image,
+    /// even if the last emitted event preceded a long interval of silence.
+    /// No new input is generated. Keep event-time probes reproducible via
+    /// `diagnostic_core_dynamics` and discard the fork on any error.
+    pub fn diagnostic_core_dynamics_at_window_end(
+        &mut self,
+        threshold_scale: f32,
+        tau_scale: f32,
+    ) -> Result<()> {
+        if threshold_scale == 1. && tau_scale == 1. {
+            return self.diagnostic_core_dynamics(threshold_scale, tau_scale);
+        }
+        let mut branch = self.diagnostic_fork()?;
+        branch
+            .simulation
+            .apply_intrinsic_currents(SimTime(self.next_start - 1), &[])?;
+        branch.diagnostic_core_dynamics(threshold_scale, tau_scale)?;
+        *self = branch;
+        Ok(())
+    }
+
     /// Frozen causal probe: change Core excitability/integration at the current
-    /// runtime boundary. Inputs, weights, topology and external queues persist;
-    /// intrinsic spike predictions are refreshed through the native mutation API.
+    /// runtime boundary (last processed event, possibly before the window end).
+    /// Inputs, weights, topology and external queues persist. Intrinsic spike
+    /// predictions are refreshed through the native mutation API.
     pub fn diagnostic_core_dynamics(&mut self, threshold_scale: f32, tau_scale: f32) -> Result<()> {
         if self.config.learning || self.config.development || self.config.homeostasis {
             return Err("core dynamics intervention requires frozen rules".into());

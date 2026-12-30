@@ -129,3 +129,58 @@ fn frozen_policy_can_retain_edges_during_active_development() {
     assert!(formed > 0);
     assert!(removed > 0);
 }
+
+#[test]
+fn dynamics_probe_respects_silent_observation_boundaries() {
+    use nerva_vm::model::SensorConfig;
+    let mut model = Model::with_sensor(
+        ModelConfig {
+            processing_neurons: 32,
+            ..ModelConfig::default()
+        },
+        SensorConfig {
+            resolution: 8,
+            ..SensorConfig::default()
+        },
+    )
+    .unwrap();
+    let before = model.diagnostic_fork().unwrap();
+    assert!(
+        model
+            .diagnostic_core_dynamics_at_window_end(1., 2.)
+            .is_err()
+    );
+    assert!(model.same_replay_state(&before));
+
+    model.freeze().unwrap();
+    let cell = model.processing_ids()[0];
+    let blank = Frame::new(8, 8, vec![0; 8 * 8 * 3]).unwrap();
+    model
+        .diagnostic_replace_core_inputs(cell, &[(1, 0.25)])
+        .unwrap();
+    model.step_for(&blank, 10_000).unwrap();
+    let unchanged = model.diagnostic_fork().unwrap();
+    assert!(
+        model
+            .diagnostic_core_dynamics_at_window_end(1., 0.)
+            .is_err()
+    );
+    model
+        .diagnostic_core_dynamics_at_window_end(1., 1.)
+        .unwrap();
+    assert!(model.same_replay_state(&unchanged));
+
+    model
+        .diagnostic_core_dynamics_at_window_end(1., 2.)
+        .unwrap();
+    model.step_for(&blank, 40_000).unwrap();
+    model
+        .diagnostic_core_dynamics_at_window_end(1., 0.5)
+        .unwrap();
+    let neuron = model.network().neuron(cell).unwrap();
+    assert_eq!(model.next_observation_us(), 50_001);
+    assert_eq!(neuron.params().membrane_tau_us, 20_000.);
+    let expected = 0.25 * (-9_999_f32 / 20_000. - 40_000. / 40_000.).exp();
+    assert!((neuron.numerical_state().membrane_potential - expected).abs() < 1e-6);
+    model.step(&blank).unwrap();
+}
