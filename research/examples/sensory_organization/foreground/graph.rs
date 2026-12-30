@@ -67,12 +67,26 @@ pub(super) fn build(field: &Field, cfg: &Settings) -> Result<Brain> {
         };
         cell(&mut net, field, p, threshold, negative)?;
     }
+    if let Some(regions) = &field.regions {
+        regions.add(&mut net, field)?;
+    }
     // A common visual onset precedes the measured signed change. These
     // two contacts per pixel learn from the onset and local prediction.
-    for &base in field.offsets.values() {
+    for (&p, &base) in &field.offsets {
+        let (origin, delay) = if let Some(regions) = &field.regions {
+            (regions.relay(field, p), 70)
+        } else {
+            (0, if cfg.onset.is_some() { 80 } else { 100 })
+        };
         for j in 0..2 {
-            let delay = if cfg.onset.is_some() { 80 } else { 100 };
-            connect(&mut net, 0, base + j, super::INITIAL, delay, cfg.rate > 0.)?;
+            connect(
+                &mut net,
+                origin,
+                base + j,
+                super::INITIAL,
+                delay,
+                cfg.rate > 0.,
+            )?;
         }
     }
     if cfg.onset.is_some() {
@@ -87,6 +101,9 @@ pub(super) fn build(field: &Field, cfg: &Settings) -> Result<Brain> {
     let reverse_sign = usize::from(matches!(cfg.feedback, Return::Add));
     if let Some(params) = &cfg.alignment {
         alignment::wire(&mut net, field, params, weight, reverse_sign)?;
+    }
+    if let Some(regions) = &field.regions {
+        regions.wire(&mut net, field)?;
     }
     for (&pixel, &base) in &field.offsets {
         for sign in 0..2 {

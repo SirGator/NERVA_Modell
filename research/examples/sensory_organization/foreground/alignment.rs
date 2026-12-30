@@ -75,7 +75,7 @@ pub(super) struct Settings {
 }
 
 pub(super) fn sensor(field: &Field, i: usize, sign: usize) -> usize {
-    field.signed_inputs() + 2 + 2 * i + sign
+    field.signed_inputs() + 2 + field.regions.as_ref().map_or(0, |r| r.cells()) + 2 * i + sign
 }
 
 pub(super) fn relays(field: &Field) -> std::ops::Range<usize> {

@@ -220,6 +220,93 @@ fn alignment_follows_a_new_displacement_at_every_presentation() -> Result<()> {
 }
 
 #[test]
+fn regional_prediction_requires_the_common_onset_and_nearby_activity() -> Result<()> {
+    let frame = |p: usize| json!([[p, [255, 255, 255]], [p + 1, [-255, -255, -255]]]);
+    let mut study = json!({
+        "width":32,"height":6,
+        "settings":{"rate":0.3,"threshold":48,"onset":{"minimum":1,"both":true},
+            "spread":{"strength":0.049,"probe":0.049,"delay":30},
+            "alignment":{"veto":0.5,"reverse":false,"center_only":false},
+            "direct":0.7,"neighbor":0.0,"feedback":"subtract"},
+        "exposure":[frame(67),frame(89)],
+        "tests":[frame(67),frame(89),frame(66),frame(90),[],[[67,[255,255,255]]]]
+    });
+    let original = run(serde_json::from_value(study.clone())?)?;
+    let mut trial = |mode: &str| -> Result<Value> {
+        study["settings"]["regions"] = json!({"width":4,"radius":1,"minimum":2,"mode":mode});
+        run(serde_json::from_value(study.clone())?)
+    };
+    let global = trial("global")?;
+    let local = trial("local")?;
+    let blocked = trial("blocked")?;
+    for k in ["contacts", "cells", "pixels"] {
+        assert_eq!(global[k], local[k]);
+        assert_eq!(blocked[k], local[k]);
+    }
+    assert_eq!(original["weights"], global["weights"]);
+    assert_ne!(local["weights"], global["weights"]);
+    assert_ne!(local["weights"], blocked["weights"]);
+    for i in 0..6 {
+        for key in ["signal", "cue"] {
+            assert_eq!(original["tests"][i][key], global["tests"][i][key]);
+        }
+    }
+    for i in 0..4 {
+        assert_eq!(local["tests"][i]["signal"], json!([]));
+        assert_eq!(global["tests"][i]["signal"].as_array().unwrap().len(), 2);
+        assert_eq!(blocked["tests"][i]["signal"].as_array().unwrap().len(), 2);
+    }
+    assert_eq!(local["tests"][4]["spikes"], json!([]));
+    assert_eq!(local["tests"][5]["signal"], json!([68]));
+    for (field, bad) in [("width", 0), ("width", 65), ("radius", 3), ("minimum", 0)] {
+        let mut item = study.clone();
+        item["settings"]["regions"][field] = json!(bad);
+        assert!(run(serde_json::from_value(item)?).is_err());
+    }
+    study["settings"]
+        .as_object_mut()
+        .unwrap()
+        .remove("alignment");
+    assert!(run(serde_json::from_value(study)?).is_err());
+    Ok(())
+}
+
+#[test]
+fn local_relays_keep_their_anatomical_inputs_across_sparse_rebuilds() -> Result<()> {
+    let path = crate::state::scratch("retinal-regions");
+    let first = Files {
+        load: None,
+        save: Some(path.clone()),
+    };
+    let second = Files {
+        load: Some(path.clone()),
+        save: None,
+    };
+    let image = json!([[285, [255, 255, 255]], [286, [-255, -255, -255]]]);
+    let mut item = json!({"width":32,"height":12,
+        "settings":{"rate":0.3,"threshold":48,"onset":{"minimum":1,"both":true},
+            "spread":{"strength":0.049,"probe":0.049,"delay":30},
+            "alignment":{"veto":0.5,"reverse":false,"center_only":false},
+            "regions":{"width":4,"radius":1,"minimum":2,"mode":"local"},
+            "support":{"center":1.0,"lateral":0.0,"restore":true,"learn":false,"focus":"opposite"},
+            "direct":0.7,"neighbor":0.0,"feedback":"subtract"},
+        "exposure":[image],"tests":[]});
+    let saved = evaluate(serde_json::from_value(item.clone())?, &first)?;
+    item["tests"] = json!([[[0, [255, 255, 255]], [1, [-255, -255, -255]]], image, []]);
+    let whole = run(serde_json::from_value(item.clone())?)?;
+    item["exposure"] = json!([]);
+    let restored = evaluate(serde_json::from_value(item.clone())?, &second)?;
+    assert_ne!(restored["pixels"], saved["pixels"]);
+    assert_eq!(whole["tests"], restored["tests"]);
+    assert_eq!(restored["tests"][1]["supported"], json!([]));
+    assert_eq!(restored["tests"][0]["signal"], json!([1, -2]));
+    item["settings"]["regions"]["radius"] = json!(0);
+    assert!(evaluate(serde_json::from_value(item)?, &second).is_err());
+    std::fs::remove_file(path)?;
+    Ok(())
+}
+
+#[test]
 fn reaching_the_boundary_restarts_from_the_same_initial_weights() -> Result<()> {
     let rows = json!([
         [16, [255, 255, 255]],

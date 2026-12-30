@@ -8,6 +8,7 @@ mod graph;
 #[allow(dead_code)]
 #[path = "../generalization/retina.rs"]
 mod legacy;
+mod regions;
 mod spatial;
 mod support;
 #[cfg(test)]
@@ -76,6 +77,9 @@ struct Settings {
     spread: Option<Spread>,
     #[serde(skip_serializing_if = "Option::is_none")]
     alignment: Option<alignment::Settings>,
+    /// Require nearby activity before learned motion can recruit a predictor.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    regions: Option<regions::Settings>,
     /// Optional fixed measurements of the same signed residual spikes.
     #[serde(skip_serializing_if = "Option::is_none")]
     spatial: Option<spatial::Layout>,
@@ -102,6 +106,7 @@ struct Field {
     pixels: Vec<usize>,
     offsets: BTreeMap<usize, usize>,
     edge: BTreeSet<usize>,
+    regions: Option<regions::Map>,
 }
 
 #[derive(Debug)]
@@ -140,6 +145,10 @@ impl Field {
             || !(0.0..=1.0).contains(&job.settings.rate)
             || !(1..=255).contains(&job.settings.threshold)
             || job.settings.onset.as_ref().is_some_and(|c| c.minimum == 0)
+            || job
+                .settings
+                .regions
+                .is_some_and(|s| !s.valid() || job.settings.alignment.is_none())
             || job.settings.support.as_ref().is_some_and(|s| {
                 !s.valid() || (s.focus.is_some() && job.settings.alignment.is_none())
             })
@@ -221,6 +230,7 @@ impl Field {
         Ok(Self {
             width,
             height,
+            regions: job.settings.regions.map(|s| s.map(&pixels, width)),
             pixels,
             offsets,
             edge,
