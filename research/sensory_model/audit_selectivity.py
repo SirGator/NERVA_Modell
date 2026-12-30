@@ -33,6 +33,14 @@ def sequence(pattern, paired):
     )
 
 
+def selected_bits(events, paired):
+    spikes = events.get(7901, 0)
+    bits = (spikes >> 480) % 2**128
+    if paired:
+        bits |= ((spikes >> 1059) % 2**128) << 128
+    return bits
+
+
 def classroom(output, program, ports, world, bank=None):
     if bank is None:
         bank = pictures()
@@ -119,9 +127,7 @@ def assess(row, counts, rotation=None, *, signals=None, ordered=False):
             if target is not None and last == "M":
                 target = values[values.index(target) ^ 1]
             correct = motor == target
-            inner = (obs.get(7901, 0) >> 480) % (2**128)
-            if paired:
-                inner |= ((obs.get(7901, 0) >> 1059) % (2**128)) << 128
+            inner = selected_bits(obs, paired)
             outcomes[state].append(correct)
             outcomes[state + "_exact"].append(inner == signals[v, key])
             if key != "-":

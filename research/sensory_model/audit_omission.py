@@ -15,8 +15,10 @@ from sensory_organization.audit_temporal import (
 )
 from sensory_organization.trials import read
 
+from .audit_selectivity import selected_bits
 
-def cases(row, reverse=False, alternate=False, *, stimuli=None):
+
+def cases(row, reverse=False, alternate=False, *, stimuli=None, paired=False):
     d = row["description"]
     seed = d["seed"]
     ports = list(range(4))
@@ -36,7 +38,7 @@ def cases(row, reverse=False, alternate=False, *, stimuli=None):
             pos = int((q == "g") != bool(w)) ^ int(reverse)
             chosen = letters[pos]
             hit = action(events) == goals.get(chosen)
-            copy = ((events.get(7901, 0) >> 480) % (1 << 128)) == prompt[pos + 1]
+            copy = selected_bits(events, paired) == prompt[pos + 1]
             if single:
                 one[view, letters[0] or letters[1]].append((hit, copy))
                 rates["quiet" if chosen is None else "present"].append(hit)

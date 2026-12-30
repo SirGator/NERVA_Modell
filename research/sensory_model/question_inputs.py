@@ -4,15 +4,24 @@ from functools import cache
 
 from sensory_organization.trials import NOVEL, TRAIN, bank
 
+from .dual_pilot import combine
 from .glyph_field import electrodes
 from .reacquisition import PANEL
 from .spatial import picture_bank
 
+FIELDS = {"dual": ("paired", "legacy"), "dual-reverse": ("legacy", "paired")}
+
 
 @cache
 def measurement(layout, flip):
-    selected = picture_bank(layout)
-    new = electrodes("adklotv", layout)
+    if layout in FIELDS:
+        primary, other = FIELDS[layout]
+        selected = combine(primary, other)
+        a, b = (electrodes("adklotv", field) for field in (primary, other))
+        new = {i: a[i] + tuple(128 + j for j in b[i]) for i in a}
+    else:
+        selected = picture_bank(layout)
+        new = electrodes("adklotv", layout)
     original = bank("still")
     images = {}
     questions = {}

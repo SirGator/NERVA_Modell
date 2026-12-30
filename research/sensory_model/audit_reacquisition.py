@@ -13,6 +13,7 @@ from sensory_organization.audit_temporal import classroom, input_bits, observed,
 from sensory_organization.trials import read
 
 from .audit_omission import cases
+from .audit_selectivity import selected_bits, sequence
 from .budget_replay import verify
 
 DELAYS = tuple(range(0, 193, 24))
@@ -31,7 +32,7 @@ def number(flags):
     return int("".join(str(int(b)) for b in reversed(flags)), 2)
 
 
-def score(seed, tasks, outputs):
+def score(seed, tasks, outputs, *, paired=False):
     records = []
     novelty = defaultdict(list)
     for w, r in enumerate(outputs):
@@ -42,20 +43,20 @@ def score(seed, tasks, outputs):
         for i, t in tests.items():
             events = observed(t)
             prompt, _, q = tasks[i]
-            if input_bits(events) != prompt:
+            if sequence(events, paired) != prompt:
                 raise ValueError("unexpected test panel")
             if i >= 240:
-                code = (events.get(7901, 0) >> 480) % 2**128
+                code = selected_bits(events, paired)
                 slot = int((q == "g") != bool(w))
                 for k in (0, 1):
                     novelty[k, i // 4].append(code == prompt[1 + (k ^ slot)])
     proxy = {"description": {"seed": seed}, "records": records}
-    base = cases(proxy, stimuli=tasks)
+    base = cases(proxy, stimuli=tasks, paired=paired)
     return {
         "correct": number(base["full"]),
         "internal": number(base["exact"]),
-        "opposite": number(cases(proxy, reverse=True, stimuli=tasks)["full"]),
-        "alternate": number(cases(proxy, alternate=True, stimuli=tasks)["full"]),
+        "opposite": number(cases(proxy, reverse=True, stimuli=tasks, paired=paired)["full"]),
+        "alternate": number(cases(proxy, alternate=True, stimuli=tasks, paired=paired)["full"]),
         "transfer": number([all(novelty[0, i]) for i in range(60, 69)]),
         "reverse_transfer": number([all(novelty[1, i]) for i in range(60, 69)]),
     }

@@ -5,7 +5,6 @@ from statistics import mean
 
 from sensory_organization.competition import gated
 from sensory_organization.temporal import (
-    EYES,
     PAIRS,
     assess,
     build,
@@ -13,6 +12,7 @@ from sensory_organization.temporal import (
     check_family,
     choose,
     mask,
+    readout,
     run,
 )
 from sensory_organization.trials import targets
@@ -37,11 +37,12 @@ def designs():
     return {"original": original(), **grid, **threshold}
 
 
-def outcomes(n, answers, inputs):
+def outcomes(n, answers, inputs, config=None):
     # Each unfamiliar view has six pairs and four single signs. A joint
     # pass requires both orders, both questions, both meanings, plus all
     # presentations with one image missing, for the two signs in that pair.
     ports = targets(n, 0)
+    config = config or {}
     full = []
     pure = []
     hits = []
@@ -61,8 +62,8 @@ def outcomes(n, answers, inputs):
                 a, b = answers[w][k], answers[1 - w][k]
                 hits.append(choose(a) == ports[j])
                 quiet.append(choose(b) == -2)
-                present.append((a >> 480 & EYES) == mask(inputs[k]["frames"][0]["cue"]))
-                silent.append((b >> 480 & EYES) == 0)
+                present.append(readout(a, config) == mask(inputs[k]["frames"][0]["cue"]))
+                silent.append(readout(b, config) == 0)
                 one.append(hits[-1] and quiet[-1])
                 exact.append(present[-1] and silent[-1])
             singles.append(all(one))
@@ -77,7 +78,7 @@ def outcomes(n, answers, inputs):
                 cells = answers[w][k]
                 idx = (left, right)[rev ^ slot]
                 movements.append(choose(cells) == ports[idx])
-                internal.append((cells >> 480 & EYES) == mask(inputs[k]["frames"][slot]["cue"]))
+                internal.append(readout(cells, config) == mask(inputs[k]["frames"][slot]["cue"]))
             full.append(all(movements))
             pure.append(all(internal))
     return {

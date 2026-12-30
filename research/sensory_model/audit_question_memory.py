@@ -10,6 +10,7 @@ from sensory_organization.audit_draw import Draw
 from sensory_organization.audit_temporal import assert_equal, classroom, panel, pictures
 from sensory_organization.temporal import same_config
 from sensory_organization.trials import read
+from sensory_organization.visual_routes import questions
 
 from .audit_glyph_roles import banks
 from .audit_reacquisition import score
@@ -23,17 +24,20 @@ CAPS = {"incoming": None, "equal": 0.51875, "medium": 0.85, "large": 1.3, "open"
 SEEDS = range(31300, 31303)
 
 
-def supports(seed, kind, bank, *, original=None):
+def supports(seed, kind, bank, *, original=None, paired=False):
     if original is None:
         original = pictures()
+    if paired and kind != "physical":
+        raise ValueError("the dual comparison uses physical inputs")
+    width = 256 if paired else 128
 
     def active(x):
-        return {i for v in VIEWS[:3] for q in "wg" for i in range(128) if (x[v, q] >> i) & 1}
+        return {i for v in VIEWS[:3] for q in "wg" for i in range(width) if (x[v, q] >> i) & 1}
 
     first = active(original)
     chosen = original if kind == "same" else bank
     second = active(chosen)
-    indices = list(range(128))
+    indices = list(range(width))
     if kind in ("permuted", "separate"):
         Draw(seed ^ 0x56A1420B).shuffle(indices)
     if kind == "separate":
@@ -82,9 +86,20 @@ def check_design(name, spec, scale):
 
 
 def reference(
-    outputs, seed, kind, bank, totals, *, first=None, retrieval=None, opposite=False, practice=None
+    outputs,
+    seed,
+    kind,
+    bank,
+    totals,
+    *,
+    first=None,
+    retrieval=None,
+    opposite=False,
+    practice=None,
+    dual=None,
 ):
-    keys, old, new = supports(seed, kind, bank, original=first)
+    keys, old, new = supports(seed, kind, bank, original=first, paired=dual is not None)
+    paths = questions(seed, dual)
     primary = list(panel(seed, True, book=first))
     other = [((keys[v[0]], v[1], v[2]), pair, q) for v, pair, q in primary]
     ports = list(range(4))
@@ -108,9 +123,14 @@ def reference(
         states.append([*r["trajectory"], r])
         for m, j in (("gate", 0), ("prediction", 2)):
             for i in old - new:
-                orig = r["trajectory"][0]["weights"][j][i::128]
-                last = r["weights"][j][i::128]
-                diffs[m] += sum(a != b for a, b in zip(orig, last, strict=True))
+                orig = r["trajectory"][0]["weights"][j][i % 128 :: 128]
+                last = r["weights"][j][i % 128 :: 128]
+                from_other = paths[j // 2][i % 128] if paths else (False,) * 32
+                diffs[m] += sum(
+                    a != b
+                    for a, b, secondary in zip(orig, last, from_other, strict=True)
+                    if secondary == (i >= 128)
+                )
     grid = {}
     for t, *readings in zip(("96", "192", str(end)), *states, strict=True):
         if len(readings) != 2 or any(len(m["tests"]) != 313 for m in readings):
@@ -121,7 +141,7 @@ def reference(
             ("second", other, readings[::-1], 156),
         ):
             trials = [{"tests": m["tests"][off : off + 156] + m["tests"][-1:]} for m in panels]
-            views[k] = score(seed, probe, trials)
+            views[k] = score(seed, probe, trials, paired=dual is not None)
         grid[t] = views
     return {
         "masks": grid,

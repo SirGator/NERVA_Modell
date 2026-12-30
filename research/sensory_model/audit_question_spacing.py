@@ -8,7 +8,7 @@ from itertools import product
 from pathlib import Path
 from statistics import mean
 
-from sensory_organization.audit_temporal import assert_equal, input_bits, observed
+from sensory_organization.audit_temporal import assert_equal, observed
 from sensory_organization.temporal import same_config
 from sensory_organization.trials import read
 
@@ -16,6 +16,7 @@ from .audit_glyph_roles import banks
 from .audit_question_confirmation import check
 from .audit_question_layout import ROOT
 from .audit_question_memory import outcome, reference
+from .audit_selectivity import sequence
 from .cohort import records
 
 SEEDS = range(31300, 31303)
@@ -47,7 +48,7 @@ def shuffled(label, seed):
     return order
 
 
-def practice(label, seed, outputs, primary, other, ports):
+def practice(label, seed, outputs, primary, other, ports, *, paired=False):
     expected = shuffled(label, seed)
     for w, result in enumerate(outputs):
         for (new, j), row in zip(expected, result["training"], strict=True):
@@ -56,7 +57,7 @@ def practice(label, seed, outputs, primary, other, ports):
             events = observed(row)
             target = 0 if key is None else 255 << (8 * ports[key])
             if (
-                input_bits(events) != stimulus
+                sequence(events, paired) != stimulus
                 or (events.get(6201, 0) >> 128) & 0xFFFFFFFF != target
             ):
                 raise ValueError("different order, stimulus or teacher")

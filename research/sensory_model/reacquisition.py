@@ -3,7 +3,7 @@
 from statistics import mean
 
 from sensory_organization.forecast_search import run
-from sensory_organization.temporal import EYES, inspect, mask, simulate
+from sensory_organization.temporal import inspect, mask, readout, simulate
 from sensory_organization.trials import digest
 
 from .omission import outcomes
@@ -88,21 +88,22 @@ def bits(values):
     return sum(int(passed) << j for j, passed in enumerate(values))
 
 
-def measures(seed, worlds, probes):
+def measures(seed, worlds, probes, config=None):
     def keyed(rows):
         return [dict(zip(PANEL, x, strict=True)) for x in rows]
 
     values = keyed(worlds)
-    old = outcomes(seed, values, probes)
-    reverse = outcomes(seed, values[::-1], probes)
-    shifted = outcomes(seed, keyed(swapped(worlds, seed)), probes)
+    config = config or {}
+    old = outcomes(seed, values, probes, config)
+    reverse = outcomes(seed, values[::-1], probes, config)
+    shifted = outcomes(seed, keyed(swapped(worlds, seed)), probes, config)
 
     def transfer(invert):
         passed = []
         for i in range(240, 276, 4):
             passed.append(
                 all(
-                    (values[w][k] >> 480 & EYES)
+                    readout(values[w][k], config)
                     == mask(probes[k]["frames"][w ^ (k % 2) ^ invert]["cue"])
                     for w in range(2)
                     for k in range(i, i + 4)

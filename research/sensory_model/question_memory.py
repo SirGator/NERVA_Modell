@@ -6,6 +6,7 @@ from statistics import mean
 from sensory_organization.audit_draw import Draw
 from sensory_organization.temporal import inspect, simulate
 from sensory_organization.trials import NOVEL, TRAIN, bank, digest
+from sensory_organization.visual_routes import questions as sources
 
 from .cohort import batches, run
 from .glyph_field import electrodes
@@ -146,10 +147,11 @@ def result(item):
             selected = [
                 histories[w ^ opposite][step][j * LENGTH : (j + 1) * LENGTH] + [0] for w in (0, 1)
             ]
-            moment[k] = measures(n, selected, ref)
+            moment[k] = measures(n, selected, ref, spec["config"])
         labels[str(step)] = moment
     _, a, b = groups(n, spec)
     dormant = a - b
+    fields = sources(n, spec["config"].get("dual"))
     changed = {}
     for k, i in (("gate", 0), ("prediction", 2)):
         changed[k] = sum(
@@ -162,7 +164,7 @@ def result(item):
                     strict=True,
                 )
             )
-            if j % 128 in dormant
+            if j % 128 + (128 if fields and fields[i // 2][j % 128][j // 128] else 0) in dormant
         )
     return {
         "masks": labels,

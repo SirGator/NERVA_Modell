@@ -36,7 +36,8 @@ def check(kind, source, total, thresholds, spec):
     if source:
         if set(limits) != {"question"}:
             raise ValueError("missing common outgoing cap")
-        actual = 128 * limits["question"]
+        active = 256 if "questions" in cfg.get("dual", {}) else 128
+        actual = active * limits["question"]
     else:
         if (
             set(limits) != {"prediction", "gate"}
