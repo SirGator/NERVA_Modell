@@ -92,6 +92,53 @@ fn the_regional_choice_precedes_the_next_gate_even_when_the_queried_image_is_mis
 }
 
 #[test]
+fn guarded_practice_can_suppress_a_learned_response_only_during_the_lesson() -> Result<()> {
+    let q: Vec<_> = (0..24).collect();
+    let a: Vec<_> = (24..48).collect();
+    let trial = json!({"cue":q,"frames":[{"at":2400,"cue":a}]});
+    let mut positive = trial.clone();
+    positive["effect"] = json!(1);
+    let job = |delay: u64, extra: bool| {
+        let mut cfg = regulated();
+        cfg["support"] = json!(0.92);
+        cfg["regulator"]["practice"] = json!({"strength":0.44,"delay":delay});
+        let mut lessons = vec![positive.clone(); 16];
+        if extra {
+            let mut unpaired = trial.clone();
+            unpaired["effect"] = Value::Null;
+            lessons.push(unpaired);
+        }
+        json!({"seed":31,"timed_visual":cfg,"lessons":lessons,"probes":[trial,{"cue":[]}]})
+    };
+    let early = run(serde_json::from_value(job(7400, false))?)?;
+    let late = run(serde_json::from_value(job(7401, false))?)?;
+    assert_eq!(early["contacts"], 20192);
+    assert_eq!(early["tests"], late["tests"]);
+    assert_eq!(early["weights"], late["weights"]);
+    let count = |v: &Value| {
+        v["spikes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|s| (GATE..RELAY).contains(&(s[0].as_u64().unwrap() as usize)))
+            .count()
+    };
+    assert!(count(&early["tests"][0]) > 0);
+    let continued = run(serde_json::from_value(job(7400, true))?)?;
+    let uncontrolled = run(serde_json::from_value(job(7401, true))?)?;
+    assert_eq!(count(&continued["training"][16]), 0);
+    assert!(count(&uncontrolled["training"][16]) > 0);
+    assert_eq!(continued["weights"], early["weights"]);
+    assert_eq!(continued["tests"], early["tests"]);
+    assert_ne!(uncontrolled["weights"], early["weights"]);
+    let mut off = job(0, false);
+    assert!(run(serde_json::from_value(off.clone())?).is_err());
+    off["timed_visual"]["regulator"]["practice"] = json!({"strength":-0.1,"delay":7400});
+    assert!(run(serde_json::from_value(off)?).is_err());
+    Ok(())
+}
+
+#[test]
 fn lateral_inhibition_changes_targets_but_preserves_every_degree() -> Result<()> {
     let make = |opposite| {
         graph::build(

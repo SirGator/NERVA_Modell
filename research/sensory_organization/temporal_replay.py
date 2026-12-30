@@ -190,6 +190,13 @@ def compare(cfg, arrivals, actual, decay, n, add):
     for t, veto in crossing(shifts, reg["threshold"], 100).items():
         add(t, 672, veto)
         feedback[t + reg["delay"]] = -reg["veto"] * veto[:, routes] * decay[672, 192:224]
+    if p := reg.get("practice"):
+        signals = {1: guard}
+        if 8101 in actual:
+            signals[10501] = late
+        for t, x in signals.items():
+            end = t + p["delay"]
+            feedback[end] = feedback.get(end, 0.0) - x * p["strength"] * decay[674, 192:224]
     return feedback
 
 

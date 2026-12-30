@@ -16,6 +16,15 @@ const DIFFERENCE: usize = CELLS + 32;
 const GUARD: usize = DIFFERENCE + 2;
 pub(super) const SIZE: usize = GUARD + 1;
 
+/// One extra collateral to each gate from the existing motor-primed
+/// inhibitory cell. Its input never identifies the demonstrated output.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Practice {
+    strength: f32,
+    delay: u64,
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Settings {
@@ -28,9 +37,15 @@ pub(super) struct Settings {
     delay: u64,
     opposite: bool,
     learn: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    practice: Option<Practice>,
 }
 
 impl Settings {
+    pub(super) fn contacts(&self) -> usize {
+        CONTACTS + 32 * usize::from(self.practice.is_some())
+    }
+
     pub(super) fn valid(&self) -> bool {
         (0.01..=1.5).contains(&self.low)
             && (self.low..=1.5).contains(&self.high)
@@ -39,6 +54,9 @@ impl Settings {
             && (0.0..=5.).contains(&self.primer)
             && (0.0..=5.).contains(&self.collateral)
             && (1..=1200).contains(&self.delay)
+            && self
+                .practice
+                .is_none_or(|p| (0.0..=4.0).contains(&p.strength) && (1..=16000).contains(&p.delay))
     }
 
     pub(super) fn add_cells(&self, net: &mut Network) -> Result<()> {
@@ -113,7 +131,12 @@ impl Settings {
                 false,
             )?;
         }
-        if net.synapse_count() != CONTACTS {
+        if let Some(p) = self.practice {
+            for i in GATE..GATE + 32 {
+                connect(net, GUARD, i, p.strength, p.delay, false)?;
+            }
+        }
+        if net.synapse_count() != self.contacts() {
             return Err("wrong prediction circuit budget".into());
         }
         Ok(())

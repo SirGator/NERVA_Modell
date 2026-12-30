@@ -160,6 +160,8 @@ def same_config(v, w):
 def inspect(job, result):
     config = job["timed_visual"]
     size, edges = (675, 20160) if "regulator" in config else (640, 15904)
+    if "practice" in config.get("regulator", {}):
+        edges += 32
     if result["seed"] != job["seed"] or result["cells"] != size or result["contacts"] != edges:
         raise ValueError("wrong network")
     plastic = [config["learn_gate"], config["learn_response"]]

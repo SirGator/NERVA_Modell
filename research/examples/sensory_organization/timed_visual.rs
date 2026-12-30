@@ -99,8 +99,8 @@ impl Default for Settings {
 
 impl Settings {
     fn budget(&self) -> (usize, usize) {
-        if self.regulator.is_some() {
-            (regulator::SIZE, regulator::CONTACTS)
+        if let Some(ref r) = self.regulator {
+            (regulator::SIZE, r.contacts())
         } else {
             (CELLS, graph::CONTACTS)
         }
