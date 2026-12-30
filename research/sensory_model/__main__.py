@@ -10,6 +10,7 @@ from sensory_organization.trials import targets
 
 from .fragments import MODES
 from .model import Model, executable
+from .questions import PAIRS, RATES
 from .retina import RETINAS
 from .samples import (
     DEFAULT_SEED,
@@ -34,7 +35,7 @@ def setup():
     demo = commands.add_parser("demo", help="Üben, neu laden und beide Bedeutungen prüfen")
     train = commands.add_parser("train", help="Ein Modell in einem neuen Verzeichnis speichern")
     sample = commands.add_parser(
-        "sample", help="Eine rohe Bildfolge aus den Debian-Aufnahmen ausgeben"
+        "sample", help="Eine rohe Bildfolge mit Aufnahmen und gerasterten Fragen ausgeben"
     )
     predict = commands.add_parser("predict", help="Ein Modell auf Bildfolgen anwenden")
     resume = commands.add_parser("learn", help="Mit weiteren Bildfolgen einen neuen Stand erzeugen")
@@ -80,6 +81,11 @@ def setup():
             help="Zweites Zeichen um ganze µs gegenüber 3.600 µs verschieben",
         )
     for cmd in (demo, train):
+        cmd.add_argument(
+            "--question-memory",
+            choices=RATES,
+            help="Ausgänge zu Auswahl und Vorhersage begrenzen und ihre Schwellen anpassen. source behält die Lernraten bei. Die übrigen Profile verändern die Lernraten. Enthält --continuous.",
+        )
         cmd.add_argument(
             "--retina",
             choices=RETINAS,
@@ -128,10 +134,22 @@ def setup():
     train.add_argument(
         "--world", type=int, choices=(0, 1), default=0, help="Bedeutung der beiden Fragebilder"
     )
-    train.add_argument(
+    source = train.add_mutually_exclusive_group()
+    for cmd in (lessons, source):
+        cmd.add_argument(
+            "--questions",
+            choices=PAIRS,
+            default="wg",
+            help="Fragepaar in der Übung. uf und fu verwenden gerasterte Bilder in umgekehrter Zuordnung zueinander.",
+        )
+    source.add_argument(
         "--input", type=Path, help="Eigene Übungsfolgen und unbeschriftete Vorbilder"
     )
-    sample.add_argument("sequence", metavar="wim")
+    sample.add_argument(
+        "sequence",
+        metavar="wim",
+        help="Drei Bilder aus imcxwgufhry- angeben. Für u und f sind alle Ansichten außer move verfügbar.",
+    )
     sample.add_argument(
         "--motion", default="111", help="Cursorbewegung für die drei Bilder, z. B. 101"
     )
@@ -143,7 +161,12 @@ def setup():
 def execute(args):
     if args.action == "lessons":
         return teaching(
-            args.seed, args.world, offset=args.offset, blocks=args.blocks, alternate=args.alternate
+            args.seed,
+            args.world,
+            offset=args.offset,
+            blocks=args.blocks,
+            alternate=args.alternate,
+            questions=args.questions,
         )
     if args.action == "sample":
         return [
@@ -172,6 +195,7 @@ def execute(args):
             pixels=args.pixels,
             near=args.near,
             retina=args.retina,
+            question_memory=args.question_memory,
         )
     if args.action == "train":
         if args.input:
@@ -190,6 +214,7 @@ def execute(args):
                 buffered=args.buffered or None,
                 fragmented=args.fragmented,
                 retina=args.retina,
+                question_memory=args.question_memory,
             )
             return {
                 "model": str(model.folder),
@@ -208,12 +233,15 @@ def execute(args):
             args.buffered,
             args.fragmented,
             args.retina,
+            questions=args.questions,
+            question_memory=args.question_memory,
         )
         return {
             "model": str(model.folder),
             "view": args.view,
             "lessons": 96,
             "world": args.world,
+            **({"questions": args.questions} if args.questions != "wg" else {}),
             **model.circuit(),
             "ports": dict(zip(SIGNS, targets(model.seed, 0), strict=True)),
         }

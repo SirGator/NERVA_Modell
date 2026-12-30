@@ -14,6 +14,8 @@ from sensory_organization.temporal import choose, inspect, pack, readout
 from sensory_organization.trials import encode
 
 from .fragments import challenge
+from .questions import RATES
+from .questions import configure as configure_questions
 from .retina import DUAL, LEVELS, RETINAS, configure, layout
 
 FORMAT = 1
@@ -25,6 +27,7 @@ BUFFERED_SELECTIVE_FORMAT = 6
 FRAGMENTED_FORMAT = 7
 FRAGMENTED_SELECTIVE_FORMAT = 8
 RETINAL_FORMAT = 9
+QUESTION_FORMAT = 10
 FEATURES = {
     FORMAT: (),
     REGULATED_FORMAT: ("regulator",),
@@ -110,10 +113,13 @@ def selection(
     buffered=False,
     fragmented=False,
     retina=None,
+    question_memory=None,
 ):
     settings = gated(threshold=1.08, span=0.08, inhibition=0.75)["config"]
     buffered = buffered or fragmented
-    continuous = continuous or selective or buffered or retina is not None
+    continuous = (
+        continuous or selective or buffered or retina is not None or question_memory is not None
+    )
     if retina is not None:
         settings["low"], settings["high"] = LEVELS[layout(retina)]
     if retina in DUAL:
@@ -124,6 +130,8 @@ def selection(
         settings["regulator"]["practice"] = {"strength": 0.44, "delay": 7400}
         settings["support"] = 0.92
         settings["maintenance"] = {"every": 1, "caps": PLASTIC_INPUTS.copy()}
+    if question_memory is not None:
+        configure_questions(settings, question_memory)
     if buffered:
         settings["clock"] = (FRAGMENT_BUFFER if fragmented else BUFFER).copy()
     request = {"seed": seed, "timed_visual": settings, "lessons": lessons, "probes": tests}
@@ -231,6 +239,7 @@ class Model:
     buffered: bool = False
     fragmented: bool = False
     retina: str | None = None
+    question_memory: str | None = None
 
     def circuit(self):
         return {
@@ -240,6 +249,11 @@ class Model:
             "buffered": self.buffered,
             "fragmented": self.fragmented,
             **({"retina": self.retina} if self.retina is not None else {}),
+            **(
+                {"question_memory": self.question_memory}
+                if self.question_memory is not None
+                else {}
+            ),
         }
 
     @classmethod
@@ -248,29 +262,42 @@ class Model:
         if (
             not isinstance(meta, dict)
             or type(meta.get("format")) is not int
-            or meta["format"] not in (*FEATURES, RETINAL_FORMAT)
+            or meta["format"] not in (*FEATURES, RETINAL_FORMAT, QUESTION_FORMAT)
             or type(meta.get("seed")) is not int
             or not 0 <= meta["seed"] < 2**64
         ):
             raise ValueError("Unbekannter Modellstand.")
         version = meta["format"]
         keys = {"format", "seed", "files"}
-        if version == RETINAL_FORMAT:
+        if version == QUESTION_FORMAT:
+            profile = meta.get("question_memory")
+            if not isinstance(profile, str) or profile not in RATES:
+                raise ValueError("Unbekannte Verteilung der Lernraten.")
+            keys.add("question_memory")
+        if version in (RETINAL_FORMAT, QUESTION_FORMAT):
+            image = version == RETINAL_FORMAT or "retina" in meta
             version = meta.get("circuit")
             if (
                 type(version) is not int
                 or "continuous" not in FEATURES.get(version, ())
-                or meta.get("retina") not in RETINAS
+                or (image and meta.get("retina") not in RETINAS)
             ):
                 raise ValueError("Unbekannte Bildmessung oder Schaltung.")
-            keys.update(("retina", "circuit"))
+            keys.add("circuit")
+            if image:
+                keys.add("retina")
         flags = set(FEATURES[version])
         if set(meta) != keys | flags or any(meta[k] is not True for k in flags):
             raise ValueError("Unbekannte Schaltung.")
         if meta["files"] != {f: fingerprint(folder / f) for f in (FIELD, VISUAL)}:
             raise ValueError("Dateien gehören nicht zum gespeicherten Stand.")
         return cls(
-            folder, meta["seed"], binary, retina=meta.get("retina"), **{k: True for k in flags}
+            folder,
+            meta["seed"],
+            binary,
+            retina=meta.get("retina"),
+            question_memory=meta.get("question_memory"),
+            **{k: True for k in flags},
         )
 
     @classmethod
@@ -289,6 +316,7 @@ class Model:
         buffered=None,
         fragmented=None,
         retina=None,
+        question_memory=None,
     ):
         """Fit both parts or resume only selection, carrying over the learned sensor."""
         validate(items, True)
@@ -302,9 +330,13 @@ class Model:
             buffered = parent.buffered if parent else fragmented
         if retina is None and parent:
             retina = parent.retina
+        if question_memory is None and parent:
+            question_memory = parent.question_memory
         if continuous is None:
             continuous = (
-                parent.continuous if parent else selective or buffered or retina is not None
+                parent.continuous
+                if parent
+                else selective or buffered or retina is not None or question_memory is not None
             )
         if regulator is None:
             regulator = parent.regulator if parent else continuous
@@ -321,9 +353,18 @@ class Model:
             or flags not in FORMATS
             or (retina is not None and (retina not in RETINAS or not continuous))
             or (
+                question_memory is not None
+                and (
+                    not isinstance(question_memory, str)
+                    or question_memory not in RATES
+                    or not continuous
+                )
+            )
+            or (
                 parent
                 and (
                     retina != parent.retina
+                    or question_memory != parent.question_memory
                     or any(getattr(parent, k) != v for k, v in options.items())
                 )
             )
@@ -345,7 +386,14 @@ class Model:
                     binary, "--foreground", field(exposure, [], retina=retina), save=work / FIELD
                 )
             lessons = transduce(binary, work / FIELD, items, True, retina=retina)
-            request = selection(seed, lessons, [{"cue": []}], retina=retina, **options)
+            request = selection(
+                seed,
+                lessons,
+                [{"cue": []}],
+                retina=retina,
+                question_memory=question_memory,
+                **options,
+            )
             result = compute(
                 binary,
                 "--timed-visual",
@@ -362,6 +410,10 @@ class Model:
             }
             if retina is not None:
                 tag.update(format=RETINAL_FORMAT, circuit=FORMATS[flags], retina=retina)
+            if question_memory is not None:
+                tag.update(
+                    format=QUESTION_FORMAT, circuit=FORMATS[flags], question_memory=question_memory
+                )
             # Publish the manifest last. Never replace a previous run.
             (work / META).write_bytes(encode(tag) + b"\n")
             folder.mkdir(mode=0o700)

@@ -21,6 +21,9 @@ gleichzeitig abrufbar bleiben. Bei [24 weiteren Starts](question_confirmation.md
 gelingen nach 96 neuen Übungen 330 von 432 Fällen für beide
 Regeln. Nach 192 neuen Übungen sind es 216. Bei gleicher
 erlaubter Gewichtssumme an den Zielzellen gelingt dann keiner.
+Die [Anleitung mit gespeicherten Modellen](question_model.md)
+zeigt, wie man mit `--question-memory source` zuerst w und g
+und anschließend mit `--questions uf` die neuen Fragen übt.
 
 Beim [Wiederlernen nach Gegenübungen](reacquisition.md) hilft
 die frühere Erfahrung gegenüber derselben Gegenübung ohne

@@ -11,6 +11,7 @@ from sensory_organization.selection import parts
 from sensory_organization.trials import TRAIN, bank, targets
 
 from .model import Model, compute, field
+from .questions import PAIRS, picture
 from .retina import DUAL, layout
 
 DEFAULT_SEED = 30530
@@ -18,7 +19,9 @@ SIGNS = "imcx"
 QUESTIONS = "wg"
 
 
-def teaching(seed, world, *, offset=0, blocks=2, alternate=False):
+def teaching(seed, world, *, offset=0, blocks=2, alternate=False, questions=QUESTIONS):
+    if questions not in PAIRS:
+        raise ValueError("Erwartet wird ein Fragepaar wg, uf oder fu.")
     if offset < 0 or blocks <= 0 or world not in (0, 1):
         raise ValueError(
             "Erwartet werden eine nichtnegative Startposition, mindestens ein Übungsblock und eine der beiden Bedeutungen."
@@ -32,7 +35,7 @@ def teaching(seed, world, *, offset=0, blocks=2, alternate=False):
     for _ in range(blocks):
         block = []
         for v, letter, slot, query in parts(TRAIN):
-            first = raw("still")[v, QUESTIONS[query]]
+            first = picture(v, questions[query], False)
             second = raw("still")[v, SIGNS[letter]]
             block.append(
                 {
@@ -73,10 +76,10 @@ def stimulation(view, sequence, motion, offsets, *, delays=(0, 0), pixels=0, nea
         len(sequence) != 3
         or len(motion) != 3
         or set(motion) - set("01")
-        or set(sequence) - set("imcxwghry-")
+        or set(sequence) - set("imcxwgufhry-")
     ):
         raise ValueError(
-            "Drei Zeichen aus imcxwghry- und drei Bits für die Cursorbewegung angeben."
+            "Drei Zeichen aus imcxwgufhry- und drei Bits für die Cursorbewegung angeben."
         )
     first, second = delays
     if type(pixels) is not int or not 0 <= pixels <= 17:
@@ -92,7 +95,7 @@ def stimulation(view, sequence, motion, offsets, *, delays=(0, 0), pixels=0, nea
         )
     frames = []
     for k, t, b, (dx, dy) in zip(sequence, times, motion, offsets, strict=True):
-        image = raw("stimuli" if b == "1" else "still")[view, k]
+        image = picture(view, k, b == "1")
         moved = shift(image, dx, dy)
         if pixels and moved:
             ids = {p for p, _ in moved}
@@ -116,15 +119,18 @@ def fit_example(
     buffered=False,
     fragmented=False,
     retina=None,
+    *,
+    questions=QUESTIONS,
+    question_memory=None,
 ):
     one = [raw("stimuli")[view, "h"]]
     buffered = buffered or fragmented
-    continuous = continuous or retina is not None
+    continuous = continuous or retina is not None or question_memory is not None
     return Model.fit(
         binary,
         dest,
         seed,
-        teaching(seed, world),
+        teaching(seed, world, questions=questions),
         one,
         regulator=regulator or continuous or selective or buffered,
         continuous=continuous or selective or buffered,
@@ -132,6 +138,7 @@ def fit_example(
         buffered=buffered,
         fragmented=fragmented,
         retina=retina,
+        question_memory=question_memory,
     )
 
 
@@ -198,13 +205,16 @@ def demonstrate(
     retina=None,
     pixels=0,
     near=False,
+    question_memory=None,
 ):
     if timing_test and delays != (0, 0):
         raise ValueError(
             "Der Zeittest erzeugt seine eigenen Abweichungen. Die Bildzeiten müssen unverändert bleiben."
         )
     buffered = buffered or fragmented
-    continuous = continuous or selective or buffered or retina is not None
+    continuous = (
+        continuous or selective or buffered or retina is not None or question_memory is not None
+    )
     cases = list(panel(view, delays=delays, pixels=pixels, near=near))
     extras = list(checks(view, delays=delays, pixels=pixels, near=near))
     inputs = [t[-1] for t in cases + extras] + [{"frames": []}]
@@ -225,6 +235,7 @@ def demonstrate(
                 buffered,
                 fragmented,
                 retina,
+                question_memory=question_memory,
             )
             samples = Model.load(folder, binary).predict(inputs, timing_test=timing_test)
             if samples[-1]["state"] != "silent" or samples[-1]["electrodes"]:
@@ -265,6 +276,7 @@ def demonstrate(
         "fragmented": fragmented,
         "timing_test": timing_test,
         **({"retina": retina} if retina is not None else {}),
+        **({"question_memory": question_memory} if question_memory is not None else {}),
         **({"pixels": pixels} if pixels else {}),
         **({"near": True} if near else {}),
         "offsets_us": list(delays),
