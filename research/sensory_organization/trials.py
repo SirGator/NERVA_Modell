@@ -97,6 +97,7 @@ def build(seed, world, spec):
         **({"intervention": spec["intervention"]} if "intervention" in spec else {}),
         **({"trace": True} if spec.get("trace") else {}),
         **({"development": spec["development"]} if "development" in spec else {}),
+        **({"calibration": spec["calibration"]} if "calibration" in spec else {}),
     }
 
 
@@ -110,6 +111,14 @@ def validate(job, result):
         or [m["step"] for m in result["series"]] != job["at"]
     ):
         raise ValueError("inconsistent experiment")
+    if "calibration" in job:
+        selected = result["calibrated"]
+        if selected != sorted(set(selected)) or any(
+            type(i) is not int or not 0 <= i < 5760 for i in selected
+        ):
+            raise ValueError("invalid calibration selection")
+    elif "calibrated" in result:
+        raise ValueError("unrequested calibration")
     if "development" in job:
         cfg = job["development"]
         if [entry["step"] for entry in result["development"]] != cfg["at"] or any(

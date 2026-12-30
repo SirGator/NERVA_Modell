@@ -11,6 +11,46 @@ fn plan(parts: usize, bridges: usize) -> Layout {
 }
 
 #[test]
+fn learning_permissions_are_inferred_before_goal_and_probe_selection() -> Result<()> {
+    let panel = (0..128).collect::<Vec<_>>();
+    for rule in ["pair", "onset"] {
+        let job = json!({"seed":211,"settings":{"eye":0.30,"outward":0.51},
+            "layout":{"parts":4,"bridges":6,"route":"via","ports":"relay","timing":"interleaved"},
+            "lessons":[{"cue":panel,"effect":2}],"probes":[{"cue":panel}], "at":[0,1],
+            "calibration":{"rule":rule,"parts":[2,3],"inputs":[panel]}});
+        let mut original = run(serde_json::from_value(job.clone())?)?;
+        let mut changed = job.clone();
+        changed["lessons"][0]["effect"] = json!(0);
+        changed["probes"][0]["cue"] = json!([1, 2, 3]);
+        let other = run(serde_json::from_value(changed)?)?;
+        assert_eq!(other["calibrated"], original["calibrated"]);
+        let ids = original
+            .as_object_mut()
+            .unwrap()
+            .remove("calibrated")
+            .unwrap();
+        let contacts: Vec<usize> = serde_json::from_value(ids.clone())?;
+        assert!(!contacts.is_empty());
+        assert!(contacts.iter().all(|i| i / 12 >= 240 && i % 12 < 6));
+        let mut replay = job.clone();
+        replay["intervention"] = json!({"contacts":ids,"baseline":true,"practice":true,"at":[]});
+        assert!(run(serde_json::from_value(replay.clone())?).is_err());
+        replay.as_object_mut().unwrap().remove("calibration");
+        assert_eq!(run(serde_json::from_value(replay)?)?, original);
+        for invalid in [
+            json!({"rule":rule,"inputs":[],"parts":[2,3]}),
+            json!({"rule":rule,"inputs":[[0,0]],"parts":[2,3]}),
+            json!({"rule":rule,"inputs":[[0,1]],"parts":[3,2]}),
+        ] {
+            let mut bad = job.clone();
+            bad["calibration"] = invalid;
+            assert!(run(serde_json::from_value(bad)?).is_err());
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn variable_part_sizes_preserve_the_complete_exchange_and_sign_budgets() -> Result<()> {
     for seed in [11, 229] {
         for split_at in [60, 80, 120, 160, 195, 240, 285, 320, 360, 400, 420] {

@@ -1,4 +1,5 @@
 //! Offline comparison of learned visual associations in one native NERVA graph.
+mod calibration;
 mod development;
 mod engine;
 mod intervention;
@@ -68,12 +69,13 @@ struct Job {
     #[serde(default)]
     development: Option<development::Development>,
     #[serde(default)]
+    calibration: Option<calibration::Calibration>,
+    #[serde(default)]
     intervention: Option<intervention::Intervention>,
 }
 
-fn run(job: Job) -> Result<Value> {
+fn run(mut job: Job) -> Result<Value> {
     let (mut rows, trades) = wire(job.seed, &job.layout)?;
-    let mut schedule = development::Schedule::new(&job, &rows)?;
     let mut result = json!({"seed":job.seed,"layout":job.layout,"settings":job.settings,
                           "cells":CELLS,"contacts":CONTACTS, "trades":trades});
     if job.inspect {
@@ -94,7 +96,14 @@ fn run(job: Job) -> Result<Value> {
                 .collect::<Vec<_>>()
         );
     }
-    if job.at.is_empty() && job.inspect && job.lessons.is_empty() && job.probes.is_empty() {
+    if job.at.is_empty()
+        && job.inspect
+        && job.lessons.is_empty()
+        && job.probes.is_empty()
+        && job.calibration.is_none()
+        && job.development.is_none()
+        && job.intervention.is_none()
+    {
         return Ok(result);
     }
     if job.at.is_empty()
@@ -106,6 +115,22 @@ fn run(job: Job) -> Result<Value> {
     }
     let mut sim = build(job.seed, &rows, &job.settings, &job.layout)?;
     let initial = weights(&sim);
+    if let Some(cfg) = &job.calibration {
+        if job.development.is_some() || job.intervention.is_some() || !job.settings.inner_plastic {
+            return Err("conflicting changes to calibrated contacts".into());
+        }
+        let contacts = calibration::detect(&sim, &rows, &job.layout, cfg)?;
+        result["calibrated"] = json!(contacts);
+        if !contacts.is_empty() {
+            job.intervention = Some(intervention::Intervention {
+                contacts,
+                practice: true,
+                baseline: true,
+                at: vec![],
+            });
+        }
+    }
+    let mut schedule = development::Schedule::new(&job, &rows)?;
     intervention::prepare(&mut sim, &job)?;
     let mut records = Vec::new();
     let mut practice = Vec::new();
