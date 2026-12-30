@@ -133,6 +133,11 @@ def factorial(model):
         for panel in trials(model["graph"], model["interference"][order]):
             keys = [frozenset(t["keys"]) for t in panel]
             full.update(classify(keys))
+            # A stable key can hide changed event times after the five-second pause.
+            for field in ("core", "motor"):
+                full["state_" + field] += any(
+                    sorted(panel[i][field]) != sorted(panel[i + 8][field]) for i in range(8)
+                )
             ordinary.update(classify([k - visual.MODIFIERS for k in keys]))
             ordinary.update(ordinary_readout(panel[0], panel[15]))
     return full, ordinary
@@ -166,6 +171,28 @@ def paired_memory(native, clustered):
                 counts["h4_only"] += keep_right and not keep_left
                 counts["both"] += keep_left and keep_right
                 counts["neither"] += not keep_left and not keep_right
+    return counts
+
+
+def paired_wiring(native, clustered):
+    """Contrast the same probe across wirings with and without weight learning."""
+    counts = Counter()
+    for order in paths.ORDERS:
+        panels = [
+            m["interference"][order][arm]["trials"][:-1]
+            for arm in ("none", "both")
+            for m in (native, clustered)
+        ]
+        for rows in zip(*panels, strict=True):
+            counts["probes"] += 1
+            for prefix, ignored in (("full", frozenset()), ("ordinary", visual.MODIFIERS)):
+                a, b, c, d = (set(r["keys"]) - ignored for r in rows)
+                counts[prefix + "_frozen"] += a != b
+                counts[prefix + "_trained"] += c != d
+                counts[prefix + "_converged"] += a != b and c == d
+                counts[prefix + "_diverged"] += a == b and c != d
+                counts[prefix + "_changed_native"] += a != c
+                counts[prefix + "_changed_h4"] += b != d
     return counts
 
 
@@ -206,6 +233,7 @@ def single(seed, rows, previous=None):
         out[name] = {"pair": counts, "full": full, "ordinary": ordinary}
         if layout == "h4_clusters":
             matched = paired_memory(base, pair)
+            wiring = paired_wiring(base, pair)
             for short, long in (("native", "native"), ("h4", "h4_clusters")):
                 original = out[profile + "_" + long]["pair"]
                 if matched["probes"] != 12 or any(
@@ -213,7 +241,14 @@ def single(seed, rows, previous=None):
                     for k in ("eligible", "exact")
                 ):
                     raise ValueError("unmatched first-block probe indexing")
+                if (
+                    wiring["probes"] != 24
+                    or wiring["full_changed_" + short] != original["keys_vs_frozen"]
+                    or wiring["ordinary_changed_" + short] != original["ordinary_changed"]
+                ):
+                    raise ValueError("unmatched wiring contrast")
             out[name]["paired_memory"] = matched
+            out[name]["paired_wiring"] = wiring
         hashes[name] = digest(record)
     return out, hashes
 

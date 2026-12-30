@@ -141,3 +141,43 @@ class FactorialTest(TestCase):
         self.assertEqual(gained["control_silent"], 1)
         switched = study.ordinary_readout(trial([(2, 5)]), trial([(3, 5)]))
         self.assertEqual(switched["switched"], 1)
+
+    def test_initial_wiring_and_training_can_have_opposite_effects(self):
+        def model(a, b):
+            group = {
+                arm: {"trials": [{"keys": values}, {"keys": []}]}
+                for arm, values in (("none", a), ("both", b))
+            }
+            return {"interference": {"ab": group, "ba": group}}
+
+        # Initially only a modifier differs. After training the ordinary key
+        # differs while the modifier no longer does.
+        report = study.paired_wiring(model([70, 1], [1]), model([1], [2]))
+        self.assertEqual(report["full_frozen"], 2)
+        self.assertEqual(report["ordinary_frozen"], 0)
+        self.assertEqual(report["full_trained"], 2)
+        self.assertEqual(report["full_diverged"], 0)
+        self.assertEqual(report["ordinary_diverged"], 2)
+        self.assertEqual(report["full_changed_native"], 2)
+        self.assertEqual(report["ordinary_changed_native"], 0)
+        self.assertEqual(report["ordinary_changed_h4"], 2)
+
+    def test_archived_cancellation_at_the_same_image(self):
+        row = next(
+            r
+            for r in study.records(study.ARCHIVE)
+            if r["description"]["seed"] == 31901
+            and r["description"]["name"] == "cortical_native_pair"
+        )
+        model = row["records"]["response"]
+        position = study.verify.INDICES.index(40)
+        branches = study.origins(model["interference"]["ab"])
+        for mask, arm in branches.items():
+            probe = arm["trials"][position]
+            normal = set(probe["keys"]) - study.visual.MODIFIERS
+            self.assertEqual(normal, set() if (mask & 3) == 1 else {56})
+        trial = branches[1]["trials"][position]
+        for channel in (39, 56):
+            times = [t for k, t in trial["motor"] if k == channel]
+            self.assertEqual(len(times), 4)
+            self.assertEqual(min(times) - trial["start"], 9669)
