@@ -15,6 +15,7 @@ Die erste Messung bestimmt, welche Unterschiede den Graphen erreichen.
 [Vollständige Bildpaare](full_frames.md) · [Rückkehr einzelner Antworten](recovered.md) ·
 [Wiederlernen in der Vorserie](relearning.md) · [Wiederlernen auf 48 Starts](savings.md) ·
 [Verlust an inneren und motorischen Kontakten](interference.md) ·
+[Schutz und Kosten für neues Lernen](guards.md) ·
 [Abwechselnde Wiederholung](spacing.md) ·
 [Reihenfolge auf 40 neuen Starts](order_confirmation.md) ·
 [Visuelle Fragen zur ersten und zweiten Position](position.md) ·
