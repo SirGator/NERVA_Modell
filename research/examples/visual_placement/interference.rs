@@ -14,6 +14,8 @@ use serde_json::{Value, json};
 pub(super) struct Trial {
     pub layout: Option<Hemispheres>,
     pub probes: Vec<usize>,
+    #[serde(default)]
+    pub swap_motor: bool,
 }
 
 fn block(m: &mut Model, pictures: &[Frame], lessons: &[usize], learn: bool) -> Result<Value> {
@@ -61,6 +63,68 @@ fn readout(model: &mut Model, dark: &Frame, tests: &[Frame]) -> Result<Value> {
     Ok(json!({"weights":learned,"trials":panel(model,tests)?}))
 }
 
+/// Change only the motor projection of an independently frozen recipient.
+/// There is no path back to the core in this visual experiment.
+fn cross_motor(
+    recipient: &Model,
+    donor: &Model,
+    tests: &[Frame],
+    original: &Value,
+) -> Result<Value> {
+    let (mut probe, changed) = super::restore(donor, recipient, "motor")?;
+    let mut sham = recipient.diagnostic_fork()?;
+    let mut count = 0;
+    for before in recipient.network().synapses() {
+        let target = recipient
+            .network()
+            .neuron(before.post())
+            .ok_or("missing target")?;
+        let expected = if target.role() == Some(nerva::core::NeuronRole::Motor) {
+            sham.diagnostic_synapse_weight(before.id(), before.weight().get())?;
+            donor
+                .network()
+                .synapse(before.id())
+                .ok_or("missing donor weight")?
+        } else {
+            before
+        };
+        let observed = probe.network().synapse(before.id()).ok_or("lost weight")?;
+        if expected.weight() != observed.weight() {
+            return Err("unmatched intervention on motor projection".into());
+        }
+        count += usize::from(before.weight() != observed.weight());
+    }
+    if count != changed || !recipient.same_replay_state(&sham) {
+        return Err("motor sham or count differs".into());
+    }
+    let trials = panel(&probe, tests)?;
+    for (i, trial) in trials.iter().enumerate() {
+        for field in ["input", "core", "start", "end"] {
+            if trial[field] != original["trials"][i][field] {
+                return Err("motor intervention changed the upstream trial".into());
+            }
+        }
+    }
+    let out = json!({"changed":changed,"weights":weights(&probe),"trials":trials});
+    // The reciprocal write must restore the complete recipient state
+    // under the native replay comparison.
+    for e in recipient.network().synapses() {
+        if e.weight()
+            != probe
+                .network()
+                .synapse(e.id())
+                .ok_or("lost recipient weight")?
+                .weight()
+        {
+            probe.diagnostic_synapse_weight(e.id(), e.weight().get())?;
+        }
+    }
+    if !recipient.same_replay_state(&probe) {
+        return Err("weight exchange altered another state variable".into());
+    }
+    Ok(out)
+}
+
 impl Trial {
     pub fn observe(&self, model: &Model, pictures: &[Frame], lessons: &[usize]) -> Result<Value> {
         if self.probes.is_empty()
@@ -93,6 +157,7 @@ impl Trial {
         let parent = model.diagnostic_fork()?;
         for (order, x, y) in [("ab", a, b), ("ba", b, a)] {
             let mut measures = json!({});
+            let mut reference = None;
             for first in [false, true] {
                 let mut prefix = model.diagnostic_fork()?;
                 let initial = block(&mut prefix, pictures, x, first)?;
@@ -112,6 +177,15 @@ impl Trial {
                     };
                     test["history"] = json!([initial, next]);
                     measures[name] = test;
+                    if self.swap_motor && !first && !second {
+                        reference = Some(branch);
+                    } else if self.swap_motor && first && second {
+                        let control = reference.as_ref().ok_or("missing frozen control")?;
+                        measures["motor_to_control"] =
+                            cross_motor(control, &branch, &tests, &measures["none"])?;
+                        measures["motor_to_trained"] =
+                            cross_motor(&branch, control, &tests, &measures["both"])?;
+                    }
                 }
             }
             out[order] = measures;
@@ -136,6 +210,7 @@ mod tests {
         job.interference = Some(Trial {
             layout: Some(Hemispheres::balanced(256, 4, 1)?),
             probes: vec![0, 1],
+            swap_motor: false,
         });
         let value = observe(job)?;
         let settings = &value["interference"];
@@ -161,6 +236,7 @@ mod tests {
                 interference: Some(Trial {
                     layout: None,
                     probes: vec![0, 1],
+                    swap_motor: false,
                 }),
                 ..sample()
             })
@@ -183,6 +259,56 @@ mod tests {
     }
 
     #[test]
+    fn reciprocal_motor_transfer_preserves_original_panels_and_only_swaps_motor_weights()
+    -> Result<()> {
+        let run = |swap_motor| {
+            observe(Job {
+                rule: Rule::Pair,
+                neuromodulation: true,
+                lessons: vec![0, 0, 1, 1, 0, 1, 1, 1],
+                interference: Some(Trial {
+                    layout: None,
+                    probes: vec![0, 1],
+                    swap_motor,
+                }),
+                ..sample()
+            })
+        };
+        let original = run(false)?;
+        let mut crossed = run(true)?;
+        for order in ["ab", "ba"] {
+            let d = &mut crossed["interference"][order];
+            for (key, recipient, donor) in [
+                ("motor_to_control", "none", "both"),
+                ("motor_to_trained", "both", "none"),
+            ] {
+                let extra = d.as_object_mut().unwrap().remove(key).unwrap();
+                assert!(extra["changed"].as_u64().unwrap() > 0);
+                for (i, e) in original["graph"]["edges"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .enumerate()
+                {
+                    let owner = if e[2].as_u64().unwrap() >= 1024 {
+                        donor
+                    } else {
+                        recipient
+                    };
+                    assert_eq!(extra["weights"][i], d[owner]["weights"][i]);
+                }
+                assert_eq!(
+                    extra["trials"][0]["core"],
+                    d[recipient]["trials"][0]["core"]
+                );
+                assert_eq!(extra["trials"][1]["keys"], json!([]));
+            }
+        }
+        assert_eq!(crossed, original);
+        Ok(())
+    }
+
+    #[test]
     fn reject_empty_panel_unmatched_pause_or_mixed_experiments() {
         for (lessons, probes, reset_release) in [
             (vec![0, 1, 1, 0, 1, 1], vec![], false),
@@ -194,7 +320,8 @@ mod tests {
                     lessons,
                     interference: Some(Trial {
                         layout: None,
-                        probes
+                        probes,
+                        swap_motor: false,
                     }),
                     reset_release,
                     ..sample()
