@@ -287,7 +287,10 @@ pub fn drive(
             after: 0,
             stagger,
         },
-        teaching,
+        teaching.map(|(effect, settings)| Teaching {
+            effect: Some(effect),
+            settings,
+        }),
         &Layout {
             parts,
             ..Default::default()
@@ -295,11 +298,17 @@ pub fn drive(
     )
 }
 
+#[derive(Clone, Copy)]
+pub struct Teaching<'a> {
+    pub effect: Option<usize>,
+    pub settings: &'a Settings,
+}
+
 pub fn present(
     sim: &mut Brain,
     step: usize,
     stimulus: Stimulus<'_>,
-    teaching: Option<(usize, &Settings)>,
+    teaching: Option<Teaching<'_>>,
     layout: &Layout,
 ) -> Result<Response> {
     let parts = layout.parts;
@@ -320,11 +329,14 @@ pub fn present(
         }
         previous[i] = Some(when);
     }
-    let (prime, gap) = teaching.map_or((0, 0), |(_, cfg)| (cfg.prime, cfg.interval));
+    let (prime, gap) = teaching.map_or((0, 0), |lesson| {
+        (lesson.settings.prime, lesson.settings.interval)
+    });
+    let target = teaching.and_then(|lesson| lesson.effect);
     if sim.pending_event_count() != 0
         || gap > 12000
         || (teaching.is_some() && events.last().is_some_and(|&(t, _)| t >= gap))
-        || teaching.is_some_and(|(k, _)| k >= ACTIONS)
+        || target.is_some_and(|k| k >= ACTIONS)
     {
         return Err("invalid exposure or pending events".into());
     }
@@ -343,7 +355,7 @@ pub fn present(
     for &(lag, i) in &events {
         sim.schedule_external_input(SimTime(onset + 1 + lag), NeuronId(i as u64), 1.6)?;
     }
-    if let Some((k, _)) = teaching {
+    if let Some(k) = target {
         for j in 0..POOL {
             sim.schedule_external_input(
                 SimTime(onset + 1 + gap),

@@ -661,7 +661,19 @@ fn timing_changes_only_the_requested_electrode_times() -> Result<()> {
     image.after = 2700;
     let layout = plan(1, 0);
     let mut sim = build(9, &recurrent(9, &layout)?, &Settings::default(), &layout)?;
-    assert!(present(&mut sim, 0, image, Some((1, &Settings::default())), &layout).is_err());
+    assert!(
+        present(
+            &mut sim,
+            0,
+            image,
+            Some(Teaching {
+                effect: Some(1),
+                settings: &Settings::default()
+            }),
+            &layout
+        )
+        .is_err()
+    );
     assert_eq!(sim.pending_event_count(), 0);
     Ok(())
 }
@@ -684,7 +696,19 @@ fn repeated_sensory_contacts_must_fire_at_both_scheduled_times() -> Result<()> {
         stagger: 0,
     };
     assert!(present(&mut ordinary, 0, frame(1200), None, &layout).is_err());
-    assert!(present(&mut fast, 0, frame(200), Some((0, &config)), &layout).is_err());
+    assert!(
+        present(
+            &mut fast,
+            0,
+            frame(200),
+            Some(Teaching {
+                effect: Some(0),
+                settings: &config
+            }),
+            &layout
+        )
+        .is_err()
+    );
     assert!(present(&mut fast, 0, frame(0), None, &layout).is_err());
     assert_eq!(fast.pending_event_count(), 0);
     let result = present(&mut fast, 0, frame(1200), None, &layout)?;
@@ -807,6 +831,32 @@ fn arbitrary_frame_roles_are_absent_from_the_sensory_schedule() -> Result<()> {
 #[test]
 fn probes_do_not_accept_a_motor_label() {
     assert!(serde_json::from_str::<Probe>(r#"{"cue":[1,2],"effect":1}"#).is_err());
+    assert!(serde_json::from_str::<Probe>(r#"{"cue":[1,2],"effect":null}"#).is_err());
+    assert!(serde_json::from_str::<Lesson>(r#"{"cue":[1,2]}"#).is_err());
+}
+
+#[test]
+fn omitted_teacher_keeps_the_primer_and_does_not_force_a_motor_response() -> Result<()> {
+    let cue = (0..24).collect::<Vec<_>>();
+    let mut study = json!({
+        "seed":813,"layout":{"parts":2,"bridges":3},
+        "settings":{"prime":2400,"motor_refractory":4900,"eye":0.42,"horizontal":0.1,
+                    "motor":0.06,"rate":0.024,"eye_plastic":false},
+        "lessons":[{"cue":cue,"effect":null}],"probes":[{"cue":cue}],"at":[0,1],"trace":true
+    });
+    let withheld = run(serde_json::from_value(study.clone())?)?;
+    let update = &withheld["series"][1]["change"][2];
+    assert_eq!(update["increased"], json!(0));
+    assert!(update["decreased"].as_u64().unwrap() > 0);
+    assert_eq!(withheld["practice"], json!([[0, 0, 0]]));
+    study["lessons"][0]["effect"] = json!(2);
+    let stimulated = run(serde_json::from_value(study.clone())?)?;
+    assert_eq!(stimulated["practice"], json!([[0, 0, 8]]));
+    assert_eq!(withheld["practice_trace"], stimulated["practice_trace"]);
+    assert_eq!(withheld["series"][0], stimulated["series"][0]);
+    study["lessons"][0]["effect"] = json!(4);
+    assert!(run(serde_json::from_value(study)?).is_err());
+    Ok(())
 }
 
 #[test]

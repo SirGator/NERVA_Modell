@@ -126,11 +126,12 @@ def validate(job, result):
         raise ValueError("unexpected recording of learning")
     if "prime" in result["settings"]:
         for lesson, (off, early, on_time) in zip(job["lessons"], result["practice"], strict=True):
+            targets = 8 if lesson["effect"] is not None else 0
             if not (
-                0 <= off <= 24
+                0 <= off <= 32 - targets
                 and 0 <= early <= 32
-                and 0 <= on_time <= 8
-                and early + on_time <= 8 + off
+                and 0 <= on_time <= targets
+                and early + on_time <= targets + off
             ):
                 raise ValueError("unexpected practice response")
     for record in result["series"]:

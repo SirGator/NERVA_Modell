@@ -7,7 +7,7 @@ mod split;
 #[cfg(test)]
 mod tests;
 
-use engine::{Frame, Settings, Stimulus, build, present, weights};
+use engine::{Frame, Settings, Stimulus, Teaching, build, present, weights};
 use layout::*;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -25,7 +25,10 @@ struct Lesson {
     after: u64,
     #[serde(default)]
     frames: Vec<Frame>,
-    effect: usize,
+    /// An explicit null retains the common primer without exciting a target pool.
+    /// Omitting this field entirely is a malformed lesson.
+    #[serde(deserialize_with = "Option::deserialize")]
+    effect: Option<usize>,
     #[serde(default)]
     frozen: bool,
 }
@@ -126,7 +129,10 @@ fn run(job: Job) -> Result<Value> {
                     frames: &item.frames,
                     stagger: 0,
                 },
-                Some((item.effect, &job.settings)),
+                Some(Teaching {
+                    effect: item.effect,
+                    settings: &job.settings,
+                }),
                 &job.layout,
             )?;
             // Report early and off-target activity without feeding it back into training.
@@ -135,7 +141,7 @@ fn run(job: Job) -> Result<Value> {
             let mut on_time = 0;
             for (i, &time) in response.motor.iter().enumerate() {
                 if time != 0 {
-                    let intended = i / POOL == item.effect;
+                    let intended = Some(i / POOL) == item.effect;
                     off += usize::from(!intended);
                     early += usize::from(time as u64 <= job.settings.interval);
                     on_time += usize::from(intended && time as u64 == 1 + job.settings.interval);
