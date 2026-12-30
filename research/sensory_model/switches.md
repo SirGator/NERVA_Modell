@@ -72,6 +72,8 @@ Wahl während des weiteren Lernens immer wieder verstärken. Der
 Vergleich beruht auf einer Beobachtung der Aktivität. Für den
 Ursachentest wird der gemeinsame Vorimpuls während der Übung über
 [weitere hemmende Kontakte][native] auf die Auswahlzellen geleitet.
+Der [erste Vergleich der Eingriffe](reversal_pilot.md) trennt die
+Hemmung von der Änderung der Demonstrationsstärke.
 
 ## Prüfen
 
