@@ -1,7 +1,8 @@
 # Laufendes NERVA-Modell
 
-[Projektstartseite](../../README.md) · [Installation](../../docs/Doku/EINSTIEG.md) ·
-[Entwicklungsablauf](../../docs/Doku/ENTWICKLUNG.md)
+[Projektstartseite](../README.md) ·
+[Modell offline bauen und prüfen](#hemisphären-und-innere-verschaltung) ·
+[Langzeitforschung in der VM](../research/SENSORY_LANGZEITFORSCHUNG_GOAL.md)
 
 `NERVA_Modell/Modell/` enthält das ausführbare visuelle Modell: Wahrnehmung, rekurrente
 Verarbeitung, lokales Lernen und Aktionen über die vollständige virtuelle Tastatur.
@@ -363,7 +364,24 @@ Das Format beginnt mit `NERVA-VM`, Version (u32), Nutzdatenlänge (u64)
 und CRC32 (u32), jeweils Little Endian. Es folgen die binären
 Postcard-Daten. Version 2 speichert zusätzlich die Richtungsregulation.
 Version 3 speichert die Helligkeitsreferenzen und gegebenenfalls die
-Richtungsregulation. Die Prüfsumme dient der Erkennung von Speicherfehlern.
+Richtungsregulation. Version 4 enthält zusätzlich die Tastenregulation.
+Die räumliche Referenz verwendet weiterhin die Versionen 1 bis 4.
+
+Mit einer expliziten Hemisphärenaufteilung speichert Version 5
+zusätzlich zum entwickelten Netz seine Anfangseinteilung. Über
+`model.initial_hemispheres()` sind Größen, Brückenzahl und
+Gewebeform abrufbar. Die ursprüngliche Zuordnung der Zellen ergibt
+sich aus `members`, den Zellkennungen und dem gespeicherten Startwert.
+Beim Laden bleiben alle tatsächlich gewachsenen und wieder abgebauten
+Verbindungen berücksichtigt. Die Anfangsverschaltung wird dabei
+kein zweites Mal angewandt.
+
+Ältere Stände bleiben lesbar. Ihre Dateien enthalten keine Angabe
+zur ursprünglichen Aufteilung. Eine frühere Gruppierung lässt sich
+daher allein aus der Datei nicht verlässlich ermitteln. Zum Lesen
+der Version 5 ist ein entsprechend neuer Beobachter nötig. Bewahre
+bei laufenden Versuchen das zugehörige Programm mit auf.
+Die Prüfsumme dient der Erkennung von Speicherfehlern.
 Nur eigene vertrauenswürdige Dateien mit dem passenden Programm laden.
 Bei inkompatiblen Änderungen an Datenlayout, Kanalbelegung oder
 Dynamik muss die Versionsnummer erhöht werden.
@@ -469,9 +487,9 @@ und `all` (Voreinstellung von `nerva-vm`). Bei `--no-homeostasis` oder
 Der [A/D-Pilot](../research/dokumentation/gui-skalierungsversuch.md#lernstabilität)
 setzt gezielt `core`.
 
-Details: [Visuelles Modell](VISUAL_MODEL.md), [Tastaturbelegung](KEYBOARD_LAYOUT.md),
-[Architektur](../../ARCHITECTURE.md). Der aktuelle
-[Forschungsstand](../../docs/Doku/FORSCHUNGSSTAND.md) ordnet die Messberichte ein.
+Das [visuelle Modell](VISUAL_MODEL.md) und die [Tastaturbelegung](KEYBOARD_LAYOUT.md)
+beschreiben den Weg zwischen Wahrnehmung und Handlung. Der aktuelle
+[Sensory-Forschungsstand](../research/sensory_model/forschung.md) ordnet die Messberichte ein.
 [Historische Versuchsreihen](../research/dokumentation/versuchsreihen/README.md)
 beschreiben frühere Protokolle.
 
@@ -508,8 +526,8 @@ zurück und schaltet die Beobachtung ab. Keine neuen Modellparameter sind nötig
 
 Der [kausale Harness-Versuch](../research/CAUSALITY_256.md) rekonstruiert identische
 trainierte Checkpoints, prüft `same_replay_state` und ändert danach ausschließlich
-Gewichte auf eingefrorenen Instanzen. [Ergebnisse und Grenzen](../research/results/hippocampal_causality_256_20261109/RESULTS.md)
-trennen tatsächliche Lernwirkung und den künstlichen Diagnosekontrast.
+Gewichte auf eingefrorenen Instanzen. Die [Auswertung](../research/CAUSALITY_256.md#auswertung-und-grenzen)
+trennt tatsächliche Lernwirkung und den künstlichen Diagnosekontrast.
 
 `LearningRule::ThreeFactorConstantPositive` ist ein expliziter Diagnoseeingriff:
 nur der Lernfaktor bleibt auf +1, während die natürliche Chemie und ihre

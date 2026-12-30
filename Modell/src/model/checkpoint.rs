@@ -3,7 +3,7 @@
 
 use super::{
     DesktopButtonRegulation, DesktopDirectionRegulation, KeyboardLayout, Model, ModelKind, Result,
-    VisualExposure,
+    VisualExposure, hemispheres::Hemispheres,
 };
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufReader, BufWriter, Read, Seek, SeekFrom, Write};
@@ -17,6 +17,14 @@ const VERSION: u32 = 1;
 const REGULATED_VERSION: u32 = 2;
 const EXPOSURE_VERSION: u32 = 3;
 const BUTTON_REGULATION_VERSION: u32 = 4;
+const HEMISPHERE_VERSION: u32 = 5;
+type PartitionedModel = (
+    Model,
+    Hemispheres,
+    Option<DesktopDirectionRegulation>,
+    Option<DesktopButtonRegulation>,
+    Option<VisualExposure>,
+);
 const HEADER: u64 = 8 + 4 + 8 + 4;
 
 fn checksum(file: &mut File) -> Result<u32> {
@@ -125,6 +133,20 @@ impl Model {
     /// The target appears atomically and an existing file is never replaced.
     /// Use a directory on a local filesystem supporting hard links.
     pub fn save_checkpoint(&self, path: impl AsRef<Path>) -> Result<()> {
+        if let Some(layout) = self.initial_hemispheres() {
+            return save(
+                path,
+                *MAGIC,
+                HEMISPHERE_VERSION,
+                &(
+                    self,
+                    layout,
+                    self.desktop_direction_regulation,
+                    self.desktop_button_regulation,
+                    self.visual_exposure,
+                ),
+            );
+        }
         if let Some(buttons) = self.desktop_button_regulation {
             let direction = self
                 .desktop_direction_regulation
@@ -189,6 +211,16 @@ impl Model {
                 model.desktop_button_regulation = Some(buttons);
                 model
             }
+            HEMISPHERE_VERSION => {
+                let (mut model, layout, direction, buttons, exposure): PartitionedModel =
+                    load(path, *MAGIC, HEMISPHERE_VERSION)?;
+                // Never wire the starting layout over a developed graph.
+                model.initial_hemispheres = Some(layout);
+                model.desktop_direction_regulation = direction;
+                model.desktop_button_regulation = buttons;
+                model.visual_exposure = exposure;
+                model
+            }
             _ => return Err("unsupported NERVA checkpoint format or version".into()),
         };
         model.validate_checkpoint()?;
@@ -216,6 +248,12 @@ impl Model {
         construction.validate()?;
         let keys = cfg.keyboard.keys();
         let recurrent = cfg.kind == ModelKind::Recurrent;
+        if let Some(layout) = self.initial_hemispheres() {
+            if !recurrent || layout.bridges > cfg.core_fanout {
+                return Err("incompatible initial hemisphere layout".into());
+            }
+            layout.validate_shape(cfg.processing_neurons)?;
+        }
         if let Some(regulation) = self.desktop_direction_regulation {
             if cfg.keyboard != KeyboardLayout::Full {
                 return Err("invalid desktop keyboard in checkpoint".into());

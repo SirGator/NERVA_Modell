@@ -220,6 +220,7 @@ fn ordinary_checkpoint_preserves_partition_learning_and_exact_next_frame() -> Re
     let copy = Model::load_checkpoint(&path);
     std::fs::remove_file(path)?;
     let mut copy = copy?;
+    assert_eq!(copy.initial_hemispheres(), Some(&layout));
     assert!(m.same_replay_state(&copy));
     assert_eq!(m.step(&frame)?, copy.step(&frame)?);
     assert!(m.same_replay_state(&copy));

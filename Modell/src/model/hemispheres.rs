@@ -43,21 +43,42 @@ impl Hemispheres {
         })
     }
 
-    /// The same shuffled cells are sliced at different ranks across the
-    /// matched conditions. This avoids assigning a whole visual field or
-    /// the cells closest to the screen to any one part by construction.
-    pub fn members(&self, cells: &[NeuronId], seed: u64) -> Result<Vec<Vec<NeuronId>>> {
+    pub(super) fn validate_shape(&self, cells: usize) -> Result<()> {
         if self.sizes.is_empty()
-            || self.sizes.contains(&0)
+            || self
+                .sizes
+                .iter()
+                .any(|&width| width == 0 || self.bridges > width)
             || self
                 .sizes
                 .iter()
                 .try_fold(0usize, |sum, &v| sum.checked_add(v))
-                != Some(cells.len())
+                != Some(cells)
             || (self.sizes.len() == 1 && self.bridges > 0)
         {
             return Err("invalid hemisphere sizes or bridge count".into());
         }
+        for &width in &self.sizes {
+            self.block_width(width)?;
+        }
+        Ok(())
+    }
+
+    fn block_width(&self, width: usize) -> Result<usize> {
+        match self.tissue {
+            Tissue::Mixed => Ok(width),
+            Tissue::Layers(n) | Tissue::Clusters(n) if n >= 2 && width.is_multiple_of(n) => {
+                Ok(width / n)
+            }
+            _ => Err("each part needs evenly sized layers or clusters".into()),
+        }
+    }
+
+    /// The same shuffled cells are sliced at different ranks across the
+    /// matched conditions. This avoids assigning a whole visual field or
+    /// the cells closest to the screen to any one part by construction.
+    pub fn members(&self, cells: &[NeuronId], seed: u64) -> Result<Vec<Vec<NeuronId>>> {
+        self.validate_shape(cells.len())?;
         let mut order = cells.to_vec();
         let mut rng = seed ^ 0x972d_4233_c5b6_b11e;
         shuffle(&mut order, &mut rng);
@@ -78,13 +99,7 @@ impl Hemispheres {
         for (i, group) in parts.iter().enumerate() {
             let next = &parts[(i + 1) % parts.len()];
             let width = group.len();
-            let block = match self.tissue {
-                Tissue::Mixed => width,
-                Tissue::Layers(n) | Tissue::Clusters(n) if n >= 2 && width.is_multiple_of(n) => {
-                    width / n
-                }
-                _ => return Err("each part needs evenly sized layers or clusters".into()),
-            };
+            let block = self.block_width(width)?;
             let mut rng = seed ^ 0xc922_53ed_8045_4fcb ^ (i as u64);
             let mut cross = (0..next.len()).collect::<Vec<_>>();
             shuffle(&mut cross, &mut rng);
@@ -139,9 +154,14 @@ impl Hemispheres {
 }
 
 impl Model {
+    /// The layout selected at construction. Development may have changed
+    /// any of its edges. Older checkpoint formats recorded only the edges.
+    pub fn initial_hemispheres(&self) -> Option<&Hemispheres> {
+        self.initial_hemispheres.as_ref()
+    }
+
     /// Build a recurrent model with an alternative initial graph. Its normal
-    /// checkpoint contains that graph, including later changes. Record the
-    /// recipe separately when the initial partition is needed for analysis.
+    /// checkpoint preserves both the recipe and the evolved graph.
     pub fn with_hemispheres(
         config: ModelConfig,
         sensor: SensorConfig,

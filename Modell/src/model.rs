@@ -192,6 +192,9 @@ pub struct Model {
     desktop_direction_regulation: Option<DesktopDirectionRegulation>,
     #[serde(skip)]
     desktop_button_regulation: Option<DesktopButtonRegulation>,
+    /// Provenance only. Versioned checkpoints store it separately from the live graph.
+    #[serde(skip)]
+    initial_hemispheres: Option<hemispheres::Hemispheres>,
     next_start: u64,
     pending_motor: Vec<MotorOutput>,
     config: ModelConfig,
@@ -291,6 +294,7 @@ impl Model {
             decoder: self.decoder.clone(),
             desktop_direction_regulation: self.desktop_direction_regulation,
             desktop_button_regulation: self.desktop_button_regulation,
+            initial_hemispheres: self.initial_hemispheres.clone(),
             next_start: self.next_start,
             pending_motor: self.pending_motor.clone(),
             config: self.config.clone(),
@@ -588,6 +592,7 @@ impl Model {
                 .with_timing_ties(config.motor_timing),
             desktop_direction_regulation: None,
             desktop_button_regulation: None,
+            initial_hemispheres: layout.cloned(),
             next_start: 1,
             pending_motor: Vec::new(),
             area_field: area::field_for_config(&config),
@@ -710,6 +715,7 @@ impl Model {
             && self.pending_motor == other.pending_motor
             && self.desktop_direction_regulation == other.desktop_direction_regulation
             && self.desktop_button_regulation == other.desktop_button_regulation
+            && self.initial_hemispheres == other.initial_hemispheres
             && self.executed_keys == other.executed_keys
             && self.next_synapse == other.next_synapse
             && self.next_development_us == other.next_development_us

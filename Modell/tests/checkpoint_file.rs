@@ -2,6 +2,7 @@ use nerva_qemu::{capture::Frame, keyboard::Key};
 use nerva_vm::model::{
     Architecture, KeyboardLayout, LearningRule, Model, ModelConfig, ModelKind, PlasticitySettings,
     SensorConfig, SensorMode, SpikeCoding, Step,
+    hemispheres::{Hemispheres, Tissue},
 };
 use std::{env, fs, path::PathBuf, process::Command};
 
@@ -41,6 +42,89 @@ fn step(model: &mut Model, i: usize) -> Step {
     let step = model.step_for(&frame, duration).unwrap();
     model.record_executed_keys(&step.keys).unwrap();
     step
+}
+
+#[test]
+fn partitioned_checkpoint_restores_growth_and_preserves_the_original_assignment() {
+    let dir = Lab::new("evolved-layout");
+    let layout = Hemispheres {
+        sizes: vec![96, 64, 48, 48],
+        tissue: Tissue::Clusters(4),
+        bridges: 1,
+    };
+    let mut model = Model::with_hemispheres(
+        ModelConfig {
+            architecture: Architecture::Hippocampal,
+            neuromodulation: true,
+            ..ModelConfig::default()
+        },
+        SensorConfig {
+            resolution: 8,
+            ..SensorConfig::default()
+        },
+        LearningRule::ThreeFactorAccumulated,
+        &layout,
+    )
+    .unwrap();
+    model.enable_desktop_direction_regulation().unwrap();
+    model.enable_desktop_button_regulation().unwrap();
+    model.enable_visual_exposure().unwrap();
+    let mut added = 0;
+    let mut removed = 0;
+    for i in 0..15 {
+        let changes = step(&mut model, i);
+        added += changes.formed.len();
+        removed += changes.pruned.len();
+    }
+    assert!(added > 0 && removed > 0);
+    let path = dir.0.join("evolved.nvm");
+    model.save_checkpoint(&path).unwrap();
+    assert_eq!(fs::read(&path).unwrap()[8..12], 5_u32.to_le_bytes());
+    let mut restored = Model::load_checkpoint(&path).unwrap();
+    assert_eq!(restored.initial_hemispheres(), Some(&layout));
+    assert!(restored.same_replay_state(&model));
+    assert!(restored.same_replay_state(&model.diagnostic_fork().unwrap()));
+    for i in 15..24 {
+        assert_eq!(step(&mut model, i), step(&mut restored, i));
+    }
+    assert!(restored.same_replay_state(&model));
+    let a = dir.0.join("straight.nvm");
+    let b = dir.0.join("resumed.nvm");
+    model.save_checkpoint(&a).unwrap();
+    restored.save_checkpoint(&b).unwrap();
+    assert_eq!(fs::read(a).unwrap(), fs::read(b).unwrap());
+}
+
+#[test]
+fn plain_save_stays_legacy_and_invalid_partition_metadata_is_refused() {
+    let dir = Lab::new("layout-format");
+    let original = model();
+    let old = dir.0.join("plain.nvm");
+    original.save_checkpoint(&old).unwrap();
+    assert_eq!(fs::read(&old).unwrap()[8..12], 1_u32.to_le_bytes());
+    let loaded = Model::load_checkpoint(old).unwrap();
+    assert!(loaded.initial_hemispheres().is_none());
+    assert!(original.same_replay_state(&loaded));
+    for (i, sizes, bridges, tissue) in [
+        (0, vec![23, 24], 1, Tissue::Mixed),
+        (1, vec![24, 24], 5, Tissue::Mixed),
+        (2, vec![24, 24], 1, Tissue::Layers(7)),
+    ] {
+        let bad = dir.0.join(format!("invalid-{i}"));
+        let layout = Hemispheres {
+            sizes,
+            bridges,
+            tissue,
+        };
+        nerva_vm::model::checkpoint::save(
+            &bad,
+            *b"NERVA-VM",
+            5,
+            &(&original, &layout, None::<u8>, None::<u8>, None::<u8>),
+        )
+        .unwrap();
+        assert!(Model::load_checkpoint(bad).is_err());
+    }
 }
 
 #[test]
