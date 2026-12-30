@@ -23,16 +23,24 @@ Handlung und die Vorwegnahme der richtigen Lampe in **beiden** Welten.
 Ausbleibende Bewegungen zählen als Fehler. Die 32 Starts umfassen
 je zwei Motorbelegungen und je zwölf Fälle auf neuen Bildmustern.
 
+Das Gewicht zur motorischen Auslösung beträgt 1,1. Durch die
+räumliche Abschwächung kommen 0,902 bis 0,993 je Spike an.
+Bei Schwelle 1 braucht es daher mindestens zwei Motorspikes.
+Die [Nachprüfung](audit_projections.py) rekonstruiert den Verlauf
+aller vier Auslöser aus den Motorzeiten.
+
 Die Zusatzregion besitzt 128 Zellen mit jeweils 16 visuellen
 Eingängen und sechs Kopien von Bewegungssignalen. Beim Tausch erhält
 jede Zelle einen Teil ihrer sechs Kopien von der anderen Bewegung.
 Die Anzahl der Kontakte bleibt an jeder Quelle und jedem Ziel
 konstant. Auch Bilder, übrige Verbindungen, Zeitkonstanten und
-Impulsstärken bleiben für die Hauptvergleiche gleich. Im Versuch mit
+Kontaktgewichte bleiben für die Hauptvergleiche gleich. Im Versuch mit
 Stärkeausgleich erhöht sich das Gewicht aller Bewegungseingänge von
 0,115 auf 0,138. Fünf gleichzeitig aktive Kontakte erreichen damit
-wieder 0,69. Der einzelne Eingang der Gegenbewegung wird ebenfalls
-verstärkt.
+wieder die Gewichtssumme 0,69 vor räumlicher Abschwächung. Die
+tatsächlich eintreffende Erregung hängt zusätzlich von den
+Kontaktlängen ab. Der einzelne Eingang der Gegenbewegung wird
+ebenfalls verstärkt.
 
 ## Vorab festgelegte Vergleiche
 

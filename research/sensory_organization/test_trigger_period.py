@@ -2,7 +2,7 @@ from unittest import TestCase
 
 from .forecast import validate_frame
 from .motor_return import build
-from .trigger_period import designs, predicted_triggers
+from .trigger_period import arrival, designs, predicted_triggers
 
 
 class Periods(TestCase):
@@ -14,8 +14,11 @@ class Periods(TestCase):
                     [632, 3441],
                     [633, 3441],
                     [634, 3441 + period - 1],
+                    [636, 3441 + period - 1],
                     [635, 3441 + period],
+                    [637, 3441 + period],
                     [610, 3441],
+                    [611, 3441],
                     [616, 3441],
                 ],
             }
@@ -23,6 +26,15 @@ class Periods(TestCase):
                 predicted_triggers(frame, [3, 0], period),
                 [(3641, 0), (3641, 1), (3641 + period, 0)],
             )
+
+    def test_distance_attenuation_prevents_a_single_trigger(self):
+        for i in range(608, 640):
+            self.assertLess(arrival(i, 1.1), 1)
+            self.assertGreater(arrival(i, 1.1), 0.9)
+        frame = {"before": [], "after": [[608, 3441], [609, 13300]]}
+        self.assertEqual(predicted_triggers(frame, [0, 3], 1200), [])
+        frame["after"][-1][1] = 4041
+        self.assertEqual(predicted_triggers(frame, [0, 3], 1200), [(4241, 0)])
 
     def test_probe_repetition_is_limited_to_recovered_response_ports(self):
         j = build(30200, 0, designs()["0-0-32000"])

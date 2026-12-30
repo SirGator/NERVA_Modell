@@ -1,6 +1,9 @@
 """Intervene on the refractory period, keeping every earlier motor and sensory event."""
 
+from collections import defaultdict
+from functools import cache
 from itertools import product
+from math import dist, exp
 from statistics import mean
 
 from .forecast import ACTUATORS, MOTOR
@@ -30,20 +33,36 @@ def events(frame, outputs):
     )
 
 
-def predicted_triggers(frame, outputs, period):
-    # The existing graph uses a 200 us projection of strength 1.1 from each motor
-    # cell to its pool trigger. A single event suffices when that trigger is ready.
-    train = sorted(
-        (t + 200, (i - MOTOR) // 8)
-        for i, t in frame["before"] + frame["after"]
-        if MOTOR <= i < ACTUATORS and (i - MOTOR) // 8 in outputs
-    )
+@cache
+def arrival(cell, strength):
+    def position(i):
+        return (i % 10 * 0.1, i // 10 % 8 * 0.1, i // 80 * 0.1)
+
+    target = ACTUATORS + (cell - MOTOR) // 8
+    return strength * exp(-dist(position(cell), position(target)) / 5)
+
+
+def predicted_triggers(frame, outputs, period, strength=1.1, *, after=3300):
+    # All spikes arriving at one trigger and time are integrated together. Actual
+    # amplitudes depend on distance even though the contact weights are constant.
+    train = defaultdict(float)
+    for cell, t in frame["before"] + frame["after"]:
+        pool = (cell - MOTOR) // 8
+        if MOTOR <= cell < ACTUATORS and pool in outputs:
+            train[t + 200, pool] += arrival(cell, strength)
     active = {}
+    voltage = {}
     expected = []
-    for t, p in train:
-        if p not in active or t - active[p] >= period:
+    for (t, p), signal in sorted(train.items()):
+        if p in active and t - active[p] < period:
+            continue
+        last, level = voltage.get(p, (0, 0.0))
+        value = level * exp((last - t) / 4000) + signal
+        voltage[p] = (t, value)
+        if value >= 1.0:
+            voltage[p] = (t, 0.0)
             active[p] = t
-            if t > 3300:
+            if t > after:
                 expected.append((t, outputs.index(p)))
     return sorted(expected)
 

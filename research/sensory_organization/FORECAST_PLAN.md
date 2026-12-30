@@ -1,5 +1,13 @@
 # Vorabfestlegung · Die Folge einer eigenen Handlung
 
+> **Nachträgliche Berichtigung zur Signalstärke.** In der
+> [ursprünglichen Fassung](https://github.com/SirGator/NERVA_Modell/blob/0a6a158d5ee2f3c02a73f339a86436c08d37b56e/research/sensory_organization/FORECAST_PLAN.md)
+> wurde ein einzelner Motorspike bei Gewicht 1,1 als ausreichend
+> bezeichnet. Nach räumlicher Abschwächung bleiben an den 32
+> Kontakten 0,902 bis 0,993 bei Schwelle 1. Die ursprüngliche
+> Simulation berücksichtigt das bereits. Auswertung und
+> Versuchsbedingungen bleiben unverändert.
+
 Kann eine mit dem Motorweg verbundene Region die spätere sensorische
 Wirkung einer eigenen Handlung vorhersagen? Die [Vorserie](forecast_search.py)
 legt eine Bündelung von Bewegungssignalen nahe. Wir prüfen diese
@@ -15,8 +23,8 @@ eine simulierte Umgebung.
 2. Wir übernehmen alle 11.520 Gewichte in einen erweiterten Graphen
    mit 948 Zellen und 18.480 Kontakten. Dessen elektrische Zustände
    beginnen neu. Die bisherigen Gewichte bleiben fest. Vier
-   Auslöser empfangen die Aktivität aller vier Motorgruppen. Mindestens
-   ein Spike genügt zum Auslösen. Nur ein einzelner aktiver, mit der
+   Auslöser empfangen jeweils die Aktivität einer Motorgruppe.
+   Zwei gleichzeitige Spikes genügen. Nur ein einzelner aktiver, mit der
    Umgebung verbundener Auslöser kann eine der beiden Lampen betätigen.
 3. In 48 Durchgängen sieht NERVA das Handlungsbild und auf einem
    zweiten Feld `c` oder `x` als Zustand der Umgebung. Welche Lampe

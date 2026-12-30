@@ -74,7 +74,7 @@ Zustände. Auch fehlende Bewegungen zählen im Nenner.
 | Vier Hauptteile | 52/72 | 31/72 | 2/18 |
 | Acht Hauptteile | 54/72 | 30/72 | 2/18 |
 | 16 Hauptteile | 52/72 | 31/72 | 2/18 |
-| Auslöser reagiert schon auf einen Spike | 60/72 | 39/72 | 3/18 |
+| Gewicht zum Auslöser auf 1,1 erhöht | 60/72 | 39/72 | 3/18 |
 | Längere Integration der Zusatzregion | 52/72 | 36/72 | 3/18 |
 | Zufällig gemischte Bewegungskopien | 52/72 | 0/72 | 0/18 |
 | Gemischte Kopien, Eingänge verstärkt | 52/72 | 16/72 | 0/18 |
@@ -99,6 +99,30 @@ misst zusätzlich eine teilweise Mischung mit angepasster Stärke.
 Die Auswahl aus 22 Einstellungen ist explorativ.
 
 ## Prüfung und Grenzen
+
+Eine nachträgliche [Prüfung der Motorwege](audit_projections.py)
+berücksichtigt den Abstand jeder Motorzelle zu ihrem Auslöser.
+Bei Gewicht 1,1 statt 0,55 verbleiben nach der Abschwächung
+0,902 bis 0,993 je Impuls. Ein einzelner Spike kann die Schwelle 1
+daher auch bei dieser Einstellung nicht erreichen. Der Versuch
+hat von Anfang an die tatsächlichen Auslöserspikes gezählt.
+Die frühere Beschreibung der Einstellung als ausreichend für
+einen Spike war falsch. Die im Archiv beibehaltene Bezeichnung
+`one_spike` bezeichnet das Gewicht 1,1.
+
+Der Prüfer summiert alle gleichzeitig ankommenden Impulse,
+berücksichtigt das Abklingen mit 4.000 µs Zeitkonstante sowie die
+jeweilige Sperrzeit und vergleicht jeden Ausschlag mit dem Protokoll.
+In 5.684 Simulationen der acht unten genannten Archive stimmen
+alle 1.080.117 Zeitpunkte und Adressen in 824.492 Durchgängen
+einschließlich der stillen Verläufe überein.
+
+~~~sh
+p=sensory_organization/results
+python3 -B -m sensory_organization.audit_projections "$p/forecast.json.gz" "$p/effects.json.gz" \
+  "$p/formation.json.gz" "$p/formed.json.gz" "$p/return.json.gz" "$p/correct.json.gz" \
+  "$p/refractory.json.gz" "$p/inhibition.json.gz"
+~~~
 
 Die unabhängige Auszählung rekonstruiert 6.336 Wechsel und 5.808
 Kennwerte. Auf separaten Testkopien werden beim ersten Bildpaar
