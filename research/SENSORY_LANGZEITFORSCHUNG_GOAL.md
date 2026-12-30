@@ -1,5 +1,8 @@
 # Langzeitforschung mit NERVA Sensory in der virtuellen Maschine
 
+[Problemanalyse und Gegenversuche](SENSORY_TIEFENRECHERCHE.md) ·
+[Hemisphären und Gewebearchitektur](REGIONEN_UND_GEWEBE.md)
+
 ## Direkt verwendbarer Goal-Prompt
 
 ```text

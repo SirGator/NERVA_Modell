@@ -4717,3 +4717,11 @@ Quellstand des Experiments.
 Die Geräteausgabe im Gast ist
 noch nicht an die neue
 Schnittstelle angeschlossen.
+
+## Weiterführende Analysen zum regulären Beobachter
+
+Die [Problemanalyse](SENSORY_TIEFENRECHERCHE.md) verbindet die
+Beobachtungen im Gast mit [Motorproben an gespeicherten Bildern](observatory/MOTOR_INPUT.md).
+Die [Studie zu Hemisphären und Gewebe](REGIONEN_UND_GEWEBE.md)
+prüft an den archivierten VGA-Netzen, welche Verbindungen nach
+lokalem Kontaktabbau überhaupt wieder entstehen können.

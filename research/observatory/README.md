@@ -13,6 +13,8 @@ Entwicklungsbedingung ausgewiesen.
 
 [Primärer Sensory-Forschungspfad auf dem Debian-Desktop](../SENSORY_DESKTOP_RESEARCH.md)
 
+[Motorische Stille und Langzeitbetrieb](../SENSORY_TIEFENRECHERCHE.md) ·
+[Messungen an den Motorzuflüssen](MOTOR_INPUT.md) ·
 [Forschungsziel von einer Stunde bis 30 Tage](../SENSORY_LANGZEITFORSCHUNG_GOAL.md) ·
 [Zeitplan und Fortschritt](#zeitplan-und-fortschritt)
 

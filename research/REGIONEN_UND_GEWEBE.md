@@ -12,6 +12,7 @@ Anordnung allein erfüllt diese Anforderung noch nicht.
 Forschungsstand 30. Dezember 2026 · [Graphen und Beweise](sensory_model/region_paths.md) ·
 [Kleinhirn und Lampenversuch](KLEINHIRN_MATHEMATIK.md) ·
 [Debian-Ausgabe](observatory/MOTOR_INPUT.md) ·
+[Motorik und Gedächtnis](SENSORY_TIEFENRECHERCHE.md) ·
 [Langzeitstudie](SENSORY_LANGZEITFORSCHUNG_GOAL.md)
 
 | Was wir wissen wollen | Derzeit stärkster Befund | Grenze der Aussage |
