@@ -19,7 +19,8 @@ PROBES = ((None, False), (FEEDBACK, False), (FEEDBACK, True), (WAIT, True))
 
 
 def probes(spec):
-    return PROBES + (((WAIT, False),) if spec.get("both_times") else ())
+    ordinary = PROBES + (((WAIT, False),) if spec.get("both_times") else ())
+    return ordinary + tuple(product(spec.get("additional_feedback", ()), (False, True)))
 
 
 def variant(mode="bundle", turns=4, rule=0, shift=False, swap=0, **options):
@@ -135,7 +136,10 @@ def check_family(seed, spec, records):
             raise ValueError("different test delay")
         trials = batch["tests"]
         for q, f in zip(p["probes"], trials, strict=True):
-            validate_frame(f, q, p, batch["delay"], False)
+            period = (
+                spec["settings"]["motor_refractory"] if spec.get("additional_feedback") else None
+            )
+            validate_frame(f, q, p, batch["delay"], False, recovery_period=period)
             paths.append(tuple((i, t) for i, t in f["before"] if i < 916))
         same = (
             {k: v for k, v in r.items() if k != "forecast"},

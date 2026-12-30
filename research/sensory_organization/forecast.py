@@ -134,21 +134,27 @@ def prediction(frame, senses):
     return int(counts[1] > counts[0])
 
 
-def validate_frame(f, q, plan, delay, train):
+def validate_frame(f, q, plan, delay, train, *, recovery_period=None):
     early, late = f["before"], f["after"]
     for events, lo, hi in ((early, 1, DEADLINE), (late, DEADLINE + 1, 64000)):
-        if (
-            events != sorted(events)
-            or len(events) != len({a for a, t in events})
-            or any(
-                type(a) is not int
-                or type(t) is not int
-                or not MOTOR <= a < END
-                or not lo <= t <= hi
-                for a, t in events
-            )
+        if events != sorted(events) or any(
+            type(a) is not int or type(t) is not int or not MOTOR <= a < END or not lo <= t <= hi
+            for a, t in events
         ):
-            raise ValueError("invalid cell, time or repeated spike")
+            raise ValueError("invalid cell or spike time")
+        previous = {}
+        for i, t in events:
+            if i in previous:
+                # With delayed feedback the two response pools can fire again.
+                reply = plan.get("reply")
+                if train or lo == 1 or not reply or recovery_period is None:
+                    raise ValueError("unexpected repeated spike")
+                motor = MOTOR <= i < ACTUATORS
+                pool = (i - MOTOR) // 8 if motor else i - ACTUATORS
+                period = recovery_period if motor else reply.get("refractory_us", 32000)
+                if pool not in reply["outputs"] or t - previous[i] < period:
+                    raise ValueError("unexpected repeated reply or refractory violation")
+            previous[i] = t
     if len(f["changes"]) != 2 or any(
         len(side) != 2 or any(type(n) is not int or n < 0 for n in side) for side in f["changes"]
     ):
