@@ -118,6 +118,8 @@ beim Zusammensetzen mit einer Bewegung erhalten.
 | `new96` | B A | 384 |
 | `old1` | Abwechselnd einzelne Beispiele aus A und B, A zuerst | 384 |
 
+In der [offenen Suche mit u und f](question_spacing.md)
+erreichen vier große Blöcke 102 von 108 gemeinsamen Fällen.
 Die Größe der abwechselnden Blöcke darf 1, 4, 12, 24, 48
 oder 96 sein. `new` beginnt dabei mit einem neuen Beispiel.
 Die beiden Folgen behalten jeweils ihre interne Reihenfolge.

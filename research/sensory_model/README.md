@@ -27,6 +27,9 @@ und anschließend mit `--questions uf` die neuen Fragen übt.
 Mit [wechselnden Übungsblöcken](question_model.md#den-übungsabstand-ändern)
 lassen sich sieben weitere Fragepaare testen und dieselben
 Beispiele in anderer Reihenfolge zeigen.
+Im [ersten Versuch mit u und f](question_spacing.md) bleiben
+bei großen Blöcken 102 von 108 Fällen für beide Regeln erhalten.
+Beim einzelnen Wechsel in der zweiten Hälfte sind es 78.
 Bei [gleicher mittlerer Lernrate](question_rank.md) erreichen
 die langsamen unteren Schwellenränge nach 96 neuen Übungen
 787 statt 565 von 864 gemeinsamen Erfolgen. Der Vorsprung
