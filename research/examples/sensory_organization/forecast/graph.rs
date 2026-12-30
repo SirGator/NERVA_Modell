@@ -69,6 +69,55 @@ fn wiring(seed: u64, bundle: bool, exchange: usize) -> Vec<[usize; 22]> {
     rows
 }
 
+/// Change only copy-to-relay delays. For each of the two motor pools,
+/// both heterogeneous conditions assign 192 contacts to each delay.
+fn timings(seed: u64, inputs: &[[usize; 22]], timing: Option<RelayTiming>) -> Vec<[u64; 6]> {
+    let homogeneous = match timing {
+        Some(RelayTiming::Early) => [100; 6],
+        Some(RelayTiming::Late) => [700; 6],
+        Some(RelayTiming::Mixed) => [100, 100, 100, 700, 700, 700],
+        Some(RelayTiming::Split) => [100; 6],
+        _ => [400; 6],
+    };
+    let mut times = vec![homogeneous; inputs.len()];
+    if matches!(timing, Some(RelayTiming::Split)) {
+        let mut rng = Draw(seed ^ 0x7469_6d65);
+        for side in 0..2 {
+            let mut cells: Vec<_> = (0..inputs.len())
+                .filter(|&j| (inputs[j][16] - COPY) / POOL == side)
+                .collect();
+            rng.shuffle(&mut cells);
+            for &j in cells.iter().take(cells.len() / 2) {
+                times[j] = [700; 6];
+            }
+        }
+    }
+    times
+}
+
+pub(super) fn copy_contacts(sim: &Brain) -> Result<Value> {
+    let mut out = Vec::new();
+    for target in 0..SENSE - RELAY {
+        for slot in 16..22 {
+            let id = SynapseId((SIDE_START + 22 * target + slot) as u64);
+            let edge = sim
+                .network()
+                .synapse(id)
+                .ok_or("lost movement-copy contact")?;
+            if !edge.is_enabled() || edge.is_plastic() {
+                return Err("movement-copy contact changed".into());
+            }
+            out.push((
+                edge.pre().0,
+                edge.post().0,
+                edge.weight().get().to_bits(),
+                edge.delay_us(),
+            ));
+        }
+    }
+    Ok(json!(out))
+}
+
 pub(super) fn expanded(job: &Job, rows: &[Row], trained: &Brain, p: &Plan) -> Result<Brain> {
     let mut frozen = job.settings.clone();
     frozen.eye_plastic = false;
@@ -129,12 +178,14 @@ pub(super) fn expanded(job: &Job, rows: &[Row], trained: &Brain, p: &Plan) -> Re
             false,
         )?;
     }
-    for (j, sources) in wiring(job.seed, p.bundle, p.exchange).iter().enumerate() {
-        for &s in sources {
+    let inputs = wiring(job.seed, p.bundle, p.exchange);
+    let delays = timings(job.seed, &inputs, p.relay_timing);
+    for (j, sources) in inputs.iter().enumerate() {
+        for (slot, &s) in sources.iter().enumerate() {
             let (strength, delay) = if s < COPY {
                 (p.vision, p.context_delay)
             } else {
-                (p.movement, 400)
+                (p.movement, delays[j][slot - 16])
             };
             connect(&mut net, s, RELAY + j, strength, delay, p.learn_inputs)?;
         }
@@ -249,6 +300,29 @@ mod tests {
                     assert_eq!(left.min(6 - left), n);
                 }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod timing_tests {
+    use super::*;
+    #[test]
+    fn both_heterogeneous_profiles_balance_contacts_by_movement() {
+        for seed in 32300..32324 {
+            let inputs = wiring(seed, true, 0);
+            let separated = timings(seed, &inputs, Some(RelayTiming::Split));
+            let mixed = timings(seed, &inputs, Some(RelayTiming::Mixed));
+            let mut fast = [0; 2];
+            for (j, row) in inputs.iter().enumerate() {
+                let side = (row[16] - COPY) / POOL;
+                assert!(row[16..].iter().all(|&src| (src - COPY) / POOL == side));
+                assert!(matches!(separated[j][0], 100 | 700));
+                assert_eq!(separated[j], [separated[j][0]; 6]);
+                assert_eq!(mixed[j], [100, 100, 100, 700, 700, 700]);
+                fast[side] += usize::from(separated[j][0] == 100);
+            }
+            assert_eq!(fast, [32, 32]);
         }
     }
 }

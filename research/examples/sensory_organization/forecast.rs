@@ -35,6 +35,16 @@ struct Scene {
     reverse: bool,
 }
 
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum RelayTiming {
+    Split,
+    Mixed,
+    Middle,
+    Early,
+    Late,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Plan {
@@ -63,6 +73,9 @@ pub struct Plan {
     depression: f32,
     copy_delay: u64,
     context_delay: u64,
+    /// Optional timing of contacts downstream of the movement-copy neurons.
+    #[serde(default)]
+    relay_timing: Option<RelayTiming>,
     exposure: Vec<Scene>,
     probes: Vec<Scene>,
     test_delays: Vec<u64>,
@@ -86,6 +99,12 @@ impl Plan {
             || self.exposure.is_empty()
             || self.probes.is_empty()
             || self.test_delays.is_empty()
+            || (self.relay_timing.is_some()
+                && (!self.bundle
+                    || self.exchange != 0
+                    || self.learn_inputs
+                    || self.formation.is_some()
+                    || self.reply.is_some()))
             || self.exchange > 3
             || (self.exchange > 0 && !self.bundle)
             || self.outputs[0] == self.outputs[1]
@@ -259,6 +278,9 @@ pub(super) fn experiment(job: &Job, rows: &[Row], trained: &Brain, p: &Plan) -> 
     }
     let mut result = json!({"cells":sim.network().neuron_count(),"contacts":sim.network().synapse_count(),"before":BEFORE,"first_copy":COPY,
         "first_relay":RELAY,"first_sense":SENSE,"exposure":train,"batches":batches});
+    if p.relay_timing.is_some() {
+        result["copy_contacts"] = graph::copy_contacts(&sim)?;
+    }
     if extra > 0 {
         result["reply"] = ret;
     }

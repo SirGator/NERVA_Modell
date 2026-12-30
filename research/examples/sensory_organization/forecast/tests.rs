@@ -281,3 +281,31 @@ fn period_changes_only_reply_triggers() {
         );
     }
 }
+
+#[test]
+fn relay_timing_preserves_the_reference_and_rejects_unpaired_inputs() -> Result<()> {
+    let baseline = crate::run(serde_json::from_value(study())?)?;
+    let mut request = study();
+    request["forecast"]["relay_timing"] = json!("middle");
+    let mut replay = crate::run(serde_json::from_value(request.clone())?)?;
+    let contacts = replay["forecast"]
+        .as_object_mut()
+        .unwrap()
+        .remove("copy_contacts")
+        .unwrap();
+    let rows = contacts.as_array().unwrap();
+    assert_eq!(rows.len(), 768);
+    assert!(rows.iter().all(|edge| edge[3] == 400));
+    assert_eq!(baseline, replay);
+
+    for (field, value) in [
+        ("bundle", json!(false)),
+        ("exchange", json!(1)),
+        ("learn_inputs", json!(true)),
+    ] {
+        let mut bad = request.clone();
+        bad["forecast"][field] = value;
+        assert!(crate::run(serde_json::from_value(bad)?).is_err());
+    }
+    Ok(())
+}
