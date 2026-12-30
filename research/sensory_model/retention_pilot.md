@@ -86,6 +86,9 @@ Auch hier gelingt die neue Regel nach einem Block in keinem
 vollständigen Fall. Ein einzelner Block genügt bereits beim
 untrainierten Netz für keinen vollständigen Erfolg.
 
+Der [Versuch zum Umlernen](switches.md) folgt beiden Arten des
+Wechsels über längere Zeiträume.
+
 ## Nachrechnung
 
 Die Vorserie verwendet die Starts 30671 bis 30676, 26 Bedingungen
