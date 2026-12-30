@@ -15,6 +15,13 @@ gesamten Ablauf mit gespeicherten Dateien. Auf
 [24 weiteren Starts](reversal.md) gelingen 420 von 432 Fällen
 in allen drei Phasen.
 
+Mit `--selective` erhält jede Zelle des ausgewählten Bildes beim
+Abruf eine gemeinsame Grenze für ihre 32 Motorverbindungen.
+Diese Versuchsvariante soll bei Zeichen ohne geübte Bewegung
+still bleiben. In der [Vorserie](selectivity_pilot.md) gelingt
+das für acht von neun Kombinationen aus Zeichen und Ansicht.
+Bei y in der Ansicht `joint` reagiert das Netz weiterhin.
+
 ## Direkt ausprobieren
 
 Neben `NERVA_Modell` muss der Ordner `NERVA` mit dem Framework liegen.
@@ -27,6 +34,8 @@ cd research
 cargo build --locked --release --example sensory_organization
 python3 -B -m sensory_model demo
 python3 -B -m sensory_model demo --regulator
+python3 -B -m sensory_model demo --continuous
+python3 -B -m sensory_model demo --selective
 ~~~
 
 `demo` trainiert zwei Netze mit gegensätzlichen Bedeutungen, lädt
@@ -62,7 +71,41 @@ Mit Welt 0 fragt w nach der leeren ersten Position, g nach dem
 vorhandenen m. Beim Laden und Weiterlernen übernimmt das Modell
 die gespeicherte Schaltung. Die neue Variante verwendet Format 2
 mit der Kennzeichnung `regulator`. Bisherige Stände bleiben in
-Format 1 nutzbar.
+Format 1 nutzbar. Format 3 speichert die Schaltung zum Umlernen,
+Format 4 deren Variante mit zusätzlicher Ausgangsbegrenzung.
+
+## Ein ungeübtes Zeichen verarbeiten
+
+~~~sh
+d=$(mktemp -d)
+python3 -B -m sensory_model train "$d/auswahl" --view bold --selective
+for s in wri gri wyr w-m
+do
+    python3 -B -m sensory_model sample "$s" --motion 101 |
+        python3 -B -m sensory_model predict "$d/auswahl"
+done
+~~~
+
+Mit dem voreingestellten Start 30530 fordert w die erste
+Position an, g die zweite. Bei `wri` kommt r im inneren Feld
+an, die Motorzellen bleiben still. Bei `gri` wählt das Netz i
+und aktiviert Ausgang 3. Auch bei `wyr` bleibt die Motorik
+still. Das innere Feld enthält die Elektroden von y. Bei
+`w-m` bleibt zusätzlich das innere Feld leer. In der
+Demonstration bezeichnen `silent`, `tie` und `active` die
+Anzahl vollständig stiller, unentschiedener und eindeutiger
+Antworten bei r und y.
+
+Die Schaltung verwendet Schwellen von 0,042 bis 0,09 und
+begrenzt die Summe der Motorverbindungen je visueller Zelle
+auf 0,05. Diese Grenze gilt nur auf einer Kopie beim Abruf.
+Der [Integrationstest](test_selective_model.py) prüft, dass
+nach einer Messung und weiteren Übungen dieselben Dateien
+entstehen wie bei ununterbrochenem Lernen. `learn` übernimmt
+die Einstellung des gespeicherten Modells. Die übrigen
+Varianten bleiben getrennt verfügbar.
+
+## Ausgabe der Motorik
 
 Bei Start 30530 und Welt 0 liefert die erste Folge Ausgang **3** für
 i mit den Stimmen `[1, 0, 2, 4]`. Die zweite liefert Ausgang **1** für

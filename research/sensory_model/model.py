@@ -16,6 +16,14 @@ from sensory_organization.trials import encode
 FORMAT = 1
 REGULATED_FORMAT = 2
 CONTINUOUS_FORMAT = 3
+SELECTIVE_FORMAT = 4
+FEATURES = {
+    FORMAT: (),
+    REGULATED_FORMAT: ("regulator",),
+    CONTINUOUS_FORMAT: ("regulator", "continuous"),
+    SELECTIVE_FORMAT: ("regulator", "continuous", "selective"),
+}
+CODE_LIMIT = 0.05
 PLASTIC_INPUTS = {"gate": 1.075, "motor": 0.5, "prediction": 1.0}
 REGULATOR = {
     "low": 0.26,
@@ -69,15 +77,22 @@ def field(exposure, tests):
     }
 
 
-def selection(seed, lessons, tests, regulator=False, continuous=False):
+def selection(seed, lessons, tests, regulator=False, continuous=False, selective=False):
     settings = gated(threshold=1.08, span=0.08, inhibition=0.75)["config"]
+    continuous = continuous or selective
     if regulator or continuous:
         settings["regulator"] = REGULATOR.copy()
     if continuous:
         settings["regulator"]["practice"] = {"strength": 0.44, "delay": 7400}
         settings["support"] = 0.92
         settings["maintenance"] = {"every": 1, "caps": PLASTIC_INPUTS.copy()}
-    return {"seed": seed, "timed_visual": settings, "lessons": lessons, "probes": tests}
+    request = {"seed": seed, "timed_visual": settings, "lessons": lessons, "probes": tests}
+    if selective:
+        settings.update(low=0.042, high=0.09)
+        # This intervention only touches a disposable copy. The written
+        # checkpoint and any later lessons keep all accumulated weights.
+        request["retrieval"] = {"code": CODE_LIMIT}
+    return request
 
 
 def validate(items, train):
@@ -170,6 +185,7 @@ class Model:
     binary: Path
     regulator: bool = False
     continuous: bool = False
+    selective: bool = False
 
     @classmethod
     def load(cls, folder, binary):
@@ -177,39 +193,55 @@ class Model:
         if (
             not isinstance(meta, dict)
             or type(meta.get("format")) is not int
-            or meta["format"] not in (FORMAT, REGULATED_FORMAT, CONTINUOUS_FORMAT)
+            or meta["format"] not in FEATURES
             or type(meta.get("seed")) is not int
             or not 0 <= meta["seed"] < 2**64
         ):
             raise ValueError("Unbekannter Modellstand.")
-        regulator = meta["format"] in (REGULATED_FORMAT, CONTINUOUS_FORMAT)
-        continuous = meta["format"] == CONTINUOUS_FORMAT
-        flags = {"regulator", "continuous"} if continuous else {"regulator"} if regulator else set()
+        flags = set(FEATURES[meta["format"]])
         if set(meta) != {"format", "seed", "files"} | flags or any(
             meta[k] is not True for k in flags
         ):
             raise ValueError("Unbekannte Schaltung.")
         if meta["files"] != {f: fingerprint(folder / f) for f in (FIELD, VISUAL)}:
             raise ValueError("Dateien gehören nicht zum gespeicherten Stand.")
-        return cls(folder, meta["seed"], binary, regulator, continuous)
+        return cls(folder, meta["seed"], binary, **{k: True for k in flags})
 
     @classmethod
     def fit(
-        cls, binary, folder, seed, items, exposure, *, parent=None, regulator=None, continuous=None
+        cls,
+        binary,
+        folder,
+        seed,
+        items,
+        exposure,
+        *,
+        parent=None,
+        regulator=None,
+        continuous=None,
+        selective=None,
     ):
         """Fit both parts or resume only selection, carrying over the learned sensor."""
         validate(items, True)
         if type(seed) is not int or not 0 <= seed < 2**64:
             raise ValueError("Der Netzstart muss eine vorzeichenlose 64-Bit-Ganzzahl sein.")
+        if selective is None:
+            selective = parent.selective if parent else False
         if continuous is None:
-            continuous = parent.continuous if parent else False
+            continuous = parent.continuous if parent else selective
         if regulator is None:
             regulator = parent.regulator if parent else continuous
         if (
             type(regulator) is not bool
             or type(continuous) is not bool
+            or type(selective) is not bool
+            or (selective and not continuous)
             or (continuous and not regulator)
-            or (parent and (parent.regulator, parent.continuous) != (regulator, continuous))
+            or (
+                parent
+                and (parent.regulator, parent.continuous, parent.selective)
+                != (regulator, continuous, selective)
+            )
         ):
             raise ValueError("Beim Weiterlernen muss die Schaltung erhalten bleiben.")
         if folder.exists():
@@ -226,7 +258,7 @@ class Model:
             else:
                 compute(binary, "--foreground", field(exposure, []), save=work / FIELD)
             lessons = transduce(binary, work / FIELD, items, True)
-            request = selection(seed, lessons, [{"cue": []}], regulator, continuous)
+            request = selection(seed, lessons, [{"cue": []}], regulator, continuous, selective)
             result = compute(
                 binary,
                 "--timed-visual",
@@ -245,6 +277,9 @@ class Model:
             if continuous:
                 tag["continuous"] = True
                 tag["format"] = CONTINUOUS_FORMAT
+            if selective:
+                tag["selective"] = True
+                tag["format"] = SELECTIVE_FORMAT
             # Publish the manifest last. Never replace a previous run.
             (work / META).write_bytes(encode(tag) + b"\n")
             folder.mkdir(mode=0o700)
@@ -254,7 +289,9 @@ class Model:
 
     def predict(self, items):
         probes = transduce(self.binary, self.folder / FIELD, items)
-        request = selection(self.seed, [], probes + [{"cue": []}], self.regulator, self.continuous)
+        request = selection(
+            self.seed, [], probes + [{"cue": []}], self.regulator, self.continuous, self.selective
+        )
         result = compute(self.binary, "--timed-visual", request, load=self.folder / VISUAL)
         patterns = inspect(request, pack(result))
         return [decode(cells) for cells in patterns[:-1]]

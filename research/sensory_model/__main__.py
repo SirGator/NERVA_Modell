@@ -65,6 +65,11 @@ def setup():
             action="store_true",
             help="Vorhersage, lokale Gewichtsgrenzen und zusätzliche Hemmung beim Üben einschalten",
         )
+        circuit.add_argument(
+            "--selective",
+            action="store_true",
+            help="Wie --continuous mit zusätzlicher Begrenzung der Motorverbindungen beim Abruf",
+        )
     for cmd in (predict, resume):
         cmd.add_argument("model", type=Path)
         cmd.add_argument(
@@ -95,7 +100,9 @@ def execute(args):
     if args.action == "sample":
         return [stimulation(args.view, args.sequence, args.motion, [(args.dx, args.dy)] * 3)]
     if args.action == "demo":
-        return demonstrate(args.binary, args.view, args.seed, args.regulator, args.continuous)
+        return demonstrate(
+            args.binary, args.view, args.seed, args.regulator, args.continuous, args.selective
+        )
     if args.action == "train":
         if args.input:
             study = read(args.input)
@@ -107,14 +114,16 @@ def execute(args):
                 args.seed,
                 study["lessons"],
                 study["exposure"],
-                regulator=args.regulator or args.continuous,
-                continuous=args.continuous,
+                regulator=args.regulator or args.continuous or args.selective,
+                continuous=args.continuous or args.selective,
+                selective=args.selective,
             )
             return {
                 "model": str(model.folder),
                 "lessons": len(study["lessons"]),
                 "regulator": model.regulator,
                 "continuous": model.continuous,
+                "selective": model.selective,
             }
         model = fit_example(
             args.binary,
@@ -124,6 +133,7 @@ def execute(args):
             args.world,
             args.regulator,
             args.continuous,
+            args.selective,
         )
         return {
             "model": str(model.folder),
@@ -132,6 +142,7 @@ def execute(args):
             "world": args.world,
             "regulator": model.regulator,
             "continuous": model.continuous,
+            "selective": model.selective,
             "ports": dict(zip(SIGNS, targets(model.seed, 0), strict=True)),
         }
     model = Model.load(args.model, args.binary)
@@ -144,6 +155,7 @@ def execute(args):
         "lessons": len(items),
         "regulator": updated.regulator,
         "continuous": updated.continuous,
+        "selective": updated.selective,
     }
 
 

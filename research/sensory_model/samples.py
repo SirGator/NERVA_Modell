@@ -64,7 +64,9 @@ def stimulation(view, sequence, motion, offsets):
     return {"frames": frames}
 
 
-def fit_example(binary, dest, view, seed, world, regulator=False, continuous=False):
+def fit_example(
+    binary, dest, view, seed, world, regulator=False, continuous=False, selective=False
+):
     one = [raw("stimuli")[view, "h"]]
     return Model.fit(
         binary,
@@ -72,8 +74,9 @@ def fit_example(binary, dest, view, seed, world, regulator=False, continuous=Fal
         seed,
         teaching(seed, world),
         one,
-        regulator=regulator or continuous,
-        continuous=continuous,
+        regulator=regulator or continuous or selective,
+        continuous=continuous or selective,
+        selective=selective,
     )
 
 
@@ -98,7 +101,8 @@ def checks(view):
         )
 
 
-def demonstrate(binary, view, seed, regulator=False, continuous=False):
+def demonstrate(binary, view, seed, regulator=False, continuous=False, selective=False):
+    continuous = continuous or selective
     cases = list(panel(view))
     extras = list(checks(view))
     inputs = [t[-1] for t in cases + extras] + [{"frames": []}]
@@ -107,7 +111,7 @@ def demonstrate(binary, view, seed, regulator=False, continuous=False):
     with TemporaryDirectory() as tmp:
         for w in (0, 1):
             folder = Path(tmp) / str(w)
-            fit_example(binary, folder, view, seed, w, regulator, continuous)
+            fit_example(binary, folder, view, seed, w, regulator, continuous, selective)
             samples = Model.load(folder, binary).predict(inputs)
             if samples[-1]["state"] != "silent" or samples[-1]["electrodes"]:
                 raise ValueError("Aktivität ohne Bildreiz.")
@@ -124,7 +128,7 @@ def demonstrate(binary, view, seed, regulator=False, continuous=False):
             ok = ok and hit
             exact += row[i]["electrodes"] == list(bank("still")[view, key])
         full.append(ok)
-    absent = present = routed = active = 0
+    absent = present = routed = active = silent = 0
     for i, (pair, q, _) in enumerate(extras, len(cases)):
         for w, row in enumerate(rows):
             key = pair[q ^ w]
@@ -135,18 +139,26 @@ def demonstrate(binary, view, seed, regulator=False, continuous=False):
             else:
                 routed += row[i]["electrodes"] == list(bank("still")[view, key])
                 active += row[i]["state"] == "active"
+                silent += row[i]["state"] == "silent"
     return {
         "seed": seed,
         "view": view,
         "regulator": regulator or continuous,
         "continuous": continuous,
+        "selective": selective,
         "decisions": len(cases) * 2,
         "correct": correct,
         "routed": exact,
         "pairs": len(full) // 32,
         "complete": sum(all(full[j : j + 32]) for j in range(0, len(full), 32)),
         "single": {"per_condition": 16, "present_correct": present, "absent_silent": absent},
-        "untrained": {"decisions": 8, "routed": routed, "active": active},
+        "untrained": {
+            "decisions": 8,
+            "routed": routed,
+            "active": active,
+            "silent": silent,
+            "tie": 8 - active - silent,
+        },
         "example_wim": [row[7] for row in rows],
         "ports": dict(zip(SIGNS, ports, strict=True)),
     }
