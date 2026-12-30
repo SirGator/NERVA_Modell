@@ -14,7 +14,7 @@ REVISION = "4f2a8de084ebab9c90eb8ce10b8d6f9ae9946d51"
 RESEARCH = Path(__file__).resolve().parents[1]
 
 
-def build(*, offline=False, test=False):
+def build(*, offline=False, test=False, placement=False):
     repo = RESEARCH.parents[1] / "NERVA"
     archive = subprocess.check_output(
         ["git", "-C", str(repo), "archive", REVISION, "Cargo.toml", "src"]
@@ -35,7 +35,7 @@ def build(*, offline=False, test=False):
                 "--locked",
                 "--release",
                 "--example",
-                "sensory_organization",
+                "visual_placement" if placement else "sensory_organization",
             ]
             if offline:
                 args.append("--offline")
@@ -50,8 +50,13 @@ if __name__ == "__main__":
     parser.add_argument(
         "--test", action="store_true", help="Anschließend die nativen Tests ausführen"
     )
+    parser.add_argument(
+        "--visual-placement",
+        action="store_true",
+        help="Gewichtsvergleich im regulären visuellen Modell bauen",
+    )
     args = parser.parse_args()
     try:
-        build(offline=args.offline, test=args.test)
+        build(offline=args.offline, test=args.test, placement=args.visual_placement)
     except (OSError, subprocess.CalledProcessError) as exc:
         parser.error(str(exc))
