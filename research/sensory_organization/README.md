@@ -27,6 +27,7 @@ Die erste Messung bestimmt, welche Unterschiede den Graphen erreichen.
 [Gegenseitige Hemmung bei neuen Fragebildern](competition.md) ·
 [Sensorische Gewöhnung an die Cursorbewegung](foreground.md) ·
 [Von der Cursorbewegung zur Handlung](integrated.md) ·
+[Rückverbindungen beim Üben und Abrufen](spread.md) ·
 [Folgen eigener Handlungen](forecast.md) ·
 [Bündelung und Erregung auf 32 neuen Starts](effects.md) ·
 [Wie aus Bewegungssignalen Bündel entstehen](formation.md) ·

@@ -97,6 +97,9 @@ i, x und w scheitert in drei Ansichten. Die 588 Kombinationen verwenden
 dieselben Aufnahmen mehrfach. Die Zahlen beschreiben den gesamten
 Bestand und lassen sich nicht als 588 unabhängige Stichproben lesen.
 
+Der [Folgeversuch](spread.md) trennt schnelle Rückverbindungen beim
+Üben von solchen beim Abruf und reduziert die Übung auf ein Bild.
+
 ## Prüfen
 
 [Auswahl](integrated.py) · [Daten](results/joined.json.gz) ·
