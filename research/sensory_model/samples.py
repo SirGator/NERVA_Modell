@@ -10,7 +10,9 @@ from sensory_organization.foreground import raw
 from sensory_organization.selection import parts
 from sensory_organization.trials import TRAIN, bank, targets
 
+from .glyph_inputs import ALL
 from .model import Model, compute, field
+from .practice_order import SCHEDULES, weave
 from .questions import PAIRS, picture
 from .retina import DUAL, layout
 
@@ -21,7 +23,7 @@ QUESTIONS = "wg"
 
 def teaching(seed, world, *, offset=0, blocks=2, alternate=False, questions=QUESTIONS):
     if questions not in PAIRS:
-        raise ValueError("Erwartet wird ein Fragepaar wg, uf oder fu.")
+        raise ValueError("Unbekanntes Fragepaar.")
     if offset < 0 or blocks <= 0 or world not in (0, 1):
         raise ValueError(
             "Erwartet werden eine nichtnegative Startposition, mindestens ein Übungsblock und eine der beiden Bedeutungen."
@@ -51,6 +53,21 @@ def teaching(seed, world, *, offset=0, blocks=2, alternate=False, questions=QUES
     return lessons
 
 
+def curriculum(seed, world, questions, practice):
+    """Keep the original shuffle within each stream through the last example."""
+    if questions not in PAIRS[1:] or practice not in SCHEDULES:
+        raise ValueError("Für den Übungsplan ein neues Fragepaar und eine gültige Folge wählen.")
+    first = teaching(seed, world)
+    second = teaching(seed, 1 - world, questions=questions, offset=2)
+    new = teaching(seed, 1 - world, questions=questions, offset=4)
+    if practice == "short":
+        return first + second + new
+    if practice == "long":
+        return first + second + new + teaching(seed, 1 - world, questions=questions, offset=6)
+    old = teaching(seed, world, offset=6)
+    return first + second + weave(old, new, SCHEDULES[practice])
+
+
 def distractors(view, dx, dy, pixels, near):
     """Keep the original first nine locations. Move the near patch with the cursor."""
     if near:
@@ -76,11 +93,9 @@ def stimulation(view, sequence, motion, offsets, *, delays=(0, 0), pixels=0, nea
         len(sequence) != 3
         or len(motion) != 3
         or set(motion) - set("01")
-        or set(sequence) - set("imcxwgufhry-")
+        or set(sequence) - set("imcxwghry-" + ALL)
     ):
-        raise ValueError(
-            "Drei Zeichen aus imcxwgufhry- und drei Bits für die Cursorbewegung angeben."
-        )
+        raise ValueError("Drei verfügbare Zeichen und drei Bits für die Cursorbewegung angeben.")
     first, second = delays
     if type(pixels) is not int or not 0 <= pixels <= 17:
         raise ValueError("Zwischen 0 und 17 zusätzliche Pixel angeben.")

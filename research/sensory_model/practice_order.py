@@ -1,5 +1,9 @@
 """Interleave equally long streams without changing the order within either one."""
 
+SCHEDULES = {"short": None, "long": None}
+for size in (1, 4, 12, 24, 48, 96):
+    SCHEDULES.update({f"old{size}": -size, f"new{size}": size})
+
 
 def weave(old, new, spacing):
     if (

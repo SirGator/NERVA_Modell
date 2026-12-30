@@ -100,6 +100,60 @@ Ortskennzeichen ist beim Abruf überflüssig. Der
 252 von 252 vollständigen Bildern in beiden Lernreihenfolgen.
 Bei doppelter Kantenlänge bleiben 90 von 252 erhalten.
 
+## Den Übungsabstand ändern
+
+`--practice` steuert die Abfolge der Beispiele. Die ersten
+96 Übungen mit w und g heißen hier A. Dann folgen 96 Übungen
+mit dem zweiten Fragepaar B. Verfügbar sind `uf`, `ab`,
+`de`, `kn`, `lp`, `oq`, `ts`, `vz` und jeweils die Umkehrung.
+Die gerasterten Buchstaben können in der fetten Schrift einen
+Pixel über den Cursor hinausragen. Dieser Teil bleibt auch
+beim Zusammensetzen mit einer Bewegung erhalten.
+
+| Option | Nach den ersten 192 Übungen | Gesamtzahl |
+|---|---|---:|
+| `short` als Standard bei `memory` | B | 288 |
+| `long` | B B | 384 |
+| `old96` | A B | 384 |
+| `new96` | B A | 384 |
+| `old1` | Abwechselnd einzelne Beispiele aus A und B, A zuerst | 384 |
+
+Die Größe der abwechselnden Blöcke darf 1, 4, 12, 24, 48
+oder 96 sein. `new` beginnt dabei mit einem neuen Beispiel.
+Die beiden Folgen behalten jeweils ihre interne Reihenfolge.
+Nach jedem Abschnitt von 96 Übungen speichert und lädt das
+Programm beide Modelle.
+
+~~~sh
+python3 -B -S -m sensory_model memory --seed 31400 --questions ab --practice old96
+python3 -B -S -m sensory_model memory --seed 31400 --questions ab --practice old96 --regional --motion 111
+python3 -B -S -m sensory_model memory --seed 31400 --questions ab --practice old1
+~~~
+
+Die ersten beiden Aufrufe liefern je 18 gemeinsame Erfolge
+nach 192 und 288 Übungen. Nach 384 gelingen sechs. Die
+Ergebnisse stimmen in allen drei Ansichten überein, auch bei
+Übertragung und innerer Auswahl. Im dritten Aufruf werden
+dieselben Beispiele einzeln abgewechselt. Dann gelingen nach
+384 Übungen zwölf Fälle. Dieser Start gehört zu einer
+[Reihe mit wechselnden Fragepaaren](PRACTICE_PLAN.md).
+
+Für einen dauerhaft gespeicherten Stand kann `lessons`
+jeden Abschnitt des Plans ausgeben. Mit `--practice` bezeichnet
+`--world` die Bedeutung des ersten Fragepaars. Die Bedeutung
+von B kehrt das Programm selbst um. `--offset` und `--blocks`
+zählen ab dem Beginn der ganzen Folge in Einheiten von 48
+Übungen. Ohne `--practice` gilt die bisherige Bedeutung für
+ein einzelnes Fragepaar.
+
+~~~sh
+d=$(mktemp -d)
+python3 -B -S -m sensory_model train "$d/96" --seed 31400 --world 0 --question-memory source
+python3 -B -S -m sensory_model lessons --seed 31400 --world 0 --questions ab --practice old96 --offset 2 --blocks 6 > "$d/folge.json"
+python3 -B -S -m sensory_model learn "$d/96" "$d/384" --input "$d/folge.json"
+python3 -B -S -m sensory_model sample aim --motion 000 | python3 -B -S -m sensory_model predict "$d/384"
+~~~
+
 ## In drei Ständen üben
 
 Diese Befehle beginnen im Ordner `research` nach dem

@@ -11,8 +11,9 @@ from sensory_organization.temporal import UNSEEN
 from sensory_organization.trials import NOVEL, targets
 
 from .model import Model, reuse_frozen_batches
+from .practice_order import SCHEDULES
 from .questions import PAIRS as PROMPTS
-from .samples import QUESTIONS, SIGNS, reference, stimulation, teaching
+from .samples import QUESTIONS, SIGNS, curriculum, reference, stimulation
 
 KNOWN = tuple(SIGNS[i] + SIGNS[j] for i, j in PAIRS)
 UNFAMILIAR = tuple(a + b for a, b in combinations(UNSEEN, 2))
@@ -97,6 +98,7 @@ def evaluate(
     seed=31310,
     *,
     questions="uf",
+    practice="short",
     question_memory="source",
     view=None,
     motion="000",
@@ -111,7 +113,11 @@ def evaluate(
     delays=(0, 0),
 ):
     if questions not in PROMPTS[1:] or (view is not None and view not in NOVEL):
-        raise ValueError("Für die zweite Phase uf oder fu und eine neue Ansicht wählen.")
+        raise ValueError(
+            "Für die zweite Phase ein gerastertes Fragepaar und eine neue Ansicht wählen."
+        )
+    if practice not in SCHEDULES:
+        raise ValueError("Unbekannter Übungsplan.")
     if timing_test and delays != (0, 0):
         raise ValueError("Der Zeittest erzeugt seine eigenen Abweichungen.")
     views = (view,) if view else NOVEL
@@ -122,13 +128,14 @@ def evaluate(
     images = [raw("stimuli")[v, "h"] for v in views]
     targets_by_view = {v: reference(binary, v, retina) for v in views}
     stages = {"96": [], "192": [], "288": []}
+    if practice != "short":
+        stages["384"] = []
     with TemporaryDirectory() as tmp, reuse_frozen_batches():
         for w in range(2):
+            plan = curriculum(seed, w, questions, practice)
             parent = None
-            for i, (step, rows) in enumerate(stages.items()):
-                lessons = teaching(
-                    seed, w ^ int(i > 0), offset=2 * i, questions=questions if i else QUESTIONS
-                )
+            for step, rows in stages.items():
+                lessons = plan[int(step) - 96 : int(step)]
                 folder = Path(tmp) / str(w) / step
                 options = (
                     {}
@@ -162,6 +169,7 @@ def evaluate(
     return {
         "seed": seed,
         "questions": [QUESTIONS, questions],
+        **({"practice": practice} if practice != "short" else {}),
         "views": list(views),
         "motion": motion,
         "timing_test": timing_test,

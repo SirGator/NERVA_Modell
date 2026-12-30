@@ -5,10 +5,11 @@ from functools import cache
 from sensory_organization.alignment import shift
 from sensory_organization.foreground import raw
 
+from .glyph_inputs import ALL, ALPHABETS, inputs
 from .glyph_inputs import QUESTIONS as EXTRA
-from .glyph_inputs import inputs
 
-PAIRS = ("wg", EXTRA, EXTRA[::-1])
+NEW_PAIRS = tuple("".join(pair) for pair in zip(*ALPHABETS, strict=True))
+PAIRS = ("wg", EXTRA, EXTRA[::-1], *NEW_PAIRS, *(pair[::-1] for pair in NEW_PAIRS))
 RATES = {
     "source": None,
     "uniform": (255, 255, 0.75),
@@ -43,10 +44,10 @@ def displacement(view):
 
 @cache
 def picture(view, letter, moving):
-    if letter not in EXTRA:
+    if letter not in ALL:
         return raw("stimuli" if moving else "still")[view, letter]
     if view not in inputs():
-        raise ValueError("Für diese Ansicht fehlen die gerasterten Fragen u und f.")
+        raise ValueError("Für diese Ansicht fehlen die gerasterten Fragen.")
     cursor = displacement(view)
     template = inputs()[view][letter]
 
@@ -57,11 +58,13 @@ def picture(view, letter, moving):
     cx, cy = center(p for p, d in cursor.items() if d < 0)
     x, y = center(p for p, _ in template)
     letter_pixels = shift(template, cx - x, cy - y)
-    if any(cursor.get(p) != -255 for p, _ in letter_pixels):
-        raise ValueError("Frage ragt über das Cursorfeld hinaus.")
     if not moving:
         return letter_pixels
     result = cursor.copy()
     for p, rgb in letter_pixels:
-        result[p] += rgb[0]
+        # Some bold glyphs extend one column past the vacated cursor.
+        # Preserve these physical pixels on the unchanged background.
+        result[p] = result.get(p, 0) + rgb[0]
+        if result[p] > 255:
+            raise ValueError("Frage überdeckt den neuen Cursor.")
     return [[p, [d] * 3] for p, d in sorted(result.items()) if d]

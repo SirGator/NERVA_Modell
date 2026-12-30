@@ -11,11 +11,13 @@ from sensory_organization.trials import NOVEL, targets
 from .fragments import MODES
 from .memory_demo import evaluate
 from .model import Model, executable
+from .practice_order import SCHEDULES
 from .questions import PAIRS, RATES
 from .retina import RETINAS
 from .samples import (
     DEFAULT_SEED,
     SIGNS,
+    curriculum,
     demonstrate,
     fit_example,
     stimulation,
@@ -36,7 +38,7 @@ def setup():
     demo = commands.add_parser("demo", help="Üben, neu laden und beide Bedeutungen prüfen")
     memory = commands.add_parser(
         "memory",
-        help="Zwei Fragepaare nach 96, 192 und 288 Übungen auf den geladenen Modellen prüfen",
+        help="Zwei Fragepaare nach jeweils 96 Übungen auf den geladenen Modellen prüfen",
     )
     memory.add_argument(
         "--view", choices=NOVEL, help="Standardmäßig werden alle drei neuen Ansichten geprüft"
@@ -54,6 +56,13 @@ def setup():
     predict = commands.add_parser("predict", help="Ein Modell auf Bildfolgen anwenden")
     resume = commands.add_parser("learn", help="Mit weiteren Bildfolgen einen neuen Stand erzeugen")
     lessons = commands.add_parser("lessons", help="Rohe Übungsfolgen für den Befehl learn erzeugen")
+    for cmd in (memory, lessons):
+        cmd.add_argument(
+            "--practice",
+            choices=SCHEDULES,
+            default="short" if cmd is memory else None,
+            help="Nach 96 alten und 96 neuen Übungen weitere 96 (short) oder 192 (long) neue Beispiele zeigen. oldN und newN wechseln alle N Beispiele und beginnen mit dem alten oder neuen Paar. Bei lessons beziehen sich --world, --offset und --blocks auf die ganze Folge.",
+        )
     lessons.add_argument("--seed", type=int, default=DEFAULT_SEED)
     lessons.add_argument(
         "--world", type=int, choices=(0, 1), default=0, help="Bedeutung der beiden Fragebilder"
@@ -169,7 +178,7 @@ def setup():
             "--questions",
             choices=PAIRS,
             default="wg",
-            help="Fragepaar in der Übung. uf und fu verwenden gerasterte Bilder in umgekehrter Zuordnung zueinander.",
+            help="Fragepaar in der Übung. Für --practice das gerasterte zweite Paar angeben.",
         )
     source.add_argument(
         "--input", type=Path, help="Eigene Übungsfolgen und unbeschriftete Vorbilder"
@@ -177,7 +186,7 @@ def setup():
     sample.add_argument(
         "sequence",
         metavar="wim",
-        help="Drei Bilder aus imcxwgufhry- angeben. Für u und f sind alle Ansichten außer move verfügbar.",
+        help="Drei Zeichen oder Leerstellen (-). Gerasterte Zeichen sind in allen Ansichten außer move verfügbar.",
     )
     sample.add_argument(
         "--motion", default="111", help="Cursorbewegung für die drei Bilder, z. B. 101"
@@ -189,6 +198,18 @@ def setup():
 
 def execute(args):
     if args.action == "lessons":
+        if args.practice is not None:
+            if args.alternate or args.offset < 0 or args.blocks <= 0:
+                raise ValueError(
+                    "Übungsplan ohne Bewegungstausch und mit gültigem Blockbereich angeben."
+                )
+            plan = curriculum(args.seed, args.world, args.questions, args.practice)
+            end = (args.offset + args.blocks) * 48
+            if end > len(plan):
+                raise ValueError(
+                    "Die gewünschten Blöcke reichen über das Ende des Übungsplans hinaus."
+                )
+            return plan[args.offset * 48 : end]
         return teaching(
             args.seed,
             args.world,
@@ -213,6 +234,7 @@ def execute(args):
         return evaluate(
             args.binary,
             args.seed,
+            practice=args.practice,
             questions=args.questions,
             question_memory=args.question_memory,
             regional=args.regional,

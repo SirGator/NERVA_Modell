@@ -48,7 +48,7 @@ class QuestionInputs(TestCase):
         def samples(pair):
             return teaching(31310, 1, offset=2, blocks=4, questions=pair)
 
-        a, b, c = map(samples, PAIRS)
+        a, b, c = map(samples, PAIRS[:3])
         for left, middle, right in zip(a, b, c, strict=True):
             for other in (middle, right):
                 self.assertEqual(left["effect"], other["effect"])

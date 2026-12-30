@@ -24,6 +24,9 @@ erlaubter Gewichtssumme an den Zielzellen gelingt dann keiner.
 Die [Anleitung mit gespeicherten Modellen](question_model.md)
 zeigt, wie man mit `--question-memory source` zuerst w und g
 und anschließend mit `--questions uf` die neuen Fragen übt.
+Mit [wechselnden Übungsblöcken](question_model.md#den-übungsabstand-ändern)
+lassen sich sieben weitere Fragepaare testen und dieselben
+Beispiele in anderer Reihenfolge zeigen.
 Bei [gleicher mittlerer Lernrate](question_rank.md) erreichen
 die langsamen unteren Schwellenränge nach 96 neuen Übungen
 787 statt 565 von 864 gemeinsamen Erfolgen. Der Vorsprung
@@ -132,6 +135,7 @@ python3 -B -m sensory_model demo --continuous
 python3 -B -m sensory_model demo --selective
 python3 -B -m sensory_model demo --buffered --offset-first=400 --offset-second=-400
 python3 -B -m sensory_model memory
+python3 -B -m sensory_model memory --questions ab --practice old96 --regional --motion 111
 ~~~
 
 `demo` trainiert zwei Netze mit gegensätzlichen Bedeutungen, lädt
