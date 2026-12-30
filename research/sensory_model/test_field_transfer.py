@@ -1,8 +1,9 @@
 from itertools import product
 from unittest import TestCase
 
-from . import field_contrast, field_focus
+from . import field_contrast, field_edges, field_focus
 from .audit_field_contrast import ARMS, TAGS, VIEWS_ALL, patches, stimuli
+from .audit_field_edges import shapes
 from .audit_field_focus import render
 from .audit_field_transfer import additions, moving
 from .field_transfer import MODES, SEEDS, cursor, designs, extra, trial
@@ -10,6 +11,30 @@ from .glyph_inputs import ALL, VIEWS, inputs
 
 
 class CursorTransfer(TestCase):
+    def test_signed_edges_have_two_distinct_holes_and_do_not_cover_the_target(self):
+        study = field_edges
+        for n in study.SEEDS:
+            h, letters, frames = study.scenes(n)
+            patches = shapes(h)
+            self.assertEqual(list(patches), list(study.NEW))
+            left = len(letters) * len(TAGS)
+            self.assertEqual(frames[:left], field_contrast.scenes(n)[2][:-3])
+            for frame, (key, letter) in zip(
+                frames[left:-5], product(study.NEW, letters.values()), strict=True
+            ):
+                image = [(p + 1279, v) for p, v in letter]
+                noise = patches[key]
+                self.assertEqual(len(noise), int(key[-2]))
+                self.assertEqual(len(dict(frame)), len(noise) + len(image))
+                self.assertEqual(dict(frame), dict(image + noise))
+                for p, color in noise:
+                    self.assertEqual(sum(color), 580 if key.endswith("p") else -580)
+            for frame, key in zip(frames[-5:-3], ("left7p", "left8p"), strict=True):
+                self.assertEqual(dict(frame), dict(patches[key]))
+        for parts in (("bad", 7, 1), ("top", 9, 1), ("top", 8, 0)):
+            with self.assertRaises(ValueError):
+                study.patch(h, *parts)
+
     def test_signed_contrast_panels_match_independent_cursor_and_border_geometry(self):
         study = field_contrast
         self.assertEqual(list(study.PANEL), VIEWS_ALL)

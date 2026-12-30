@@ -115,21 +115,22 @@ def capture(binary, seed, spec):
     return run_field(binary, trial(seed, spec))
 
 
-def metrics(z, clean):
-    def score(pixels, offset, t):
-        base = signed(pixels)
-        target = {p + offset for p in base}
-        actual = set(t["supported"])
-        a = measure(base, "paired")
-        b = [128 + i for i in measure(base, "legacy")]
-        return {
-            "field": target == actual,
-            "exact": t["cue"] == a + b,
-            "passed": target == actual and t["cue"] == a + b,
-            "added": len(actual - target),
-            "lost": len(target - actual),
-        }
+def score(pixels, offset, t):
+    base = signed(pixels)
+    target = {p + offset if p > 0 else p - offset for p in base}
+    actual = set(t["supported"])
+    a = measure(base, "paired")
+    b = [128 + i for i in measure(base, "legacy")]
+    return {
+        "field": target == actual,
+        "exact": t["cue"] == a + b,
+        "passed": target == actual and t["cue"] == a + b,
+        "added": len(actual - target),
+        "lost": len(target - actual),
+    }
 
+
+def metrics(z, clean):
     tests = z["tests"]
     labels = product(MODES, clean)
     cases = {
