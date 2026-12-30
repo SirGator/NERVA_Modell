@@ -10,6 +10,8 @@ Die erste Messung bestimmt, welche Unterschiede den Graphen erreichen.
 [Innere Kontaktstärke](recruitment.md) · [Offene Suche](survey.md) ·
 [Prüfplan](PLAN.md) · [Ergebnisse auf 48 Starts](confirmation.md) ·
 [Zwei zusätzliche Regionen](regions.md) ·
+[Plan für regionale Laufzeiten](TIMING_PLAN.md) ·
+[Zwei Bilder in umgekehrter Folge](order.md) ·
 [Architekturauftrag][arch] · [Gewebeauftrag][tissue]
 
 ## Welche Bildwechsel sind wirklich neu?
