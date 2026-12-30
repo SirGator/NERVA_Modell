@@ -130,8 +130,9 @@ verschoben. Der Versuch verwendet 96 Übungen pro Bedeutung in drei
 ruhigen Trainingsansichten. Für die Vorstufe ist die Übungsaufnahme
 der jeweiligen Ansicht nötig. Es handelt sich um einen einzelnen
 Netzstart mit wiederverwendeten Bildern. Die Zahl misst keine
-allgemeine Fähigkeit zum Lesen. Der [Prüfplan](PLAN.md) legt die
-Messung mit weiteren Starts fest.
+allgemeine Fähigkeit zum Lesen. In der [Prüfung mit 24 weiteren
+Starts](validation.md) gelingen 429 von 432 Paaren. Bei einer leeren
+Zielposition bleiben nur 795 von 1.152 Prüfungen still.
 
 Die [Tests](test_model.py) laufen mit `python3 -B -m unittest
 sensory_model.test_model`. Für abweichende Build-Verzeichnisse
