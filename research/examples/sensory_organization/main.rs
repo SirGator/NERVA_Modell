@@ -4,6 +4,7 @@ mod development;
 mod engine;
 mod intervention;
 mod layout;
+mod partition;
 mod split;
 #[cfg(test)]
 mod tests;
@@ -71,6 +72,8 @@ struct Job {
     #[serde(default)]
     calibration: Option<calibration::Calibration>,
     #[serde(default)]
+    partition: Option<partition::Plan>,
+    #[serde(default)]
     intervention: Option<intervention::Intervention>,
 }
 
@@ -101,6 +104,7 @@ fn run(mut job: Job) -> Result<Value> {
         && job.lessons.is_empty()
         && job.probes.is_empty()
         && job.calibration.is_none()
+        && job.partition.is_none()
         && job.development.is_none()
         && job.intervention.is_none()
     {
@@ -132,6 +136,10 @@ fn run(mut job: Job) -> Result<Value> {
     }
     let mut schedule = development::Schedule::new(&job, &rows)?;
     intervention::prepare(&mut sim, &job)?;
+    if let Some(plan) = &job.partition {
+        plan.validate(&job)?;
+    }
+    let mut previous = None;
     let mut records = Vec::new();
     let mut practice = Vec::new();
     let mut practice_trace = Vec::new();
@@ -140,7 +148,15 @@ fn run(mut job: Job) -> Result<Value> {
             schedule.advance(&mut sim, &mut rows, step)?;
         }
         if job.at.contains(&step) {
-            records.push(intervention::measure(&sim, step, &job, &initial)?);
+            let mut observed = intervention::measure(&sim, step, &job, &initial)?;
+            if let Some(plan) = &job.partition {
+                if plan.after == step {
+                    previous = Some(plan.start(&mut sim)?);
+                } else if let Some(checkpoint) = &previous {
+                    checkpoint.measure(&sim, step, &job, plan, &mut observed)?;
+                }
+            }
+            records.push(observed);
         }
         if let Some(item) = job.lessons.get(step) {
             sim.set_learning_enabled(!item.frozen);

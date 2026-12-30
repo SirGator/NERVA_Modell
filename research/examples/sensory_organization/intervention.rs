@@ -66,7 +66,7 @@ pub fn prepare(sim: &mut Brain, job: &Job) -> Result<()> {
     Ok(())
 }
 
-fn observations(sim: &Brain, step: usize, job: &Job) -> Result<Vec<Response>> {
+pub(super) fn observations(sim: &Brain, step: usize, job: &Job) -> Result<Vec<Response>> {
     let mut tests = Vec::with_capacity(job.probes.len());
     for p in &job.probes {
         let mut copy = sim.diagnostic_fork()?;

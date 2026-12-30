@@ -11,6 +11,47 @@ fn plan(parts: usize, bridges: usize) -> Layout {
 }
 
 #[test]
+fn restored_contact_classes_leave_training_intact() -> Result<()> {
+    let a = (0..24).collect::<Vec<_>>();
+    let b = (16..40).collect::<Vec<_>>();
+    let mut study = json!({
+        "seed":813,"layout":{"parts":2,"bridges":3},
+        "settings":{"prime":2400,"motor_refractory":4900,"eye":0.42,"horizontal":0.14,
+                    "motor":0.06,"rate":0.024,"eye_plastic":false},
+        "lessons":[{"cue":a,"effect":1},{"cue":b,"effect":0},{"cue":a,"effect":2}],
+        "probes":[{"cue":a},{"cue":b},{"cue":[]}],"at":[0,1,2,3]
+    });
+    let original = run(serde_json::from_value(study.clone())?)?;
+    for mode in ["both", "motor", "inner", "neither"] {
+        study["partition"] = json!({"after":1,"compare":[2,3],"learning":mode});
+        let run = run(serde_json::from_value(study.clone())?)?;
+        assert_eq!(run["series"][1], original["series"][1]);
+        for i in [2, 3] {
+            let t = &run["series"][i];
+            assert_eq!(t["responses"], t["cross"]["release"]);
+            if mode == "both" {
+                assert_eq!(t["responses"], original["series"][i]["responses"]);
+                assert_eq!(t["change"], original["series"][i]["change"]);
+                assert!(t["since_split"][2]["absolute"].as_f64().unwrap() > 0.);
+            }
+            if mode == "motor" || mode == "neither" {
+                assert_eq!(t["responses"], t["cross"]["old_inner"]);
+                assert_eq!(t["since_split"][0]["absolute"], json!(0.0));
+            }
+            if mode == "inner" || mode == "neither" {
+                assert_eq!(t["responses"], t["cross"]["old_motor"]);
+                assert_eq!(t["since_split"][2]["absolute"], json!(0.0));
+            }
+        }
+    }
+    for (after, compare) in [(0, vec![2]), (1, vec![1]), (1, vec![2, 2]), (3, vec![])] {
+        study["partition"] = json!({"after":after,"compare":compare,"learning":"both"});
+        assert!(run(serde_json::from_value(study.clone())?).is_err());
+    }
+    Ok(())
+}
+
+#[test]
 fn learning_permissions_are_inferred_before_goal_and_probe_selection() -> Result<()> {
     let panel = (0..128).collect::<Vec<_>>();
     for rule in ["pair", "onset"] {
