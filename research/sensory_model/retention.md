@@ -102,7 +102,7 @@ noch 134 vollständige Fälle, die neue keinen. Bei einem Wechsel
 der Positionsregel bleiben 308 alte Fälle und 276 exakte innere
 Auswahlen. Die Gegenregel gelingt ebenfalls noch in keinem Fall.
 Der [längere Wechselversuch](switches.md) und die
-[Untersuchung zum Wiederlernen](REACQUISITION_PLAN.md) trennen
+[Untersuchung zum Wiederlernen](reacquisition.md) trennen
 die Geschwindigkeit der beiden Lernprozesse.
 
 ## Nachrechnung

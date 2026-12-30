@@ -15,6 +15,12 @@ gesamten Ablauf mit gespeicherten Dateien. Auf
 [24 weiteren Starts](reversal.md) gelingen 420 von 432 Fällen
 in allen drei Phasen.
 
+Beim [Wiederlernen nach Gegenübungen](reacquisition.md) hilft
+die frühere Erfahrung gegenüber derselben Gegenübung ohne
+Vorerfahrung. Ein frisches Netz lernt im Zeitmittel schneller.
+Bei vertauschten Bewegungen bleiben alle 432 inneren Auswahlen
+intakt, selbst wenn alle ursprünglichen Fälle scheitern.
+
 Mit `--selective` erhält jede Zelle des ausgewählten Bildes beim
 Abruf eine gemeinsame Grenze für ihre 32 Motorverbindungen.
 Diese Versuchsvariante soll bei Zeichen ohne geübte Bewegung

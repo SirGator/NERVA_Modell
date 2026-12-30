@@ -92,7 +92,7 @@ Binomialsumme beträgt jeweils 5,96 × 10⁻⁸. Die drei Vergleiche
 erfüllen beide Kriterien des Plans.
 
 Dieser Versuch misst den Erfolg nach einer festen Übungsdauer.
-Die [Prüfung der Wiedererlernbarkeit](REACQUISITION_PLAN.md)
+Die [Prüfung der Wiedererlernbarkeit](reacquisition.md)
 vergleicht die Zeitverläufe mit einem frischen Netz und zwei
 Kontrollen mit Gegenübungen.
 
