@@ -34,6 +34,10 @@ Auf [sieben weiteren Fragepaaren](question_practice.md) liegt
 der Einzelwechsel mit 615 von 1.008 Fällen vor den großen
 Blöcken mit 552. Reines Weiterlernen mit neuen Fragen erreicht
 bei gleicher Übungsdauer 444.
+Im [direkten Vergleich aller sieben Paare auf denselben Starts](question_forms.md)
+gewinnt der Einzelwechsel bei kn 102 von 432 Fällen hinzu. Bei
+oq verliert er 144. Über alle sieben Paare verfehlt er die
+vorab festgelegten Grenzen für einen allgemeinen Vorteil.
 Wenn [beide Sehfelder auch die Fragewege versorgen](question_dual.md),
 gelingen bei abwechselnden Eingängen zunächst alle 108 Fälle.
 Nach 96 weiteren Übungen bleiben 36.

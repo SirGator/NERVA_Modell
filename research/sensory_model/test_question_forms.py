@@ -3,6 +3,7 @@
 from unittest import TestCase
 
 from . import audit_question_forms as audit
+from .practice_difference import form_effects
 from .question_forms import PAIRS, SEEDS, decisions, designs, summarize
 
 
@@ -46,6 +47,11 @@ class MatchedForms(TestCase):
         x = summarize(starts)
         self.assertEqual((x["totals"], x["difference"]), audit.recount(starts))
         self.assertEqual(x["totals"]["all"]["old1"]["joint"], 84)
+        totals = dict(form_effects(x | {"starts": starts}))["all"]
+        self.assertEqual(totals["gained_new"], x["totals"]["all"]["old96"]["unique"])
+        self.assertEqual(totals["lost_new"], x["totals"]["all"]["old1"]["unique"])
+        self.assertEqual(totals["lost_old"], 0)
+        self.assertEqual(totals["gained_old"], 0)
         bad = starts[str(SEEDS[0])]["oq-flip-old1"]["masks"]
         bad["96"] = {"first": {"correct": 0}}
         with self.assertRaises(ValueError):

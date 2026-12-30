@@ -77,8 +77,9 @@ Besonders deutlich wird der Unterschied an kn und oq.
 Bei kn erreicht der Einzelwechsel alle 144 Fälle, bei oq nur
 sechs. Jedes dieser Paare kommt auf vier Starts vor. Die
 Startgruppen überlappen sich zwischen diesen Paaren nicht.
-Ein unmittelbarer Vergleich der Bildformen braucht dieselben
-Starts je Form.
+Der [direkte Vergleich an zwölf identischen Starts](question_forms.md)
+bestätigt den Unterschied zwischen kn und oq. Der über alle
+Paare erwartete Vorsprung bleibt dort unter fünf Prozentpunkten.
 
 ## Wiederholung mit u und f
 

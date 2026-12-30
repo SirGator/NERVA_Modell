@@ -6,7 +6,9 @@ from pathlib import Path
 from sensory_organization.trials import read
 
 
-def difference(x, group, control):
+def difference(x, group, control, *, crossed=False):
+    if crossed and control != "old1":
+        raise ValueError("the crossed experiment compares only the two registered schedules")
     changes = Counter()
     for n, rows in x["starts"].items():
         delta = 0
@@ -27,14 +29,31 @@ def difference(x, group, control):
                     count = (both & mask).bit_count()
                     changes[label + "_" + key] += count
                     delta += count if label == "gained" else -count
-        if delta != x["difference"][n][group][control]:
+        registered = x["difference"][n][group]
+        # The crossed study reports the single-example schedule first.
+        if delta != (-registered if crossed else registered[control]):
             raise ValueError("inconsistent paired difference")
         changes["wins" if delta > 0 else "losses" if delta < 0 else "ties"] += 1
     for direction in ("gained", "lost"):
         total = sum(changes[direction + "_" + key] for key in ("old", "new", "both"))
-        if total != x["totals"][group][control][direction]:
+        pair = x["totals"][group]
+        if crossed:
+            expected = pair["old96" if direction == "gained" else "old1"]["unique"]
+        else:
+            expected = pair[control][direction]
+        if total != expected:
             raise ValueError("different number of changed cases")
     return dict(changes)
+
+
+def form_effects(x):
+    """Keep the original convention here. Gains refer to large blocks."""
+    counts = Counter()
+    for pair in ("ab", "de", "kn", "lp", "oq", "ts", "vz"):
+        rates = difference(x, pair, "old1", crossed=True)
+        counts.update(rates)
+        yield pair, rates
+    yield "all", dict(counts)
 
 
 if __name__ == "__main__":
@@ -42,3 +61,6 @@ if __name__ == "__main__":
     for group in ("novel", "uf"):
         for control in ("long", "old1", "new96"):
             print(group, control, difference(data, group, control))
+    data = read(Path(__file__).parent / "results/question-forms-estimates.json.gz")
+    for pair, row in form_effects(data):
+        print(pair, "old96 relative to old1", row)
