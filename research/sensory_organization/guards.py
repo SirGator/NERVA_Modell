@@ -69,10 +69,12 @@ def validate(spec, r):
     ):
         raise ValueError("incorrect checkpoint sum")
     kind = g["kind"]
+    threshold = g.get("minimum", 0.0)
     expected = [
         i
         for i, (a, b) in enumerate(zip(previous, current, strict=True))
-        if (b > a if kind == "increased" else b < a if kind == "decreased" else b != a)
+        if (b - a if kind == "increased" else a - b if kind == "decreased" else abs(b - a))
+        > threshold
     ]
     if count(ids) != count(expected) or (not g["randomize"] and ids != expected):
         raise ValueError("wrong local or matched selection")

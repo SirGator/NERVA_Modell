@@ -68,7 +68,7 @@ def measure(seed, arm, panel):
     return out
 
 
-def describe(rows):
+def summarize(rows, seeds):
     by_seed = {}
     prefix = {}
     gates = {}
@@ -86,12 +86,13 @@ def describe(rows):
                 raise ValueError("different prehistory")
             if "guard" in spec:
                 gate = records[w]["response"]["guard"]
-                if gates.setdefault((key, spec["guard"]["randomize"]), gate) != gate:
+                rule = tuple(sorted(spec["guard"].items()))
+                if gates.setdefault((key, rule), gate) != gate:
                     raise ValueError("later task affected chosen motor contact")
         by_seed.setdefault(str(seed), {})[meta["name"]] = measure(seed, spec["branch"], panel) | {
             "fixed": mean(validate(spec, row["response"]) for row in records)
         }
-    if sorted(by_seed) != list(map(str, SEEDS)):
+    if sorted(by_seed) != list(map(str, seeds)):
         raise ValueError("different starts")
     starts = {}
     for s, x in by_seed.items():
@@ -102,8 +103,13 @@ def describe(rows):
         }
     means = {
         k: {field: mean(x[k][field] for x in starts.values()) for field in v}
-        for k, v in starts[str(SEEDS[0])].items()
+        for k, v in starts[str(seeds[0])].items()
     }
+    return starts, means
+
+
+def describe(rows):
+    starts, means = summarize(rows, SEEDS)
     contrasts = {}
     for mode, branch, other in product(LEARN, BRANCHES, ("random", "free")):
         a, b = f"{mode}-decreased-{branch}", f"{mode}-{other}-{branch}"

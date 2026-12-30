@@ -97,9 +97,42 @@ Gegenüber Zufall sinkt die Quote bei D um **4,82 Punkte**
 (95-%-Intervall −7,55 bis −2,08) bzw. **5,47** (−9,90 bis −1,56).
 Gegenüber freiem Lernen fehlen 77 bzw. 54 richtige Wechsel.
 Eine gemeinsame Quote allein würde diesen Nachteil verdecken.
-Ob schwächerer oder vorübergehender Schutz beide Ziele besser
-vereinbart, bleibt offen. Der Eingriff belegt auch keine dauerhafte
+Der Eingriff belegt auch keine dauerhafte
 Speicherung einer Regel.
+
+## Wenn nur stärker abgeschwächte Eingänge geschützt werden
+
+Wir kehren für eine [offene Suche](guard_strength.py) zu den acht
+Starts der Vorserie zurück. Nach Schritt 72 lernt nur die Motorik.
+Ein Kontakt wird festgehalten, wenn sein Gewicht während B um mehr
+als die angegebene Schwelle gefallen ist. Jede Zeile vergleicht
+die regelbasierte Auswahl mit einer Zufallsauswahl gleicher Größe
+je Zielzelle und Vorzeichen. Jede Zahl bezieht sich auf 192 Fälle.
+
+| Schwelle | Geschützt im Mittel | A nach Wiederholung | B nach Wiederholung von A | D nach Erwerb | B nach Erwerb von D |
+|---|---:|---:|---:|---:|---:|
+| Kein Schutz | 0 | 52 | 11 | 39 | 3 |
+| 0 | 539,0 | 70 / 62 | 51 / 29 | 13 / 18 | 56 / 20 |
+| 2/256 | 412,5 | 58 / 62 | 41 / 25 | 15 / 24 | 42 / 18 |
+| 3/256 | 283,2 | 67 / 68 | 37 / 19 | 19 / 31 | 39 / 10 |
+| 4/256 | 203,4 | 69 / 66 | 30 / 15 | 25 / 32 | 31 / 7 |
+| 5/256 | 130,5 | 66 / 66 | 27 / 14 | 25 / 37 | 25 / 5 |
+| 6/256 | 84,1 | 64 / 63 | 18 / 14 | 30 / 38 | 18 / 5 |
+| 8/256 | 26,4 | 58 / 58 | 13 / 12 | 39 / 38 | 8 / 3 |
+
+Die Schwelle 4/256 erhält fast dieselbe Gesamtzahl an A-Antworten
+wie der volle Schutz. Bei B nach der Wiederholung gehen gegenüber
+vollem Schutz 21 Treffer verloren, beim neuen D kommen zwölf hinzu.
+Erst die höchste geprüfte Schwelle erreicht bei D die 39 Treffer
+des freien Lernens. Dabei bleibt nur noch ein kleiner Vorteil für
+B. Auf diesen acht Starts lässt sich der Zielkonflikt durch eine
+einzige feste Schwelle verschieben. Ein allgemeines Optimum lässt
+sich daraus nicht bestimmen.
+
+Die [1.920 Simulationen](results/protection.json.gz) ergeben
+[Einzelwerte für jede Schwelle](results/protection-estimates.json.gz).
+Der Prüfer rekonstruiert 429.856 ausgewählte Kontakte, 11.520
+Wechsel und 2.640 Kennzahlen.
 
 ## Belege und Nachrechnung
 
@@ -121,6 +154,7 @@ export OPENBLAS_NUM_THREADS=1
 p=sensory_organization/results
 python3 -B -m sensory_organization.audit_guards "$p/guards.json.gz" "$p/guards-estimates.json.gz" --pilot
 python3 -B -m sensory_organization.audit_guards "$p/held.json.gz" "$p/held-estimates.json.gz"
+python3 -B -m sensory_organization.audit_guards "$p/protection.json.gz" "$p/protection-estimates.json.gz" --strength
 python3 -B -m sensory_organization.guard_figure
 ~~~
 

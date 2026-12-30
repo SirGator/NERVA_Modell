@@ -26,7 +26,7 @@ def orders(seed):
     return blocks
 
 
-def audit_contacts(seed, response, method):
+def audit_contacts(seed, response, method, threshold=0.0):
     g = response.get("guard")
     if method == "free":
         if g is not None:
@@ -43,7 +43,7 @@ def audit_contacts(seed, response, method):
             i
             for i in group
             if {
-                "decreased": after[i] < before[i],
+                "decreased": before[i] - after[i] > threshold,
                 "increased": after[i] > before[i],
                 "changed": after[i] != before[i],
             }[kind]
@@ -97,7 +97,7 @@ def compare_intervals(report, values):
             raise ValueError("incorrect paired interval")
 
 
-def recount(archive, report, pilot=False):
+def recount(archive, report, pilot=False, strength=False):
     totals = Counter()
     values = defaultdict(Counter)
     found = set()
@@ -105,7 +105,7 @@ def recount(archive, report, pilot=False):
         d = trial["description"]
         seed = d["seed"]
         swap, variant = d["name"].split("-", 1)
-        mode, method = variant.split("-", 1)
+        mode, method = ("motor", variant) if strength else variant.split("-", 1)
         branch = "repeat"
         if not pilot:
             method, branch = method.split("-")
@@ -119,7 +119,14 @@ def recount(archive, report, pilot=False):
         for r in runs:
             if [x["step"] for x in r["series"]] != [0, 36, 72, 108]:
                 raise ValueError("wrong intervention time")
-        contacts = sum(audit_contacts(seed, r, method) for r in runs)
+        cutoff = 0.0
+        choice = method
+        if strength and method != "free":
+            cutoff = int(method[-1]) / 256
+            choice = "random" if method.startswith("random") else "decreased"
+            if d["spec"]["guard"]["minimum"] != cutoff:
+                raise ValueError("wrong threshold")
+        contacts = sum(audit_contacts(seed, r, choice, cutoff) for r in runs)
         totals["checked_contacts"] += contacts
         initial, before, current = ([r["series"][t]["responses"] for r in runs] for t in (1, 2, 3))
         tests = {variant: current}
@@ -171,7 +178,10 @@ def recount(archive, report, pilot=False):
                     v[key + "_pre"] += len(prior)
                     v["change"] += len(end) - len(prior)
                 totals["switches"] += 12
-    if pilot:
+    if strength:
+        seeds = range(30110, 30118)
+        methods = ["free", *(f"{k}{i}" for k in ("guard", "random") for i in [0, 2, 3, 4, 5, 6, 8])]
+    elif pilot:
         seeds = range(30110, 30118)
         methods = [
             "free",
@@ -187,7 +197,11 @@ def recount(archive, report, pilot=False):
         methods = ["free", "decreased", "random"]
     if found != set(
         product(
-            seeds, "01", ("both", "motor"), methods, ("repeat",) if pilot else ("repeat", "other")
+            seeds,
+            "01",
+            ("motor",) if strength else ("both", "motor"),
+            methods,
+            ("repeat",) if pilot else ("repeat", "other"),
         )
     ):
         raise ValueError("wrong cohort")
@@ -202,7 +216,7 @@ def recount(archive, report, pilot=False):
             if abs(n / (denom if pilot else 2 * denom) - fields[field]) > 1e-10:
                 raise ValueError((s, k, field))
             totals["estimates"] += 1
-    if not pilot:
+    if not pilot and not strength:
         compare_intervals(report, values)
     return dict(totals, runs=len(found) * 4)
 
@@ -211,6 +225,8 @@ if __name__ == "__main__":
     p = ArgumentParser(description=__doc__)
     p.add_argument("archive", type=Path)
     p.add_argument("report", type=Path)
-    p.add_argument("--pilot", action="store_true")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--pilot", action="store_true")
+    group.add_argument("--strength", action="store_true")
     args = p.parse_args()
-    print(recount(read(args.archive), read(args.report), args.pilot))
+    print(recount(read(args.archive), read(args.report), args.pilot, args.strength))
