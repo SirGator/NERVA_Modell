@@ -16,7 +16,8 @@ Die erste Messung bestimmt, welche Unterschiede den Graphen erreichen.
 [Reihenfolge auf 40 neuen Starts](order_confirmation.md) ·
 [Lokale Entwicklung](local_development.md) ·
 [Gepaarte Kontaktgruppen](matched.md) · [Gewichtsänderungen auf einzelnen Wegen](pathways.md) ·
-[Prüfplan für die Lernrichtung](PATH_PLAN.md) · [Größenverhältnisse](SIZE_PLAN.md) ·
+[Wirkung der Lernrichtung auf 40 Starts](path_confirmation.md) ·
+[Größenverhältnisse](SIZE_PLAN.md) · [Entwicklung über verschiedene Ansichten](GROWTH_PLAN.md) ·
 [Architekturauftrag][arch] · [Gewebeauftrag][tissue]
 
 ## Welche Bildwechsel sind wirklich neu?
