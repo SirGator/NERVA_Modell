@@ -123,8 +123,10 @@ aktive Elektrode auf eine noch gesperrte Zelle treffen.
 Das Auslösen an der zweiten Gruppe nutzt die zeitliche
 Verteilung der Eingänge. Eine einzelne Gruppe ab 13 Impulsen
 kann den Takt weiterhin zu früh starten. Die [neue
-Prüfung](WINDOW_PLAN.md) verschiebt den Fragebeginn, die
-Fragmente und jede einzelne Elektrode der beiden Zeichen.
+Prüfung](window.md) verschiebt den Fragebeginn, die Fragmente
+und jede einzelne Elektrode der beiden Zeichen. Bei bis zu zwölf
+frühen Eingängen bleiben alle 423 Erfolge auf 24 neuen Starts
+erhalten. Der dreizehnte löst den Takt zu früh aus.
 
 ## Nachrechnung
 
