@@ -47,10 +47,10 @@ def build(seed, world, spec):
     return job
 
 
-def check_family(seed, spec, records):
+def check_family(seed, spec, records, *, factory=build):
     maps = {}
     for world, record in zip(WORLDS, records, strict=True):
-        job = build(seed, world, spec)
+        job = factory(seed, world, spec)
         if record["request"] != digest(job):
             raise ValueError("unmatched history")
         validate(job, record["response"])
