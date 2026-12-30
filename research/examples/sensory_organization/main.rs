@@ -1,4 +1,5 @@
 //! Offline comparison of learned visual associations in one native NERVA graph.
+mod development;
 mod engine;
 mod intervention;
 mod layout;
@@ -57,11 +58,14 @@ struct Job {
     #[serde(default)]
     trace: bool,
     #[serde(default)]
+    development: Option<development::Development>,
+    #[serde(default)]
     intervention: Option<intervention::Intervention>,
 }
 
 fn run(job: Job) -> Result<Value> {
-    let (rows, trades) = wire(job.seed, &job.layout)?;
+    let (mut rows, trades) = wire(job.seed, &job.layout)?;
+    let mut schedule = development::Schedule::new(&job, &rows)?;
     let mut result = json!({"seed":job.seed,"layout":job.layout,"settings":job.settings,
                           "cells":CELLS,"contacts":CONTACTS, "trades":trades});
     if job.inspect {
@@ -99,6 +103,9 @@ fn run(job: Job) -> Result<Value> {
     let mut practice = Vec::new();
     let mut practice_trace = Vec::new();
     for step in 0..=job.lessons.len() {
+        if let Some(schedule) = &mut schedule {
+            schedule.advance(&mut sim, &mut rows, step)?;
+        }
         if job.at.contains(&step) {
             records.push(intervention::measure(&sim, step, &job, &initial)?);
         }
@@ -129,12 +136,21 @@ fn run(job: Job) -> Result<Value> {
                 }
             }
             practice.push(json!([off, early, on_time]));
+            if let Some(schedule) = &mut schedule {
+                schedule.observe(&response.trace);
+            }
             if job.trace {
                 practice_trace.push(response.trace);
             }
         }
     }
     result["series"] = json!(records);
+    if let Some(schedule) = schedule {
+        result["development"] = json!(schedule.log);
+        if job.inspect {
+            result["developed"] = json!(rows);
+        }
+    }
     result["practice"] = json!(practice);
     if job.trace {
         result["practice_trace"] = json!(practice_trace);

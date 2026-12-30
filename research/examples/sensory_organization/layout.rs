@@ -226,7 +226,7 @@ impl Layout {
         delays
     }
 
-    fn from_part(&self, p: usize, offset: usize) -> usize {
+    fn source_part(&self, p: usize, offset: usize) -> usize {
         let n = self.parts;
         match self.route {
             Route::Ring => (p + n - 1) % n,
@@ -378,6 +378,8 @@ pub fn wire(seed: u64, layout: &Layout) -> Result<(Vec<Row>, Trades)> {
     }
     let mut stats = Trades::default();
     let local = K - layout.bridges;
+    let slots = std::array::from_fn::<_, K, _>(|i| i);
+    let (internal_slots, bridge_slots) = slots.split_at(local);
     let mut rows = vec![[INNER; K]; INNER];
     for p in 0..layout.parts {
         let shape = layout.shape(p);
@@ -390,7 +392,7 @@ pub fn wire(seed: u64, layout: &Layout) -> Result<(Vec<Row>, Trades)> {
         let mut used = BTreeMap::<(usize, usize), Vec<usize>>::new();
         let mut trades = BTreeMap::<(usize, usize), Vec<(usize, usize)>>::new();
         for t in 0..fields {
-            for j in 0..local {
+            for &j in internal_slots {
                 let s = shape.source(t, j);
                 let taken = used.entry((t, s)).or_default();
                 let d = shifts(&mut rng, m, t == s, j, taken)?;
@@ -403,8 +405,8 @@ pub fn wire(seed: u64, layout: &Layout) -> Result<(Vec<Row>, Trades)> {
             }
         }
         let mut external = BTreeMap::<usize, Vec<usize>>::new();
-        for j in local..K {
-            let s = layout.from_part(p, j - local);
+        for &j in bridge_slots {
+            let s = layout.source_part(p, j - local);
             // Use identical offsets within a part for direct, independent
             // and joint four-part circuits, even when origins alternate.
             let key = if layout.route == Route::Via { 0 } else { s };
@@ -450,7 +452,7 @@ pub fn validate(rows: &[Row], layout: &Layout) -> Result<()> {
             let source = if j < K - layout.bridges {
                 t / width
             } else {
-                layout.from_part(t / width, j - (K - layout.bridges))
+                layout.source_part(t / width, j - (K - layout.bridges))
             };
             if s >= INNER
                 || s == t
@@ -498,7 +500,7 @@ pub fn motors(seed: u64, ports: Ports) -> Vec<[usize; MOTOR_IN]> {
         Ports::Core => (0, INNER / 2),
         Ports::Relay => (INNER / 2, INNER),
     };
-    for pool in result.chunks_exact_mut(POOL) {
+    for pool in result.as_chunks_mut::<POOL>().0 {
         for sign in [false, true] {
             let mut ids = (begin..end)
                 .filter(|&i| inhibitory(i) == sign)

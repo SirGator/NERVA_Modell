@@ -498,6 +498,80 @@ fn locking_contact_weights_keeps_signal_transmission_unchanged() -> Result<()> {
 }
 
 #[test]
+fn local_exchange_conserves_contact_slots_and_never_uses_effects() -> Result<()> {
+    let panel: Vec<_> = (0..4)
+        .map(|k| json!({"cue":(8*k..8*k+24).collect::<Vec<_>>()}))
+        .collect();
+    let lessons: Vec<_> = (0..12)
+        .map(|k| json!({"cue":panel[k%4]["cue"],"effect":k%4}))
+        .collect();
+    let mut request = json!({"seed":29001, "layout":{"parts":4,"bridges":6,"ports":"relay","route":"via","timing":"interleaved"},
+        "settings":{"eye":0.30,"horizontal":0.10,"outward":0.51,"motor":0.09,"rate":0.035,"eye_plastic":false},
+        "at":[0,4,8,12],"lessons":lessons,"probes":panel,"inspect":true,"trace":true});
+    let simulate = |r: &Value| run(serde_json::from_value(r.clone())?);
+    let original = simulate(&request)?;
+    request["development"] = json!({"rule":"sham","parts":[2,3],"at":[4,8],"quartets":40});
+    let sham = simulate(&request)?;
+    assert_eq!(sham["internal"], sham["developed"]);
+    assert_eq!(sham["series"], original["series"]);
+    assert_eq!(sham["practice_trace"], original["practice_trace"]);
+    let mut distinct = BTreeSet::new();
+    for rule in ["random", "synchronous", "shuffled", "leading", "coactive"] {
+        request["development"]["rule"] = json!(rule);
+        let output = simulate(&request)?;
+        assert_eq!(output["internal"], original["internal"]);
+        assert_eq!(output["series"][0], original["series"][0]);
+        let mut selected = BTreeSet::new();
+        let after: Vec<Row> = serde_json::from_value(output["developed"].clone())?;
+        let prior: Vec<Row> = serde_json::from_value(output["internal"].clone())?;
+        let layout: Layout = serde_json::from_value(request["layout"].clone())?;
+        layout::validate(&after, &layout)?;
+        for step in 0..2 {
+            for q in 0..80 {
+                let focus = &output["development"][step]["decisions"][q]["slots"];
+                assert_eq!(focus, &sham["development"][step]["decisions"][q]["slots"]);
+                for id in focus.as_array().unwrap() {
+                    let id = id.as_u64().unwrap() as usize;
+                    assert!(id / K >= 240 && id % K < 6 && selected.insert(id));
+                }
+            }
+        }
+        assert_eq!(selected.len(), 640);
+        for id in 0..K * INNER {
+            assert_eq!(
+                after[id / K][id % K] != prior[id / K][id % K],
+                selected.contains(&id)
+            );
+        }
+        distinct.insert(after);
+        if rule == "synchronous" {
+            let mut other = request.clone();
+            other["probes"] = json!([{"cue":[]}]);
+            for lesson in other["lessons"].as_array_mut().unwrap() {
+                lesson["effect"] = json!(0);
+            }
+            let changed = simulate(&other)?;
+            assert_eq!(output["practice_trace"], changed["practice_trace"]);
+            assert_eq!(output["development"], changed["development"]);
+            assert_eq!(output["developed"], changed["developed"]);
+        }
+    }
+    assert!(distinct.len() >= 3);
+    for (field, val) in [
+        ("quartets", json!(0)),
+        ("quartets", json!(46)),
+        ("parts", json!([0, 4])),
+        ("at", json!([0, 4])),
+        ("at", json!([2, 2])),
+    ] {
+        let mut other = request.clone();
+        other["development"][field] = val;
+        assert!(simulate(&other).is_err());
+    }
+    Ok(())
+}
+
+#[test]
 fn timing_changes_only_the_requested_electrode_times() -> Result<()> {
     let mut image = Stimulus {
         cue: &[0, 4],
