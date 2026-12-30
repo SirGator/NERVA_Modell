@@ -6,6 +6,10 @@ Danach üben wir mit u und f in umgekehrter Bedeutung. In jeder
 Übung sieht das Netz die Frage und **nur ein einzelnes Zeichen**.
 Im Test stehen dem Netz beide Zeichen zur Auswahl.
 
+Für einen [Abrufversuch mit unveränderten Gewichten](thresholds.md)
+können die Eingänge je Zielzelle mit `--question-memory target`
+oder `--question-memory threshold` begrenzt werden.
+
 ## Den vollständigen Vergleich starten
 
 Im Verzeichnis `research` nach dem [Build](README.md#direkt-ausprobieren)

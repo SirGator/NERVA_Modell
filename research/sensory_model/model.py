@@ -16,7 +16,7 @@ from sensory_organization.temporal import choose, inspect, pack, readout
 from sensory_organization.trials import encode
 
 from .fragments import challenge
-from .questions import RATES
+from .questions import PROFILES
 from .questions import configure as configure_questions
 from .retina import DUAL, LEVELS, RETINAS, configure, layout
 from .timing_tissue import TimingTissue
@@ -388,8 +388,8 @@ class Model:
         )
         if questions:
             profile = meta.get("question_memory")
-            if not isinstance(profile, str) or profile not in RATES:
-                raise ValueError("Unbekannte Verteilung der Lernraten.")
+            if not isinstance(profile, str) or profile not in PROFILES:
+                raise ValueError("Unbekannte Einstellungen der Frageverbindungen.")
             keys.add("question_memory")
         if version in (RETINAL_FORMAT, QUESTION_FORMAT, REGIONAL_FORMAT, TISSUE_FORMAT):
             image = version == RETINAL_FORMAT or "retina" in meta
@@ -495,7 +495,7 @@ class Model:
                 question_memory is not None
                 and (
                     not isinstance(question_memory, str)
-                    or question_memory not in RATES
+                    or question_memory not in PROFILES
                     or not continuous
                 )
             )
@@ -620,7 +620,7 @@ class Model:
             publish(work, folder, json.loads((self.folder / META).read_bytes()))
         return Model.load(folder, self.binary), counts
 
-    def predict(self, items, *, timing_test=None, show_timing=False):
+    def predict(self, items, *, timing_test=None, show_timing=False, shift=None):
         if show_timing and not self.buffered:
             raise ValueError("Für die Zeitmessung ist ein Modell mit Zeitregion erforderlich.")
         probes = transduce(
@@ -629,6 +629,8 @@ class Model:
         if timing_test is not None:
             probes = challenge(probes, self.seed, timing_test)
         request = self._selection([], probes)
+        if shift is not None:
+            shift.apply(request)
         result = compute(self.binary, "--timed-visual", request, load=self.folder / VISUAL)
         record = pack(result)
         patterns = inspect(request, record)
@@ -636,4 +638,14 @@ class Model:
         if show_timing:
             for output, trial in zip(outputs, record["tests"][:-1], strict=True):
                 output["timing"] = timing(trial, tissue=self.timing_tissue is not None)
+        if shift is not None:
+            probe = shift.check(record)
+            changed = inspect(request, record | {"tests": probe["tests"]})
+            for output, pattern in zip(outputs, changed[:-1], strict=True):
+                output["probe"] = {
+                    "step": probe["step"],
+                    "shift": probe["shift"],
+                    "unchanged_contacts": probe["unchanged_contacts"],
+                    "answer": decode(pattern, request["timed_visual"]),
+                }
         return outputs

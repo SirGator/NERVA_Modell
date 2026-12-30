@@ -17,13 +17,20 @@ RATES = {
     "high": (240, 240, 0.5),
     "reverse": (240, 15, 0.5),
 }
+PROFILES = (*RATES, "target", "threshold")
 
 
 def configure(settings, profile):
-    if profile not in RATES:
-        raise ValueError("Unbekannte Verteilung der Lernraten.")
+    if profile not in PROFILES:
+        raise ValueError("Unbekannte Einstellungen der Frageverbindungen.")
     settings["threshold"] = 1.025
     settings["regulator"].update(low=0.21, high=0.45)
+    if profile in ("target", "threshold"):
+        # Match the total allowed weight at the 64 targets or keep the
+        # smaller original caps, with the same threshold distribution.
+        scale = 5.2 / (1.075 + 1.0) if profile == "target" else 1.0
+        settings["maintenance"]["caps"] = {"gate": 1.075 * scale, "prediction": scale, "motor": 0.5}
+        return
     settings["maintenance"]["caps"] = {"motor": 0.5, "question": 1.3}
     if rate := RATES[profile]:
         gate, prediction, scale = rate

@@ -97,6 +97,9 @@ Eingriff verändert die Stärke gelernter Verbindungen. Er
 belegt weder eine unveränderte innere Darstellung noch eine
 vollständige Zerstörung der übrigen Zusammenhänge.
 
+Die [Gegenprobe mit verschobenen Schwellen](thresholds.md) erhält
+beim Abruf auf der Kopie alle gelernten Gewichte.
+
 ## Nachrechnung
 
 Die Nachrechnung bestätigt 768 Netzläufe und 384 zusätzliche

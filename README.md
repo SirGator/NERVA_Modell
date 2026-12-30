@@ -4,6 +4,7 @@
 [Hemisphären und Lernen durch Lichtreize](research/sensory_model/timing_tissue.md) ·
 [Abgebrochene Bildfragen und zeitliche Störungen](research/sensory_model/full_cue.md) ·
 [Zwei Regeln in einem Modell](research/sensory_model/question_model.md) ·
+[Abruf mit unveränderten Gewichten](research/sensory_model/thresholds.md) ·
 [Übertragung des Lernvorsprungs](research/sensory_model/exchange_confirmation.md) ·
 [Auswahl zwischen zwei Bildern](research/sensory_organization/competition.md) ·
 [Abruf nach einer Übung](research/sensory_organization/spread.md)

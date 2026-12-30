@@ -12,7 +12,7 @@ from .fragments import CHALLENGES, INTERRUPTED
 from .memory_demo import evaluate
 from .model import Model, executable
 from .practice_order import SCHEDULES
-from .questions import PAIRS, RATES
+from .questions import PAIRS, PROFILES
 from .retina import RETINAS
 from .samples import (
     DEFAULT_SEED,
@@ -23,6 +23,7 @@ from .samples import (
     stimulation,
     teaching,
 )
+from .thresholds import Shift
 from .timing_tissue import EXPOSURES, GAINS, LEARNING, PARTS, SHAPES, TimingTissue
 
 
@@ -123,8 +124,8 @@ def setup():
         )
         cmd.add_argument(
             "--question-memory",
-            choices=RATES,
-            help="Ausgänge zu Auswahl und Vorhersage begrenzen und ihre Schwellen anpassen. source behält die Lernraten bei. Die übrigen Profile verändern die Lernraten. Enthält --continuous.",
+            choices=PROFILES,
+            help="Frageverbindungen am Ausgang (source) oder am Ziel (target, threshold) begrenzen. Die übrigen Profile ändern bei source die Lernraten. Enthält --continuous.",
         )
         cmd.add_argument(
             "--retina",
@@ -205,6 +206,16 @@ def setup():
         "--show-timing",
         action="store_true",
         help="Zeige Eingänge, Auslösezeit und Freigabe des ersten Bildfeldes in µs.",
+    )
+    predict.add_argument(
+        "--gate-shift",
+        type=float,
+        help="Auf einer Messkopie die 32 Auswahlschwellen um diesen Betrag ändern",
+    )
+    predict.add_argument(
+        "--prediction-shift",
+        type=float,
+        help="Auf einer Messkopie die 32 Vorhersageschwellen um diesen Betrag ändern",
     )
     for cmd in (predict, resume):
         cmd.add_argument("model", type=Path)
@@ -406,7 +417,12 @@ def execute(args):
         }
     items = read(args.input)
     if args.action == "predict":
-        return model.predict(items, timing_test=args.timing_test, show_timing=args.show_timing)
+        shift = None
+        if args.gate_shift is not None or args.prediction_shift is not None:
+            shift = Shift(args.gate_shift or 0.0, args.prediction_shift or 0.0)
+        return model.predict(
+            items, timing_test=args.timing_test, show_timing=args.show_timing, shift=shift
+        )
     updated = Model.fit(args.binary, args.output, model.seed, items, [], parent=model)
     return {
         "model": str(updated.folder),
