@@ -20,7 +20,7 @@ pub(super) const RELAY: usize = COPY + 16;
 pub(super) const SENSE: usize = RELAY + 128;
 pub(super) const TOTAL: usize = SENSE + 32;
 const COPY_START: usize = CONTACTS + OUTPUT;
-const SIDE_START: usize = COPY_START + 16;
+pub(super) const SIDE_START: usize = COPY_START + 16;
 pub(super) const PREDICT_START: usize = SIDE_START + (16 + 6) * 128;
 pub(super) const EDGES: usize = PREDICT_START + 32 * 128;
 

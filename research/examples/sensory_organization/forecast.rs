@@ -1,6 +1,7 @@
 //! Learn effects of movements triggered by the trained circuit, in a simulated two-lamp world.
 //! Requests provide stimuli and physical couplings only. The outcome is evaluated after
 //! the pre-feedback event log was drained. No host-decoded answer is sent into the net.
+mod formation;
 mod graph;
 mod return_path;
 #[cfg(test)]
@@ -67,6 +68,8 @@ pub struct Plan {
     test_delays: Vec<u64>,
     #[serde(default)]
     reply: Option<return_path::Return>,
+    #[serde(default)]
+    formation: Option<formation::Formation>,
 }
 
 impl Plan {
@@ -206,6 +209,11 @@ fn episode(sim: &mut Brain, idx: usize, p: &Plan, q: &Scene, practice: bool) -> 
 pub(super) fn experiment(job: &Job, rows: &[Row], trained: &Brain, p: &Plan) -> Result<Value> {
     p.validate(job)?;
     let mut sim = graph::expanded(job, rows, trained, p)?;
+    let growth = if let Some(cfg) = &p.formation {
+        Some(cfg.apply(&mut sim, p, job.seed)?)
+    } else {
+        None
+    };
     let mut train = Vec::new();
     for (i, q) in p.exposure.iter().enumerate() {
         train.push(episode(&mut sim, i, p, q, true)?);
@@ -240,6 +248,9 @@ pub(super) fn experiment(job: &Job, rows: &[Row], trained: &Brain, p: &Plan) -> 
         "first_relay":RELAY,"first_sense":SENSE,"exposure":train,"batches":batches});
     if extra > 0 {
         result["reply"] = ret;
+    }
+    if let Some(data) = growth {
+        result["formation"] = data;
     }
     Ok(result)
 }

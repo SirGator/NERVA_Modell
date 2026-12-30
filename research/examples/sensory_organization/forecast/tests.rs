@@ -91,6 +91,35 @@ fn feedback_follows_native_action_and_cannot_change_earlier_predictions() -> Res
 }
 
 #[test]
+fn structural_exchange_is_blind_to_future_effects_and_preserves_a_sham() -> Result<()> {
+    let mut x = study();
+    x["forecast"]["bundle"] = json!(false);
+    x["forecast"]["test_delays"] = json!([400]);
+    let raw = crate::run(serde_json::from_value(x.clone())?)?;
+    let input = x["lessons"][0]["cue"].clone();
+    x["forecast"]["formation"] = json!({"rule":"fixed","rounds":5,"inputs":[input,[]]});
+    let mut same = crate::run(serde_json::from_value(x.clone())?)?;
+    let info = same["forecast"]
+        .as_object_mut()
+        .unwrap()
+        .remove("formation")
+        .unwrap();
+    assert_eq!(same, raw);
+    assert_eq!(info["before"], info["after"]);
+    x["forecast"]["formation"]["rule"] = json!("align");
+    let first = crate::run(serde_json::from_value(x.clone())?)?;
+    x["forecast"]["invert"] = json!(true);
+    x["forecast"]["probes"] = json!([{"cue":[],"context":[],"state":false,"feedback":null}]);
+    let second = crate::run(serde_json::from_value(x.clone())?)?;
+    let result = &first["forecast"]["formation"];
+    assert_eq!(result, &second["forecast"]["formation"]);
+    assert_ne!(result["before"], result["after"]);
+    x["forecast"]["formation"]["inputs"] = json!([[1, 1]]);
+    assert!(crate::run(serde_json::from_value(x)?).is_err());
+    Ok(())
+}
+
+#[test]
 fn trained_return_uses_only_the_two_other_native_pools() -> Result<()> {
     let mut x = study();
     let mut missing = x["forecast"]["probes"][0].clone();
