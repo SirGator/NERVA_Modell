@@ -8,6 +8,7 @@ mod graph;
 #[path = "../generalization/retina.rs"]
 mod legacy;
 mod spatial;
+mod support;
 #[cfg(test)]
 mod tests;
 
@@ -77,6 +78,8 @@ struct Settings {
     /// Optional fixed measurements of the same signed residual spikes.
     #[serde(skip_serializing_if = "Option::is_none")]
     spatial: Option<spatial::Layout>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    support: Option<support::Settings>,
 }
 
 #[derive(Deserialize)]
@@ -133,6 +136,7 @@ impl Field {
             || !(0.0..=1.0).contains(&job.settings.rate)
             || !(1..=255).contains(&job.settings.threshold)
             || job.settings.onset.as_ref().is_some_and(|c| c.minimum == 0)
+            || job.settings.support.as_ref().is_some_and(|s| !s.valid())
             || job
                 .settings
                 .alignment
@@ -217,12 +221,7 @@ impl Field {
         })
     }
 
-    fn contrast(
-        &self,
-        events: &[(usize, u64)],
-        layout: Option<spatial::Layout>,
-    ) -> Result<(Vec<i32>, Vec<usize>)> {
-        let mut plane = vec![0_i16; self.width * self.height];
+    fn residuals(&self, events: &[(usize, u64)]) -> Result<Vec<i32>> {
         let mut signal = Vec::new();
         for &(cell, t) in events {
             if cell < FIRST || cell >= self.signed_inputs() {
@@ -238,7 +237,10 @@ impl Field {
                 return Err("late residual after the common inhibitory pulse".into());
             }
             let p = self.pixels[(cell - FIRST) / BANK];
-            if plane[p] != 0 {
+            if signal
+                .last()
+                .is_some_and(|v: &i32| v.unsigned_abs() as usize == p + 1)
+            {
                 return Err("conflicting signs at a receptor".into());
             }
             let sign = if (cell - FIRST) % BANK == RESIDUAL {
@@ -246,13 +248,19 @@ impl Field {
             } else {
                 -1
             };
-            plane[p] = sign * 255;
             // Store a one-based signed address to distinguish both signs at zero.
-            signal.push((p as i32 + 1) * i32::from(sign));
+            signal.push((p as i32 + 1) * sign);
         }
+        Ok(signal)
+    }
+
+    fn measure(&self, signal: &[i32], layout: Option<spatial::Layout>) -> Result<Vec<usize>> {
         if let Some(layout) = layout {
-            let cue = layout.measure(&signal, self.width);
-            return Ok((signal, cue));
+            return Ok(layout.measure(signal, self.width));
+        }
+        let mut plane = vec![0_i16; self.width * self.height];
+        for &s in signal {
+            plane[s.unsigned_abs() as usize - 1] = if s > 0 { 255 } else { -255 };
         }
         let changes = legacy::Change::from_contrast(self.width, self.height, plane)
             .map_err(|e| e.to_string())?;
@@ -261,7 +269,7 @@ impl Field {
             .map(|i| i - 64)
             .collect();
         cue.sort_unstable();
-        Ok((signal, cue))
+        Ok(cue)
     }
 }
 
@@ -322,7 +330,11 @@ fn present(
                 spikes.push((s.neuron_id.0 as usize, s.time.0 - t))
             }
             ObservationEvent::WeightChanged { synapse_id, .. } => {
-                if !training || cfg.rate == 0. || synapse_id.0 as usize >= 2 * field.pixels.len() {
+                let count = 2 * field.pixels.len();
+                let id = synapse_id.0 as usize;
+                let learned_center = cfg.support.is_some_and(|s| s.learn)
+                    && id >= sim.network().synapse_count() - count;
+                if !training || cfg.rate == 0. || (id >= count && !learned_center) {
                     return Err("unexpected predictor update".into());
                 }
                 changes.push(synapse_id.0);
@@ -332,8 +344,17 @@ fn present(
     }
     spikes.sort_unstable();
     changes.sort_unstable();
-    let (signal, cue) = field.contrast(&spikes, cfg.spatial)?;
-    Ok(json!({"spikes":spikes,"changes":changes,"signal":signal,"cue":cue}))
+    let signal = field.residuals(&spikes)?;
+    let supported = cfg
+        .support
+        .map(|_| support::readout(field, &spikes, sim.network().neuron_count(), &signal))
+        .transpose()?;
+    let cue = field.measure(supported.as_deref().unwrap_or(&signal), cfg.spatial)?;
+    let mut out = json!({"spikes":spikes,"changes":changes,"signal":signal,"cue":cue});
+    if let Some(mask) = supported {
+        out["supported"] = json!(mask);
+    }
+    Ok(out)
 }
 
 fn test_contacts(sim: &mut Brain, field: &Field, spread: &Spread) -> Result<usize> {
@@ -383,6 +404,14 @@ struct Snapshot {
     memory: Vec<(usize, [f32; 2])>,
 }
 
+const SUPPORT_TAG: [u8; 8] = *b"NERVA-FS";
+
+#[derive(Serialize, Deserialize)]
+struct Extended {
+    predictor: Snapshot,
+    centers: Vec<(usize, [f32; 2])>,
+}
+
 #[cfg(test)]
 fn run(study: Study) -> Result<Value> {
     evaluate(study, &Files::default())
@@ -394,18 +423,42 @@ pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
     }
     let dimensions = [study.width, study.height];
     let settings = serde_json::to_vec(&study.settings)?;
-    let memory = match files.read::<Snapshot>(TAG)? {
-        Some(state) if state.dimensions == dimensions && state.settings == settings => state.memory,
-        Some(_) => return Err("incompatible prediction field or settings".into()),
-        None => vec![],
+    let restored = if study.settings.support.is_some() {
+        files.read::<Extended>(SUPPORT_TAG)?
+    } else {
+        files.read::<Snapshot>(TAG)?.map(|predictor| Extended {
+            predictor,
+            centers: vec![],
+        })
     };
+    let (mut memory, centers) = match restored {
+        Some(state)
+            if state.predictor.dimensions == dimensions && state.predictor.settings == settings =>
+        {
+            (state.predictor.memory, state.centers)
+        }
+        Some(_) => return Err("incompatible prediction field or settings".into()),
+        None => (vec![], vec![]),
+    };
+    if let Some(s) = study.settings.support {
+        let mut keys = BTreeSet::new();
+        let previous: BTreeSet<_> = memory.iter().map(|x| x.0).collect();
+        for &(p, values) in &centers {
+            if !s.learn || !keys.insert(p) || values.iter().any(|w| !(s.center..=1.).contains(w)) {
+                return Err("invalid support memory".into());
+            }
+            if !previous.contains(&p) {
+                memory.push((p, [INITIAL; 2]));
+            }
+        }
+    }
     // At an allocation boundary a spike may have omitted destinations.
     // Discard the whole attempt, including all learning. A wider silent
     // margin is the only change. No guessed completion enters the network.
     let mut margin = 1;
     loop {
         let field = Field::new(&study, &memory, margin)?;
-        match attempt(&study, files, &memory, field) {
+        match attempt(&study, files, &memory, &centers, field) {
             Err(e) if e.is::<EdgeReached>() => margin *= 2,
             other => return other,
         }
@@ -416,13 +469,19 @@ fn attempt(
     study: &Study,
     files: &Files,
     memory: &[(usize, [f32; 2])],
+    centers: &[(usize, [f32; 2])],
     field: Field,
 ) -> Result<Value> {
     let mut sim = graph::build(&field, &study.settings)?;
-    if !memory.is_empty() {
-        let mut changes = Vec::with_capacity(2 * memory.len());
-        for &(p, pair) in memory {
-            let first = 2 * ((field.offsets[&p] - FIRST) / BANK);
+    let count = 2 * field.pixels.len();
+    let last = sim.network().synapse_count() - count;
+    for (offset, rows) in [(0, memory), (last, centers)] {
+        if rows.is_empty() {
+            continue;
+        }
+        let mut changes = Vec::with_capacity(2 * rows.len());
+        for &(p, pair) in rows {
+            let first = offset + 2 * ((field.offsets[&p] - FIRST) / BANK);
             for (j, w) in pair.into_iter().enumerate() {
                 changes.push((SynapseId((first + j) as u64), Weight::new(w)?));
             }
@@ -440,16 +499,20 @@ fn attempt(
         .as_ref()
         .map(|s| test_contacts(&mut sim, &field, s))
         .transpose()?;
-    let mut weights = Vec::new();
-    for j in 0..2 * field.pixels.len() {
-        weights.push(
-            sim.network()
-                .synapse(SynapseId(j as u64))
-                .ok_or("missing predictor")?
-                .weight()
-                .get(),
-        );
-    }
+    let read = |offset: usize| -> Result<Vec<f32>> {
+        (offset..offset + count)
+            .map(|id| {
+                Ok(sim
+                    .network()
+                    .synapse(SynapseId(id as u64))
+                    .ok_or("missing sensory contact")?
+                    .weight()
+                    .get())
+            })
+            .collect()
+    };
+    let weights = read(0)?;
+    let central = study.settings.support.map(|_| read(last)).transpose()?;
     let mut tests = Vec::new();
     for p in &study.tests {
         let mut copy = sim.diagnostic_fork()?;
@@ -463,25 +526,38 @@ fn attempt(
         )?);
     }
     if files.save.is_some() {
-        let memory = field
-            .pixels
-            .iter()
-            .zip(weights.as_chunks::<2>().0)
-            .filter_map(|(&p, &w)| (w != [INITIAL; 2]).then_some((p, w)))
-            .collect();
-        files.write(
-            TAG,
-            &Snapshot {
-                dimensions: [study.width, study.height],
-                settings: serde_json::to_vec(&study.settings)?,
-                memory,
-            },
-        )?;
+        let changed_pairs = |values: &[f32], initial| {
+            field
+                .pixels
+                .iter()
+                .zip(values.as_chunks::<2>().0)
+                .filter_map(|(&p, &w)| (w != [initial; 2]).then_some((p, w)))
+                .collect()
+        };
+        let predictor = Snapshot {
+            dimensions: [study.width, study.height],
+            settings: serde_json::to_vec(&study.settings)?,
+            memory: changed_pairs(&weights, INITIAL),
+        };
+        if let (Some(s), Some(w)) = (study.settings.support, central.as_ref()) {
+            files.write(
+                SUPPORT_TAG,
+                &Extended {
+                    predictor,
+                    centers: changed_pairs(w, s.center),
+                },
+            )?;
+        } else {
+            files.write(TAG, &predictor)?;
+        }
     }
     let mut out = json!({"settings":study.settings,"pixels":field.pixels,"cells":sim.network().neuron_count(),
         "contacts":sim.network().synapse_count(),"weights":weights,"exposure":exposure,"tests":tests});
     if let Some(n) = changed {
         out["recurrent_contacts"] = json!(n);
+    }
+    if let Some(values) = central {
+        out["centers"] = json!(values);
     }
     Ok(out)
 }

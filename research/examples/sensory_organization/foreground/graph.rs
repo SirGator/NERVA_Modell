@@ -67,8 +67,8 @@ pub(super) fn build(field: &Field, cfg: &Settings) -> Result<Brain> {
         };
         cell(&mut net, field, p, threshold, negative)?;
     }
-    // A common visual onset precedes the measured signed change. Only
-    // these two contacts per pixel can learn from the temporal pairing.
+    // A common visual onset precedes the measured signed change. These
+    // two contacts per pixel learn from the onset and local prediction.
     for &base in field.offsets.values() {
         for j in 0..2 {
             let delay = if cfg.onset.is_some() { 80 } else { 100 };
@@ -145,6 +145,9 @@ pub(super) fn build(field: &Field, cfg: &Settings) -> Result<Brain> {
             let stop = if cfg.spread.is_some() { 301 } else { 400 };
             connect(&mut net, 1, base + RESIDUAL + sign, 3., stop, false)?;
         }
+    }
+    if let Some(cfg_support) = &cfg.support {
+        cfg_support.wire(&mut net, field, cfg.rate > 0.)?;
     }
     let learn = LearningConfig {
         enabled: true,

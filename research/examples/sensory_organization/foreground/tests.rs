@@ -234,7 +234,7 @@ fn reaching_the_boundary_restarts_from_the_same_initial_weights() -> Result<()> 
                     "spread":{"strength":0.049,"probe":0.049,"delay":30},
                     "direct":0.7,"neighbor":0.0,"feedback":"subtract"}});
     let job: Study = serde_json::from_value(item.clone())?;
-    let trial = |r| attempt(&job, &Files::default(), &[], Field::new(&job, &[], r)?);
+    let trial = |r| attempt(&job, &Files::default(), &[], &[], Field::new(&job, &[], r)?);
     assert!(trial(1).unwrap_err().is::<EdgeReached>());
     assert_eq!(trial(2)?, run(serde_json::from_value(item)?)?);
     Ok(())
@@ -309,6 +309,92 @@ fn retinal_measurement_keeps_the_same_signed_residual_learning_and_spikes() -> R
     }
     job["settings"]["spatial"] = json!("unknown");
     assert!(serde_json::from_value::<Study>(job).is_err());
+    Ok(())
+}
+
+#[test]
+fn local_support_uses_two_neural_layers_and_preserves_contrast_sign() -> Result<()> {
+    let dot = |p: usize| json!([p, [255, 255, 255]]);
+    let off = |p: usize| json!([p, [-255, -255, -255]]);
+    let mut study = sample(false);
+    study["width"] = json!(12);
+    study["height"] = json!(8);
+    study["exposure"] = json!([]);
+    study["settings"]["support"] =
+        json!({"center":0.88,"lateral":0.08,"restore":true,"learn":false});
+    study["tests"] = json!([
+        [dot(26), dot(27), dot(28), dot(60), off(81), off(82)],
+        [dot(26), dot(27)],
+        [dot(26), dot(27), off(28)],
+        [off(26), off(27), off(28)],
+        [dot(23), dot(24), dot(25)],
+        []
+    ]);
+    let full = run(serde_json::from_value(study.clone())?)?;
+    assert_eq!(
+        full["tests"][0]["signal"],
+        json!([27, 28, 29, 61, -82, -83])
+    );
+    assert_eq!(full["tests"][0]["supported"], json!([27, 28, 29]));
+    assert_eq!(full["tests"][3]["supported"], json!([-27, -28, -29]));
+    for i in [1, 2, 4, 5] {
+        assert_eq!(full["tests"][i]["supported"], json!([]));
+        assert_eq!(full["tests"][i]["cue"], json!([]));
+    }
+    study["settings"]["support"]["restore"] = json!(false);
+    let core = run(serde_json::from_value(study.clone())?)?;
+    assert_eq!(core["tests"][0]["supported"], json!([28]));
+    assert_eq!(core["cells"], full["cells"]);
+    assert_eq!(core["contacts"], full["contacts"]);
+    study["settings"]["support"]["lateral"] = json!(0.2);
+    assert!(run(serde_json::from_value(study)?).is_err());
+    Ok(())
+}
+
+#[test]
+fn learned_local_support_survives_reload_across_different_sparse_fields() -> Result<()> {
+    let path = crate::state::scratch("support");
+    let save = Files {
+        load: None,
+        save: Some(path.clone()),
+    };
+    let load = Files {
+        load: Some(path.clone()),
+        save: None,
+    };
+    let mut job = sample(false);
+    job["width"] = json!(12);
+    job["height"] = json!(8);
+    job["settings"]["feedback"] = json!("cut");
+    job["settings"]["support"] = json!({"center":0.88,"lateral":0.08,"restore":true,"learn":true});
+    job["exposure"] = json!([[
+        [26, [255, 255, 255]],
+        [27, [255, 255, 255]],
+        [28, [255, 255, 255]]
+    ]]);
+    job["tests"] = json!([]);
+    evaluate(serde_json::from_value(job.clone())?, &save)?;
+    let data: Extended = load.read(SUPPORT_TAG)?.unwrap();
+    assert_eq!(data.centers.len(), 1);
+    assert_eq!(data.centers[0].0, 27);
+    assert!(data.centers[0].1[0] > 0.92);
+    assert_eq!(data.centers[0].1[1], 0.88);
+    job["tests"] = json!([
+        [[27, [255, 255, 255]], [28, [255, 255, 255]]],
+        [[0, [255, 255, 255]], [1, [255, 255, 255]]],
+        []
+    ]);
+    let full = run(serde_json::from_value(job.clone())?)?;
+    job["exposure"] = json!([]);
+    let restored = evaluate(serde_json::from_value(job.clone())?, &load)?;
+    for k in ["centers", "weights", "tests"] {
+        assert_eq!(restored[k], full[k]);
+    }
+    assert_eq!(restored["tests"][0]["supported"], json!([28, 29]));
+    assert_eq!(restored["tests"][1]["supported"], json!([]));
+    job["settings"]["support"]["learn"] = json!(false);
+    assert!(evaluate(serde_json::from_value(job)?, &load).is_err());
+    std::fs::remove_file(path)?;
     Ok(())
 }
 
