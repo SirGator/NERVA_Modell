@@ -19,6 +19,7 @@ Die erste Messung bestimmt, welche Unterschiede den Graphen erreichen.
 [Visuelle Fragen zur ersten und zweiten Position](position.md) ·
 [Abstände zwischen Frage und Bildern](lead_time.md) ·
 [Handlung und Schweigen bei fehlenden Zeichen](selection.md) ·
+[Wechsel beider Fragebilder auf 36 neuen Starts](conditioned.md) ·
 [Lokale Entwicklung](local_development.md) ·
 [Gepaarte Kontaktgruppen](matched.md) · [Gewichtsänderungen auf einzelnen Wegen](pathways.md) ·
 [Wirkung der Lernrichtung auf 40 Starts](path_confirmation.md) ·
