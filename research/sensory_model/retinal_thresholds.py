@@ -105,7 +105,22 @@ if __name__ == "__main__":
     p.add_argument("archive", type=Path)
     p.add_argument("estimates", type=Path)
     p.add_argument("output", type=Path)
+    p.add_argument(
+        "--dual-pilot",
+        action="store_true",
+        help="use the seven paired starts and twelve two-field projections",
+    )
     a = p.parse_args()
-    x = estimate(records(a.archive), read(a.estimates))
+    if a.dual_pilot:
+        from . import dual_pilot
+
+        x = estimate(
+            records(a.archive),
+            read(a.estimates),
+            layouts=dual_pilot.designs(),
+            seeds=dual_pilot.SEEDS,
+        )
+    else:
+        x = estimate(records(a.archive), read(a.estimates))
     print(x["selected"])
     write(a.output, x)

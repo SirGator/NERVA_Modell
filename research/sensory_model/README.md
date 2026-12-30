@@ -74,6 +74,11 @@ der lokalen Messung um 9,84 und 21,31 Prozentpunkte. Im
 unter der Auslöseschwelle. Die Senkung der Schwelle hilft beim k
 und löst häufiger Bewegungen für ungeübte Zeichen aus.
 
+Mit [zwei Bildfeldern](dual_transfer.md) teilen sich verschiedene
+Messungen dieselben 4.096 lernenden Motorverbindungen. Beim fetten m
+gelingen so 448 zuvor verfehlte Entscheidungen. Der Gewinn hängt
+von der Zeichengruppe ab.
+
 ## Direkt ausprobieren
 
 Neben `NERVA_Modell` muss der Ordner `NERVA` mit dem Framework liegen.

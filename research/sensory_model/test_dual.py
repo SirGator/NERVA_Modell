@@ -13,6 +13,7 @@ from sensory_organization.temporal import (
 )
 from sensory_organization.visual_routes import routes
 
+from . import dual_transfer
 from .budget_replay import FLOOR, project, verify
 from .dual_pilot import ROUTING, SEEDS, designs, eye
 from .model import executable
@@ -21,6 +22,29 @@ from .selectivity import request
 
 
 class Projections(TestCase):
+    def test_held_out_groups_and_identical_primary_measurement(self):
+        study = dual_transfer
+        self.assertEqual(len(set(study.SEEDS)), 98)
+        self.assertTrue(set(SEEDS).isdisjoint(study.SEEDS))
+        with self.assertRaises(ValueError):
+            study.lesson(SEEDS[0], {})
+        for n in (31101, 31200, 31240):
+            conditions = study.designs()
+            banks = {k: study.eye(study.lesson(n, v)) for k, v in conditions.items()}
+            self.assertEqual(banks["flipped"], banks["selected"])
+            self.assertNotEqual(banks["clone"], banks["selected"])
+            for k, v in banks["clone"].items():
+                self.assertEqual(
+                    tuple(i for i in v if i < 128), tuple(i - 128 for i in v if i >= 128)
+                )
+                self.assertEqual(
+                    tuple(i for i in v if i < 128),
+                    tuple(i for i in banks["selected"][k] if i < 128),
+                )
+            self.assertEqual(
+                conditions["selected"]["config"]["dual"], {"reverse": True, "routing": "segregated"}
+            )
+
     def test_complementary_contacts_and_global_reversal(self):
         maps = set()
         for name in ROUTING:
