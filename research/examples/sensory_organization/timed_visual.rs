@@ -9,6 +9,7 @@ mod onset;
 mod regulator;
 #[cfg(test)]
 mod tests;
+mod thresholds;
 
 use crate::{
     Lesson, Probe, Result,
@@ -194,6 +195,8 @@ pub(super) struct Study {
     probes: Vec<Probe>,
     // Applied only to a disposable copy after the final lesson.
     retrieval: Option<budget::Caps>,
+    // Independent diagnostic copies. Only base firing thresholds can differ.
+    threshold_probes: Option<Vec<thresholds::Shift>>,
     // Diagnostic only. Donor and recipient share every visual stimulus.
     exchange: Option<exchange::Plan>,
     // Absolute completed lesson counts before the terminal measurement.
@@ -466,6 +469,9 @@ fn practice(
 }
 
 pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
+    if let Some(shifts) = &study.threshold_probes {
+        thresholds::validate(shifts, &study)?;
+    }
     if study.probes.is_empty() && files.save.is_none() {
         return Err("empty visual test".into());
     }
@@ -550,6 +556,16 @@ pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
         &state.sim
     };
     let tests = test_panel(test_state, state.step, &study.probes)?;
+    if let Some(shifts) = &study.threshold_probes {
+        let readings = shifts
+            .iter()
+            .map(|s| s.measure(&state.sim, state.step, &study.probes))
+            .collect::<Result<Vec<_>>>()?;
+        extra.insert(
+            "threshold_probes".to_string(),
+            serde_json::to_value(readings)?,
+        );
+    }
     files.write(TAG, &state)?;
     let mut out = json!({"seed":study.seed,"timed_visual":study.timed_visual,"cells":state.sim.network().neuron_count(),
           "contacts":state.sim.network().synapse_count(),"training":training,"tests":tests,"weights":weights});

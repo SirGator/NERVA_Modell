@@ -8,6 +8,58 @@ fn regulated() -> Value {
            "veto":1.2,"primer":2.4,"collateral":4.5,"delay":50,"opposite":true,"learn":true}})
 }
 
+#[test]
+fn threshold_copies_have_no_effect_on_training_or_each_other() -> Result<()> {
+    let q: Vec<_> = (0..24).collect();
+    let image: Vec<_> = (24..48).collect();
+    let trial = json!({"cue":q,"frames":[{"at":2400,"cue":image}]});
+    let mut study = json!({"seed":13,"timed_visual":regulated(),
+        "lessons":[{"cue":q,"frames":[{"at":2400,"cue":image}],"effect":1}],
+        "probes":[trial,{"cue":[]}],"observe":[0]});
+    let reference = run(serde_json::from_value(study.clone())?)?;
+    let baseline = json!({"gate":0.0,"prediction":0.0});
+    let shift = json!({"gate":0.46,"prediction":0.61});
+    study["threshold_probes"] = json!([baseline, shift, baseline]);
+    let mut actual = run(serde_json::from_value(study.clone())?)?;
+    let diagnostics = actual
+        .as_object_mut()
+        .unwrap()
+        .remove("threshold_probes")
+        .unwrap();
+    assert_eq!(actual, reference);
+    assert_eq!(diagnostics[0], diagnostics[2]);
+    assert_eq!(diagnostics[0]["tests"], reference["tests"]);
+    for (i, d) in diagnostics.as_array().unwrap().iter().enumerate() {
+        assert_eq!(d["step"], 1);
+        assert_eq!(d["unchanged_contacts"], reference["contacts"]);
+        assert_eq!(d["tests"][1]["spikes"], json!([]));
+        for j in 0..64 {
+            let value = d["levels"][j].as_f64().unwrap();
+            let old = diagnostics[0]["levels"][j].as_f64().unwrap();
+            let adjustment = if i != 1 {
+                0.
+            } else if j < 32 {
+                0.46
+            } else {
+                0.61
+            };
+            assert!((value - old - adjustment).abs() < 2e-7);
+        }
+    }
+    for values in [
+        json!([]),
+        json!([{"gate":-2.0,"prediction":0.0}]),
+        json!([{"gate":0.0,"prediction":-0.8}]),
+    ] {
+        study["threshold_probes"] = values;
+        assert!(run(serde_json::from_value(study.clone())?).is_err());
+    }
+    study["threshold_probes"] = json!([baseline]);
+    study["retrieval"] = json!({"question":1.3});
+    assert!(run(serde_json::from_value(study.clone())?).is_err());
+    Ok(())
+}
+
 fn clocked() -> Value {
     let mut cfg = regulated();
     cfg["clock"] =

@@ -101,6 +101,7 @@ def pack(record):
     # repeated field activity, without duplicating an integer timestamp per spike.
     phases = [record["training"], record["tests"]]
     phases.extend(entry["tests"] for entry in record.get("trajectory", []))
+    phases.extend(entry["tests"] for entry in record.get("threshold_probes", []))
     for phase in phases:
         for t in phase:
             observed = defaultdict(int)
