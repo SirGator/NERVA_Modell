@@ -15,6 +15,7 @@ from sensory_organization.competition import gated
 from sensory_organization.temporal import choose, inspect, pack, readout
 from sensory_organization.trials import encode
 
+from . import question_cap as cap_probe
 from .fragments import challenge
 from .questions import PROFILES
 from .questions import configure as configure_questions
@@ -620,14 +621,22 @@ class Model:
             publish(work, folder, json.loads((self.folder / META).read_bytes()))
         return Model.load(folder, self.binary), counts
 
-    def predict(self, items, *, timing_test=None, show_timing=False, shift=None, timing_probe=None):
+    def predict(
+        self,
+        items,
+        *,
+        timing_test=None,
+        show_timing=False,
+        shift=None,
+        timing_probe=None,
+        question_cap=None,
+    ):
         if show_timing and not self.buffered:
             raise ValueError("Für die Zeitmessung ist ein Modell mit Zeitregion erforderlich.")
+        if sum(v is not None for v in (timing_probe, shift, question_cap)) > 1:
+            raise ValueError("Je Messkopie nur einen Abrufeingriff wählen.")
         if timing_probe is not None and (
-            self.timing_tissue is None
-            or timing_probe not in PROBES
-            or self.selective
-            or shift is not None
+            self.timing_tissue is None or timing_probe not in PROBES or self.selective
         ):
             raise ValueError(
                 "Die Gewichtsprobe braucht --timing-parts ohne weitere Abrufeingriffe."
@@ -640,49 +649,50 @@ class Model:
         request = self._selection([], probes)
         if shift is not None:
             shift.apply(request)
-        result = compute(self.binary, "--timed-visual", request, load=self.folder / VISUAL)
-        record = pack(result)
-        check_probe(record, None)
-        patterns = inspect(request, record)
-        outputs = [decode(cells, request["timed_visual"]) for cells in patterns[:-1]]
-        if show_timing:
-            for output, trial in zip(outputs, record["tests"][:-1], strict=True):
-                output["timing"] = timing(trial, tissue=self.timing_tissue is not None)
-        if timing_probe is not None:
+        if question_cap is not None:
+            job = cap_probe.request(request, question_cap)
+        elif timing_probe is not None:
             job = request | {"timing_probe": timing_probe}
-            other = pack(compute(self.binary, "--timed-visual", job, load=self.folder / VISUAL))
+        else:
+            job = None
+
+        def run(task):
+            return pack(compute(self.binary, "--timed-visual", task, load=self.folder / VISUAL))
+
+        def read_answers(task, response):
+            patterns = inspect(task, response)
+            outputs = [decode(cells, task["timed_visual"]) for cells in patterns[:-1]]
+            if show_timing:
+                for output, trial in zip(outputs, response["tests"][:-1], strict=True):
+                    output["timing"] = timing(trial, tissue=self.timing_tissue is not None)
+            return outputs
+
+        record = run(request)
+        check_probe(record, None)
+        outputs = read_answers(request, record)
+        if shift is not None:
+            probe = shift.check(record)
+            info = {k: probe[k] for k in ("step", "shift", "unchanged_contacts")}
+            answers = read_answers(request, record | {"tests": probe["tests"]})
+        elif job is not None:
+            other = run(job)
             check_probe(other, timing_probe)
-            if other["weights"] != record["weights"] or (
-                timing_probe == "unchanged" and other["tests"] != record["tests"]
-            ):
-                raise ValueError("Abweichender Ausgangsstand der Zeitregion.")
-            patterns = inspect(job, other)
-            details = other["timing_probe"]
-            for output, pattern, trial in zip(
-                outputs, patterns[:-1], other["tests"][:-1], strict=True
-            ):
-                answer = decode(pattern, job["timed_visual"])
-                if show_timing:
-                    answer["timing"] = timing(trial, tissue=True)
-                output["probe"] = {
+            if question_cap is not None:
+                info = cap_probe.verify(record, other, question_cap)
+            else:
+                if other["weights"] != record["weights"] or (
+                    timing_probe == "unchanged" and other["tests"] != record["tests"]
+                ):
+                    raise ValueError("Abweichender Ausgangsstand der Zeitregion.")
+                details = other["timing_probe"]
+                info = {
                     "step": details["step"],
                     "plan": details["plan"],
                     "changed": dict(zip(("input", "inner"), details["changed"], strict=True)),
-                    "answer": answer,
                 }
-        if shift is not None:
-            probe = shift.check(record)
-            changed = inspect(request, record | {"tests": probe["tests"]})
-            for output, pattern, trial in zip(
-                outputs, changed[:-1], probe["tests"][:-1], strict=True
-            ):
-                answer = decode(pattern, request["timed_visual"])
-                if show_timing:
-                    answer["timing"] = timing(trial, tissue=self.timing_tissue is not None)
-                output["probe"] = {
-                    "step": probe["step"],
-                    "shift": probe["shift"],
-                    "unchanged_contacts": probe["unchanged_contacts"],
-                    "answer": answer,
-                }
+            answers = read_answers(job, other)
+        else:
+            return outputs
+        for output, answer in zip(outputs, answers, strict=True):
+            output["probe"] = info | {"answer": answer}
         return outputs

@@ -16,7 +16,7 @@ from .thresholds import Shift
 DEFAULT_SHIFT = Shift(prediction=0.55)
 
 
-def effects(a, b):
+def effects(a, b, step="probe"):
     """Match the same pair and view across both histories before counting returns."""
     out = {
         k: {m: [] for m in METRICS}
@@ -28,10 +28,10 @@ def effects(a, b):
             b["initial"]["first"][metric],
             a["before"]["first"][metric],
             b["before"]["first"][metric],
-            a["probe"]["first"][metric],
-            b["probe"]["first"][metric],
-            a["probe"]["second"][metric],
-            b["probe"]["second"][metric],
+            a[step]["first"][metric],
+            b[step]["first"][metric],
+            a[step]["second"][metric],
+            b[step]["second"][metric],
             strict=True,
         ):
             start = ia and ib
@@ -46,6 +46,22 @@ def effects(a, b):
     return out
 
 
+def overlap(shifted, capped):
+    """Partition all cases by success in the two separate retrieval trials."""
+    data = {
+        name: {metric: [] for metric in METRICS}
+        for name in ("shift_only", "cap_only", "shared", "neither")
+    }
+    for metric in METRICS:
+        for left, right in zip(
+            shifted["returned"][metric], capped["returned"][metric], strict=True
+        ):
+            category = (("neither", "cap_only"), ("shift_only", "shared"))[left][right]
+            for name, group in data.items():
+                group[metric].append(name == category)
+    return data
+
+
 def evaluate(
     binary,
     seed,
@@ -56,6 +72,7 @@ def evaluate(
     motion="000",
     regional=False,
     shift=DEFAULT_SHIFT,
+    question_cap=None,
 ):
     if questions not in PAIRS[1:] or (view is not None and view not in NOVEL):
         raise ValueError("Für die Gegenprobe ein zweites Fragepaar und eine neue Ansicht wählen.")
@@ -69,6 +86,8 @@ def evaluate(
     with TemporaryDirectory() as tmp, reuse_frozen_batches():
         for opposite, name in enumerate(("previous", "opposite")):
             answers = {"initial": [], "before": [], "probe": []}
+            if question_cap is not None:
+                answers["cap"] = []
             for w in (0, 1):
                 folder = Path(tmp) / name / str(w)
                 initial = Model.fit(
@@ -89,7 +108,16 @@ def evaluate(
                     if measure["step"] != 288 or measure["unchanged_contacts"] != 20192:
                         raise ValueError("Falscher Stand der Gegenprobe.")
                     c.append(measure["answer"])
-                for key, rows in zip(answers, (a, b, c), strict=True):
+                samples = {"initial": a, "before": b, "probe": c}
+                if question_cap is not None:
+                    d = trained.predict(inputs, question_cap=question_cap)
+                    limited = [r.pop("probe") for r in d]
+                    if d != b or any(z["step"] != 288 for z in limited):
+                        raise ValueError(
+                            "Die Messkopien gehen von unterschiedlichen Zuständen aus."
+                        )
+                    samples["cap"] = [z["answer"] for z in limited]
+                for key, rows in samples.items():
                     if rows[-1]["state"] != "silent" or rows[-1]["electrodes"]:
                         raise ValueError("Aktivität ohne Bildreiz.")
                     answers[key].append(rows[:-1])
@@ -102,7 +130,16 @@ def evaluate(
                     measured["first"] = score(labels, rows[::-1], seed, by_view)["first"]
                 states[name][step] = measured
     checks = effects(states["previous"], states["opposite"])
+    extra = {}
+    if question_cap is not None:
+        capped = effects(states["previous"], states["opposite"], "cap")
+        extra = {
+            "question_cap": question_cap,
+            "cap_comparisons": describe(capped, views),
+            "overlap": describe(overlap(checks, capped), views),
+        }
     return {
+        **extra,
         "seed": seed,
         "views": list(views),
         "questions": ["wg", questions],

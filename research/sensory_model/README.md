@@ -65,6 +65,10 @@ Auf [24 neuen Starts](question_shift_confirmation.md) bestehen
 225 von 864 Fällen und 112 von 432 Übertragungen die Gegenprobe.
 Die neue Regel bleibt dabei in keinem Fall in beiden
 Vorgeschichten gleichzeitig verfügbar.
+Mit [`recall --question-cap 1.3`](question_cap.md) lassen sich
+beide Eingriffe an denselben RGB-Bildern und Lernständen
+getrennt prüfen. Die Ausgabe zeigt auch, in welchen Fällen
+beide oder nur einer der Eingriffe hilft.
 
 Beim [Wiederlernen nach Gegenübungen](reacquisition.md) hilft
 die frühere Erfahrung gegenüber derselben Gegenübung ohne

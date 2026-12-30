@@ -46,6 +46,9 @@ Mit `--questions fu` lässt sich die zweite Zuordnung der
 [offenen Suche](question_shift.md) wiederholen. Die Option
 `--view bold` beschränkt die Auswertung auf eine Ansicht.
 Für die unveränderte Kopie `--prediction-shift 0` angeben.
+Mit [`--question-cap 1.3`](question_cap.md) lässt sich eine
+weitere Kopie am gleichen Lernstand mit einer Gewichtsgrenze
+statt der geänderten Schwellen prüfen.
 
 ## Ein einzelnes Bild an den gespeicherten Ständen prüfen
 

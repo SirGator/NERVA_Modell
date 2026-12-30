@@ -10,7 +10,7 @@ von 10 % und 16 Starts sind erreicht.
 
 [Vorserie](question_access.md) · [Versuch](question_recall.py) ·
 [Archiv](results/question-recall.jsonl.xz) · [Fallmasken](results/question-recall-estimates.json.gz) ·
-[Nachrechnung](audit_question_recall.py)
+[Nachrechnung](audit_question_recall.py) · [Am gespeicherten Modell ausprobieren](question_cap.md)
 
 ![Rückkehrfälle mit und ohne Gegenprobe nach Ansicht und Start](../sensory_organization/figures/question-recall.svg)
 

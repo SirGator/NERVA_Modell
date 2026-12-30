@@ -253,6 +253,16 @@ def setup():
         choices=PROBES,
         help="Gelernte Gewichte der Zeitregion auf einer Kopie verschieben, mitteln oder auf Anfangswerte setzen",
     )
+    predict.add_argument(
+        "--question-cap",
+        type=float,
+        help="Gewichtssumme pro Frageelektrode auf einer Messkopie begrenzen",
+    )
+    test.add_argument(
+        "--question-cap",
+        type=float,
+        help="Zusätzlich zur Schwellenprobe eine eigene Kopie mit begrenzten Fragegewichten prüfen, z. B. 1.3",
+    )
     for cmd in (predict, resume):
         cmd.add_argument("model", type=Path)
         cmd.add_argument(
@@ -318,6 +328,7 @@ def execute(args):
             motion=args.motion,
             regional=args.regional,
             shift=Shift(args.gate_shift, args.prediction_shift),
+            question_cap=args.question_cap,
         )
     timing_tissue = tissue(args) if args.action in ("train", "memory", "demo") else None
     if args.action == "lessons":
@@ -473,6 +484,7 @@ def execute(args):
             show_timing=args.show_timing,
             shift=shift,
             timing_probe=args.timing_probe,
+            question_cap=args.question_cap,
         )
     updated = Model.fit(args.binary, args.output, model.seed, items, [], parent=model)
     return {
