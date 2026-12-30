@@ -23,7 +23,7 @@ def fires(response):
     return scores.most_common(1)[0][0]
 
 
-def recount(raw):
+def recount(raw, required=None):
     outcomes = defaultdict(Counter)
     found = set()
     for trial in raw:
@@ -76,13 +76,14 @@ def recount(raw):
                     stats[("missed", "gained", "lost", "kept")[right[1] * 2 + right[2]]] += 1
                 else:
                     stats["new"] += right[2]
-    required = {
-        (prefix + name, order, s)
-        for prefix in ("", "frozen-")
-        for name in ARMS
-        for order in ("ab", "ba")
-        for s in range(29100, 29148)
-    }
+    if required is None:
+        required = {
+            (prefix + name, order, s)
+            for prefix in ("", "frozen-")
+            for name in ARMS
+            for order in ("ab", "ba")
+            for s in range(29100, 29148)
+        }
     if found != required:
         raise ValueError("unexpected cohort")
     return outcomes
@@ -130,6 +131,10 @@ if __name__ == "__main__":
     print(
         compare(
             json.loads(gzip.decompress(args.archive.read_bytes())),
-            json.loads(args.estimates.read_bytes()),
+            json.loads(
+                gzip.decompress(args.estimates.read_bytes())
+                if args.estimates.suffix == ".gz"
+                else args.estimates.read_bytes()
+            ),
         )
     )
