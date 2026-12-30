@@ -118,7 +118,7 @@ def update(w, pre, post, rate, dt):
     return len(i) * len(j)
 
 
-def route(settings, decay, eyes, burst, demo, support, feedback=None):
+def route(settings, decay, eyes, burst, demo, support, feedback=None, *, gate_shift=0):
     times = settings["paths"]
     if times != [2400, 3600]:
         raise ValueError("visual replay requires the two original path times")
@@ -148,7 +148,7 @@ def route(settings, decay, eyes, burst, demo, support, feedback=None):
         span = np.float32(c["span"])
         offset = span * np.arange(8, dtype=np.float32) / 7 - np.float32(0.5) * span
         threshold = threshold + np.tile(offset, 4)
-    return crossing(pulses, threshold, settings["integration"])
+    return crossing(pulses, threshold + np.float32(gate_shift), settings["integration"])
 
 
 def relay(settings, decay, eyes, gates):
@@ -268,7 +268,17 @@ def prediction_crossings(
 
 
 def compare(
-    cfg, arrivals, actual, decay, n, add, *, probe_charge=None, initial=None, snapshots=None
+    cfg,
+    arrivals,
+    actual,
+    decay,
+    n,
+    add,
+    *,
+    probe_charge=None,
+    initial=None,
+    snapshots=None,
+    prediction_shift=0,
 ):
     total = len(arrivals[7301])
     reg = cfg["regulator"]
@@ -291,6 +301,7 @@ def compare(
             )
     low, high = map(np.float32, (reg["low"], reg["high"]))
     threshold = np.tile(low + (high - low) * np.arange(8, dtype=np.float32) / 7, 4)
+    threshold += np.float32(prediction_shift)
     shifts = {}
     predicted = prediction_crossings(
         arrivals, threshold, n, probe_charge=probe_charge, initial=initial, snapshots=snapshots
@@ -356,7 +367,7 @@ def practice(result, actual, decay, eye, observed, add):
     return support, feedback, response, changes
 
 
-def replay(result, learning=practice):
+def replay(result, learning=practice, *, gate_shift=0):
     cfg = result["timed_visual"]
     region = "regulator" in cfg
     size = 675 if region else 640
@@ -392,7 +403,7 @@ def replay(result, learning=practice):
     support, feedback, response, changes = learning(result, actual, decay, eye, observed, add)
     if not np.array_equal(changes, [x["changes"] for x in result["training"] + result["tests"]]):
         raise ValueError("unexpected number of synaptic updates")
-    gates = route(cfg, decay, eye, burst, demo, support, feedback)
+    gates = route(cfg, decay, eye, burst, demo, support, feedback, gate_shift=gate_shift)
     for t, x in gates.items():
         add(t, 192, x)
     images = relay(cfg, decay, eye, gates)

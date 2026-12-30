@@ -102,7 +102,14 @@ def identical(arrays, published, *, exact=False):
 
 
 def reconstruction(
-    active_until, probe_charge=None, exchange=None, *, checkpoints=None, charges=None, frozen=None
+    active_until,
+    probe_charge=None,
+    exchange=None,
+    *,
+    checkpoints=None,
+    charges=None,
+    frozen=None,
+    prediction_shift=0,
 ):
     def learn(result, actual, decay, eye, observed, add):
         cfg = result["timed_visual"]
@@ -217,6 +224,7 @@ def reconstruction(
             probe_charge=probe_charge,
             snapshots=charges,
             initial=frozen,
+            prediction_shift=prediction_shift,
         )
         return support, feedback, motor, changes
 
@@ -233,12 +241,27 @@ def verify(result, active_until=None, *, probe_charge=None, exchange=None):
     return counts
 
 
-def verify_series(result, *, exchange=None, retrieval=None):
+def threshold_levels(cfg, shift):
+    """Rebuild the rounded thresholds in the original order of operations."""
+    reg = cfg["regulator"]
+    rank = np.tile(np.arange(8, dtype=np.float32), 4)
+    span = np.float32(cfg["competition"]["span"])
+    gate = np.float32(cfg["threshold"]) + (rank * span / 7 - span / 2)
+    low, high = map(np.float32, (reg["low"], reg["high"]))
+    prediction = low + (high - low) * rank / 7
+    return np.concatenate(
+        (gate + np.float32(shift["gate"]), prediction + np.float32(shift["prediction"]))
+    )
+
+
+def verify_series(result, *, exchange=None, retrieval=None, shifts=None):
     """Reconstruct training once and fork each panel at the exact measured contact state."""
     if (
         ("retrieval" in result) != (retrieval is not None)
         or (retrieval is not None and result["retrieval"]["caps"] != retrieval)
         or result.get("exchange") != exchange
+        or ("threshold_probes" in result) != (shifts is not None)
+        or (shifts is not None and (not shifts or exchange or retrieval))
     ):
         raise ValueError("unapproved change of contacts")
     steps = [row["step"] for row in result["trajectory"]]
@@ -246,8 +269,12 @@ def verify_series(result, *, exchange=None, retrieval=None):
         raise ValueError("invalid intermediate boundaries")
     checkpoints = dict(zip(steps, result["trajectory"], strict=True))
     charges = {k: {} for k in steps}
+    final = {} if shifts else None
     counts = replay(
-        result, reconstruction(None, exchange=exchange, checkpoints=checkpoints, charges=charges)
+        result,
+        reconstruction(
+            None, probe_charge=final, exchange=exchange, checkpoints=checkpoints, charges=charges
+        ),
     )
     counts["boundaries"] = len(result["boundaries"])
     counts["panels"] = len(steps) + 1
@@ -259,4 +286,28 @@ def verify_series(result, *, exchange=None, retrieval=None):
     for step, reading in checkpoints.items():
         view = cfg | reading | {"training": []}
         counts.update(replay(view, reconstruction(None, frozen=charges[step])))
+    if shifts:
+        for expected, reading in zip(shifts, result["threshold_probes"], strict=True):
+            limits = threshold_levels(cfg["timed_visual"], expected)
+            if (
+                reading["step"] != len(result["training"])
+                or reading["unchanged_contacts"] != result["contacts"]
+                or set(reading["shift"]) != {"gate", "prediction"}
+                or any(
+                    np.float32(reading["shift"][k]) != np.float32(v) for k, v in expected.items()
+                )
+                or not np.array_equal(limits, np.array(reading["levels"], dtype=np.float32))
+                or (not any(expected.values()) and result["tests"] != reading["tests"])
+            ):
+                raise ValueError("unexpected visual threshold or sham result")
+            view = cfg | {"training": [], "weights": result["weights"], "tests": reading["tests"]}
+            counts.update(
+                replay(
+                    view,
+                    reconstruction(None, frozen=final, prediction_shift=expected["prediction"]),
+                    gate_shift=expected["gate"],
+                )
+            )
+            counts["thresholds"] += 64
+            counts["panels"] += 1
     return counts

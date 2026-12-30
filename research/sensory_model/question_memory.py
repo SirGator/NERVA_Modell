@@ -105,6 +105,8 @@ def request(seed, w, spec):
     probes = [setup["probes"][i] for i in PANEL[:-1]]
     setup["probes"] = probes + [shift(item) for item in probes] + [setup["probes"][-1]]
     setup["observe"] = [96, 192]
+    if "threshold_probes" in spec:
+        setup["threshold_probes"] = spec["threshold_probes"]
     return setup
 
 
@@ -115,6 +117,8 @@ def check(n, spec, records):
         if row["request"] != digest(setup):
             raise ValueError("changed question support")
         r = row["response"]
+        if ("threshold_probes" in r) != ("threshold_probes" in setup):
+            raise ValueError("unexpected or missing threshold measurement")
         verify_limits(setup, r)
         states = {}
         for count, record in zip(setup["observe"], r["trajectory"], strict=True):
@@ -133,11 +137,7 @@ def capture(binary, seed, spec):
     return records
 
 
-def result(item):
-    d = item["description"]
-    n, spec = d["seed"], d["spec"]
-    recordings = item["records"]
-    histories = check(n, spec, recordings)
+def labels_by_step(n, spec, histories):
     ref = original(n, 0, spec)["probes"]
     labels = {}
     for step in histories[0]:
@@ -149,6 +149,14 @@ def result(item):
             ]
             moment[k] = measures(n, selected, ref, spec["config"])
         labels[str(step)] = moment
+    return labels
+
+
+def result(item):
+    d = item["description"]
+    n, spec = d["seed"], d["spec"]
+    recordings = item["records"]
+    labels = labels_by_step(n, spec, check(n, spec, recordings))
     _, a, b = groups(n, spec)
     dormant = a - b
     fields = sources(n, spec["config"].get("dual"))

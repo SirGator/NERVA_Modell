@@ -97,6 +97,7 @@ def reference(
     opposite=False,
     practice=None,
     dual=None,
+    shifts=None,
 ):
     keys, old, new = supports(seed, kind, bank, original=first, paired=dual is not None)
     paths = questions(seed, dual)
@@ -119,8 +120,10 @@ def reference(
     for r in outputs:
         if len(r["training"]) != end or [q["step"] for q in r["trajectory"]] != [96, 192]:
             raise ValueError("missing time point")
-        totals.update(verify_series(r, retrieval=retrieval))
-        states.append([*r["trajectory"], r])
+        totals.update(
+            verify_series(r, retrieval=retrieval, shifts=list(shifts.values()) if shifts else None)
+        )
+        states.append([*r["trajectory"], r, *r.get("threshold_probes", [])])
         for m, j in (("gate", 0), ("prediction", 2)):
             for i in old - new:
                 orig = r["trajectory"][0]["weights"][j][i % 128 :: 128]
@@ -132,7 +135,7 @@ def reference(
                     if secondary == (i >= 128)
                 )
     grid = {}
-    for t, *readings in zip(("96", "192", str(end)), *states, strict=True):
+    for t, *readings in zip(("96", "192", str(end), *(shifts or {})), *states, strict=True):
         if len(readings) != 2 or any(len(m["tests"]) != 313 for m in readings):
             raise ValueError("unbalanced task count")
         views = {}
