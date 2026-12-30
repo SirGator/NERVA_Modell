@@ -64,7 +64,10 @@ Bewegungskorrektur bleiben auf denselben Vorlagen auch bei
 acht entfernten Zusatzpixeln alle 63 Muster erhalten.
 Bei [96 neuen Vorlagen](field_transfer.md) bleiben alle Muster
 mit acht entfernten Zusatzpixeln erhalten. Bei acht hellen
-Pixeln direkt am Rand gelingen nur vier.
+Pixeln direkt am Rand gelingen nur vier. Die
+[lokale Hemmung aus der Vorhersage](field_focus.md) hebt
+diesen Wert auf 96. Ein echtes Zeichen, das über den
+gelernten Rand reicht, verliert dabei ebenfalls Pixel.
 
 Mit `--retina paired` gelten die [kalibrierten Schwellen](retinal_calibrated.md)
 für eine breite und eine schmale Karte. Bei [14 neuen Buchstaben](glyph_roles.md)

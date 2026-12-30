@@ -1,11 +1,26 @@
 from unittest import TestCase
 
+from . import field_focus
+from .audit_field_focus import render
 from .audit_field_transfer import additions, moving
 from .field_transfer import MODES, SEEDS, cursor, designs, extra, trial
 from .glyph_inputs import ALL, VIEWS, inputs
 
 
 class CursorTransfer(TestCase):
+    def test_focus_reconstructs_both_kinds_of_extra_pixels_and_real_overhang(self):
+        for view in VIEWS:
+            for m in field_focus.MODES:
+                for k, letter in inputs()[view].items():
+                    picture = field_focus.scene(view, k, m)
+                    original, target, noise, _ = render(letter, m)
+                    self.assertEqual(dict(picture), dict(original))
+                    self.assertEqual(len(picture), len(dict(picture)))
+                    self.assertTrue(set(target).isdisjoint(noise))
+                    self.assertEqual(len(target), sum(rgb[0] >= 48 for p, rgb in letter))
+                    if m == "outside":
+                        self.assertTrue(all((p - 1) % 1280 < 382 for p in target))
+
     def test_move_without_an_active_sign_and_reconstruct_each_rgb_value(self):
         for v in VIEWS:
             source = dict(cursor(v, ""))
