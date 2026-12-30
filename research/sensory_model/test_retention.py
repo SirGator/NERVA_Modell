@@ -1,0 +1,97 @@
+"""Intervention scope, counterfactual motor labels and local budget invariants."""
+
+from unittest import TestCase
+
+import numpy as np
+
+from sensory_organization.temporal import choose
+from sensory_organization.trials import targets
+
+from .audit_retention_confirmation import tests as verify_tests
+from .budget_replay import FLOOR, project
+from .retention import CAPS, condition, job, swapped, verify_caps
+from .retention_confirmation import SEEDS, bits, designs, paired
+
+
+class Intervention(TestCase):
+    def test_confirmatory_tests_count_whole_starts_and_two_gains_beat_ten_points(self):
+        samples = {i: {k: {"full": 1} for k in designs()} for i in SEEDS}
+        for i, s in enumerate(samples.values()):
+            s["SSS-only-prediction"]["full"] = bits([True] * 3 + [False] * 15)
+            s["SSS-only-gate"]["full"] = bits([True] * 2 + [False] * 16)
+            if i % 2 == 0:
+                s["SSSSSS-each"]["full"] = 7
+        starts = {
+            i: {k: {"joint": v["full"].bit_count() / 18} for k, v in s.items()}
+            for i, s in samples.items()
+        }
+        measured = paired(starts)
+        self.assertEqual(measured["recovery"]["above_margin"], 24)
+        self.assertEqual(measured["location"]["above_margin"], 0)
+        self.assertEqual(measured["preservation"]["above_margin"], 12)
+        verify_tests({"comparisons": measured, "masks": samples})
+        with self.assertRaises(ValueError):
+            bits([True] * 17)
+
+    def test_curriculum_controls_only_change_demonstration(self):
+        for w in (0, 1):
+            baseline, reverse, remap = (job(30670, w, condition(x)) for x in ("SSS", "SSN", "SSM"))
+            ports = targets(30670, 0)
+            for other in (reverse, remap):
+                self.assertEqual(other["probes"], baseline["probes"])
+                self.assertEqual(other["lessons"][:96], baseline["lessons"][:96])
+            for a, b, c in zip(
+                *(x["lessons"][96:] for x in (baseline, reverse, remap)), strict=True
+            ):
+                for key in ("cue", "frames"):
+                    self.assertEqual(a[key], b[key])
+                    self.assertEqual(a[key], c[key])
+                self.assertNotEqual(a["effect"] is None, b["effect"] is None)
+                k = a["effect"]
+                self.assertEqual(c["effect"], None if k is None else ports[ports.index(k) ^ 1])
+
+    def test_swapping_two_motor_pairs_twice_preserves_every_other_cell(self):
+        bits = (1 << 7) | (1 << 586) | (1 << 674)
+        seed = 30670
+        for i, k in enumerate(targets(seed, 0)):
+            example = [[bits | (3 << (608 + 8 * k))]]
+            new = swapped(example, seed)
+            self.assertEqual(new[0][0] & bits, bits)
+            self.assertEqual(choose(new[0][0]), targets(seed, 3)[i])
+            self.assertEqual(swapped(new, seed), example)
+
+    def test_projection_scales_excess_locally_and_respects_the_floor(self):
+        matrices = [np.full((128, 32), FLOOR, dtype=np.float32) for _ in range(3)]
+        for w in matrices:
+            w[0, 0] = 0.45
+            w[1, 0] = 0.25
+            w[0, 1] = 0.42
+        original = matrices[0].copy()
+        report = {
+            "step": 48,
+            "changed": 2,
+            "cells": 32,
+            "limited": 1,
+            "removed": float(original[:, 0].sum(dtype=float) - 0.50),
+        }
+        project(matrices, {"motor": 0.50}, 48, report)
+        for i in (0, 2):
+            np.testing.assert_array_equal(original, matrices[i])
+        np.testing.assert_array_equal(original[:, 1:], matrices[1][:, 1:])
+        self.assertAlmostEqual(matrices[1][:, 0].sum(dtype=float), 0.50, places=6)
+        ratio = (matrices[1][:2, 0] - FLOOR) / (original[:2, 0] - FLOOR)
+        self.assertAlmostEqual(*ratio, places=6)
+        self.assertTrue(np.all(matrices[1] >= FLOOR))
+        published = [w.T.ravel().tolist() for w in matrices]
+        verify_caps(published, CAPS)
+        with self.assertRaises(ValueError):
+            verify_caps(published, {"gate": 0.50})
+
+    def test_a_retrieval_control_must_leave_the_lesson_schedule_and_topology_unchanged(self):
+        base = job(1, 0, condition("SSS"))
+        later = job(1, 0, condition("SSS", retrieval=CAPS))
+        self.assertEqual(later, base | {"retrieval": CAPS})
+        frozen = job(1, 0, condition("SSSS", frozen_after=96))
+        self.assertEqual([x["frozen"] for x in frozen["lessons"]], [False] * 96 + [True] * 96)
+        with self.assertRaises(ValueError):
+            condition("SSQ")

@@ -1,0 +1,127 @@
+"""Reconstruct local pairing, projection and retrieval from the archived spike identities."""
+
+from math import exp
+
+import numpy as np
+
+from sensory_organization.temporal_replay import compare, replay
+
+FLOOR = np.float32(0.0001)
+PATHS = ("gate", "motor", "prediction")
+
+
+def potentiate(w, pre, post, rate, dt):
+    # This panel only has exact coincidences or delays of 100 or 200 us.
+    # Plastic pairs therefore lie inside the full-strength part of the window.
+    src, dst = np.flatnonzero(pre), np.flatnonzero(post)
+    if not len(src) or not len(dst):
+        return 0
+    if dt not in (0, 100, 200):
+        raise ValueError("unexpected temporal pairing")
+    idx = np.ix_(src, dst)
+    gain = np.float32(rate) * np.float32(exp(float(np.float32(-dt / 1200))))
+    room = np.float32(1.0) - w[idx]
+    w[idx] -= room * np.expm1(-(gain / room).astype(float)).astype(np.float32)
+    return len(src) * len(dst)
+
+
+def project(weights, caps, step, report):
+    removed = 0.0
+    limited = changed = 0
+    for name, w in zip(PATHS, weights, strict=True):
+        if name not in caps:
+            continue
+        if not 0.02 <= caps[name] <= 128:
+            raise ValueError("invalid capacity")
+        sums = w.sum(axis=0, dtype=float)
+        active = sums > caps[name]
+        if not np.any(active):
+            continue
+        old = w[:, active].astype(float)
+        # All 128 inputs begin at the same floor. Fixed inputs are met
+        # in full and cancel from the available and requested amounts.
+        surplus = old - float(FLOOR)
+        exact = FLOOR + surplus * ((caps[name] - 128 * float(FLOOR)) / surplus.sum(axis=0))
+        new = exact.astype(np.float32)
+        above = new > exact
+        new[above] = np.nextafter(new[above], np.float32(0))
+        w[:, active] = new
+        limited += int(active.sum())
+        changed += int((old != new).sum())
+        removed += float((old - new).sum())
+    if (
+        report["step"] != step
+        or report["cells"] != 32 * len(caps)
+        or report["limited"] != limited
+        or report["changed"] != changed
+        or not np.isclose(removed, report["removed"], rtol=0, atol=2e-6)
+    ):
+        raise ValueError(("projection mismatch", step, limited, changed, removed, report))
+
+
+def identical(arrays, published):
+    for k, w, record in zip(PATHS, arrays, published, strict=True):
+        delta = np.abs(w.T.ravel() - np.asarray(record, dtype=np.float32))
+        if not np.all(delta < 2.0e-7):
+            raise ValueError(("different weights", k, delta.max(), (delta >= 2.0e-7).sum()))
+
+
+def reconstruction(active_until):
+    def learn(result, actual, decay, eye, observed, add):
+        cfg = result["timed_visual"]
+        n = len(result["training"])
+        total = len(eye[1])
+        arrays = [np.full((128, 32), FLOOR, dtype=np.float32) for _ in range(3)]
+        gate, motor, guide = arrays
+        support = {t: np.empty((total, 32)) for t in eye}
+        arrivals = {t + 7300: np.empty((total, 32)) for t in eye}
+        changes = np.zeros((total, 3), dtype=np.int32)
+        observed_boundaries = iter(result.get("boundaries", []))
+        limits = cfg.get("maintenance")
+        if not (cfg["learn_gate"] and cfg["learn_response"] and cfg["regulator"]["learn"]):
+            raise ValueError("this protocol uses all three learning pathways")
+
+        def collect_inputs(rows):
+            for t, x in eye.items():
+                support[t][rows] = x[rows] @ (gate * decay[:128, 192:224])
+                arrivals[t + 7300][rows] = x[rows] @ (guide * decay[:128, 640:672])
+
+        # Every retinal impulse has already left the source before the
+        # synapses of this lesson change. Each target spikes at most once.
+        driver = []
+        for t, pre in eye.items():
+            for post, z in actual.items():
+                dt = post - t - 7300
+                if 0 <= dt < 600:
+                    for idx, lo in ((0, 192), (2, 640)):
+                        after = z[:n, lo : lo + 32]
+                        if np.any(after):
+                            driver.append((idx, pre, after, dt))
+        driver.append((1, observed(7901, 480, 608), observed(8301, 608, 640), 200))
+        for i in range(n):
+            collect_inputs(i)
+            if active_until is not None and i >= active_until:
+                continue
+            for idx, pre, post, dt in driver:
+                changes[i, idx] += potentiate(arrays[idx], pre[i], post[i], cfg["rate"], dt)
+            if limits and (i + 1) % limits["every"] == 0:
+                project(arrays, limits["caps"], i + 1, next(observed_boundaries))
+        if next(observed_boundaries, None) is not None:
+            raise ValueError("projection during frozen practice")
+        identical(arrays, result["weights"])
+        if r := result.get("retrieval"):
+            project(arrays, r["caps"], n, r["boundary"])
+            identical(arrays, r["weights"])
+        collect_inputs(slice(n, None))
+        feedback = compare(cfg, arrivals, actual, decay, n, add)
+        return support, feedback, motor, changes
+
+    return learn
+
+
+def verify(result, active_until=None):
+    counts = replay(result, reconstruction(active_until))
+    counts["boundaries"] = len(result.get("boundaries", []))
+    counts["copies"] = int("retrieval" in result)
+    counts["weights"] += counts["copies"] * 12288
+    return counts

@@ -16,12 +16,12 @@ from sensory_organization.audit_temporal import (
 from sensory_organization.trials import read
 
 
-def joint(row):
+def cases(row, reverse=False, alternate=False):
     d = row["description"]
     seed = d["seed"]
     ports = list(range(4))
     random.Random(f"ports/{seed}").shuffle(ports)
-    goals = dict(zip("imcx", ports, strict=True))
+    goals = dict(zip("mixc" if alternate else "imcx", ports, strict=True))
     tasks = list(panel(seed, True))
     outputs = [x["response"]["tests"] for x in row["records"]]
     rates = defaultdict(list)
@@ -33,7 +33,7 @@ def joint(row):
         view = (i - 192) // 16 if single else (i - 72) // 24
         for w, tests in enumerate(outputs):
             events = observed(tests[i])
-            pos = int((q == "g") != bool(w))
+            pos = int((q == "g") != bool(w)) ^ int(reverse)
             chosen = letters[pos]
             hit = action(events) == goals.get(chosen)
             copy = ((events.get(7901, 0) >> 480) % (1 << 128)) == prompt[pos + 1]
@@ -50,7 +50,11 @@ def joint(row):
         scores = trials + one[view, a] + one[view, b]
         rates["full"].append(all(x for x, y in scores))
         rates["exact"].append(all(y for x, y in scores))
-    return {k: mean(x) for k, x in rates.items()}
+    return dict(rates)
+
+
+def joint(row, reverse=False, alternate=False):
+    return {k: mean(x) for k, x in cases(row, reverse, alternate).items()}
 
 
 def audit(data, estimates):

@@ -37,7 +37,7 @@ def designs():
     return {"original": original(), **grid, **threshold}
 
 
-def joint(n, answers, inputs):
+def outcomes(n, answers, inputs):
     # Each unfamiliar view has six pairs and four single signs. A joint
     # pass requires both orders, both questions, both meanings, plus all
     # presentations with one image missing, for the two signs in that pair.
@@ -81,17 +81,18 @@ def joint(n, answers, inputs):
             full.append(all(movements))
             pure.append(all(internal))
     return {
-        k: mean(s)
-        for k, s in {
-            "present": hits,
-            "quiet": quiet,
-            "routed": present,
-            "empty": silent,
-            "single": complete,
-            "full": full,
-            "exact": pure,
-        }.items()
+        "present": hits,
+        "quiet": quiet,
+        "routed": present,
+        "empty": silent,
+        "single": complete,
+        "full": full,
+        "exact": pure,
     }
+
+
+def joint(n, answers, inputs):
+    return {k: mean(s) for k, s in outcomes(n, answers, inputs).items()}
 
 
 def describe(rows):

@@ -77,7 +77,7 @@ def input_bits(events):
 
 
 def classroom(program, tasks, ports, worlds):
-    if any(len(x["training"]) != 96 for x in worlds):
+    if any(len(x["training"]) != 48 * len(program) for x in worlds):
         raise ValueError("missing exercise")
     for idx, kind in enumerate(program):
         # "base" and "font" activate the same 24 electrodes for i. The
@@ -94,7 +94,9 @@ def classroom(program, tasks, ports, worlds):
             labels, q = singles[key].pop()
             for w, events in enumerate((a, b)):
                 slot = int((q == "g") != bool(w))
-                label = labels[slot if kind in ("F", "S") else 1 - slot]
+                label = labels[slot if kind in ("F", "S", "M") else 1 - slot]
+                if label and kind == "M":
+                    label = {"i": "m", "m": "i", "c": "x", "x": "c"}[label]
                 if kind == "P":
                     label = labels[0] or labels[1]
                 demo = 0 if label is None else 255 << (ports[label] * 8)
@@ -102,7 +104,7 @@ def classroom(program, tasks, ports, worlds):
                     raise ValueError("incorrect teacher")
 
 
-def scores(row, confirmation, counts):
+def scores(row, confirmation, counts, verify_run=replay):
     d = row["description"]
     seed, spec = d["seed"], d["spec"]
     ports = list(range(4))
@@ -114,7 +116,7 @@ def scores(row, confirmation, counts):
     tasks = list(panel(seed, spec["vary"]))
     classroom(spec["program"], tasks, labels, worlds)
     for result in worlds:
-        counts.update(replay(result))
+        counts.update(verify_run(result))
         counts["runs"] += 1
     data = defaultdict(lambda: defaultdict(list))
     for i, (prompt, letters, q) in enumerate(tasks):
