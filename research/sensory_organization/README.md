@@ -1,5 +1,8 @@
 # Sensory · Hemisphären, Regionen und innere Verschaltung
 
+[Ergebnisse vom Sensor bis zum regulären Modell](../sensory_model/forschung.md) ·
+[Lerninterferenz in 672 visuellen Schaltungen](../sensory_model/visual_hemispheres.md)
+
 Was trägt die Aufteilung eines NERVA-Netzes dazu bei, eine visuelle
 Zuordnung zu lernen und während einer zweiten Übung zu behalten?
 Die erste Messung bestimmt, welche Unterschiede den Graphen erreichen.

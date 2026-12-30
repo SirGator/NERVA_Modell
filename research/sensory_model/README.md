@@ -1,5 +1,8 @@
 # NERVA Sensory lokal trainieren und wieder laden
 
+[Forschungsüberblick mit Messgrößen und Gegenproben](forschung.md) ·
+[Reguläres visuelles Modell](../../Modell/README.md)
+
 Das Modell übt eine Entscheidung an **einzeln gezeigten Zeichen**.
 Im Test sieht es ein Fragebild und danach zwei Zeichen. Welches
 Zeichen die Bewegung bestimmen soll, hängt von der Übung ab.

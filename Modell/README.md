@@ -8,6 +8,13 @@ Verarbeitung, lokales Lernen und Aktionen über die vollständige virtuelle Tast
 Kontrollierte Forschungsversuche und externe Auswertungen liegen ausschließlich
 im [Research-Harness](../research/README.md).
 
+Der [Forschungsüberblick](../research/sensory_model/forschung.md)
+zeigt die Unterschiede zwischen Regelübertragung, Abruf und
+kurzzeitiger Bildreaktion. Die Versuche mit
+[Hemisphären](../research/sensory_model/visual_hemispheres.md) und
+[Lernregeln](../research/sensory_model/visual_rules.md) verwenden den
+regulären Verarbeitungskern.
+
 Das laufende Modell kann die [Zuordnung gelernter Gewichte](../research/sensory_model/visual_placement.md)
 auf einer eingefrorenen Kopie prüfen. Die Methode
 [`diagnostic_placement_fork`](src/model/sensory/placement.rs) trennt

@@ -1,5 +1,8 @@
 # Research-Harness
 
+[Was bleibt von einer gelernten Regel?](sensory_model/forschung.md) ·
+[Hemisphären im regulären Sehmodell](sensory_model/visual_hemispheres.md)
+
 [Sensory lokal trainieren und anwenden](sensory_model/README.md) ·
 [Leere Zielpositionen](sensory_model/regulation.md) ·
 [Hemisphären und innere Verschaltung](sensory_organization/README.md)
