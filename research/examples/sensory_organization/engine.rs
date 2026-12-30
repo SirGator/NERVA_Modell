@@ -32,6 +32,8 @@ pub struct Settings {
     pub interval: u64,
     /// Common pulse to all motor cells this many microseconds before a teaching cue.
     pub prime: u64,
+    /// Only sensory neurons may be driven twice by two full visual frames.
+    pub eye_refractory: u64,
     pub motor_refractory: u64,
     pub eye_plastic: bool,
     pub inner_plastic: bool,
@@ -53,6 +55,7 @@ impl Default for Settings {
             tau_motor: 4000.,
             interval: 2600,
             prime: 0,
+            eye_refractory: 32000,
             motor_refractory: 32000,
             eye_plastic: true,
             inner_plastic: true,
@@ -90,6 +93,7 @@ pub fn build(seed: u64, rows: &[Row], cfg: &Settings, layout: &Layout) -> Result
             .any(|v| !(0.0..=1.0).contains(&v))
         || cfg.interval > 12000
         || cfg.prime > 12000
+        || !(100..=32000).contains(&cfg.eye_refractory)
         || !(1000..=32000).contains(&cfg.motor_refractory)
         || (cfg.prime > 0 && cfg.motor_refractory >= cfg.prime + cfg.interval)
         || [cfg.eye, cfg.horizontal, cfg.motor]
@@ -124,7 +128,9 @@ pub fn build(seed: u64, rows: &[Row], cfg: &Settings, layout: &Layout) -> Result
                 reset_potential: 0.,
                 resting_potential: 0.,
                 membrane_tau_us: tau,
-                refractory_period_us: if i >= EYE + INNER {
+                refractory_period_us: if i < EYE {
+                    cfg.eye_refractory
+                } else if i >= EYE + INNER {
                     cfg.motor_refractory
                 } else {
                     32000
@@ -220,20 +226,22 @@ impl Stimulus<'_> {
             return Err("invalid visual timing".into());
         }
         let mut events = Vec::new();
-        let mut used = [false; EYE];
         for (frame, delay) in [(self.cue, 0), (self.second, self.after)] {
             if frame.windows(2).any(|p| p[0] >= p[1]) {
                 return Err("expected sorted electrodes".into());
             }
             for &i in frame {
-                if i >= EYE || std::mem::replace(&mut used[i], true) {
-                    return Err("invalid or repeated electrode".into());
+                if i >= EYE {
+                    return Err("invalid electrode".into());
                 }
                 events.push((delay + self.stagger * (i as u64 % 4), i));
             }
         }
         // A collapsed sequence must not retain an order cue through event insertion.
         events.sort_unstable();
+        if events.windows(2).any(|p| p[0] == p[1]) {
+            return Err("duplicate simultaneous input".into());
+        }
         Ok(events)
     }
 }
@@ -269,6 +277,20 @@ pub fn present(
     parts: usize,
 ) -> Result<Response> {
     let events = stimulus.events()?;
+    // Reject invalid schedules before enqueuing even the common primer.
+    for &i in stimulus.second {
+        if stimulus.cue.binary_search(&i).is_ok()
+            && stimulus.after
+                < sim
+                    .network()
+                    .neuron(NeuronId(i as u64))
+                    .unwrap()
+                    .params()
+                    .refractory_period_us
+        {
+            return Err("second frame precedes sensory recovery".into());
+        }
+    }
     let (prime, gap) = teaching.map_or((0, 0), |(_, cfg)| (cfg.prime, cfg.interval));
     if sim.pending_event_count() != 0
         || gap > 12000
@@ -313,6 +335,7 @@ pub fn present(
         extra: 0,
     };
     let mut seen = [false; CELLS];
+    let mut observed = Vec::with_capacity(events.len());
     let mut primed = [false; OUTPUT];
     for event in sim.drain_event_log().into_events() {
         if let ObservationEvent::SpikeEmitted(spike) = event {
@@ -328,6 +351,10 @@ pub fn present(
                 continue;
             }
             let when = spike.time.0 - onset;
+            if i < EYE {
+                observed.push((when - 1, i));
+                continue;
+            }
             if seen[i] {
                 out.extra += 1;
                 continue;
@@ -335,7 +362,7 @@ pub fn present(
             seen[i] = true;
             if i >= EYE + INNER {
                 out.motor[i - EYE - INNER] = when as u32;
-            } else if i >= EYE {
+            } else {
                 let s = i - EYE;
                 let group = s / (INNER / parts);
                 out.spikes[group] += 1;
@@ -347,11 +374,12 @@ pub fn present(
     if prime != 0 && !primed.iter().all(|&p| p) {
         return Err("motor priming failed".into());
     }
-    if out.extra != 0 || seen[..EYE].iter().filter(|&&v| v).count() != events.len() {
+    observed.sort_unstable();
+    if out.extra != 0 || observed != events {
         return Err(format!(
             "{} repeated spikes, eye {}/{} at {}, inner {:?}",
             out.extra,
-            seen[..EYE].iter().filter(|&&v| v).count(),
+            observed.len(),
             events.len(),
             origin,
             out.spikes

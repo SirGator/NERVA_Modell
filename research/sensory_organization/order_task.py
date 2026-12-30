@@ -30,16 +30,32 @@ def item(spec, view, index, direction, condition):
     symbols = spec.get("symbols", SYMBOLS)
     first, second = (source[view, symbols[k]] for k in (x, y))
     delay = spec["delay"]
-    if not 100 <= delay <= 4800 or condition not in CONDITIONS:
+    if not 100 <= delay <= 4800 or condition not in (*CONDITIONS, "late", "sorted"):
         raise ValueError("invalid sensory timing")
     if condition == "first":
         return {"cue": first}
     if condition == "last":
         return {"cue": (), "second": second, "after": delay}
-    # Simultaneous controls use the same union. Common electrodes fire once
-    # at the first onset in both directions. Each image activates 24 channels.
+    full = spec.get("full_frames", False)
+    if condition == "sorted":
+        if not full:
+            raise ValueError("the count-matched control requires two full frames")
+        # Preserve multiset, overlap, timing and counts. Use a single deterministic
+        # ordering of exclusive addresses regardless of which image came first.
+        shared = set(first) & set(second)
+        exclusive = sorted(set(first) ^ set(second))
+        return {
+            "cue": sorted([*shared, *exclusive[::2]]),
+            "second": sorted([*shared, *exclusive[1::2]]),
+            "after": delay,
+        }
+    late = second if full and condition != "flat" else sorted(set(second) - set(first))
+    if condition == "late":
+        return {"cue": (), "second": late, "after": delay}
+    # The simultaneous control fires the union once. In the first two
+    # development searches all conditions also subtract the overlap.
     lag = {"flat": 0, "ordered": delay, "faster": delay // 2, "slower": delay * 2}[condition]
-    return {"cue": first, "second": sorted(set(second) - set(first)), "after": lag}
+    return {"cue": first, "second": late, "after": lag}
 
 
 def cases(spec):
@@ -86,8 +102,13 @@ def build(seed, world, spec):
         raise ValueError("invalid training schedule")
     delay = spec["delay"]
     settings = spec["settings"] | {"interval": delay + 2600, "motor_refractory": delay + 4900}
+    if spec.get("full_frames"):
+        settings.setdefault("eye_refractory", 300)
+        if any(v != 0.5 for view in VIEWS for v in single_frame_ceiling(spec, view).values()):
+            raise ValueError("direction visible in a single frame")
+    training = spec.get("training", "flat" if spec.get("flat_lessons") else "ordered")
     lessons = [
-        item(spec, v, i, d, "flat" if spec.get("flat_lessons") else "ordered")
+        item(spec, v, i, d, training)
         | {"effect": action(seed, world, spec, i, d), "frozen": spec.get("freeze", False)}
         for v, i, d in schedule_items
     ]
@@ -120,8 +141,14 @@ def check_family(seed, spec, records):
         for stage in value["series"]:
             pairs = dict(zip(cases(spec), stage["responses"][:-1], strict=True))
             for (condition, view, i, d), response in pairs.items():
-                if condition == "flat" and response != pairs[condition, view, i, 1 - d]:
-                    raise ValueError("simultaneous input leaked the order")
+                if condition in ("flat", "sorted") and response != pairs[condition, view, i, 1 - d]:
+                    raise ValueError("direction visible in a control without order")
+                if condition in ("first", "last") or (
+                    condition == "late" and spec.get("full_frames")
+                ):
+                    same = (i + (1 if d else -1) * (1 if condition == "first" else -1)) % 4
+                    if response != pairs[condition, view, same, 1 - d]:
+                        raise ValueError("identical single images yielded different responses")
     if twins[0][0] != twins[1][0]:
         raise ValueError("target assignment visible at baseline")
     return twins

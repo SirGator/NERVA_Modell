@@ -475,6 +475,52 @@ fn timing_changes_only_the_requested_electrode_times() -> Result<()> {
 }
 
 #[test]
+fn repeated_sensory_contacts_must_fire_at_both_scheduled_times() -> Result<()> {
+    let layout = plan(2, 1);
+    let rows = recurrent(54, &layout)?;
+    let mut ordinary = build(54, &rows, &Settings::default(), &layout)?;
+    let config = Settings {
+        eye_refractory: 300,
+        ..Settings::default()
+    };
+    let mut fast = build(54, &rows, &config, &layout)?;
+    let frame = |after| Stimulus {
+        cue: &[3, 5, 6],
+        second: &[1, 3, 5],
+        after,
+        stagger: 0,
+    };
+    assert!(present(&mut ordinary, 0, frame(1200), None, 2).is_err());
+    assert!(present(&mut fast, 0, frame(200), Some((0, &config)), 2).is_err());
+    assert!(present(&mut fast, 0, frame(0), None, 2).is_err());
+    assert_eq!(fast.pending_event_count(), 0);
+    let result = present(&mut fast, 0, frame(1200), None, 2)?;
+    assert_eq!(result.extra, 0);
+    for (i, n) in [(1, 1), (3, 2), (5, 2), (6, 1), (7, 0)] {
+        assert_eq!(
+            fast.network()
+                .neuron(nerva::core::NeuronId(i))
+                .unwrap()
+                .spike_count(),
+            n
+        );
+    }
+    assert!(
+        build(
+            54,
+            &rows,
+            &Settings {
+                eye_refractory: 0,
+                ..config
+            },
+            &layout
+        )
+        .is_err()
+    );
+    Ok(())
+}
+
+#[test]
 fn probes_do_not_accept_a_motor_label() {
     assert!(serde_json::from_str::<Probe>(r#"{"cue":[1,2],"effect":1}"#).is_err());
 }

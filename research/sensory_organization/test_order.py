@@ -66,3 +66,21 @@ class TemporalOrder(TestCase):
                 single_frame_ceiling(self.spec, view),
                 {"first": 0.5, "late": 1.0, "union": 0.5, "counts": 0.5},
             )
+
+    def test_complete_reversal_preserves_each_image_and_removes_single_frame_cue(self):
+        spec = self.spec | {"full_frames": True}
+        for view in VIEWS:
+            self.assertEqual(set(single_frame_ceiling(spec, view).values()), {0.5})
+            for i in range(len(PAIRS)):
+                a, b = [item(spec, view, i, d, "ordered") for d in DIRECTIONS]
+                self.assertEqual(a["cue"], b["second"])
+                self.assertEqual(len(a["second"]), 24)
+                self.assertEqual(b["cue"], a["second"])
+                self.assertEqual(item(spec, view, i, 0, "last"), item(spec, view, i, 0, "late"))
+                c = item(spec, view, i, 0, "sorted")
+                self.assertEqual(c, item(spec, view, i, 1, "sorted"))
+                self.assertEqual(len(c["cue"]), len(c["second"]))
+                self.assertEqual(Counter(a["cue"] + a["second"]), Counter(c["cue"] + c["second"]))
+        self.assertEqual(build(29001, 1, spec)["settings"]["eye_refractory"], 300)
+        with self.assertRaises(ValueError):
+            item(self.spec, "base", 0, 0, "sorted")
