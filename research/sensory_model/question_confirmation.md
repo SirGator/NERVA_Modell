@@ -124,6 +124,10 @@ Die [nächste Prüfung](RANK_PLAN.md) verwendet wieder dieselben
 unveränderten Bilder und vertauscht auch die Zuordnung von u
 und f.
 
+Die [Abrufprobe auf Kopien](question_access.md) prüft, welche
+Altfälle nach einer einmaligen Begrenzung ohne weiteren
+Übungsreiz wieder gelingen.
+
 ## Reproduktion
 
 Die unabhängige Rechnung prüft 624 Netze, 765.648 Folgen,
