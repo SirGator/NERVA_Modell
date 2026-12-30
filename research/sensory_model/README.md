@@ -26,6 +26,13 @@ Kernimpulsfolge des Spenders zu reproduzieren. Allein mit der
 Spannung sind es 37. Im kortikalen Profil genügt die Spannung
 für alle 16 Unterschiede.
 
+Mit [`rules`](visual_rules.md) lässt sich prüfen, wie sich die Lernregel
+in einer Pause ohne neue Impulse auswirkt. Bei aktiver Neuromodulation
+ändert die Dreifaktorregel in der zusätzlichen halben Sekunde in
+beiden Profilen Gewichte. Nach Entfernen der Lernspuren bleibt jedes
+Gewicht unverändert. Bei den anschließenden 2.304 Bildprüfungen weichen
+drei Kernimpulsfolgen und keine Tasten voneinander ab.
+
 Mit `--continuous` lässt sich auch die gelernte Bedeutung der
 Fragebilder umkehren und anschließend zurücklernen. Die
 [Anleitung mit drei Modellständen](continuous.md) zeigt den

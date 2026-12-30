@@ -8,6 +8,10 @@ der Eingänge ist schon bei ausgeschaltetem Lernen ähnlich groß.
 Wer daraus allein auf den Speicherort des Gelernten schließt,
 übersieht die Empfindlichkeit der ursprünglichen Schaltung.
 
+Hier verwenden beide Profile die Paarregel. Der
+[Vergleich der automatischen und der expliziten Lernregeln](visual_rules.md)
+prüft zusätzlich die Neuromodulation und eine Pause bei weiter aktivem Lernen.
+
 [Versuchsplan](VISUAL_PLACEMENT_PLAN.md) · [Modell](../../Modell/src/model/sensory/placement.rs) ·
 [Ablauf](../examples/visual_placement.rs) · [Messdaten](results/visual-placement.jsonl.xz) ·
 [Zahlen je Start](results/visual-placement-estimates.json.gz) · [Nachrechnung](audit_visual_placement.py)
