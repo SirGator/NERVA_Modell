@@ -36,7 +36,7 @@ Nach [4.608 Gegenübungen](persistence.md) ist dieser Vorsprung
 bei der Rückkehr in den Prüfungen nicht mehr erkennbar.
 
 Mit `--selective` erhält jede Zelle des ausgewählten Bildes beim
-Abruf eine gemeinsame Grenze für ihre 32 Motorverbindungen.
+Abruf eine gemeinsame Grenze für ihre Motorverbindungen.
 Diese Versuchsvariante soll bei Zeichen ohne geübte Bewegung
 still bleiben. In der [Prüfung auf 24 Starts](selectivity.md)
 gelingt das für acht von neun Kombinationen aus Zeichen und Ansicht.
@@ -158,7 +158,7 @@ Motorschwellen. Die räumlichen Varianten heißen `single`, `broad`,
 Schichten die Restimpulse vor der gemischten Messung. Die
 Hemmung der Ausrichtung beträgt dann 0,03. Die Option
 `--selective` setzt bei allen Varianten ihre eigenen Motorschwellen
-und die bisherige Ausgangsbegrenzung ein.
+und eine Ausgangsbegrenzung ein.
 
 ~~~sh
 python3 -B -m sensory_model demo --retina paired
@@ -168,8 +168,10 @@ python3 -B -m sensory_model demo --retina supported --pixels 9
 python3 -B -m sensory_model demo --retina supported --pixels 8 --fragmented --timing-test edge
 ~~~
 
-`--pixels` ergänzt an jedem nichtleeren Prüfbild helle Pixel
-in einem kleinen Quadrat oben links. Übungsbilder bleiben unverändert.
+`--pixels` ergänzt an jedem nichtleeren Prüfbild bis zu 17 helle Pixel
+in einem kleinen Block oben links. Mit `--near` liegt der Block
+direkt links neben der verschobenen Cursorfläche. Diese Position
+bleibt bei einem ruhenden Bild gleich. Übungsbilder bleiben unverändert.
 Auf Start 30530 in der Ansicht bold ergeben sich für die obigen
 fünf Läufe die folgenden Werte.
 
@@ -196,6 +198,71 @@ python3 -B -m sensory_model sample wim --pixels 8 --dx=1 --dy=-1 |
     python3 -B -m sensory_model predict "$d/auge" --timing-test edge
 python3 -B -m sensory_model lessons --offset 2 |
     python3 -B -m sensory_model learn "$d/auge" "$d/weiter"
+~~~
+
+## Zwei Bildfelder und örtliche Hemmung kombinieren
+
+Mit `--retina focused` hemmt die Vorstufe bei erkannter Verschiebung
+zusätzlich die Antworten außerhalb der passenden
+[Bewegungsvorhersage](field_focus.md). Die Hemmung je Widerspruch
+bei der Ausrichtung beträgt 0,015. Mit `--retina dual` liest die
+Schaltung die gemischte und die lokale Messung aus denselben
+Restimpulsen. `--retina dual-focused` verbindet beide Erweiterungen.
+Jede dieser Einstellungen lässt sich speichern und weitertrainieren.
+
+Die Ausgabe `electrodes` enthält bei zwei Feldern die Adressen
+0 bis 127 für die gemischte und 128 bis 255 für die lokale Messung.
+Jedes Feld liefert bis zu 24 aktive Elektroden. Bei der Auswertung
+müssen beide Mengen exakt mit der sauberen Referenz übereinstimmen.
+Nur das erste Feld treibt die gemeinsame Zeitregion und die
+Auswahl an. Beim Zeittest erhält das zweite Feld eine eigene
+Streuung. Der Frühimpuls und alle Zeiten des ersten Felds bleiben
+unverändert.
+
+Die [Aufteilung der Motorverbindungen](dual_transfer.md) lässt
+pro innerer Zelle 16 Kontakte übrig. Bei `--selective` beträgt
+die Ausgangsgrenze dann 0,025 pro Zelle. Für ein einzelnes
+Feld bleibt sie bei 0,05 für 32 Kontakte. Beide Varianten haben
+somit dieselbe erlaubte Gewichtssumme.
+
+~~~sh
+python3 -B -m sensory_model demo --retina dual
+python3 -B -m sensory_model demo --retina dual-focused --fragmented --timing-test edge --pixels 8
+python3 -B -m sensory_model demo --retina dual-focused --fragmented --timing-test edge --pixels 8 --near
+python3 -B -m sensory_model demo --retina dual-focused --selective --fragmented --timing-test varied
+~~~
+
+Die Tabelle verwendet Start 30530 und die Ansicht `bold`. Jede
+Zeichenfolge kommt mit allen acht Kombinationen aus ruhendem
+und bewegtem Cursor vor. Auch das Fragebild wechselt zwischen
+den beiden Zuständen. Eine richtige Bewegung kann trotz einer
+veränderten inneren Auswahl entstehen.
+
+| Schaltung | Störung | Auswahl exakt / 384 | Bewegung richtig / 384 | Stille bei r und y / 8 |
+|---|---|---:|---:|---:|
+| dual | keine | 384 | 384 | 4 |
+| dual-focused | keine | 384 | 384 | 4 |
+| dual-focused mit Zeitregion | 8 fern und edge | 384 | 384 | 4 |
+| supported | 8 am Rand | 0 | 0 | 8 |
+| focused | 8 am Rand | 192 | 144 | 8 |
+| dual-focused | 8 am Rand | 192 | 240 | 4 |
+| dual-focused mit Zeitregion | 8 am Rand und edge | 192 | 240 | 4 |
+| dual-focused | 16 fern | 96 | 144 | 4 |
+| dual-focused | 17 fern | 0 | 0 | 8 |
+| dual-focused mit Zeitregion und Ausgangsgrenze | varied | 384 | 384 | 8 |
+
+Die leere Zielposition bleibt in allen zehn Läufen 16 von 16 Mal
+still. Der letzte Lauf ist ein einzelnes Beispiel mit zusätzlicher
+Begrenzung. Die Ergebnisse können sich mit anderen Buchstaben und
+Netzstarts ändern.
+
+~~~sh
+d=$(mktemp -d)
+python3 -B -m sensory_model train "$d/felder" --retina dual-focused --fragmented --selective
+python3 -B -m sensory_model sample wim --pixels 8 --near --dx=1 --dy=-1 |
+    python3 -B -m sensory_model predict "$d/felder" --timing-test edge
+python3 -B -m sensory_model lessons --offset 2 |
+    python3 -B -m sensory_model learn "$d/felder" "$d/weiter"
 ~~~
 
 ## Wenn zwei Bilder zeitlich näher zusammenrücken
@@ -228,7 +295,7 @@ python3 -B -m sensory_model sample wim --offset-first=400 --offset-second=-400 |
 ~~~
 
 `--buffered` schließt `--continuous` ein. Die Zeitregion sammelt
-ankommende Impulse in 128 Zellen und liest sie gemeinsam aus.
+ankommende Impulse in 128 Zellen pro Bildfeld und liest sie gemeinsam aus.
 Der Beginn der Frage und die beiden erwarteten Zeitabstände sind
 in diesem Versuch verlässlich. Die Schaltung kennt die spätere
 Zeichenfolge beim Auslösen des ersten Impulses noch nicht.
@@ -384,8 +451,8 @@ sein. Zum Laden sollten nur eigene lokale Modellstände verwendet werden.
   getrennten Demonstrationsimpulse hinzu. Die Stufen laufen als zwei
   Simulationen. Es gibt keine Rückprojektion von der Motorik zur Vorstufe.
 - `selection.nerva` speichert den vollständigen nativen Zustand der
-  640 Auswahl- und Motorzellen sowie der optionalen 35 zusätzlichen
-  Zellen samt Uhr und Lernregel. Prüfungen
+  640 Auswahl- und Motorzellen und der gewählten Zusatzregionen
+  samt Uhr und Lernregel. Prüfungen
   laufen auf eingefrorenen Kopien. `learn` setzt den ursprünglichen
   Lernstand fort und lässt die Vorstufe bestehen.
 - `model.json` verbindet beide Dateien über Prüfsummen, Formatversion

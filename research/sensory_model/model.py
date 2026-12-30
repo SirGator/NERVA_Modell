@@ -10,11 +10,11 @@ from tempfile import TemporaryDirectory
 
 from sensory_organization.alignment import config
 from sensory_organization.competition import gated
-from sensory_organization.temporal import choose, inspect, pack
+from sensory_organization.temporal import choose, inspect, pack, readout
 from sensory_organization.trials import encode
 
 from .fragments import challenge
-from .retina import LEVELS, RETINAS, configure, layout
+from .retina import DUAL, LEVELS, RETINAS, configure, layout
 
 FORMAT = 1
 REGULATED_FORMAT = 2
@@ -116,6 +116,8 @@ def selection(
     continuous = continuous or selective or buffered or retina is not None
     if retina is not None:
         settings["low"], settings["high"] = LEVELS[layout(retina)]
+    if retina in DUAL:
+        settings["dual"] = {"routing": "segregated", "reverse": True}
     if regulator or continuous:
         settings["regulator"] = REGULATOR.copy()
     if continuous:
@@ -129,7 +131,8 @@ def selection(
         settings.update(low=0.042, high=0.09)
         # This intervention only touches a disposable copy. The written
         # checkpoint and any later lessons keep all accumulated weights.
-        request["retrieval"] = {"code": CODE_LIMIT}
+        # The second field halves the number of plastic edges per source.
+        request["retrieval"] = {"code": CODE_LIMIT / 2 if retina in DUAL else CODE_LIMIT}
     return request
 
 
@@ -202,13 +205,14 @@ def transduce(binary, path, items, train=False, *, retina=None):
     return trials
 
 
-def decode(cells):
+def decode(cells, config=None):
     port = choose(cells)
+    electrodes = readout(cells, config or {})
     return {
         "motor": port if port >= 0 else None,
         "state": {-2: "silent", -1: "tie"}.get(port, "active"),
         "votes": [(cells >> (608 + 8 * j) & 255).bit_count() for j in range(4)],
-        "electrodes": [i for i in range(128) if cells & (1 << (480 + i))],
+        "electrodes": [i for i in range(electrodes.bit_length()) if electrodes & (1 << i)],
     }
 
 
@@ -372,4 +376,4 @@ class Model:
         request = selection(self.seed, [], probes + [{"cue": []}], **self.circuit())
         result = compute(self.binary, "--timed-visual", request, load=self.folder / VISUAL)
         patterns = inspect(request, pack(result))
-        return [decode(cells) for cells in patterns[:-1]]
+        return [decode(cells, request["timed_visual"]) for cells in patterns[:-1]]

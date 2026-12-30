@@ -11,6 +11,7 @@ from sensory_organization.selection import parts
 from sensory_organization.trials import TRAIN, bank, targets
 
 from .model import Model, compute, field
+from .retina import DUAL, layout
 
 DEFAULT_SEED = 30530
 SIGNS = "imcx"
@@ -47,7 +48,27 @@ def teaching(seed, world, *, offset=0, blocks=2, alternate=False):
     return lessons
 
 
-def stimulation(view, sequence, motion, offsets, *, delays=(0, 0), pixels=0):
+def distractors(view, dx, dy, pixels, near):
+    """Keep the original first nine locations. Move the near patch with the cursor."""
+    if near:
+        cursor = raw("stimuli")[view, "h"]
+        x = min(p % 1280 for p, _ in cursor) - 3 + dx
+        y = min(p // 1280 for p, _ in cursor) + 6 + dy
+    else:
+        x, y = 16, 16
+    coords = [(0, 0), (1, 0), (0, 1), (1, 1), (2, 0), (2, 1), (0, 2), (1, 2), (2, 2)]
+    if near:
+        coords.extend((j % 3, 3 + j // 3) for j in range(8))
+    else:
+        coords.extend((3 + j % 2, j // 2) for j in range(6))
+        coords.extend(((0, 3), (1, 3)))
+    for i, j in coords[:pixels]:
+        if not (0 <= x + i < 1280 and 0 <= y + j < 800):
+            raise ValueError("Zusatzpixel außerhalb des Bildes.")
+        yield x + i + 1280 * (y + j)
+
+
+def stimulation(view, sequence, motion, offsets, *, delays=(0, 0), pixels=0, near=False):
     if (
         len(sequence) != 3
         or len(motion) != 3
@@ -58,8 +79,10 @@ def stimulation(view, sequence, motion, offsets, *, delays=(0, 0), pixels=0):
             "Drei Zeichen aus imcxwghry- und drei Bits für die Cursorbewegung angeben."
         )
     first, second = delays
-    if type(pixels) is not int or not 0 <= pixels <= 9:
-        raise ValueError("Zwischen 0 und 9 zusätzliche Pixel angeben.")
+    if type(pixels) is not int or not 0 <= pixels <= 17:
+        raise ValueError("Zwischen 0 und 17 zusätzliche Pixel angeben.")
+    if near and not pixels:
+        raise ValueError("Für Störungen am Rand mindestens ein Zusatzpixel angeben.")
     if type(first) is not int or type(second) is not int:
         raise ValueError("Die Verschiebungen müssen ganze Mikrosekunden sein.")
     times = (0, 2400 + first, 3600 + second)
@@ -73,10 +96,10 @@ def stimulation(view, sequence, motion, offsets, *, delays=(0, 0), pixels=0):
         moved = shift(image, dx, dy)
         if pixels and moved:
             ids = {p for p, _ in moved}
-            for d in (0, 1, 1280, 1281, 2, 1282, 2560, 2561, 2562)[:pixels]:
-                if 20496 + d in ids:
+            for position in distractors(view, dx, dy, pixels, near):
+                if position in ids:
                     raise ValueError("Zusatzpixel überdeckt die verschobene Vorlage.")
-                moved.append([20496 + d, [255] * 3])
+                moved.append([position, [255] * 3])
         frames.append({"at": t, "changes": moved})
     return {"frames": frames}
 
@@ -112,7 +135,7 @@ def fit_example(
     )
 
 
-def panel(view, *, delays=(0, 0), pixels=0):
+def panel(view, *, delays=(0, 0), pixels=0, near=False):
     for (a, b), reverse, query, flags in product(
         combinations(SIGNS, 2), range(2), range(2), product("01", repeat=3)
     ):
@@ -126,11 +149,12 @@ def panel(view, *, delays=(0, 0), pixels=0):
             [(1, -1), (-1, 0), (0, 1)],
             delays=delays,
             pixels=pixels,
+            near=near,
         )
         yield pair, query, trial
 
 
-def checks(view, *, delays=(0, 0), pixels=0):
+def checks(view, *, delays=(0, 0), pixels=0, near=False):
     pairs = [k + "-" for k in SIGNS] + ["-" + k for k in SIGNS] + ["ry", "yr"]
     for pair, query in product(pairs, (0, 1)):
         yield (
@@ -143,6 +167,7 @@ def checks(view, *, delays=(0, 0), pixels=0):
                 [(1, -1), (-1, 0), (0, 1)],
                 delays=delays,
                 pixels=pixels,
+                near=near,
             ),
         )
 
@@ -153,7 +178,7 @@ def reference(binary, view, retina):
     if retina in (None, "local"):
         return {k: list(bank("still")[view, k]) for k in signs}
     images = [raw("still")[view, k] for k in signs]
-    request = field([], images, retina="paired" if retina == "supported" else retina)
+    request = field([], images, retina="dual" if retina in DUAL else layout(retina))
     result = compute(binary, "--foreground", request)
     return {k: t["cue"] for k, t in zip(signs, result["tests"], strict=True)}
 
@@ -172,6 +197,7 @@ def demonstrate(
     delays=(0, 0),
     retina=None,
     pixels=0,
+    near=False,
 ):
     if timing_test and delays != (0, 0):
         raise ValueError(
@@ -179,8 +205,8 @@ def demonstrate(
         )
     buffered = buffered or fragmented
     continuous = continuous or selective or buffered or retina is not None
-    cases = list(panel(view, delays=delays, pixels=pixels))
-    extras = list(checks(view, delays=delays, pixels=pixels))
+    cases = list(panel(view, delays=delays, pixels=pixels, near=near))
+    extras = list(checks(view, delays=delays, pixels=pixels, near=near))
     inputs = [t[-1] for t in cases + extras] + [{"frames": []}]
     ports = targets(seed, 0)
     rows = []
@@ -240,6 +266,7 @@ def demonstrate(
         "timing_test": timing_test,
         **({"retina": retina} if retina is not None else {}),
         **({"pixels": pixels} if pixels else {}),
+        **({"near": True} if near else {}),
         "offsets_us": list(delays),
         "decisions": len(cases) * 2,
         "correct": correct,

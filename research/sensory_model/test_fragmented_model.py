@@ -14,6 +14,24 @@ from .window_confirmation import designs
 
 
 class Fragmented(TestCase):
+    def test_dual_field_timing_preserves_the_primary_draws(self):
+        a = list(range(24))
+        b = list(range(202, 226))
+        p = {"cue": a, "frames": [{"at": 2400, "cue": a}, {"at": 3600, "cue": a}]}
+        q = {"cue": a + b, "frames": [{"at": t, "cue": a + b} for t in (2400, 3600)]}
+        for mode in ("edge", "overload", "varied"):
+            normal = challenge([p], 30530, mode)[0]
+            paired = challenge([q], 30530, mode)[0]
+            self.assertEqual(normal["cue"], paired["cue"])
+            first = {d["at"]: [i for i in d["cue"] if i < 128] for d in paired["frames"]}
+            self.assertEqual(
+                {t: v for t, v in first.items() if v}, {d["at"]: d["cue"] for d in normal["frames"]}
+            )
+            extra = [i for d in paired["frames"] for i in d["cue"] if i >= 128]
+            self.assertEqual(sorted(extra), sorted(b * 3))
+        with self.assertRaises(ValueError):
+            challenge([p | {"cue": a[:-1] + b}], 30530, "edge")
+
     def test_profile_matches_the_study_and_disturbance_is_optional(self):
         opts = setup().parse_args(["demo", "--fragmented", "--selective", "--timing-test", "edge"])
         self.assertTrue(opts.fragmented and opts.selective)

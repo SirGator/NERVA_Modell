@@ -9,20 +9,24 @@ LEVELS = {
     "focal": (0.240, 0.385),
     "paired": (0.260, 0.405),
 }
-RETINAS = (*LEVELS, "supported")
+DUAL = ("dual", "dual-focused")
+FOCUSED = ("focused", "dual-focused")
+RETINAS = (*LEVELS, "supported", "focused", *DUAL)
 
 
 def layout(name):
     if name not in RETINAS:
         raise ValueError("Unbekannte Bildmessung.")
-    return "paired" if name == "supported" else name
+    return name if name in LEVELS else "paired"
 
 
 def configure(settings, name):
     key = layout(name)
     if key != "local":
         settings["spatial"] = key
-    if name == "supported":
+    if name in DUAL:
+        settings["secondary_local"] = True
+    if name == "supported" or name in FOCUSED:
         settings["support"] = {
             "center": 0.925,
             "lateral": 0.01,
@@ -31,3 +35,6 @@ def configure(settings, name):
             "span": {"radius": 4, "inner": 1, "outer": 4},
         }
         settings["alignment"]["veto"] = 0.03
+        if name in FOCUSED:
+            settings["support"]["focus"] = "opposite"
+            settings["alignment"]["veto"] = 0.015

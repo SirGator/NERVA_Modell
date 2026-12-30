@@ -58,9 +58,14 @@ def setup():
         cmd.add_argument(
             "--pixels",
             type=int,
-            choices=range(10),
+            choices=range(18),
             default=0,
-            help="Bei jedem nichtleeren Bild bis zu neun helle Pixel im Abstand zum Zeichen ergänzen",
+            help="Bei jedem nichtleeren Bild bis zu 17 helle Pixel ergänzen",
+        )
+        cmd.add_argument(
+            "--near",
+            action="store_true",
+            help="Zusatzpixel direkt links neben dem verschobenen Cursorfeld platzieren",
         )
         cmd.add_argument(
             "--offset-first",
@@ -78,7 +83,7 @@ def setup():
         cmd.add_argument(
             "--retina",
             choices=RETINAS,
-            help="Kalibrierte Bildmessung mit --continuous wählen. supported ergänzt zwei Nachbarschichten. Mit --selective gelten dessen Motorschwellen.",
+            help="Bildmessung mit --continuous wählen. supported ergänzt Nachbarschichten, focused die lokale Hemmung, dual eine zweite Messung. dual-focused verbindet beide. Mit --selective gelten dessen Motorschwellen.",
         )
         cmd.add_argument("--seed", type=int, default=DEFAULT_SEED)
         cmd.add_argument(
@@ -149,6 +154,7 @@ def execute(args):
                 [(args.dx, args.dy)] * 3,
                 delays=(args.offset_first, args.offset_second),
                 pixels=args.pixels,
+                near=args.near,
             )
         ]
     if args.action == "demo":
@@ -164,6 +170,7 @@ def execute(args):
             timing_test=args.timing_test,
             delays=(args.offset_first, args.offset_second),
             pixels=args.pixels,
+            near=args.near,
             retina=args.retina,
         )
     if args.action == "train":

@@ -17,9 +17,11 @@ def challenge(probes, seed, mode):
         if not probe["cue"] and not probe["frames"]:
             disturbed.append(probe)
             continue
-        if len(probe["cue"]) != 24 or any(t["at"] not in (2400, 3600) for t in probe["frames"]):
+        if sum(i < 128 for i in probe["cue"]) != 24 or any(
+            t["at"] not in (2400, 3600) for t in probe["frames"]
+        ):
             raise ValueError(
-                "Der Zeittest setzt 24 aktive Elektroden bei 0 µs und weitere Bilder nur bei 2.400 oder 3.600 µs voraus."
+                "Der Zeittest setzt 24 aktive Elektroden im ersten Feld bei 0 µs und weitere Bilder nur bei 2.400 oder 3.600 µs voraus."
             )
         disturbed.append(perturb(probe, seed, i, mode))
     return disturbed
@@ -34,20 +36,26 @@ def perturb(probe, seed, index, mode):
     end = rng.randint(320, 440)
     first = rng.randint(9, 11)
     second = first + rng.randint(8, 9)
-    cue = list(probe["cue"])
+    # Only the primary measurement drives the clock. Keep all its random
+    # draws paired between one- and two-field simulations.
+    cue = [i for i in probe["cue"] if i < 128]
+    other = [i for i in probe["cue"] if i >= 128]
+    secondary = random.Random(f"secondary/{seed}/{index}")
     rng.shuffle(cue)
+    secondary.shuffle(other)
     selection = rng.choice((range(128), bank("still")[rng.choice(NOVEL), rng.choice("hry")]))
     precursor = rng.sample(selection, 13)
     # Draw once, then vary the prefix without changing the later images.
     size = rng.randint(1, 12)
     take = {"varied": size, "edge": 12, "overload": 13}[mode]
     frames = defaultdict(list)
-    frames[start] = sorted(cue[:first])
-    frames[start + lag] = sorted(cue[first:second])
-    frames[start + end] = sorted(cue[second:])
+    frames[start] = cue[:first] + other[:first]
+    frames[start + lag] = cue[first:second] + other[first:second]
+    frames[start + end] = cue[second:] + other[second:]
     for image in probe["frames"]:
         for electrode in image["cue"]:
-            delta = rng.randint(-400, -330 if mode == "edge" else 400)
+            source = rng if electrode < 128 else secondary
+            delta = source.randint(-400, -330 if mode == "edge" else 400)
             frames[start + image["at"] + delta].append(electrode)
     return {
         "cue": sorted(precursor[:take]),
