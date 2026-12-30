@@ -136,9 +136,10 @@ def prediction(frame, senses):
 
 def validate_frame(f, q, plan, delay, train, *, recovery_period=None):
     early, late = f["before"], f["after"]
+    limit = END + (16 if not train and plan.get("reply", {}).get("inhibition") else 0)
     for events, lo, hi in ((early, 1, DEADLINE), (late, DEADLINE + 1, 64000)):
         if events != sorted(events) or any(
-            type(a) is not int or type(t) is not int or not MOTOR <= a < END or not lo <= t <= hi
+            type(a) is not int or type(t) is not int or not MOTOR <= a < limit or not lo <= t <= hi
             for a, t in events
         ):
             raise ValueError("invalid cell or spike time")

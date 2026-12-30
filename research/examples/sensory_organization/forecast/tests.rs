@@ -168,6 +168,63 @@ fn trained_return_uses_only_the_two_other_native_pools() -> Result<()> {
 }
 
 #[test]
+fn inhibitory_region_observes_motor_lessons_without_extra_targets() -> Result<()> {
+    let mut x = study();
+    x["forecast"]["test_delays"] = json!([400]);
+    x["forecast"]["reply"] = json!({"outputs":[0,1],"practice":[[0,0],[1,1],[0,0],[1,1],[0,0],[1,1],[0,0],[1,1]],"delay":1300,"refractory_us":1200});
+    let run = |x: &Value| crate::run(serde_json::from_value(x.clone())?);
+    let baseline = run(&x)?;
+    x["forecast"]["reply"]["inhibition"] = json!({"delay":7400,"weight":0.0,"threshold":0.9});
+    let open = run(&x)?;
+    let f = &open["forecast"];
+    assert_eq!(f["cells"], 964);
+    assert_eq!(f["contacts"], 19536);
+    assert_eq!(f["exposure"], baseline["forecast"]["exposure"]);
+    assert_eq!(
+        f["reply"]["weights"],
+        baseline["forecast"]["reply"]["weights"]
+    );
+    let learned = &f["reply"]["inhibition"];
+    let w = learned["weights"].as_array().unwrap();
+    assert_eq!(w.len(), 512);
+    assert!(w[0].as_f64().unwrap() > w[16].as_f64().unwrap());
+    assert!(w[272].as_f64().unwrap() > w[256].as_f64().unwrap());
+    for (i, t) in f["reply"]["trials"].as_array().unwrap().iter().enumerate() {
+        let outputs = t["spikes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|s| s[0].as_u64().map(|idx| idx as usize))
+            .filter(|&j| j >= TOTAL)
+            .collect::<Vec<_>>();
+        assert_eq!(
+            outputs,
+            (TOTAL + 8 * (i % 2)..TOTAL + 8 * (i % 2 + 1)).collect::<Vec<_>>()
+        );
+    }
+    x["forecast"]["reply"]["inhibition"]["weight"] = json!(2.);
+    let closed = run(&x)?;
+    assert_eq!(closed["forecast"]["reply"], f["reply"]);
+    x["forecast"]["reply"]["inhibition"]["cross"] = json!(true);
+    let crossed = run(&x)?;
+    let control = &crossed["forecast"]["reply"]["inhibition"];
+    assert_eq!(control["weights"], learned["weights"]);
+    assert_ne!(control["targets"], learned["targets"]);
+    x["forecast"]["reply"]["inhibition"]["frozen"] = json!(true);
+    let frozen = run(&x)?;
+    assert!(
+        frozen["forecast"]["reply"]["inhibition"]["weights"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|v| (v.as_f64().unwrap() - 0.001).abs() < 1e-8)
+    );
+    x["forecast"]["reply"]["inhibition"]["delay"] = json!(18000);
+    assert!(run(&x).is_err());
+    Ok(())
+}
+
+#[test]
 fn motor_conflicts_cannot_emit_a_lamp() {
     assert_eq!(command(&[], [1, 2]), None);
     assert_eq!(command(&[(TRIGGER, 400)], [1, 2]), None);

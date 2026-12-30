@@ -19,6 +19,8 @@ PROBES = ((None, False), (FEEDBACK, False), (FEEDBACK, True), (WAIT, True))
 
 
 def probes(spec):
+    if "test_times" in spec:
+        return ((None, False),) + tuple(product(spec["test_times"], (False, True)))
     ordinary = PROBES + (((WAIT, False),) if spec.get("both_times") else ())
     return ordinary + tuple(product(spec.get("additional_feedback", ()), (False, True)))
 
@@ -107,6 +109,22 @@ def verify_lesson(plan, state):
             raise ValueError("no response activation during teaching")
     if frozen and any(abs(v - 0.001) > 1e-8 for v in weights):
         raise ValueError("different frozen strength")
+    extra = command.get("inhibition")
+    if extra:
+        learned = response["inhibition"]
+        rows = learned["weights"]
+        if len(rows) != 512 or any(not 0 <= v <= 1 for v in rows):
+            raise ValueError("invalid inhibitory input weights")
+        motor = command["outputs"][::-1] if extra.get("cross") else command["outputs"]
+        if learned["targets"] != [608 + 8 * p + j for p in motor for j in range(8)]:
+            raise ValueError("misdirected inhibition")
+        if extra.get("frozen") and (
+            any(t["inhibitory_changes"] for t in response["trials"])
+            or any(abs(v - 0.001) > 1e-8 for v in rows)
+        ):
+            raise ValueError("unexpected inhibitory learning")
+    elif "inhibition" in response:
+        raise ValueError("unexpected inhibitory region")
 
 
 def check_family(seed, spec, records):
@@ -119,9 +137,10 @@ def check_family(seed, spec, records):
         r = row["response"]
         validate(job, r)
         x, p = r["forecast"], job["forecast"]
+        extra = bool(p["reply"].get("inhibition"))
         if (
-            x["cells"] != 948
-            or x["contacts"] != 18992
+            x["cells"] != 948 + 16 * extra
+            or x["contacts"] != 18992 + 544 * extra
             or x["before"] != 3300
             or len(x["batches"]) != 1
         ):
@@ -135,10 +154,9 @@ def check_family(seed, spec, records):
         if batch["delay"] != p["test_delays"][0]:
             raise ValueError("different test delay")
         trials = batch["tests"]
+        repeated = spec.get("additional_feedback") or spec.get("test_times")
+        period = spec["settings"]["motor_refractory"] if repeated else None
         for q, f in zip(p["probes"], trials, strict=True):
-            period = (
-                spec["settings"]["motor_refractory"] if spec.get("additional_feedback") else None
-            )
             validate_frame(f, q, p, batch["delay"], False, recovery_period=period)
             paths.append(tuple((i, t) for i, t in f["before"] if i < 916))
         same = (

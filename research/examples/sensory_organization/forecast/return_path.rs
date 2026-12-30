@@ -1,5 +1,6 @@
 //! Learn a second response using the two remaining motor pools. Each receives inputs
 //! from all 32 effect cells, including the opponent. No winner is fed into this path.
+mod inhibition;
 
 use super::{
     Brain, Plan, Result,
@@ -35,6 +36,8 @@ pub(super) struct Return {
     frozen: bool,
     #[serde(default)]
     cut: bool,
+    #[serde(default)]
+    inhibition: Option<inhibition::Inhibition>,
 }
 
 fn bank(i: usize) -> std::ops::Range<usize> {
@@ -67,6 +70,10 @@ impl Return {
         let mut roles = [self.outputs[0], self.outputs[1], p.outputs[0], p.outputs[1]];
         roles.sort_unstable();
         if roles != [0, 1, 2, 3]
+            || self
+                .inhibition
+                .as_ref()
+                .is_some_and(|x| !x.valid() || self.delay > 4000)
             || self.practice.is_empty()
             || !(1300..=12000).contains(&self.delay)
             || self
@@ -92,6 +99,12 @@ impl Return {
                 connect(net, src, target, 0., self.delay, false)?;
             }
         }
+        if net.synapse_count() != EDGES + N {
+            return Err("unexpected motor return budget".into());
+        }
+        if let Some(extra) = &self.inhibition {
+            extra.wire(net, self.outputs, self.delay)?;
+        }
         Ok(())
     }
 
@@ -107,6 +120,9 @@ impl Return {
         sim.set_synapse_weights(&initial)?;
         if !self.frozen {
             sim.set_synapses_plastic(&ids, true)?;
+        }
+        if let Some(extra) = &self.inhibition {
+            extra.begin(sim)?;
         }
         sim.set_learning_enabled(true);
         sim.drain_event_log();
@@ -130,12 +146,21 @@ impl Return {
             }
             let mut spikes = Vec::new();
             let mut changes = 0;
+            let mut inhibitory_changes = 0;
             for e in sim.drain_event_log().into_events() {
                 match e {
                     ObservationEvent::SpikeEmitted(s) => {
                         spikes.push((s.neuron_id.0, s.time.0 - start))
                     }
                     ObservationEvent::WeightChanged { synapse_id, .. } => {
+                        if self
+                            .inhibition
+                            .as_ref()
+                            .is_some_and(|x| x.accepts(synapse_id.0 as usize))
+                        {
+                            inhibitory_changes += 1;
+                            continue;
+                        }
                         if self.frozen || !(EDGES..EDGES + N).contains(&(synapse_id.0 as usize)) {
                             return Err("response training changed the upstream graph".into());
                         }
@@ -145,7 +170,11 @@ impl Return {
                 }
             }
             spikes.sort_unstable();
-            trials.push(json!({"changes":changes,"spikes":spikes}));
+            let mut item = json!({"changes":changes,"spikes":spikes});
+            if self.inhibition.is_some() {
+                item["inhibitory_changes"] = json!(inhibitory_changes);
+            }
+            trials.push(item);
         }
         let learned = read(sim);
         if self.cut {
@@ -158,9 +187,10 @@ impl Return {
                 return Err("return pathway still active".into());
             }
         }
-        Ok((
-            self.practice.len(),
-            json!({"trials":trials,"weights":learned}),
-        ))
+        let mut result = json!({"trials":trials,"weights":learned});
+        if let Some(extra) = &self.inhibition {
+            result["inhibition"] = extra.finish(sim)?;
+        }
+        Ok((self.practice.len(), result))
     }
 }

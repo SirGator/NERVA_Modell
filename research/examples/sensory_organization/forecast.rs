@@ -150,7 +150,7 @@ impl Log {
                 ObservationEvent::SpikeEmitted(s) => {
                     let id = s.neuron_id.0 as usize;
                     let t = s.time.0 - start;
-                    if !(from..=through).contains(&t) || id >= TOTAL {
+                    if !(from..=through).contains(&t) || id >= sim.network().neuron_count() {
                         return Err("spike outside the current trial".into());
                     }
                     if id >= CELLS - OUTPUT {
@@ -257,7 +257,7 @@ pub(super) fn experiment(job: &Job, rows: &[Row], trained: &Brain, p: &Plan) -> 
         }
         batches.push(json!({"delay":d,"tests":tests}));
     }
-    let mut result = json!({"cells":TOTAL,"contacts":sim.network().synapse_count(),"before":BEFORE,"first_copy":COPY,
+    let mut result = json!({"cells":sim.network().neuron_count(),"contacts":sim.network().synapse_count(),"before":BEFORE,"first_copy":COPY,
         "first_relay":RELAY,"first_sense":SENSE,"exposure":train,"batches":batches});
     if extra > 0 {
         result["reply"] = ret;
