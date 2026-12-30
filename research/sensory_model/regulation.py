@@ -1,20 +1,10 @@
 """Prediction of a gate from local collaterals before the incoming images meet there."""
 
+from .model import REGULATOR as SETTINGS
 from .omission import capture, check_family, describe, original, run
 
 SEEDS = list(range(30580, 30586))
 REVISION = "6dc6c9e186b3a056d28fe1d6c81faa91e3bf1686"
-SETTINGS = {
-    "low": 0.26,
-    "high": 0.54,
-    "threshold": 0.5,
-    "veto": 1.2,
-    "primer": 2.4,
-    "collateral": 4.5,
-    "delay": 50,
-    "opposite": True,
-    "learn": True,
-}
 
 
 def regulated(**kwargs):

@@ -45,7 +45,7 @@ def inputs_digest(v):
     return digest(raw_inputs(v))
 
 
-def reference(seed, w, v):
+def reference(seed, w, v, regulator=False):
     # This run starts empty, bypasses the foreground and never reloads.
     book = bank("still")
     lessons = exercises(
@@ -60,18 +60,19 @@ def reference(seed, w, v):
         }
         for _, pair, q, _ in sequences()
     ] + [{"cue": []}]
-    return selection(seed, lessons, tests)
+    return selection(seed, lessons, tests, regulator)
 
 
 def capture(binary, seed, spec):
     view = spec["view"]
+    regulator = spec.get("regulator", False)
     out = []
     with TemporaryDirectory() as tmp:
         for w in BITS:
             folder = Path(tmp) / str(w)
-            fit_example(binary, folder, view, seed, w)
+            fit_example(binary, folder, view, seed, w, regulator)
             actions = Model.load(folder, binary).predict(raw_inputs(view))
-            direct = simulate(binary, reference(seed, w, view))
+            direct = simulate(binary, reference(seed, w, view, regulator))
             out.append(
                 {
                     "loaded": actions,
@@ -88,7 +89,7 @@ def check(seed, spec, records):
     view = spec["view"]
     results = []
     for w, r in zip(BITS, records, strict=True):
-        job = reference(seed, w, view)
+        job = reference(seed, w, view, spec.get("regulator", False))
         baseline = r["reference"]
         if (
             baseline["request"] != digest(job)
@@ -149,12 +150,12 @@ def describe(rows):
     results = {}
     for row in rows:
         meta = row["description"]
-        v, seed = meta["name"], meta["seed"]
+        v, seed = meta["spec"]["view"], meta["seed"]
         paired = check(seed, meta["spec"], row["records"])
-        results.setdefault(str(seed), {})[v] = score(seed, v, paired)
+        results.setdefault(str(seed), {})[meta["name"]] = score(seed, v, paired)
     means = {
         v: {k: mean(r[v][k] for r in results.values()) for k in next(iter(results.values()))[v]}
-        for v in NOVEL
+        for v in next(iter(results.values()))
     }
     return {"starts": results, "means": means}
 

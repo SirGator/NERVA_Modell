@@ -66,6 +66,67 @@ class Records(TestCase):
 
 @skipUnless(executable().is_file(), "build the sensory_organization example for native tests")
 class Checkpoints(TestCase):
+    def test_regulation_survives_reload_and_split_training(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            raw_images = [raw("stimuli")["bold", "h"]]
+            binary = executable()
+            lessons = teaching(DEFAULT_SEED, 1)
+            first = Model.fit(
+                binary, root / "first", DEFAULT_SEED, lessons[:50], raw_images, regulator=True
+            )
+            with self.assertRaises(ValueError):
+                Model.fit(
+                    binary,
+                    root / "bad",
+                    DEFAULT_SEED,
+                    lessons[50:],
+                    [],
+                    parent=first,
+                    regulator=False,
+                )
+            resumed = Model.fit(
+                binary,
+                root / "next",
+                DEFAULT_SEED,
+                lessons[50:],
+                [],
+                parent=Model.load(first.folder, binary),
+            )
+            uninterrupted = Model.fit(
+                binary, root / "full", DEFAULT_SEED, lessons, raw_images, regulator=True
+            )
+            self.assertTrue(resumed.regulator)
+            for file in (FIELD, VISUAL, META):
+                self.assertEqual(
+                    fingerprint(resumed.folder / file), fingerprint(uninterrupted.folder / file)
+                )
+            frames = [
+                stimulation("bold", seq, "111", [(1, -1), (-1, 0), (0, 1)])
+                for seq in ("wi-", "gi-", "w-m", "g-m", "wim", "gim")
+            ]
+            out = resumed.predict(frames)
+            self.assertEqual([x["motor"] for x in out], [None, 3, 1, None, 1, 3])
+            for i in (0, 3):
+                self.assertEqual(out[i], decode(0))
+            path = resumed.folder / META
+            m = json.loads(path.read_bytes())
+            self.assertEqual(m["format"], 2)
+            for bad in (
+                {"format": 1},
+                {"regulator": 1},
+                {"regulator": False},
+                {"seed": -1},
+                {"world": 1},
+            ):
+                path.write_text(json.dumps(m | bad))
+                with self.assertRaises(ValueError):
+                    Model.load(resumed.folder, binary)
+            m.pop("regulator")
+            path.write_text(json.dumps(m | {"format": 1}))
+            with self.assertRaisesRegex(ValueError, "incompatible visual graph"):
+                Model.load(resumed.folder, binary).predict([{"frames": []}])
+
     def test_restored_selection_runs_without_teaching_and_keeps_the_parent(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

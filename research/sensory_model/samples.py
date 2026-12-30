@@ -57,9 +57,9 @@ def stimulation(view, sequence, motion, offsets):
     return {"frames": frames}
 
 
-def fit_example(binary, dest, view, seed, world):
+def fit_example(binary, dest, view, seed, world, regulator=False):
     one = [raw("stimuli")[view, "h"]]
-    return Model.fit(binary, dest, seed, teaching(seed, world), one)
+    return Model.fit(binary, dest, seed, teaching(seed, world), one, regulator=regulator)
 
 
 def panel(view):
@@ -73,15 +73,26 @@ def panel(view):
         yield pair, query, trial
 
 
-def demonstrate(binary, view, seed):
+def checks(view):
+    pairs = [k + "-" for k in SIGNS] + ["-" + k for k in SIGNS] + ["ry", "yr"]
+    for pair, query in product(pairs, (0, 1)):
+        yield (
+            pair,
+            query,
+            stimulation(view, QUESTIONS[query] + pair, "111", [(1, -1), (-1, 0), (0, 1)]),
+        )
+
+
+def demonstrate(binary, view, seed, regulator=False):
     cases = list(panel(view))
-    inputs = [t[-1] for t in cases] + [{"frames": []}]
+    extras = list(checks(view))
+    inputs = [t[-1] for t in cases + extras] + [{"frames": []}]
     ports = targets(seed, 0)
     rows = []
     with TemporaryDirectory() as tmp:
         for w in (0, 1):
             folder = Path(tmp) / str(w)
-            fit_example(binary, folder, view, seed, w)
+            fit_example(binary, folder, view, seed, w, regulator)
             samples = Model.load(folder, binary).predict(inputs)
             if samples[-1]["state"] != "silent" or samples[-1]["electrodes"]:
                 raise ValueError("Aktivität ohne Bildreiz.")
@@ -98,14 +109,28 @@ def demonstrate(binary, view, seed):
             ok = ok and hit
             exact += row[i]["electrodes"] == list(bank("still")[view, key])
         full.append(ok)
+    absent = present = routed = active = 0
+    for i, (pair, q, _) in enumerate(extras, len(cases)):
+        for w, row in enumerate(rows):
+            key = pair[q ^ w]
+            if key == "-":
+                absent += row[i]["state"] == "silent"
+            elif key in SIGNS:
+                present += row[i]["motor"] == ports[SIGNS.index(key)]
+            else:
+                routed += row[i]["electrodes"] == list(bank("still")[view, key])
+                active += row[i]["state"] == "active"
     return {
         "seed": seed,
         "view": view,
+        "regulator": regulator,
         "decisions": len(cases) * 2,
         "correct": correct,
         "routed": exact,
         "pairs": len(full) // 32,
         "complete": sum(all(full[j : j + 32]) for j in range(0, len(full), 32)),
+        "single": {"per_condition": 16, "present_correct": present, "absent_silent": absent},
+        "untrained": {"decisions": 8, "routed": routed, "active": active},
         "example_wim": [row[7] for row in rows],
         "ports": dict(zip(SIGNS, ports, strict=True)),
     }

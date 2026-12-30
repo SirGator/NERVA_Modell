@@ -38,12 +38,17 @@ def result(events):
 
 def verify(row, totals):
     d = row["description"]
-    v = d["name"]
+    v = d["spec"]["view"]
     seed = d["seed"]
     ports = list(range(4))
     random.Random(f"ports/{seed}").shuffle(ports)
     goals = dict(zip("imcx", ports, strict=True))
     worlds = [r["reference"]["response"] for r in row["records"]]
+    if len(worlds) != 2 or any(
+        ("regulator" in data["timed_visual"]) != d["spec"].get("regulator", False)
+        for data in worlds
+    ):
+        raise ValueError("unexpected visual circuit")
     classroom("SS", list(panel(seed, True)), goals, worlds)
     pictures_here = {k: bits for (view, k), bits in pictures().items() if view == v}
     cases = Counter()
@@ -113,19 +118,32 @@ def verify(row, totals):
     return dict(totals_row)
 
 
-def audit(data, estimates):
+def audit(data, estimates, paired=False):
     totals = Counter()
     actual = {}
-    todo = {(seed, v) for seed in range(30540, 30564) for v in ("joint", "bold", "zoom2")}
+    starts = range(30640, 30664) if paired else range(30540, 30564)
+    views = ("joint", "bold", "zoom2")
+    todo = {
+        (seed, prefix + v)
+        for seed in starts
+        for v in views
+        for prefix in (("original-", "predict-") if paired else ("",))
+    }
     for row in data:
         seed, v = (row["description"][k] for k in ("seed", "name"))
         todo.remove((seed, v))
+        spec = row["description"]["spec"]
+        if (
+            spec.get("regulator", False) != v.startswith("predict-")
+            or spec["view"] != v.split("-")[-1]
+        ):
+            raise ValueError("wrong assignment")
         actual.setdefault(str(seed), {})[v] = verify(row, totals)
     if todo or actual != estimates["starts"]:
         raise ValueError("invalid study summary")
     means = {
         v: {k: mean(r[v][k] for r in actual.values()) for k in values}
-        for v, values in actual["30540"].items()
+        for v, values in actual[str(starts[0])].items()
     }
     if means != estimates["means"]:
         raise ValueError("invalid assessment")
@@ -136,5 +154,8 @@ if __name__ == "__main__":
     p = ArgumentParser(description=__doc__)
     p.add_argument("archive", type=Path)
     p.add_argument("estimates", type=Path)
+    p.add_argument(
+        "--paired", action="store_true", help="Check both architectures on starts 30640 to 30663"
+    )
     a = p.parse_args()
-    print(audit(read(a.archive), read(a.estimates)))
+    print(audit(read(a.archive), read(a.estimates), a.paired))

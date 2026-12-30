@@ -19,6 +19,7 @@ Für das Programm genügt nach dem Rust-Build die Python-Standardbibliothek.
 cd research
 cargo build --locked --release --example sensory_organization
 python3 -B -m sensory_model demo
+python3 -B -m sensory_model demo --regulator
 ~~~
 
 `demo` trainiert zwei Netze mit gegensätzlichen Bedeutungen, lädt
@@ -33,6 +34,28 @@ python3 -B -m sensory_model sample wim --motion 101 --dx=-1 --dy=1 |
 python3 -B -m sensory_model sample gim --dx=1 --dy=-1 |
     python3 -B -m sensory_model predict results/mein-modell
 ~~~
+
+Für eine zusätzliche [Region zur Vorhersage](REGULATION_PLAN.md)
+gibt es bei `train` und `demo` die Option `--regulator`. In der
+Demonstration mit Start 30530 bleiben damit alle 16 Prüfungen mit
+leerer Zielposition still. Ohne die Option sind es 9 von 16. Bei
+vorhandenem Ziel treffen beide 16 von 16. Bei den ungeübten Zeichen
+r und y liefern beide in vier von acht Versuchen eine eindeutige
+Bewegung. Es gibt für diese Bewegungen kein vorgegebenes Ziel.
+
+~~~sh
+python3 -B -m sensory_model train results/mit-region --regulator
+python3 -B -m sensory_model sample w-m |
+    python3 -B -m sensory_model predict results/mit-region
+python3 -B -m sensory_model sample g-m |
+    python3 -B -m sensory_model predict results/mit-region
+~~~
+
+Mit Welt 0 fragt w nach der leeren ersten Position, g nach dem
+vorhandenen m. Beim Laden und Weiterlernen übernimmt das Modell
+die gespeicherte Schaltung. Die neue Variante verwendet Format 2
+mit der Kennzeichnung `regulator`. Bisherige Stände bleiben in
+Format 1 nutzbar.
 
 Bei Start 30530 und Welt 0 liefert die erste Folge Ausgang **3** für
 i mit den Stimmen `[1, 0, 2, 4]`. Die zweite liefert Ausgang **1** für
@@ -110,7 +133,8 @@ sein. Zum Laden sollten nur eigene lokale Modellstände verwendet werden.
   getrennten Demonstrationsimpulse hinzu. Die Stufen laufen als zwei
   Simulationen. Es gibt keine Rückprojektion von der Motorik zur Vorstufe.
 - `selection.nerva` speichert den vollständigen nativen Zustand der
-  640 Auswahl- und Motorzellen samt Uhr und Lernregel. Prüfungen
+  640 Auswahl- und Motorzellen sowie der optionalen 35 zusätzlichen
+  Zellen samt Uhr und Lernregel. Prüfungen
   laufen auf eingefrorenen Kopien. `learn` setzt den ursprünglichen
   Lernstand fort und lässt die Vorstufe bestehen.
 - `model.json` verbindet beide Dateien über Prüfsummen, Formatversion

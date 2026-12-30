@@ -33,6 +33,11 @@ def setup():
         cmd.add_argument("--view", default="bold", choices=VIEWS)
     for cmd in (demo, train):
         cmd.add_argument("--seed", type=int, default=DEFAULT_SEED)
+        cmd.add_argument(
+            "--regulator",
+            action="store_true",
+            help="Zusätzliche Region für die Auswahl bei leeren Bildpositionen mitlernen",
+        )
     for cmd in (predict, resume):
         cmd.add_argument("model", type=Path)
         cmd.add_argument(
@@ -59,22 +64,34 @@ def execute(args):
     if args.action == "sample":
         return [stimulation(args.view, args.sequence, args.motion, [(args.dx, args.dy)] * 3)]
     if args.action == "demo":
-        return demonstrate(args.binary, args.view, args.seed)
+        return demonstrate(args.binary, args.view, args.seed, args.regulator)
     if args.action == "train":
         if args.input:
             study = read(args.input)
             if set(study) != {"exposure", "lessons"} or not isinstance(study["exposure"], list):
                 raise ValueError("Erwartet werden exposure und lessons.")
             model = Model.fit(
-                args.binary, args.output, args.seed, study["lessons"], study["exposure"]
+                args.binary,
+                args.output,
+                args.seed,
+                study["lessons"],
+                study["exposure"],
+                regulator=args.regulator,
             )
-            return {"model": str(model.folder), "lessons": len(study["lessons"])}
-        model = fit_example(args.binary, args.output, args.view, args.seed, args.world)
+            return {
+                "model": str(model.folder),
+                "lessons": len(study["lessons"]),
+                "regulator": model.regulator,
+            }
+        model = fit_example(
+            args.binary, args.output, args.view, args.seed, args.world, args.regulator
+        )
         return {
             "model": str(model.folder),
             "view": args.view,
             "lessons": 96,
             "world": args.world,
+            "regulator": model.regulator,
             "ports": dict(zip(SIGNS, targets(model.seed, 0), strict=True)),
         }
     model = Model.load(args.model, args.binary)
@@ -82,7 +99,7 @@ def execute(args):
     if args.action == "predict":
         return model.predict(items)
     updated = Model.fit(args.binary, args.output, model.seed, items, [], parent=model)
-    return {"model": str(updated.folder), "lessons": len(items)}
+    return {"model": str(updated.folder), "lessons": len(items), "regulator": updated.regulator}
 
 
 def main():

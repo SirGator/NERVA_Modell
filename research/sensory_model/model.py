@@ -14,6 +14,18 @@ from sensory_organization.temporal import choose, inspect, pack
 from sensory_organization.trials import encode
 
 FORMAT = 1
+REGULATED_FORMAT = 2
+REGULATOR = {
+    "low": 0.26,
+    "high": 0.54,
+    "threshold": 0.5,
+    "veto": 1.2,
+    "primer": 2.4,
+    "collateral": 4.5,
+    "delay": 50,
+    "opposite": True,
+    "learn": True,
+}
 FIELD = "field.nerva"
 VISUAL = "selection.nerva"
 META = "model.json"
@@ -55,8 +67,10 @@ def field(exposure, tests):
     }
 
 
-def selection(seed, lessons, tests):
+def selection(seed, lessons, tests, regulator=False):
     settings = gated(threshold=1.08, span=0.08, inhibition=0.75)["config"]
+    if regulator:
+        settings["regulator"] = REGULATOR.copy()
     return {"seed": seed, "timed_visual": settings, "lessons": lessons, "probes": tests}
 
 
@@ -148,26 +162,39 @@ class Model:
     folder: Path
     seed: int
     binary: Path
+    regulator: bool = False
 
     @classmethod
     def load(cls, folder, binary):
         meta = json.loads((folder / META).read_bytes())
         if (
             not isinstance(meta, dict)
-            or set(meta) != {"format", "seed", "files"}
-            or type(meta["format"]) is not int
-            or meta["format"] != FORMAT
-            or type(meta["seed"]) is not int
+            or type(meta.get("format")) is not int
+            or meta["format"] not in (FORMAT, REGULATED_FORMAT)
+            or type(meta.get("seed")) is not int
+            or not 0 <= meta["seed"] < 2**64
         ):
             raise ValueError("Unbekannter Modellstand.")
+        regulator = meta["format"] == REGULATED_FORMAT
+        fields = {"format", "seed", "files"}
+        if regulator:
+            fields.add("regulator")
+        if set(meta) != fields or (regulator and meta["regulator"] is not True):
+            raise ValueError("Unbekannte Schaltung.")
         if meta["files"] != {f: fingerprint(folder / f) for f in (FIELD, VISUAL)}:
             raise ValueError("Dateien gehören nicht zum gespeicherten Stand.")
-        return cls(folder, meta["seed"], binary)
+        return cls(folder, meta["seed"], binary, regulator)
 
     @classmethod
-    def fit(cls, binary, folder, seed, items, exposure, *, parent=None):
+    def fit(cls, binary, folder, seed, items, exposure, *, parent=None, regulator=None):
         """Fit both parts or resume only selection, carrying over the learned sensor."""
         validate(items, True)
+        if type(seed) is not int or not 0 <= seed < 2**64:
+            raise ValueError("Der Netzstart muss eine vorzeichenlose 64-Bit-Ganzzahl sein.")
+        if regulator is None:
+            regulator = parent.regulator if parent else False
+        if type(regulator) is not bool or (parent and parent.regulator != regulator):
+            raise ValueError("Beim Weiterlernen muss die Schaltung erhalten bleiben.")
         if folder.exists():
             raise ValueError(
                 f"{folder} existiert bereits. Der ursprüngliche Stand bleibt erhalten."
@@ -182,7 +209,7 @@ class Model:
             else:
                 compute(binary, "--foreground", field(exposure, []), save=work / FIELD)
             lessons = transduce(binary, work / FIELD, items, True)
-            request = selection(seed, lessons, [{"cue": []}])
+            request = selection(seed, lessons, [{"cue": []}], regulator)
             result = compute(
                 binary,
                 "--timed-visual",
@@ -192,10 +219,12 @@ class Model:
             )
             inspect(request, pack(result))
             tag = {
-                "format": FORMAT,
+                "format": REGULATED_FORMAT if regulator else FORMAT,
                 "seed": seed,
                 "files": {f: fingerprint(work / f) for f in (FIELD, VISUAL)},
             }
+            if regulator:
+                tag["regulator"] = True
             # Publish the manifest last. Never replace a previous run.
             (work / META).write_bytes(encode(tag) + b"\n")
             folder.mkdir(mode=0o700)
@@ -205,7 +234,7 @@ class Model:
 
     def predict(self, items):
         probes = transduce(self.binary, self.folder / FIELD, items)
-        request = selection(self.seed, [], probes + [{"cue": []}])
+        request = selection(self.seed, [], probes + [{"cue": []}], self.regulator)
         result = compute(self.binary, "--timed-visual", request, load=self.folder / VISUAL)
         patterns = inspect(request, pack(result))
         return [decode(cells) for cells in patterns[:-1]]
