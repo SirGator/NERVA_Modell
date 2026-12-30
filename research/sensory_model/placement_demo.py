@@ -3,12 +3,16 @@
 from .visual_placement import SIGNS, VIEWS, capture, designs, outcomes
 
 
-def evaluate(binary, seed, *, architecture="both", view="bold", letter="i"):
+def evaluate(binary, seed, *, architecture="both", view="bold", letter="i", reset_release=False):
     if not binary.is_file():
         raise ValueError(
             f"{binary} fehlt. In research zuerst python3 -B -S -m sensory_model.build --visual-placement ausführen."
         )
     plans = designs()
+    if reset_release:
+        from . import visual_release
+
+        plans = visual_release.designs()
     if architecture not in ("both", *plans) or view not in VIEWS or letter not in tuple(SIGNS):
         raise ValueError("Unbekanntes Profil, Zeichen oder Ansicht.")
     if type(seed) is not int or not 0 <= seed < 2**64:
@@ -32,6 +36,18 @@ def evaluate(binary, seed, *, architecture="both", view="bold", letter="i"):
                     "keys": trial["keys"],
                 }
         profiles[name] = {"counts": counts, "sample": sample}
+        if reset_release:
+            original, fresh = visual_release.split(z)
+            profiles[name]["release"] = visual_release.outcomes(original, fresh)
+            profiles[name]["fresh_sample"] = {
+                k: {
+                    "changed_states": p["report"]["changed"],
+                    "core_spikes": len(p["trials"][index]["core"]),
+                    "motor_spikes": len(p["trials"][index]["motor"]),
+                    "keys": p["trials"][index]["keys"],
+                }
+                for k, p in fresh.items()
+            }
     return {
         "seed": seed,
         "images": 48,

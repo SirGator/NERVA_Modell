@@ -65,6 +65,11 @@ def setup():
         help="Zeichen für das zusätzliche Einzelbeispiel",
     )
     vm.add_argument("--vm-binary", type=Path, help="Pfad zum Programm visual_placement")
+    vm.add_argument(
+        "--reset-release",
+        action="store_true",
+        help="Kurzfristige synaptische Freisetzung auf beiden Seiten zurücksetzen",
+    )
     test = commands.add_parser(
         "recall", help="Alte Antworten nach zwei entgegengesetzten Vorgeschichten prüfen"
     )
@@ -344,6 +349,7 @@ def execute(args):
             architecture=args.architecture,
             view=args.view,
             letter=args.letter,
+            reset_release=args.reset_release,
         )
     if args.action == "recall":
         return recall(
