@@ -45,6 +45,13 @@ Mit `--fragmented` bleiben in der [anschließenden Prüfung](window.md)
 alle 423 zuvor gelösten Fälle bei bis zu zwölf frühen Eingängen
 erhalten. Bei 13 Eingängen löst der Takt zu früh aus.
 
+Für räumliche Bildmuster untersuchen wir in der Vorstufe die
+[Wirkung einzelner Störpixel](retinal_field.md).
+[Zwei zusätzliche Schichten](retinal_support.md) erhalten
+bei einem oder zwei entfernten Störpixeln alle 63 Bilder.
+An einer bereits gelernten Cursorposition kann zusätzliche
+Plastizität die Störanfälligkeit erhöhen.
+
 ## Direkt ausprobieren
 
 Neben `NERVA_Modell` muss der Ordner `NERVA` mit dem Framework liegen.
