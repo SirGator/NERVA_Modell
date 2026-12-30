@@ -81,7 +81,7 @@ fn observations(sim: &Brain, step: usize, job: &Job) -> Result<Vec<Response>> {
                 stagger: p.stagger,
             },
             None,
-            job.layout.parts,
+            &job.layout,
         )?;
         if !job.trace {
             response.trace.clear();

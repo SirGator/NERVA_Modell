@@ -81,6 +81,10 @@ pub enum AfferentTiming {
 pub struct Layout {
     pub parts: usize,
     pub bridges: usize,
+    /// Optional first hemisphere size. With this generator bridges is the
+    /// network average, so each direction receives exactly 240 * bridges slots.
+    #[serde(default)]
+    pub split_at: usize,
     #[serde(default)]
     pub route: Route,
     #[serde(default)]
@@ -109,7 +113,27 @@ pub struct Layout {
 }
 
 impl Layout {
+    pub fn part(&self, cell: usize) -> usize {
+        if self.split_at == 0 {
+            cell / (INNER / self.parts)
+        } else {
+            usize::from(cell >= self.split_at)
+        }
+    }
+
     pub fn width(&self) -> Result<usize> {
+        if self.split_at != 0
+            && (self.parts != 2
+                || self.route != Route::Ring
+                || self.labels_only
+                || self.regular
+                || !self.tissue.is_empty()
+                || self.bridges > 3
+                || !(60..=INNER - 60).contains(&self.split_at)
+                || !self.split_at.is_multiple_of(5))
+        {
+            return Err("unsupported two-hemisphere allocation".into());
+        }
         if self.spread_us > 4800
             || self.spread_us % 2 != 0
             || (self.spread_us == 0) != (self.afferent_timing == AfferentTiming::Direct)
@@ -157,8 +181,7 @@ impl Layout {
     }
 
     pub fn plastic(&self, s: usize, t: usize) -> bool {
-        let width = INNER / self.parts;
-        self.learning.is_empty() || self.learning[s / width][t / width]
+        self.learning.is_empty() || self.learning[self.part(s)][self.part(t)]
     }
 
     pub fn motor_inputs(&self, seed: u64) -> Vec<[usize; MOTOR_IN]> {
@@ -325,7 +348,13 @@ pub fn inhibitory(i: usize) -> bool {
 }
 
 /// Keep the same sign at every destination and slot across all designs.
-fn shifts(rng: &mut Draw, width: usize, same: bool, slot: usize, used: &[usize]) -> Result<usize> {
+pub(super) fn shifts(
+    rng: &mut Draw,
+    width: usize,
+    same: bool,
+    slot: usize,
+    used: &[usize],
+) -> Result<usize> {
     let offsets = (slot % 5..width)
         .step_by(5)
         .filter(|&x| !(same && x == 0) && !used.contains(&x))
@@ -336,7 +365,7 @@ fn shifts(rng: &mut Draw, width: usize, same: bool, slot: usize, used: &[usize])
     Ok(offsets[rng.index(offsets.len())])
 }
 
-fn trade(rows: &mut [Row], a: (usize, usize), b: (usize, usize)) -> bool {
+pub(super) fn trade(rows: &mut [Row], a: (usize, usize), b: (usize, usize)) -> bool {
     let (u, i) = a;
     let (v, j) = b;
     let (x, y) = (rows[u][i], rows[v][j]);
@@ -367,6 +396,9 @@ pub fn recurrent(seed: u64, layout: &Layout) -> Result<Vec<Row>> {
 
 pub fn wire(seed: u64, layout: &Layout) -> Result<(Vec<Row>, Trades)> {
     let width = layout.width()?;
+    if layout.split_at != 0 {
+        return crate::split::wire(seed, layout);
+    }
     if layout.labels_only {
         return wire(
             seed,
@@ -434,6 +466,9 @@ pub fn wire(seed: u64, layout: &Layout) -> Result<(Vec<Row>, Trades)> {
 
 pub fn validate(rows: &[Row], layout: &Layout) -> Result<()> {
     let width = layout.width()?;
+    if layout.split_at != 0 {
+        return crate::split::validate(rows, layout);
+    }
     if layout.labels_only {
         return validate(
             rows,

@@ -3,6 +3,7 @@ mod development;
 mod engine;
 mod intervention;
 mod layout;
+mod split;
 #[cfg(test)]
 mod tests;
 
@@ -121,7 +122,7 @@ fn run(job: Job) -> Result<Value> {
                     stagger: 0,
                 },
                 Some((item.effect, &job.settings)),
-                job.layout.parts,
+                &job.layout,
             )?;
             // Report early and off-target activity without feeding it back into training.
             let mut off = 0;

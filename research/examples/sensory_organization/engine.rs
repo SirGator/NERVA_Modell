@@ -268,7 +268,10 @@ pub fn drive(
             stagger,
         },
         teaching,
-        parts,
+        &Layout {
+            parts,
+            ..Default::default()
+        },
     )
 }
 
@@ -277,8 +280,9 @@ pub fn present(
     step: usize,
     stimulus: Stimulus<'_>,
     teaching: Option<(usize, &Settings)>,
-    parts: usize,
+    layout: &Layout,
 ) -> Result<Response> {
+    let parts = layout.parts;
     let events = stimulus.events()?;
     // Reject invalid schedules before enqueuing even the common primer.
     for &i in stimulus.second {
@@ -369,7 +373,7 @@ pub fn present(
             } else {
                 let s = i - EYE;
                 out.trace.push((s as u16, when.try_into()?));
-                let group = s / (INNER / parts);
+                let group = layout.part(s);
                 out.spikes[group] += 1;
                 out.late[group] += usize::from(when > 351);
                 out.inhibitory[group] += usize::from(inhibitory(s));

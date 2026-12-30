@@ -7,6 +7,12 @@ from .trials import WORLDS, build, targets, validate_trace
 class LearningTrials(TestCase):
     def test_trace_conservation(self):
         self.assertEqual(
+            validate_trace(
+                [[0, 351], [119, 352], [120, 400], [479, 1300]], {"parts": 2, "split_at": 120}
+            ),
+            {"spikes": [2, 2], "late": [1, 2], "inhibitory": [1, 1]},
+        )
+        self.assertEqual(
             validate_trace([[0, 351], [4, 352], [479, 1300]], {"parts": 2}),
             {"spikes": [2, 1], "late": [1, 1], "inhibitory": [1, 1]},
         )

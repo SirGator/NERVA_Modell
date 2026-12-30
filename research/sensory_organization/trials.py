@@ -163,7 +163,8 @@ def validate_trace(observed, layout):
         if not (type(cell) is int and previous < cell < 480 and type(t) is int and 0 < t <= 64000):
             raise ValueError("invalid or duplicate inner spike")
         previous = cell
-        group = cell // (480 // h)
+        edge = layout.get("split_at", 0)
+        group = int(cell >= edge) if edge else cell // (480 // h)
         totals["spikes"][group] += 1
         totals["late"][group] += int(t > 351)
         totals["inhibitory"][group] += int(cell % 5 == 4)
@@ -173,6 +174,9 @@ def validate_trace(observed, layout):
 def validate_responses(job, responses):
     if len(responses) != len(job["probes"]):
         raise ValueError("different panel size")
+    split = job["layout"].get("split_at", 0)
+    h = job["layout"]["parts"]
+    widths = [split, 480 - split] if split else [480 // h] * h
     for r, q in zip(responses, job["probes"], strict=True):
         if job.get("trace"):
             totals = validate_trace(r.get("trace", []), job["layout"])
@@ -186,8 +190,10 @@ def validate_responses(job, responses):
             or len(r["spikes"]) != job["layout"]["parts"]
             or any(type(t) != int or not 0 <= t <= 64000 for t in r["motor"])
             or any(
-                not (0 <= i <= n <= 480 // job["layout"]["parts"] and 0 <= l <= n)
-                for i, n, l in zip(r["inhibitory"], r["spikes"], r["late"], strict=True)
+                not (0 <= i <= n <= width and 0 <= l <= n)
+                for i, n, l, width in zip(
+                    r["inhibitory"], r["spikes"], r["late"], widths, strict=True
+                )
             )
             or not q["cue"]
             and not q.get("second")

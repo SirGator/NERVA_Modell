@@ -61,19 +61,29 @@ def audit(x):
     reach = [set() for _ in range(h)]
     signs = []
     external = []
+    split = x["layout"].get("split_at", 0)
+    outbound = Counter()
+    inhibitory = Counter()
+
+    def part(i):
+        return int(i >= split) if split else i // width
+
     for t, src in enumerate(rows):
         require(
             len(src) == len(set(src)) == 12 and t not in src, "duplicate, self or missing contact"
         )
-        dst = t // width
+        dst = part(t)
         signs.append([i % 5 == 4 for i in src])
         require(signs[-1] == [(t + j) % 5 == 4 for j in range(12)], "misplaced inhibition")
         for i in src:
-            origin = i // width
+            origin = part(i)
+            if origin != dst:
+                outbound[i] += 1
+                inhibitory[dst] += int(i % 5 == 4)
             links[origin][dst] += 1
             reach[origin].add(dst)
             reciprocal += int(t in rows[i])
-        external.append(sum(i // width != dst for i in src))
+        external.append(sum(part(i) != dst for i in src))
     b = x["layout"]["bridges"]
     timing = x["layout"].get("timing", "uniform")
     require(timing in ("uniform", "split", "reverse", "interleaved", "inverted"), "wrong timing")
@@ -91,7 +101,24 @@ def audit(x):
                 }
                 arrival = 240 if quick[timing] else 960
             require(slots == [600] * (12 - b) + [arrival] * b, "wrong delay")
-    if not x["layout"].get("labels_only"):
+    if split:
+        require(
+            h == 2 and 60 <= split <= 420 and split % 5 == 0 and 0 <= b <= 3, "invalid size ratio"
+        )
+        for i, group in enumerate((range(split), range(split, 480))):
+            quota = 240 * b
+            size = len(group)
+            require(
+                links[i][1 - i] == quota and links[i][i] == 12 * size - quota,
+                "different bridge budget",
+            )
+            require(inhibitory[i] == quota // 5, "incorrect sign among bridges")
+            for counts in (outbound, external):
+                require(
+                    all(quota // size <= counts[j] <= (quota + size - 1) // size for j in group),
+                    "unbalanced per-cell exchange",
+                )
+    elif not x["layout"].get("labels_only"):
         require(external == [b] * 480, "contact quota")
         route = x["layout"]["route"]
         for dst in range(h):

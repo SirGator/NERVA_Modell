@@ -156,6 +156,7 @@ impl<'a> Schedule<'a> {
             || config.at.last().is_some_and(|&s| s > job.lessons.len())
             || job.lessons.iter().any(|l| l.frozen)
             || job.layout.labels_only
+            || job.layout.split_at != 0
             || count == 0
             || count > width * local / 8
             || width < 60

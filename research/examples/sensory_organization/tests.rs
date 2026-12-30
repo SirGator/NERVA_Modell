@@ -11,6 +11,72 @@ fn plan(parts: usize, bridges: usize) -> Layout {
 }
 
 #[test]
+fn variable_part_sizes_preserve_the_complete_exchange_and_sign_budgets() -> Result<()> {
+    for seed in [11, 229] {
+        for split_at in [60, 80, 120, 160, 195, 240, 285, 320, 360, 400, 420] {
+            for b in 0..=3 {
+                let job = Layout {
+                    split_at,
+                    learning: vec![vec![true, false], vec![true, false]],
+                    ..plan(2, b)
+                };
+                let (rows, stats) = wire(seed, &job)?;
+                assert_eq!(stats.proposed, 8 * INNER * K);
+                assert!(job.plastic(INNER - 1, split_at - 1));
+                assert!(!job.plastic(0, split_at));
+                let left = rows[..split_at]
+                    .iter()
+                    .flatten()
+                    .filter(|&&s| s >= split_at)
+                    .count();
+                let right = rows[split_at..]
+                    .iter()
+                    .flatten()
+                    .filter(|&&s| s < split_at)
+                    .count();
+                assert_eq!((left, right), (b * 240, b * 240));
+            }
+        }
+    }
+    let bad = Layout {
+        split_at: 123,
+        ..plan(2, 1)
+    };
+    assert!(wire(7, &bad).is_err());
+    assert!(
+        wire(
+            7,
+            &Layout {
+                split_at: 120,
+                ..plan(3, 1)
+            }
+        )
+        .is_err()
+    );
+    let job = Layout {
+        split_at: 120,
+        ..plan(2, 3)
+    };
+    let mut sim = build(12, &recurrent(12, &job)?, &Settings::default(), &job)?;
+    let sensors = (0..128).collect::<Vec<_>>();
+    let reply = present(
+        &mut sim,
+        0,
+        Stimulus {
+            cue: &sensors,
+            second: &[],
+            after: 0,
+            stagger: 0,
+        },
+        None,
+        &job,
+    )?;
+    assert_eq!(reply.spikes, [120, 360]);
+    assert_eq!(reply.inhibitory, [24, 72]);
+    Ok(())
+}
+
+#[test]
 fn same_slots_for_all_hemisphere_counts() -> Result<()> {
     for h in [1, 2, 3, 4, 6, 8, 16] {
         for b in [0, 1, 3, 6] {
@@ -593,7 +659,7 @@ fn timing_changes_only_the_requested_electrode_times() -> Result<()> {
     image.after = 2700;
     let layout = plan(1, 0);
     let mut sim = build(9, &recurrent(9, &layout)?, &Settings::default(), &layout)?;
-    assert!(present(&mut sim, 0, image, Some((1, &Settings::default())), 1).is_err());
+    assert!(present(&mut sim, 0, image, Some((1, &Settings::default())), &layout).is_err());
     assert_eq!(sim.pending_event_count(), 0);
     Ok(())
 }
@@ -614,11 +680,11 @@ fn repeated_sensory_contacts_must_fire_at_both_scheduled_times() -> Result<()> {
         after,
         stagger: 0,
     };
-    assert!(present(&mut ordinary, 0, frame(1200), None, 2).is_err());
-    assert!(present(&mut fast, 0, frame(200), Some((0, &config)), 2).is_err());
-    assert!(present(&mut fast, 0, frame(0), None, 2).is_err());
+    assert!(present(&mut ordinary, 0, frame(1200), None, &layout).is_err());
+    assert!(present(&mut fast, 0, frame(200), Some((0, &config)), &layout).is_err());
+    assert!(present(&mut fast, 0, frame(0), None, &layout).is_err());
     assert_eq!(fast.pending_event_count(), 0);
-    let result = present(&mut fast, 0, frame(1200), None, 2)?;
+    let result = present(&mut fast, 0, frame(1200), None, &layout)?;
     assert_eq!(result.extra, 0);
     for (i, n) in [(1, 1), (3, 2), (5, 2), (6, 1), (7, 0)] {
         assert_eq!(
