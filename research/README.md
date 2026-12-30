@@ -1,5 +1,9 @@
 # Research-Harness
 
+[Welche Regionen und Gewebe braucht NERVA?](REGIONEN_UND_GEWEBE.md) ·
+[Kleinhirn und Zeitsteuerung](KLEINHIRN_MATHEMATIK.md) ·
+[Erreichbarkeit im Kern mit Lean-Beweisen](sensory_model/region_paths.md)
+
 [Langzeitforschung mit NERVA Sensory von einer Stunde bis 30 Tage](SENSORY_LANGZEITFORSCHUNG_GOAL.md)
 
 [Was bleibt von einer gelernten Regel?](sensory_model/forschung.md) ·

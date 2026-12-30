@@ -77,4 +77,16 @@ theorem bound (sources targets : List V)
 theorem motor_quota (slots : Nat) (budget : 105 * slots ≤ 205) : slots ≤ 1 := by
   omega
 
+/-- Under a fixed neighborhood rule, a deleted out-of-range contact cannot
+    reappear at its original endpoints. A different indirect route is possible. -/
+theorem no_regrowth (edge : Nat → V → V → Prop) (near : V → V → Prop)
+    (localGrowth : ∀ t x y, edge (t+1) x y → edge t x y ∨ near x y)
+    {x y : V} {t : Nat} (outside : ¬ near x y) (gone : ¬ edge t x y)
+    (steps : Nat) : ¬ edge (t+steps) x y := by
+  induction steps with
+  | zero => exact gone
+  | succ k ih =>
+    intro h
+    exact (localGrowth (t+k) x y h).elim ih outside
+
 end RegionPaths

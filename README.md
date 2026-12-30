@@ -1,5 +1,9 @@
 # Modell- und Versuchscode
 
+[Welche Regionen und Gewebe braucht NERVA?](research/REGIONEN_UND_GEWEBE.md) ·
+[Kleinhirn und Zeitsteuerung](research/KLEINHIRN_MATHEMATIK.md) ·
+[Erreichbarkeit im Kern mit Lean-Beweisen](research/sensory_model/region_paths.md)
+
 [Goal-Prompt für die Langzeitforschung in der VM](research/SENSORY_LANGZEITFORSCHUNG_GOAL.md) ·
 [Debian-Desktop und Versuchsaufgaben](research/SENSORY_DESKTOP_RESEARCH.md) ·
 [Zeitplan und Fortschritt](research/observatory/README.md#zeitplan-und-fortschritt)

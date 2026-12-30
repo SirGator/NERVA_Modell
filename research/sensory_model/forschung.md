@@ -1,5 +1,9 @@
 # NERVA Sensory und das reguläre Sehmodell
 
+[Welche Regionen und Gewebe braucht NERVA?](../REGIONEN_UND_GEWEBE.md) ·
+[Kleinhirn und Zeitsteuerung](../KLEINHIRN_MATHEMATIK.md) ·
+[Erreichbarkeit im Kern mit Lean-Beweisen](../sensory_model/region_paths.md)
+
 [Forschungsauftrag für fortlaufende VM-Sitzungen bis zu 30 Tagen Modellzeit](../SENSORY_LANGZEITFORSCHUNG_GOAL.md)
 
 **Was bleibt von einer Regel, wenn NERVA die richtige Antwort
