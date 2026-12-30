@@ -119,6 +119,47 @@ fn timing_window_preserves_the_original_lesson_and_corrects_independent_image_of
 }
 
 #[test]
+fn longer_integration_and_earlier_recovery_preserve_overlapping_electrodes() -> Result<()> {
+    let mut cfg = clocked();
+    cfg["clock"]["threshold"] = json!(13.);
+    cfg["clock"]["trigger_tau"] = json!(400.);
+    cfg["clock"]["integration"] = json!(1000.);
+    cfg["clock"]["hold_refractory"] = json!(100);
+    let q: Vec<_> = (0..24).collect();
+    let same: Vec<_> = (20..44).collect();
+    let prefix: Vec<_> = (34..46).collect();
+    let nominal = json!({"cue":q,"frames":[{"at":2400,"cue":same},{"at":3600,"cue":same}]});
+    let target = json!({"cue":prefix,"frames":[{"at":1600,"cue":q[..10]},
+        {"at":1800,"cue":q[10..18]},{"at":2000,"cue":q[18..]},
+        {"at":3600,"cue":same},{"at":4800,"cue":same}]});
+    for (key, value, success) in [
+        ("threshold", json!(13.), true),
+        ("threshold", json!(12.), false),
+        ("trigger_tau", json!(200.), false),
+        ("integration", json!(800.), false),
+        ("hold_refractory", json!(300), false),
+    ] {
+        let mut settings = cfg.clone();
+        settings["clock"][key] = value;
+        let out = run(serde_json::from_value(
+            json!({"seed":31,"timed_visual":settings,
+            "lessons":[],"probes":[nominal,target,{"cue":prefix}]}),
+        )?)?;
+        let traces = &out["tests"];
+        let expected: Vec<_> = original_spikes(&traces[0])
+            .into_iter()
+            .map(|(i, t)| (i, t + 1800))
+            .collect();
+        assert_eq!(original_spikes(&traces[1]) == expected, success, "{key}");
+        if success {
+            assert!(original_spikes(&traces[2]).is_empty());
+            assert_eq!(expected.iter().filter(|(i, _)| *i < 128).count(), 72);
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn clock_requires_an_input_volley_and_valid_times() -> Result<()> {
     let mut job =
         json!({"seed":31,"timed_visual":clocked(),"lessons":[],"probes":[{"cue":[1,2,3]}]});
@@ -130,12 +171,16 @@ fn clock_requires_an_input_volley_and_valid_times() -> Result<()> {
         ("drive", 1.),
         ("pulse", 1.),
         ("integration", 0.),
+        ("trigger_tau", 0.),
         ("cancel", -0.1),
     ] {
         let mut bad = job.clone();
         bad["timed_visual"]["clock"][key] = json!(value);
         assert!(run(serde_json::from_value(bad)?).is_err());
     }
+    let mut bad = job.clone();
+    bad["timed_visual"]["clock"]["hold_refractory"] = json!(1);
+    assert!(run(serde_json::from_value(bad)?).is_err());
     job["timed_visual"]["paths"] = json!([2400, 2600]);
     assert!(run(serde_json::from_value(job)?).is_err());
     Ok(())

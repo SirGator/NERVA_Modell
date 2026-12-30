@@ -29,6 +29,10 @@ pub(super) struct Settings {
     pub cancel: f32,
     pub integration: f32,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub trigger_tau: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hold_refractory: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub onset: Option<onset::Settings>,
 }
 
@@ -54,6 +58,10 @@ impl Settings {
         let maximum = if self.onset.is_some() { onset::N } else { EYE };
         (1.0..=maximum as f32).contains(&self.threshold)
             && self.onset.as_ref().is_none_or(|s| s.valid())
+            && self
+                .trigger_tau
+                .is_none_or(|v| (50.0..=5000.0).contains(&v))
+            && self.hold_refractory.is_none_or(|v| (2..=1200).contains(&v))
             && (0.0..1.0).contains(&self.drive)
             && (0.0..1.0).contains(&self.pulse)
             && (0.0..=1.5).contains(&self.cancel)
@@ -64,9 +72,9 @@ impl Settings {
     pub(super) fn add_cells(&self, net: &mut Network) -> Result<()> {
         for i in RAW..SIZE {
             let (threshold, tau, refractory) = if i >= START {
-                (self.threshold, 200., 32000)
+                (self.threshold, self.trigger_tau.unwrap_or(200.), 32000)
             } else if i >= HOLD {
-                (1., self.integration, 300)
+                (1., self.integration, self.hold_refractory.unwrap_or(300))
             } else {
                 (1., 200., 300)
             };
