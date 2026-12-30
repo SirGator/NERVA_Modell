@@ -38,11 +38,18 @@ TRIALS = {
 }
 
 
-def replay(view, name, z, totals):
-    model = Supported(z, z["settings"])
+def expected(name):
     c, l, r, w = DESIGN[name]
-    if model.layout != "paired" or not same_config(
-        {"center": c, "lateral": l, "restore": r, "learn": w}, model.settings
+    return 0.1, {"center": c, "lateral": l, "restore": r, "learn": w}
+
+
+def replay(view, name, z, totals, trials=TRIALS, settings=expected):
+    model = Supported(z, z["settings"])
+    veto, support = settings(name)
+    if (
+        model.layout != "paired"
+        or not same_config(support, model.settings)
+        or abs(z["settings"]["alignment"]["veto"] - veto) > 1e-7
     ):
         raise ValueError("unapproved wiring")
     h = archive("stimuli")[view, "h"]["changes"]
@@ -52,16 +59,16 @@ def replay(view, name, z, totals):
     col, row = min((p % 1280, p // 1280) for p, rgb in h if min(rgb) <= -48)
     anchor = col + row * 1280 + 1
     panel = {}
-    groups = product(TRIALS, "imcxhrywg")
+    groups = product(trials, "imcxhrywg")
     for (mode, k), trace in zip(groups, z["tests"][:-2], strict=True):
         base = archive("still")[view, k]["changes"]
         delta = 0 if mode == "still" else 1 - 1280
         data = (
             base
-            if mode in ("still", "line", "square", "mixed")
+            if mode in ("still", "line", "square", "mixed", "quiet7", "quiet8")
             else archive("stimuli")[view, k]["changes"]
         )
-        distractors = TRIALS[mode]
+        distractors = trials[mode]
         if mode in ("known_off", "known_on"):
             sign = 1 if mode == "known_on" else -1
             distractors = (sign * anchor, sign * (anchor + 1280))
@@ -87,14 +94,15 @@ def replay(view, name, z, totals):
     return panel
 
 
-def audit(rows, estimates):
+def audit(rows, estimates, design=DESIGN, trials=TRIALS, settings=expected):
     totals = Counter()
     groups = {}
-    table = {k: {mode: Counter() for mode in TRIALS} for k in DESIGN}
+    table = {k: {mode: Counter() for mode in trials} for k in design}
     for view, (index, block) in zip(TRAIN + TEST, batches(rows), strict=True):
-        if index != len(groups) or len(block) != len(DESIGN):
+        if index != len(groups) or len(block) != len(design):
             raise ValueError("wrong order or layout count")
         ref = None
+        residuals = {}
         panel = {}
         for row in block:
             k = row["description"]["name"]
@@ -105,13 +113,15 @@ def audit(rows, estimates):
                 z["contacts"],
                 z["pixels"],
                 z["weights"],
-                [item["signal"] for item in z["exposure"] + z["tests"]],
             )
             if ref is None:
                 ref = before
             if ref != before:
                 raise ValueError("unequal drive or budget")
-            panel[k] = replay(view, k, z, totals)
+            actual = [item["signal"] for item in z["exposure"] + z["tests"]]
+            if residuals.setdefault(settings(k)[0], actual) != actual or k in panel:
+                raise ValueError("different residuals or duplicate measurement")
+            panel[k] = replay(view, k, z, totals, trials, settings)
             for label, numbers in panel[k].items():
                 table[k][label.rsplit("-", 1)[0]].update(numbers)
         groups[view] = panel

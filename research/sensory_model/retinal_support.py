@@ -93,7 +93,10 @@ def trial(index, spec):
 
 
 def check(index, spec, records):
-    job = trial(index, spec)
+    return verify(trial(index, spec), records)
+
+
+def verify(job, records):
     (record,) = records
     z = record["response"]
     if digest(job) != record["request"] or not same_config(job["settings"], z["settings"]):
@@ -116,21 +119,24 @@ def check(index, spec, records):
 
 
 def capture(binary, index, spec):
-    job = trial(index, spec)
+    return run_field(binary, trial(index, spec))
+
+
+def run_field(binary, job):
     rows = [{"request": digest(job), "response": compress(compute(binary, "--foreground", job))}]
-    check(index, spec, rows)
+    verify(job, rows)
     return rows
 
 
-def metrics(view, z):
+def metrics(view, z, modes=MODES, extra=noise):
     out = {}
-    for (mode, k), trace in zip(product(MODES, KEYS), z["tests"][:-2], strict=True):
+    for (mode, k), trace in zip(product(modes, KEYS), z["tests"][:-2], strict=True):
         target = {p - (1279 if mode != "still" else 0) for p in signed(raw("still")[view, k])}
         signal = set(trace["signal"])
         passed = set(trace["supported"])
         electrodes = set(picture_bank("paired")[view, k])
         out[mode + "-" + k] = {
-            "aligned": signal == target.union(signed(noise(view, mode))),
+            "aligned": signal == target.union(signed(extra(view, mode))),
             "pixels": len(target),
             "lost": len(target - passed),
             "added": len(passed - target),
@@ -142,18 +148,23 @@ def metrics(view, z):
 
 
 def report(rows):
+    return compare(rows, designs(), MODES, check, noise)
+
+
+def compare(rows, plans, modes, validate, extra):
     views = {}
-    totals = {k: {m: Counter() for m in MODES} for k in designs()}
+    totals = {k: {m: Counter() for m in modes} for k in plans}
     for n, block in batches(rows):
         if n != len(views) or len(block) != len(totals):
             raise ValueError("missing treatment or view")
         view = VIEWS[n]
         panel = {}
         ref = set()
+        fields = {}
         for row in block:
             meta = row["description"]
             k = meta["name"]
-            z = check(n, meta["spec"], row["records"])
+            z = validate(n, meta["spec"], row["records"])
             ref.add(
                 digest(
                     [
@@ -161,15 +172,18 @@ def report(rows):
                         z["cells"],
                         z["contacts"],
                         z["weights"],
-                        [r["signal"] for r in z["exposure"] + z["tests"]],
                     ]
                 )
             )
-            panel[k] = metrics(view, z)
+            strength = z["settings"]["alignment"]["veto"]
+            signature = digest([r["signal"] for r in z["exposure"] + z["tests"]])
+            if fields.setdefault(strength, signature) != signature:
+                raise ValueError("different residuals at the same alignment strength")
+            panel[k] = metrics(view, z, modes, extra)
             for label, item in panel[k].items():
                 totals[k][label.split("-")[0]].update(item)
         if len(ref) != 1 or set(panel) != set(totals):
-            raise ValueError("different residuals, budget or predictor")
+            raise ValueError("different layout, budget or predictor")
         views[view] = panel
     if tuple(views) != tuple(VIEWS):
         raise ValueError("wrong image archive")
