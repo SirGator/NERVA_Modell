@@ -22,6 +22,7 @@ Die erste Messung bestimmt, welche Unterschiede den Graphen erreichen.
 [Gepaarte Kontaktgruppen](matched.md) · [Gewichtsänderungen auf einzelnen Wegen](pathways.md) ·
 [Wirkung der Lernrichtung auf 40 Starts](path_confirmation.md) ·
 [Auswahl durch lokale Zeitmessung](calibration.md) ·
+[Lokale Zeitmessung auf 40 neuen Starts](local_time.md) ·
 [Größenverhältnisse auf 32 Starts](asymmetry.md) · [Bildbezug nach lokaler Entwicklung](growth_confirmation.md) ·
 [Architekturauftrag][arch] · [Gewebeauftrag][tissue]
 
