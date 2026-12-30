@@ -58,6 +58,9 @@ lassen sich am gespeicherten Modell die Schwellen auf einer
 Kopie ändern. Im gezeigten Versuch mit zwei entgegengesetzten
 Vorgeschichten kehrt die jeweils eigene Auswahl zurück.
 Alle 20.192 Gewichte der Kopie stimmen mit dem Original überein.
+In der [offenen Suche](question_shift.md) kehren bei einer
+Anhebung um 0,55 an den Vorhersagezellen 33 alte Fälle zurück.
+18 bestehen die Gegenprobe.
 
 Beim [Wiederlernen nach Gegenübungen](reacquisition.md) hilft
 die frühere Erfahrung gegenüber derselben Gegenübung ohne

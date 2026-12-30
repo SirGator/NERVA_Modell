@@ -13,6 +13,7 @@ from .memory_demo import evaluate
 from .model import Model, executable
 from .practice_order import SCHEDULES
 from .questions import PAIRS, PROFILES
+from .recall_demo import evaluate as recall
 from .retina import RETINAS
 from .samples import (
     DEFAULT_SEED,
@@ -45,6 +46,28 @@ def setup():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--binary", type=Path, default=executable(), help="Pfad zu sensory_organization")
     commands = p.add_subparsers(dest="action", required=True)
+    test = commands.add_parser(
+        "recall", help="Alte Antworten nach zwei entgegengesetzten Vorgeschichten prüfen"
+    )
+    test.add_argument("--seed", type=int, default=31301)
+    test.add_argument("--view", choices=NOVEL, help="Nur eine der drei neuen Ansichten prüfen")
+    test.add_argument("--questions", choices=PAIRS[1:], default="uf")
+    test.add_argument("--question-memory", choices=PROFILES, default="target")
+    test.add_argument(
+        "--regional", action="store_true", help="Vorhersage auf aktive Bereiche begrenzen"
+    )
+    test.add_argument(
+        "--motion", default="000", help="Cursorbewegung der drei Bilder während der Prüfung"
+    )
+    test.add_argument(
+        "--gate-shift", type=float, default=0.0, help="Änderung der Auswahlschwellen (Standard 0)"
+    )
+    test.add_argument(
+        "--prediction-shift",
+        type=float,
+        default=0.55,
+        help="Änderung der Vorhersageschwellen (Standard 0.55)",
+    )
     demo = commands.add_parser("demo", help="Üben, neu laden und beide Bedeutungen prüfen")
     memory = commands.add_parser(
         "memory",
@@ -285,6 +308,17 @@ def tissue(args):
 
 
 def execute(args):
+    if args.action == "recall":
+        return recall(
+            args.binary,
+            args.seed,
+            questions=args.questions,
+            profile=args.question_memory,
+            view=args.view,
+            motion=args.motion,
+            regional=args.regional,
+            shift=Shift(args.gate_shift, args.prediction_shift),
+        )
     timing_tissue = tissue(args) if args.action in ("train", "memory", "demo") else None
     if args.action == "lessons":
         if args.practice is not None:

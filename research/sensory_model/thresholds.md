@@ -6,12 +6,45 @@ Das zweite hat m gelernt. Nach denselben zusätzlichen Übungen
 bleiben beide still. Ändert man auf je einer Kopie die Schwellen
 der Vorhersage, zeigt jedes wieder die eigene frühere Auswahl.
 
-Dieses Einzelbeispiel stammt aus der offenen Suche. Der
+Dieses Einzelbeispiel stammt aus der [offenen Suche](question_shift.md). Der
 [Plan für 24 neue Starts](SHIFT_PLAN.md) verlangt zusätzlich
 die Gegenprobe mit vertauschten Fragen, leeren Positionen und
 beiden Anordnungen der Zeichen.
 
-## Den Versuch wiederholen
+## Vollständige Gegenprobe mit einem Befehl
+
+Im Verzeichnis `research` nach dem [Build](README.md#direkt-ausprobieren)
+mit den aufgezeichneten Bildern ausführen.
+
+~~~sh
+python3 -B -S -m sensory_model recall --seed 31301 --motion 111 --regional
+~~~
+
+Der Befehl bildet vier temporäre Modelle für beide Bedeutungen
+und beide Vorgeschichten. Sie lernen zunächst w und g. Die
+zwei Vorgeschichten erhalten anschließend jeweils identische
+Übungen mit u und f. Das Programm prüft die alten und neuen
+Fragen an allen drei neuen Ansichten einschließlich leerer
+Positionen und beider Anordnungen. Die Standardeinstellung
+verwendet `target` und hebt auf einer Kopie die Schwellen der
+Vorhersage um 0,55 an.
+
+Unter `comparisons.returned` erscheinen sechs von 18 alten
+Fällen mit Gegenprobe und drei von neun Übertragungen auf
+ungeübte Zeichen. Alle liegen hier in `bold`. Die einfache
+Rückkehr in der ersten Vorgeschichte umfasst zwölf Fälle.
+`comparisons.both` bleibt null. Keiner der sechs strengen
+Erfolge erhält gleichzeitig die neue Regel in beiden
+Vorgeschichten. Die Ergebnisse für die einzelnen Zustände
+stehen unter `histories`. Der [Test](test_recall_demo.py) prüft
+auch den Vergleich mit den archivierten Elektrodenmessungen.
+
+Mit `--questions fu` lässt sich die zweite Zuordnung der
+[offenen Suche](question_shift.md) wiederholen. Die Option
+`--view bold` beschränkt die Auswertung auf eine Ansicht.
+Für die unveränderte Kopie `--prediction-shift 0` angeben.
+
+## Ein einzelnes Bild an den gespeicherten Ständen prüfen
 
 Nach dem [Build](README.md#direkt-ausprobieren) im Verzeichnis
 `research` ausführen. Für beide Lernverläufe verwenden wir
