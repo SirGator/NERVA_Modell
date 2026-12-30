@@ -107,12 +107,19 @@ impl Plan {
             || [self.vision, self.movement, self.rate, self.depression]
                 .into_iter()
                 .any(|v| !(0.0..=1.0).contains(&v))
-            || self.exposure.iter().chain(&self.probes).any(|q| {
-                !image(&q.cue)
-                    || !image(&q.context)
-                    || q.feedback
-                        .is_some_and(|t| !(BEFORE + 1..=12000).contains(&t))
-            })
+            || self
+                .exposure
+                .iter()
+                .chain(&self.probes)
+                .any(|q| !image(&q.cue) || !image(&q.context))
+            || self
+                .exposure
+                .iter()
+                .any(|q| !valid_feedback(q.feedback, false))
+            || self
+                .probes
+                .iter()
+                .any(|q| !valid_feedback(q.feedback, self.reply.is_some()))
         {
             return Err("invalid forecast plan, overlapping ports, or premature feedback".into());
         }
@@ -121,6 +128,12 @@ impl Plan {
         }
         Ok(())
     }
+}
+
+// A late probe can cross the reply trigger's 32 ms refractory period. The last
+// possible return (12 ms plus trigger delay) still lies inside the same 64 ms frame.
+fn valid_feedback(at: Option<u64>, reply_probe: bool) -> bool {
+    at.is_none_or(|t| (BEFORE + 1..=if reply_probe { 40000 } else { 12000 }).contains(&t))
 }
 
 #[derive(Default)]

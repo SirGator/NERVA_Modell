@@ -28,6 +28,9 @@ pub(super) struct Return {
     /// Isolated, supervised associations (observed lamp, motor pool).
     practice: Vec<(usize, usize)>,
     delay: u64,
+    /// Only the two reply triggers. Neither lamp control nor any motor cell is retimed.
+    #[serde(default)]
+    refractory_us: Option<u64>,
     #[serde(default)]
     frozen: bool,
     #[serde(default)]
@@ -52,12 +55,23 @@ fn read(sim: &Brain) -> Vec<f32> {
 }
 
 impl Return {
+    pub(super) fn trigger_period(&self, port: usize) -> u64 {
+        if self.outputs.contains(&port) {
+            self.refractory_us.unwrap_or(32000)
+        } else {
+            32000
+        }
+    }
+
     pub(super) fn validate(&self, p: &Plan) -> Result<()> {
         let mut roles = [self.outputs[0], self.outputs[1], p.outputs[0], p.outputs[1]];
         roles.sort_unstable();
         if roles != [0, 1, 2, 3]
             || self.practice.is_empty()
             || !(1300..=12000).contains(&self.delay)
+            || self
+                .refractory_us
+                .is_some_and(|t| !(1000..=32000).contains(&t))
             || p.context_delay < 1700
             || p.copy_delay < 400
             || p.test_delays[0] < 400

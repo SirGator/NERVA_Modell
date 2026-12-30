@@ -96,7 +96,14 @@ pub(super) fn expanded(job: &Job, rows: &[Row], trained: &Brain, p: &Plan) -> Re
                 reset_potential: 0.,
                 resting_potential: 0.,
                 membrane_tau_us: tau,
-                refractory_period_us: if i >= SENSE { 2500 } else { 32000 },
+                refractory_period_us: match i {
+                    TRIGGER..SCENE => p
+                        .reply
+                        .as_ref()
+                        .map_or(32000, |r| r.trigger_period(i - TRIGGER)),
+                    SENSE..TOTAL => 2500,
+                    _ => 32000,
+                },
                 ..Default::default()
             },
             SimTime::ZERO,

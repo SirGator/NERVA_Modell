@@ -196,3 +196,31 @@ fn reject_early_feedback_and_ambiguous_electrodes() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn late_feedback_stays_in_one_probe() {
+    for reply in [false, true] {
+        assert!(valid_feedback(None, reply));
+        assert!(!valid_feedback(Some(3300), reply));
+        assert!(valid_feedback(Some(3301), reply));
+        assert!(valid_feedback(Some(12000), reply));
+        assert_eq!(valid_feedback(Some(12001), reply), reply);
+        assert_eq!(valid_feedback(Some(40000), reply), reply);
+        assert!(!valid_feedback(Some(40001), reply));
+    }
+}
+
+#[test]
+fn period_changes_only_reply_triggers() {
+    let mut cfg = serde_json::json!({"outputs":[3,1],"practice":[[1,3]],"delay":1300});
+    let normal: return_path::Return = serde_json::from_value(cfg.clone()).unwrap();
+    cfg["refractory_us"] = serde_json::json!(1200);
+    let short: return_path::Return = serde_json::from_value(cfg).unwrap();
+    for port in 0..4 {
+        assert_eq!(normal.trigger_period(port), 32000);
+        assert_eq!(
+            short.trigger_period(port),
+            if port % 2 == 1 { 1200 } else { 32000 }
+        );
+    }
+}
