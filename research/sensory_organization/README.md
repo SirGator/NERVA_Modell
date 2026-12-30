@@ -14,6 +14,7 @@ Die erste Messung bestimmt, welche Unterschiede den Graphen erreichen.
 [Zwei Bilder in umgekehrter Folge](order.md) ·
 [Vollständige Bildpaare](full_frames.md) · [Rückkehr einzelner Antworten](recovered.md) ·
 [Reihenfolge auf 40 neuen Starts](order_confirmation.md) ·
+[Visuelle Fragen zur ersten und zweiten Position](position.md) ·
 [Lokale Entwicklung](local_development.md) ·
 [Gepaarte Kontaktgruppen](matched.md) · [Gewichtsänderungen auf einzelnen Wegen](pathways.md) ·
 [Wirkung der Lernrichtung auf 40 Starts](path_confirmation.md) ·
