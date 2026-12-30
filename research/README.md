@@ -1,5 +1,7 @@
 # Research-Harness
 
+[Langzeitforschung mit NERVA Sensory von einer Stunde bis 30 Tage](SENSORY_LANGZEITFORSCHUNG_GOAL.md)
+
 [Was bleibt von einer gelernten Regel?](sensory_model/forschung.md) ·
 [Hemisphären im regulären Sehmodell](sensory_model/visual_hemispheres.md)
 

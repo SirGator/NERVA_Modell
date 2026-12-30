@@ -1,5 +1,7 @@
 # NERVA Sensory und das reguläre Sehmodell
 
+[Forschungsauftrag für fortlaufende VM-Sitzungen bis zu 30 Tagen Modellzeit](../SENSORY_LANGZEITFORSCHUNG_GOAL.md)
+
 **Was bleibt von einer Regel, wenn NERVA die richtige Antwort
 nicht mehr gibt?** Ein Beispiel liefert die Frage nach der
 Position eines Zeichens. Zwei Netze sehen dasselbe Bild und

@@ -1,5 +1,8 @@
 # Modell- und Versuchscode
 
+[Goal-Prompt für die Langzeitforschung in der VM](research/SENSORY_LANGZEITFORSCHUNG_GOAL.md) ·
+[Debian-Desktop und Versuchsaufgaben](research/SENSORY_DESKTOP_RESEARCH.md)
+
 [Sensory und das reguläre Modell im Vergleich](research/sensory_model/forschung.md) ·
 [Reguläres Modell offline starten](Modell/README.md#hemisphären-und-innere-verschaltung) ·
 [Lernsignale und Rundung prüfen](Modell/README.md#wieso-bleibt-der-zähler-auf-null) ·

@@ -1,5 +1,9 @@
 # NERVA Sensory auf dem Debian-Desktop
 
+Der [Goal-Prompt für die Langzeitforschung](SENSORY_LANGZEITFORSCHUNG_GOAL.md)
+verbindet die Desktopversuche mit einer fortlaufenden Entwicklung
+über sechs Messpunkte von einer Stunde bis zu 30 Tagen Modellzeit.
+
 NERVA soll in einer fortlaufenden Debian-Sitzung selbstständig Erfahrungen
 sammeln, daraus Wissen behalten und es in anderen Anwendungen nutzen.
 Die primäre Umgebung ist der vollständige Desktop mit echten Anwendungen.
