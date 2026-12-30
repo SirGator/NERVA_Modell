@@ -51,7 +51,9 @@ def verify(rows, reference, counts):
 def audit(rows, x, retina, baseline):
     counts = {"different": 0, "trials": 0}
     totals = inspect(verify(rows, baseline, counts), x, retina)
-    if not counts["different"] and any(x["deviations"].values()):
+    if counts != {"different": 0, "trials": 117600}:
+        raise ValueError(("motor predictions disagree with the native panel", counts))
+    if x["deviations"] != {k: {} for k in THRESHOLDS}:
         raise ValueError("unexpected discrepancy in the estimates")
     return totals | counts
 
