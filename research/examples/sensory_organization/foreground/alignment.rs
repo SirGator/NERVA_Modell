@@ -8,6 +8,61 @@ const DIRECTIONS: usize = 9;
 const CENTER: usize = 4;
 const COPIES: usize = 3;
 
+/// Disinhibition by the aligned prediction. The shams keep the same
+/// number of cells, locations and contacts as the two signed variants.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Focus {
+    Disconnected,
+    Global,
+    Same,
+    Opposite,
+}
+
+impl Focus {
+    pub(super) fn wire(
+        self,
+        net: &mut Network,
+        field: &Field,
+        guards: usize,
+        last: usize,
+    ) -> Result<()> {
+        let n = field.pixels.len();
+        let relay = sensor(field, n, 0) + DIRECTIONS;
+        let blocks = relay + DIRECTIONS + 1;
+        if guards != blocks + n * DIRECTIONS * 2 * COPIES {
+            return Err("focus requires the aligned prediction field".into());
+        }
+        let pulse = if matches!(self, Self::Disconnected) {
+            0.
+        } else {
+            1.3
+        };
+        let local = if matches!(self, Self::Same | Self::Opposite) {
+            1.3
+        } else {
+            0.
+        };
+        for i in 0..n {
+            for sign in 0..2 {
+                let j = 2 * i + sign;
+                let channel = sign ^ usize::from(matches!(self, Self::Opposite));
+                for k in 0..DIRECTIONS {
+                    // The common pulse (261 us) and local inhibitory copy
+                    // (281 us) meet at 301. A later prediction cannot open
+                    // the path retrospectively. No accepted shift leaves
+                    // the original two layers working on their own.
+                    let copy = blocks + (2 * (i * DIRECTIONS + k) + channel) * COPIES + 2;
+                    connect(net, relay + k, guards + j, pulse, 40, false)?;
+                    connect(net, copy, guards + j, local, 20, false)?;
+                }
+                connect(net, guards + j, last + j, 1.2, 40, false)?;
+            }
+        }
+        Ok(())
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Settings {

@@ -9,6 +9,14 @@ from sensory_organization.audit_alignment import Spatial
 from .spatial import measure
 
 
+class Registered(Spatial):
+    """Keep the per-pixel aligned impulse before the residual is calculated."""
+
+    def project(self, cell, pulse, copies):
+        self.aligned = super().project(cell, pulse, copies)
+        return self.aligned
+
+
 class Supported:
     def __init__(self, result, settings):
         support = settings["support"]
@@ -16,7 +24,10 @@ class Supported:
         n = len(result["pixels"])
         if cfg["spread"] is None or settings != result["settings"]:
             raise ValueError("unapproved field")
-        self.base = result["cells"] - 4 * n
+        self.focus = support.get("focus")
+        if self.focus not in (None, "opposite", "same", "global", "disconnected"):
+            raise ValueError("unapproved local inhibition")
+        self.base = result["cells"] - (6 if self.focus else 4) * n
         # The last layer and the predictor use immediate neighbors. The
         # middle layer can allocate a larger square, including silent contacts.
         radius = support.get("span", {"radius": 1, "inner": 1, "outer": 1})
@@ -40,10 +51,13 @@ class Supported:
         self.last = result["contacts"] - 2 * n
         original = result | {
             "cells": self.base,
-            "contacts": result["contacts"] - 6 * n - result["recurrent_contacts"] - 2 * counts,
+            "contacts": result["contacts"]
+            - (44 if self.focus else 6) * n
+            - result["recurrent_contacts"]
+            - 2 * counts,
             "settings": cfg,
         }
-        self.previous = Spatial(original, cfg)
+        self.previous = Registered(original, cfg)
         self.counts = self.previous.counts
         self.settings = support
         self.center = np.full((n, 2), float(support["center"]))
@@ -77,7 +91,18 @@ class Supported:
         gain = 0.08 if cfg["restore"] else 0.0
         passed = pulse * 0.94 + project.drive(core, 0.08, gain) >= 1
         expected = {}
-        for j, (time, active) in enumerate(((321, core), (341, passed))):
+        stages = []
+        if self.focus:
+            guard = np.full_like(pulse, bool(project.choice) and self.focus != "disconnected")
+            if self.focus == "opposite":
+                guard &= ~project.aligned[:, ::-1]
+            elif self.focus == "same":
+                guard &= ~project.aligned
+            stages.append((301, guard))
+            passed &= ~guard
+            self.counts["guards"] += int(guard.sum())
+        stages.extend(((321, core), (341, passed)))
+        for j, (time, active) in enumerate(stages):
             ids = np.flatnonzero(active)
             if len(ids):
                 expected[time] = sum(1 << int(i) for i in ids) << (j * 2 * project.n)

@@ -2,7 +2,9 @@
 //! The first combines a local input with its neighbors. The second can recover
 //! a weak edge from nearby concurrent activity, but still needs its own residual.
 
-use super::{BANK, FIRST, Field, IMAGE, RESIDUAL, Result, connect, graph::cell, neighbors};
+use super::{
+    BANK, FIRST, Field, IMAGE, RESIDUAL, Result, alignment, connect, graph::cell, neighbors,
+};
 use nerva::core::Network;
 use serde::{Deserialize, Serialize};
 
@@ -51,6 +53,9 @@ pub(super) struct Settings {
     pub learn: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     span: Option<Span>,
+    /// Constrain supported impulses using the first successful alignment.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) focus: Option<alignment::Focus>,
 }
 
 impl Settings {
@@ -61,6 +66,14 @@ impl Settings {
     }
 
     pub(super) fn wire(&self, net: &mut Network, field: &Field, plastic: bool) -> Result<()> {
+        let guards = net.neuron_count();
+        if self.focus.is_some() {
+            for &p in &field.pixels {
+                for _ in 0..2 {
+                    cell(net, field, p, 1., true)?;
+                }
+            }
+        }
         let start = net.neuron_count();
         let size = field.pixels.len();
         let last = start + 2 * size;
@@ -75,6 +88,9 @@ impl Settings {
                     cell(net, field, p, 1., false)?;
                 }
             }
+        }
+        if let Some(focus) = self.focus {
+            focus.wire(net, field, guards, last)?;
         }
         for (i, (&p, &base)) in field.offsets.iter().enumerate() {
             for sign in 0..2 {

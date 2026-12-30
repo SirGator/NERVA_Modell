@@ -136,7 +136,9 @@ impl Field {
             || !(0.0..=1.0).contains(&job.settings.rate)
             || !(1..=255).contains(&job.settings.threshold)
             || job.settings.onset.as_ref().is_some_and(|c| c.minimum == 0)
-            || job.settings.support.as_ref().is_some_and(|s| !s.valid())
+            || job.settings.support.as_ref().is_some_and(|s| {
+                !s.valid() || (s.focus.is_some() && job.settings.alignment.is_none())
+            })
             || job
                 .settings
                 .alignment

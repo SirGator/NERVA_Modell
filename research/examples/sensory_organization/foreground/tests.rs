@@ -352,6 +352,61 @@ fn local_support_uses_two_neural_layers_and_preserves_contrast_sign() -> Result<
 }
 
 #[test]
+fn aligned_prediction_releases_only_the_expected_retinal_polarity() -> Result<()> {
+    let active = json!([[30, [255, 255, 255]], [31, [-255, -255, -255]]]);
+    let settings = json!({
+        "rate":0.3,"threshold":48,"onset":{"minimum":1,"both":true},
+        "spread":{"strength":0.049,"probe":0.049,"delay":30},
+        "alignment":{"veto":0.03,"reverse":false,"center_only":true},
+        "support":{"center":1.0,"lateral":0.0,"restore":false,"learn":false},
+        "direct":0.7,"neighbor":0.0,"feedback":"subtract"
+    });
+    let mut study = json!({"width":9,"height":7,"exposure":[active],"settings":settings,
+    "tests":[
+        [[30,[120,120,120]],[31,[-135,-135,-135]],[29,[255,255,255]]],
+        [[29,[255,255,255]]],
+        active,[]
+    ]});
+    let plain = run(serde_json::from_value(study.clone())?)?;
+    assert_eq!(plain["tests"][0]["supported"], json!([30, -31, 32]));
+    let mut shape = None;
+    for (name, expected) in [
+        ("opposite", json!([-31, 32])),
+        ("same", json!([])),
+        ("global", json!([])),
+        ("disconnected", json!([30, -31, 32])),
+    ] {
+        study["settings"]["support"]["focus"] = json!(name);
+        let out = run(serde_json::from_value(study.clone())?)?;
+        assert_eq!(out["tests"][0]["supported"], expected, "{name}");
+        assert_eq!(out["tests"][1]["supported"], json!([30]));
+        for i in [2, 3] {
+            assert_eq!(out["tests"][i]["supported"], json!([]));
+        }
+        for k in ["weights", "pixels", "centers"] {
+            assert_eq!(out[k], plain[k]);
+        }
+        for i in 0..4 {
+            assert_eq!(out["tests"][i]["signal"], plain["tests"][i]["signal"]);
+        }
+        let size = out["pixels"].as_array().unwrap().len() as u64;
+        let graph = (
+            out["cells"].as_u64().unwrap(),
+            out["contacts"].as_u64().unwrap(),
+        );
+        assert_eq!(graph.0, plain["cells"].as_u64().unwrap() + 2 * size);
+        assert_eq!(graph.1, plain["contacts"].as_u64().unwrap() + 38 * size);
+        assert_eq!(*shape.get_or_insert(graph), graph);
+    }
+    study["settings"]
+        .as_object_mut()
+        .unwrap()
+        .remove("alignment");
+    assert!(run(serde_json::from_value(study)?).is_err());
+    Ok(())
+}
+
+#[test]
 fn distant_support_changes_only_the_first_arbor_and_never_excites_an_empty_pixel() -> Result<()> {
     let dot = |p: usize| json!([p, [255, 255, 255]]);
     let mut study = sample(false);
