@@ -92,9 +92,10 @@ der Schaltung innerhalb eines gespeicherten Zustands ist ausgeschlossen.
 Die optionale Schaltung lässt sich mit `python3 -B -m sensory_model
 demo --continuous` auch ohne eigene Dateien ausprobieren.
 
-Die vier Beispiele sind ein Funktionstest. Die [Vorserie zu
-beiden Eingriffen](reversal_pilot.md) zeigt den Verlauf über mehrere
-Blöcke. Die [Schwierigkeit
+Die vier Beispiele sind ein Funktionstest. Die [Untersuchung auf
+24 neuen Starts](reversal.md) zählt 420 von 432 Fällen, bei denen
+alle drei Phasen gelingen. Die [Vorserie](reversal_pilot.md) zeigt
+den Verlauf über mehrere Blöcke. Die [Schwierigkeit
 beim Umlernen](switches.md) und die Empfindlichkeit gegenüber den
 Zeitpunkten des Eingangs erfordern eigene Vergleiche. Eine eindeutige
 Bewegung bei einem ungeübten Zeichen kann weiterhin vorkommen.

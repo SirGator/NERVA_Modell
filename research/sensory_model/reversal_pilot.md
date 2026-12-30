@@ -10,7 +10,8 @@ bleibt in allen 72 Fällen erhalten.
 [Lokaler Versuch](continuous.md) · [Vorherige Schwierigkeit](switches.md) ·
 [Versuchsbedingungen](reversal.py) · [Messungen](results/visual-reversal.json.gz) ·
 [Auswertung](results/visual-reversal-estimates.json.gz) ·
-[Vorabfestlegung für die nächste Prüfung](REVERSAL_PLAN.md)
+[Vorabfestlegung für die nächste Prüfung](REVERSAL_PLAN.md) ·
+[Ergebnisse auf 24 weiteren Starts](reversal.md)
 
 ## Eingriff während der Übung
 

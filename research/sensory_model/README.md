@@ -11,7 +11,9 @@ die Motorzellen. Sie löst keine externe Aktion aus.
 Mit `--continuous` lässt sich auch die gelernte Bedeutung der
 Fragebilder umkehren und anschließend zurücklernen. Die
 [Anleitung mit drei Modellständen](continuous.md) zeigt den
-gesamten Ablauf mit gespeicherten Dateien.
+gesamten Ablauf mit gespeicherten Dateien. Auf
+[24 weiteren Starts](reversal.md) gelingen 420 von 432 Fällen
+in allen drei Phasen.
 
 ## Direkt ausprobieren
 
