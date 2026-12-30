@@ -67,6 +67,8 @@ Der Test `split22` teilt die 22 frühen Störimpulse in zwei Gruppen.
 In diesem Beispiel lösen **alle drei** schon bei 2.173 µs aus.
 Das Ergebnis für einen einzelnen Verlauf auf Start 31440 belegt
 keine allgemeine Überlegenheit der geteilten Reize.
+Die [Vorserie mit 22 Varianten](timing_pairs.md) zeigt auch,
+wann dieselben Kontakte zu einer verspäteten Auslösung führen.
 
 Die Anzeige `timing.tissue` gibt für jeden Zeitpunkt die Anzahl
 feuernder Zellen der Zeitregion an. `timing.inhibitory_relays`

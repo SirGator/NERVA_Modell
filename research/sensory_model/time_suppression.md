@@ -7,6 +7,9 @@ das. Innerhalb des Gewebes feuern jeweils andere Zellen.
 Bei 17 frühen Elektroden lösen alle untersuchten Aufteilungen
 zu früh aus.
 
+Die [Fortsetzung mit erregenden Zellen und hemmenden Ausgängen](timing_pairs.md)
+prüft, wie sich das Lernen an den inneren Kontakten auswirkt.
+
 [Versuch](time_suppression.py) · [Archiv](results/time-suppression.jsonl.xz) ·
 [Auswertung](results/time-suppression-estimates.json.gz) · [Nachrechnung](audit_time_suppression.py) ·
 [Aktivitätsvergleich](timing_activity.py)

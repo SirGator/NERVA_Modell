@@ -113,6 +113,9 @@ die innere Verschaltung der Zeitregion am gespeicherten Modell
 untersuchen. Bei der Beispielfrage wählen alle drei Modelle
 denselben Motor. Erst beim Abbruch sieht man, ob die unvollständige
 Frage bereits an die nächste Region gelangt.
+In der [Vorserie](timing_pairs.md) verbessert lokales Lernen
+bei einem hemmenden Gewicht von 0,10 den Auslösezeitpunkt.
+Bei 0,13 löst dieselbe Schaltung in 123 von 468 Fällen zu spät aus.
 
 Für räumliche Bildmuster untersuchen wir in der Vorstufe die
 [Wirkung einzelner Störpixel](retinal_field.md).
