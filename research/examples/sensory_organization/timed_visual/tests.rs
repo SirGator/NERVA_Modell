@@ -302,6 +302,111 @@ fn resume_the_complete_state_across_practice_and_read_only_probes() -> Result<()
 }
 
 #[test]
+fn applying_the_limit_during_retrieval_cannot_change_training_or_the_saved_state() -> Result<()> {
+    let path = crate::state::scratch("visual-budget");
+    let save = Files {
+        load: None,
+        save: Some(path.clone()),
+    };
+    let load = Files {
+        load: Some(path.clone()),
+        save: None,
+    };
+    let q: Vec<_> = (0..24).collect();
+    let a: Vec<_> = (24..48).collect();
+    let item = json!({"cue":q,"frames":[{"at":2400,"cue":a}],"effect":1});
+    let job = json!({"seed":31,"timed_visual":regulated(),"lessons":vec![item.clone();16],
+        "probes":[{"cue":q,"frames":[{"at":2400,"cue":a}]},{"cue":[]}]});
+    let full = run(serde_json::from_value(job.clone())?)?;
+    let mut cut = job.clone();
+    cut["retrieval"] = json!({"motor":0.04});
+    let probe = evaluate(serde_json::from_value(cut)?, &save)?;
+    for k in ["training", "weights"] {
+        assert_eq!(probe[k], full[k]);
+    }
+    let altered = &probe["retrieval"]["weights"];
+    for k in [0, 2] {
+        assert_eq!(altered[k], full["weights"][k]);
+    }
+    assert_ne!(altered[1], full["weights"][1]);
+    assert_eq!(probe["retrieval"]["boundary"]["limited"], 8);
+    for group in altered[1].as_array().unwrap().chunks_exact(EYE) {
+        let sum: f64 = group.iter().map(|w| w.as_f64().unwrap()).sum();
+        assert!(sum <= 0.0400001);
+    }
+    assert_ne!(probe["tests"], full["tests"]);
+    let mut reboot = job;
+    reboot["lessons"] = json!([]);
+    let intact = evaluate(serde_json::from_value(reboot)?, &load)?;
+    assert_eq!(intact["tests"], full["tests"]);
+    assert_eq!(intact["weights"], full["weights"]);
+    std::fs::remove_file(path)?;
+    Ok(())
+}
+
+#[test]
+fn periodic_limits_follow_the_saved_clock_and_skip_frozen_lessons() -> Result<()> {
+    let path = crate::state::scratch("visual-clock");
+    let save = Files {
+        load: None,
+        save: Some(path.clone()),
+    };
+    let load = Files {
+        load: Some(path.clone()),
+        save: None,
+    };
+    let q: Vec<_> = (0..24).collect();
+    let a: Vec<_> = (24..48).collect();
+    let mut cfg = regulated();
+    cfg["maintenance"] = json!({"every":4,"caps":{"gate":0.2,"motor":0.25,"prediction":0.26}});
+    let item = json!({"cue":q,"frames":[{"at":2400,"cue":a}],"effect":1});
+    let mut items = vec![item; 16];
+    items[7]["frozen"] = json!(true);
+    let job = |lessons: &[Value]| json!({"seed":31,"timed_visual":cfg,"lessons":lessons,"probes":[{"cue":[]}]});
+    let reference = run(serde_json::from_value(job(&items))?)?;
+    let a = evaluate(serde_json::from_value(job(&items[..6]))?, &save)?;
+    let b = evaluate(serde_json::from_value(job(&items[6..]))?, &load)?;
+    assert_eq!(a["boundaries"].as_array().unwrap().len(), 1);
+    assert_eq!(a["boundaries"][0]["step"], 4);
+    assert_eq!(b["boundaries"].as_array().unwrap().len(), 2);
+    assert_eq!(b["boundaries"][0]["step"], 12);
+    assert_eq!(b["boundaries"][1]["step"], 16);
+    assert_eq!(b["boundaries"][1]["cells"], 96);
+    assert_eq!(b["weights"], reference["weights"]);
+    assert_eq!(
+        b["boundaries"].as_array().unwrap().as_slice(),
+        &reference["boundaries"].as_array().unwrap()[1..]
+    );
+    let mut wrong = job(&[]);
+    wrong["timed_visual"]["maintenance"]["every"] = json!(3);
+    assert!(evaluate(serde_json::from_value(wrong)?, &load).is_err());
+    std::fs::remove_file(path)?;
+    Ok(())
+}
+
+#[test]
+fn refuse_invalid_local_budget_settings() -> Result<()> {
+    let request = json!({"seed":1,"timed_visual":{},"lessons":[],"probes":[{"cue":[]}]});
+    for caps in [
+        json!({}),
+        json!({"prediction":1.0}),
+        json!({"gate":0.01}),
+        json!({"motor":130.}),
+    ] {
+        let mut job = request.clone();
+        job["retrieval"] = caps;
+        assert!(run(serde_json::from_value(job)?).is_err());
+    }
+    let mut job = request;
+    job["timed_visual"]["maintenance"] = json!({"caps":{"gate":1.0},"every":0});
+    assert!(run(serde_json::from_value(job.clone())?).is_err());
+    job["timed_visual"]["maintenance"]["every"] = json!(1);
+    job["timed_visual"]["learn_gate"] = json!(false);
+    assert!(run(serde_json::from_value(job)?).is_err());
+    Ok(())
+}
+
+#[test]
 fn no_teacher_neurons_in_a_probe() -> Result<()> {
     let study: Study = serde_json::from_value(json!({"seed":1,"timed_visual":{},
         "lessons":[{"cue":[1,2],"effect":1}],"probes":[{"cue":[]},{"cue":[1,2]}]}))?;

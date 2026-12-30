@@ -1,5 +1,6 @@
 //! Supervised selection with one stream of visual stimuli and no external time-slot labels.
 //! At test the complete input consists of electrode addresses and timestamps.
+mod budget;
 mod graph;
 mod regulator;
 #[cfg(test)]
@@ -68,6 +69,8 @@ struct Settings {
     competition: Option<Competition>,
     #[serde(skip_serializing_if = "Option::is_none")]
     regulator: Option<regulator::Settings>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    maintenance: Option<budget::Maintenance>,
 }
 
 impl Default for Settings {
@@ -89,6 +92,7 @@ impl Default for Settings {
             learn_response: true,
             competition: None,
             regulator: None,
+            maintenance: None,
         }
     }
 }
@@ -103,7 +107,8 @@ impl Settings {
     }
 
     fn validate(&self) -> Result<()> {
-        if self.paths.iter().any(|d| !(600..=5400).contains(d))
+        if self.maintenance.is_some_and(|p| p.every == 0)
+            || self.paths.iter().any(|d| !(600..=5400).contains(d))
             || !(100.0..=5000.0).contains(&self.integration)
             || !(0.1..=3.0).contains(&self.threshold)
             || !(0.01..=1.0).contains(&self.low)
@@ -138,6 +143,8 @@ pub(super) struct Study {
     timed_visual: Settings,
     lessons: Vec<Lesson>,
     probes: Vec<Probe>,
+    // Applied only to a disposable copy after the final lesson.
+    retrieval: Option<budget::Caps>,
 }
 
 #[derive(Serialize, Debug)]
@@ -320,6 +327,11 @@ pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
         return Err("visual schedule exceeds the clock".into());
     }
     let mut training = Vec::new();
+    let maintenance = study.timed_visual.maintenance;
+    let limits = maintenance
+        .map(|p| p.caps.prepare(&state.sim))
+        .transpose()?;
+    let mut boundaries = Vec::new();
     for q in &study.lessons {
         let input = Stimulus {
             cue: &q.cue,
@@ -330,11 +342,36 @@ pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
         };
         training.push(episode(&mut state.sim, state.step, input, Some(q))?);
         state.step += 1;
+        if let (Some(m), Some(pools)) = (maintenance, &limits)
+            && !q.frozen
+            && state.step.is_multiple_of(m.every)
+        {
+            boundaries.push(pools.apply(&mut state.sim, state.step)?);
+        }
     }
     let weights = learned(&state.sim)?;
+    let mut extra = serde_json::Map::new();
+    if maintenance.is_some() {
+        extra.insert("boundaries".to_string(), serde_json::to_value(boundaries)?);
+    }
+    let mut copy;
+    let test_state = if let Some(caps) = study.retrieval {
+        copy = state.sim.diagnostic_fork()?;
+        // The budget is a transaction at rest. No input or teaching
+        // event can occur before learning is frozen for the tests.
+        copy.set_learning_enabled(true);
+        let report = caps.prepare(&copy)?.apply(&mut copy, state.step)?;
+        extra.insert(
+            "retrieval".to_string(),
+            json!({"caps":caps,"boundary":report,"weights":learned(&copy)?}),
+        );
+        &copy
+    } else {
+        &state.sim
+    };
     let mut tests = Vec::new();
     for q in &study.probes {
-        let mut probe = state.sim.diagnostic_fork()?;
+        let mut probe = test_state.diagnostic_fork()?;
         probe.freeze_learning();
         let input = Stimulus {
             cue: &q.cue,
@@ -346,8 +383,8 @@ pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
         tests.push(episode(&mut probe, state.step, input, None)?);
     }
     files.write(TAG, &state)?;
-    Ok(
-        json!({"seed":study.seed,"timed_visual":study.timed_visual,"cells":state.sim.network().neuron_count(),
-          "contacts":state.sim.network().synapse_count(),"training":training,"tests":tests,"weights":weights}),
-    )
+    let mut out = json!({"seed":study.seed,"timed_visual":study.timed_visual,"cells":state.sim.network().neuron_count(),
+          "contacts":state.sim.network().synapse_count(),"training":training,"tests":tests,"weights":weights});
+    out.as_object_mut().unwrap().extend(extra);
+    Ok(out)
 }
