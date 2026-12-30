@@ -14,6 +14,9 @@ Die erste Messung bestimmt, welche Unterschiede den Graphen erreichen.
 [Zwei Bilder in umgekehrter Folge](order.md) ·
 [Vollständige Bildpaare](full_frames.md) · [Rückkehr einzelner Antworten](recovered.md) ·
 [Reihenfolge auf 40 neuen Starts](order_confirmation.md) ·
+[Lokale Entwicklung](local_development.md) ·
+[Gepaarte Kontaktgruppen](matched.md) · [Gewichtsänderungen auf einzelnen Wegen](pathways.md) ·
+[Prüfplan für die Lernrichtung](PATH_PLAN.md) · [Größenverhältnisse](SIZE_PLAN.md) ·
 [Architekturauftrag][arch] · [Gewebeauftrag][tissue]
 
 ## Welche Bildwechsel sind wirklich neu?
