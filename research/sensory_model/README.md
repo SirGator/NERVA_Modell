@@ -30,6 +30,9 @@ Beispiele in anderer Reihenfolge zeigen.
 Im [ersten Versuch mit u und f](question_spacing.md) bleiben
 bei großen Blöcken 102 von 108 Fällen für beide Regeln erhalten.
 Beim einzelnen Wechsel in der zweiten Hälfte sind es 78.
+Wenn [beide Sehfelder auch die Fragewege versorgen](question_dual.md),
+gelingen bei abwechselnden Eingängen zunächst alle 108 Fälle.
+Nach 96 weiteren Übungen bleiben 36.
 Bei [gleicher mittlerer Lernrate](question_rank.md) erreichen
 die langsamen unteren Schwellenränge nach 96 neuen Übungen
 787 statt 565 von 864 gemeinsamen Erfolgen. Der Vorsprung
