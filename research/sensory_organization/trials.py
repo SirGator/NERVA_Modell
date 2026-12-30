@@ -84,15 +84,19 @@ def build(seed, world, spec):
             lessons.append(
                 {"cue": cue, "effect": values[k], "frozen": pair in spec.get("frozen", [])}
             )
+    panel = questions(source, symbols)
+    for spread in spec.get("stagger", []):
+        panel.extend(p | {"stagger": spread} for p in questions(source, symbols, NOVEL)[:-1])
     return {
         "seed": seed,
         "layout": spec.get("layout", SIMPLE),
         "settings": spec["settings"],
         "lessons": lessons,
-        "probes": questions(source, symbols),
+        "probes": panel,
         "at": [0, 6 * turns, 12 * turns],
         **({"intervention": spec["intervention"]} if "intervention" in spec else {}),
         **({"trace": True} if spec.get("trace") else {}),
+        **({"development": spec["development"]} if "development" in spec else {}),
     }
 
 
@@ -106,6 +110,15 @@ def validate(job, result):
         or [m["step"] for m in result["series"]] != job["at"]
     ):
         raise ValueError("inconsistent experiment")
+    if "development" in job:
+        cfg = job["development"]
+        if [entry["step"] for entry in result["development"]] != cfg["at"] or any(
+            len(entry["decisions"]) != cfg["quartets"] * len(cfg["parts"])
+            for entry in result["development"]
+        ):
+            raise ValueError("incorrect schedule of local exchanges")
+    elif "development" in result:
+        raise ValueError("unexpected local exchange")
     if job.get("trace"):
         for _, observed in zip(job["lessons"], result["practice_trace"], strict=True):
             validate_trace(observed, job["layout"])
