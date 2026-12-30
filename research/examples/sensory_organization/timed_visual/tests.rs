@@ -28,6 +28,52 @@ fn original_spikes(t: &Value) -> Vec<(u64, u64)> {
 }
 
 #[test]
+fn timing_tissue_learns_without_a_path_from_the_demonstration() -> Result<()> {
+    let mut cfg = clocked();
+    cfg["clock"]["threshold"] = json!(90.);
+    cfg["clock"]["onset"] = json!({"parts":6,"bridges":2,"shape":"layers","drive":0.9,
+        "threshold":0.95,"recurrent":0.04,"integration":400.,"learn_input":true,"learn_inner":true});
+    let sim = graph::build(31, &serde_json::from_value(cfg.clone())?)?;
+    assert_eq!(sim.network().neuron_count(), 1321);
+    assert_eq!(sim.network().synapse_count(), 29632);
+    for edge in sim.network().synapses() {
+        let src = edge.pre().0 as usize;
+        if edge.post().0 >= clock::SIZE as u64 {
+            assert!((clock::RAW..clock::RAW + EYE).contains(&src) || src >= clock::SIZE);
+            assert!(edge.is_plastic());
+        }
+    }
+    let cue: Vec<_> = (0..24).collect();
+    let image: Vec<_> = (24..48).collect();
+    let study = |effect, settings: Value| {
+        let item = json!({"cue":cue,"frames":[{"at":2400,"cue":image}],"effect":effect});
+        json!({"seed":31,"timed_visual":settings,"lessons":vec![item;12],"probes":[{"cue":cue},{"cue":[]}]})
+    };
+    let first = run(serde_json::from_value(study(0, cfg.clone()))?)?;
+    let other = run(serde_json::from_value(study(2, cfg.clone()))?)?;
+    assert_ne!(first["weights"][1], other["weights"][1]);
+    for index in [3, 4] {
+        let learned = &first["weights"][index];
+        assert_eq!(learned.as_array().unwrap().len(), 3072);
+        assert_eq!(learned, &other["weights"][index]);
+        let initial = if index == 3 { 0.9 } else { 0.04 };
+        assert!(
+            learned
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|v| v.as_f64().unwrap() > initial + 0.001)
+        );
+    }
+    for (field, val) in [("parts", 5), ("bridges", 5)] {
+        let mut bad = cfg.clone();
+        bad["clock"]["onset"][field] = json!(val);
+        assert!(run(serde_json::from_value(study(0, bad))?).is_err());
+    }
+    Ok(())
+}
+
+#[test]
 fn timing_window_preserves_the_original_lesson_and_corrects_independent_image_offsets() -> Result<()>
 {
     let cue: Vec<_> = (0..24).collect();

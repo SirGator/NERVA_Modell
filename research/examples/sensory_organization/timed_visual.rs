@@ -3,6 +3,7 @@
 mod budget;
 mod clock;
 mod graph;
+mod onset;
 mod regulator;
 #[cfg(test)]
 mod tests;
@@ -104,8 +105,8 @@ impl Default for Settings {
 impl Settings {
     fn budget(&self) -> (usize, usize) {
         if let Some(ref r) = self.regulator {
-            if self.clock.is_some() {
-                (clock::SIZE, r.contacts() + clock::EXTRA)
+            if let Some(c) = &self.clock {
+                (c.size(), r.contacts() + c.contacts())
             } else {
                 (regulator::SIZE, r.contacts())
             }
@@ -228,6 +229,10 @@ fn episode(
     let mut prime = [false; OUTPUT];
     let mut observed = Vec::new();
     let mut changes = vec![0; 2 + usize::from(sim.network().neuron_count() >= regulator::SIZE)];
+    let tissue = onset::banks(sim);
+    if tissue.is_some() {
+        changes.extend([0, 0]);
+    }
     for e in sim.drain_event_log().into_events() {
         match e {
             ObservationEvent::SpikeEmitted(s) => {
@@ -263,8 +268,13 @@ fn episode(
                     changes[0] += 1;
                 } else if graph::RESPONSE.contains(&i) {
                     changes[1] += 1;
-                } else if regulator::WEIGHTS.contains(&i) && changes.len() == 3 {
+                } else if regulator::WEIGHTS.contains(&i) && changes.len() >= 3 {
                     changes[2] += 1;
+                } else if let Some(j) = tissue
+                    .as_ref()
+                    .and_then(|banks| banks.iter().position(|g| g.contains(&i)))
+                {
+                    changes[3 + j] += 1;
                 } else {
                     return Err("fixed timing contact changed".into());
                 }
@@ -282,7 +292,11 @@ fn episode(
 
 fn learned(sim: &Brain) -> Result<Vec<Vec<f32>>> {
     let mut data = Vec::new();
-    for range in [graph::QUESTION, graph::RESPONSE, regulator::WEIGHTS] {
+    let groups = [graph::QUESTION, graph::RESPONSE, regulator::WEIGHTS];
+    for range in groups
+        .into_iter()
+        .chain(onset::banks(sim).into_iter().flatten())
+    {
         if range.start == sim.network().synapse_count() {
             break;
         }

@@ -174,7 +174,7 @@ pub(super) fn build(seed: u64, cfg: &Settings) -> Result<Brain> {
         region.wire(&mut net)?;
     }
     if let Some(c) = &cfg.clock {
-        c.wire(&mut net, cfg.paths)?;
+        c.wire(&mut net, cfg.paths, seed)?;
     }
     if (net.neuron_count(), net.synapse_count()) != cfg.budget() {
         return Err("wrong visual circuit budget".into());

@@ -1,0 +1,45 @@
+"""Exercise onset tissue at the real simulation boundary, including retrieval copies."""
+
+from unittest import TestCase, skipUnless
+
+from sensory_organization.temporal import inspect, simulate
+
+from .model import executable
+from .pacing import CLOCK, request, variant
+from .retention import verify_limits
+
+
+@skipUnless(executable().is_file(), "build the sensory_organization example for native tests")
+class Onset(TestCase):
+    def test_only_the_enabled_banks_can_learn_and_the_copy_is_immutable(self):
+        for incoming in (True, False):
+            with self.subTest(incoming=incoming):
+                onset = {
+                    "parts": 16,
+                    "bridges": 3,
+                    "shape": "layers",
+                    "drive": 0.9,
+                    "threshold": 0.95,
+                    "recurrent": 0.04,
+                    "integration": 400.0,
+                    "learn_inner": not incoming,
+                    "learn_input": incoming,
+                }
+                clock = CLOCK | {"onset": onset, "threshold": 95.0}
+                j = request(30960, 0, variant(clock, ("nominal",)))
+                j["probes"] = [j["probes"][0], j["probes"][-1]]
+                j["lessons"] = j["lessons"][:6]
+                j["retrieval"] = {"code": 0.05}
+                z = simulate(executable(), j)["response"]
+                verify_limits(j, z)
+                self.assertEqual(inspect(j, z)[-1], 0)
+                plastic, frozen = (3, 4) if incoming else (4, 3)
+                for t in z["training"]:
+                    self.assertGreater(t["changes"][plastic], 0)
+                    self.assertEqual(t["changes"][frozen], 0)
+                z["retrieval"]["weights"][frozen][0] = 0.6
+                with self.assertRaises(ValueError):
+                    verify_limits(j, z)
+                z["weights"][frozen][0] = 0.6
+                with self.assertRaises(ValueError):
+                    inspect(j, z)

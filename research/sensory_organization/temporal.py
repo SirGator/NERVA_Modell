@@ -173,20 +173,28 @@ def inspect(job, result):
     if buffered:
         size += 262
         edges += 1792
+    tissue = config.get("clock", {}).get("onset")
+    if tissue is not None:
+        size += 384
+        edges += 7680
     if result["seed"] != job["seed"] or result["cells"] != size or result["contacts"] != edges:
         raise ValueError("wrong network")
     plastic = [config["learn_gate"], config["learn_response"]]
     if "regulator" in config:
         plastic.append(config["regulator"]["learn"])
+    banks = [(4096, 0.0001)] * len(plastic)
+    if tissue is not None:
+        plastic.extend((tissue["learn_input"], tissue["learn_inner"]))
+        banks.extend((3072, tissue[k]) for k in ("drive", "recurrent"))
     if not same_config(config, result["timed_visual"]):
         raise ValueError("wrong setting")
     if len(result["weights"]) != len(plastic):
         raise ValueError("missing weights")
-    for group, learn in zip(result["weights"], plastic, strict=True):
+    for group, learn, (count, start) in zip(result["weights"], plastic, banks, strict=True):
         if (
-            len(group) != 4096
+            len(group) != count
             or any(not 0 <= x <= 1 for x in group)
-            or (not learn and any(abs(x - 0.0001) > 1e-8 for x in group))
+            or (not learn and any(abs(x - start) > max(1e-8, start * 1e-7) for x in group))
         ):
             raise ValueError("missing or changed weights")
     measured = []

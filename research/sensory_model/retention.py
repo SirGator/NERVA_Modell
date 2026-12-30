@@ -92,6 +92,9 @@ def check_boundary(report, step, caps):
 
 def verify_limits(request, data):
     maintenance = request["timed_visual"].get("maintenance")
+    n = 5 if "onset" in request["timed_visual"].get("clock", {}) else 3
+    if len(data["weights"]) != n:
+        raise ValueError("unexpected projection count")
     if ("boundaries" in data) != bool(maintenance) or ("retrieval" in data) != (
         "retrieval" in request
     ):
@@ -106,14 +109,16 @@ def verify_limits(request, data):
         for step, rep in zip(steps, data["boundaries"], strict=True):
             check_boundary(rep, step, maintenance["caps"])
         if steps and steps[-1] == count:
-            verify_caps(data["weights"], maintenance["caps"])
+            verify_caps(data["weights"][:3], maintenance["caps"])
     if "retrieval" in request:
         extra = data["retrieval"]
         if extra["caps"] != request["retrieval"]:
             raise ValueError("wrong retrieval treatment")
-        verify_caps(extra["weights"], extra["caps"])
+        if extra["weights"][3:] != data["weights"][3:]:
+            raise ValueError("budget changed the timing circuit")
+        verify_caps(extra["weights"][:3], extra["caps"])
         check_boundary(extra["boundary"], count, extra["caps"])
-        for group, orig, new in zip(GROUPS, data["weights"], extra["weights"], strict=True):
+        for group, orig, new in zip(GROUPS, data["weights"][:3], extra["weights"][:3], strict=True):
             if (
                 group not in extra["caps"]
                 and not (group == "motor" and "code" in extra["caps"])

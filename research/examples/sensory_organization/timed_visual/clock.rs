@@ -2,7 +2,7 @@
 //! excitatory/inhibitory cells react to the same first input volley and
 //! send a short pulse on each of the two existing delay lines and at zero.
 //! No external event announces a frame or its position.
-use super::{EYE, Result, graph, regulator};
+use super::{EYE, Result, graph, onset, regulator};
 use crate::engine::connect;
 use nerva::{
     config::NeuronConfig,
@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 
 pub(super) const RAW: usize = regulator::SIZE;
 const HOLD: usize = RAW + EYE;
-const START: usize = HOLD + EYE;
+pub(super) const START: usize = HOLD + EYE;
 pub(super) const SIZE: usize = START + 6;
 pub(super) const EXTRA: usize = EYE * (2 + 6 + 6);
 pub(super) const OFFSET: u64 = 600;
@@ -28,11 +28,32 @@ pub(super) struct Settings {
     pub pulse: f32,
     pub cancel: f32,
     pub integration: f32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub onset: Option<onset::Settings>,
 }
 
 impl Settings {
+    pub(super) fn size(&self) -> usize {
+        if self.onset.is_some() {
+            onset::SIZE
+        } else {
+            SIZE
+        }
+    }
+
+    pub(super) fn contacts(&self) -> usize {
+        EXTRA
+            + if self.onset.is_some() {
+                onset::EXTRA
+            } else {
+                0
+            }
+    }
+
     pub(super) fn valid(&self, paths: [u64; 2]) -> bool {
-        (1.0..=128.).contains(&self.threshold)
+        let maximum = if self.onset.is_some() { onset::N } else { EYE };
+        (1.0..=maximum as f32).contains(&self.threshold)
+            && self.onset.as_ref().is_none_or(|s| s.valid())
             && (0.0..1.0).contains(&self.drive)
             && (0.0..1.0).contains(&self.pulse)
             && (0.0..=1.5).contains(&self.cancel)
@@ -70,10 +91,13 @@ impl Settings {
                 SimTime::ZERO,
             )?)?;
         }
+        if let Some(s) = &self.onset {
+            s.add_cells(net)?;
+        }
         Ok(())
     }
 
-    pub(super) fn wire(&self, net: &mut Network, paths: [u64; 2]) -> Result<()> {
+    pub(super) fn wire(&self, net: &mut Network, paths: [u64; 2], seed: u64) -> Result<()> {
         let start = net.synapse_count();
         for i in 0..EYE {
             connect(net, RAW + i, HOLD + i, self.drive, 100, false)?;
@@ -83,8 +107,10 @@ impl Settings {
                 let inh = exc + 1;
                 // All pairs detect the first volley. Later visual inputs
                 // arrive during the refractory period of the same cells.
-                connect(net, RAW + i, exc, 1., TRIGGER, false)?;
-                connect(net, RAW + i, inh, 1., TRIGGER, false)?;
+                if self.onset.is_none() {
+                    connect(net, RAW + i, exc, 1., TRIGGER, false)?;
+                    connect(net, RAW + i, inh, 1., TRIGGER, false)?;
+                }
                 let delay = at + OFFSET - REPORT - TRIGGER;
                 connect(net, exc, HOLD + i, self.pulse, delay, false)?;
                 // A spiking hold cell is refractory. In a silent cell
@@ -92,7 +118,10 @@ impl Settings {
                 connect(net, inh, HOLD + i, self.cancel, delay + 1, false)?;
             }
         }
-        if net.synapse_count() != start + EXTRA || start < graph::CONTACTS {
+        if let Some(s) = &self.onset {
+            s.wire(net, seed)?;
+        }
+        if net.synapse_count() != start + self.contacts() || start < graph::CONTACTS {
             return Err("wrong clock budget".into());
         }
         Ok(())
