@@ -35,6 +35,9 @@ lässt sich dieser Vorteil auf ein zweites Netz übertragen. Nach
 Bewegungen wandert der Vorteil mit den Motorverbindungen.
 Nach [4.608 Gegenübungen](persistence.md) ist dieser Vorsprung
 bei der Rückkehr in den Prüfungen nicht mehr erkennbar.
+Bei der [Rückkehr an neun Zwischenständen](return_curve.md)
+stimmen ab 1.152 Gegenübungen sämtliche gemessenen Prüfimpulse
+auch während des Wiederlernens überein.
 
 Mit `--selective` erhält jede Zelle des ausgewählten Bildes beim
 Abruf eine gemeinsame Grenze für ihre Motorverbindungen.

@@ -94,9 +94,10 @@ Alle Erfolge liegen paarweise auf denselben Aufgaben. Auch die
 Impulse der Prüfungen sind bei jeder dieser Messungen identisch.
 Der [Vorteil nach 192 Gegenübungen](exchange_confirmation.md)
 ist hier nach 4.608 Gegenübungen bei der Rückkehr nicht mehr
-nachweisbar. Der Zeitpunkt seines Verschwindens lässt sich aus
-diesem Versuch nicht bestimmen. Dafür müsste man bereits an
-früheren Zwischenständen erneut lernen.
+nachweisbar. Die [Rückkehr an neun früheren Zwischenständen](return_curve.md)
+zeigt nach 576 Gegenübungen noch Unterschiede in einzelnen
+Impulsfolgen und nach 768 bei einer Messung erneut einen
+kleinen Vorsprung bei der Regel.
 
 **Was der Versuch trennt.** Eine verlorene Antwort kann mit
 einer vollständig erhaltenen inneren Auswahl zusammenfallen.
