@@ -33,6 +33,7 @@ mod development_audit;
 mod development_policy;
 #[cfg(test)]
 mod formed_intervention_tests;
+pub mod hemispheres;
 #[cfg(test)]
 mod motor_current_tests;
 pub(crate) mod random;
@@ -359,9 +360,18 @@ impl Model {
     /// Change only the learning rule used to assemble the simulation. Network
     /// construction, seeded inputs and live-model defaults remain unchanged.
     pub fn with_sensor_and_learning(
+        config: ModelConfig,
+        sensor: SensorConfig,
+        learning_rule: LearningRule,
+    ) -> Result<Self> {
+        Self::assemble(config, sensor, learning_rule, None)
+    }
+
+    fn assemble(
         mut config: ModelConfig,
         sensor: SensorConfig,
         learning_rule: LearningRule,
+        layout: Option<&hemispheres::Hemispheres>,
     ) -> Result<Self> {
         config.validate()?;
         sensor.validate()?;
@@ -393,7 +403,7 @@ impl Model {
         let count = sensor.channels() as u64;
         let (network, mapping, sensory_root, motor_root, processing, action_copies, next_synapse) =
             if config.kind == ModelKind::Recurrent {
-                let topology = topology::build(&config, &sensor)?;
+                let topology = topology::build(&config, &sensor, layout)?;
                 (
                     topology.network,
                     topology.mapping,

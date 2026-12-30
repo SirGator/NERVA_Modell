@@ -13,7 +13,11 @@ pub(crate) struct Topology {
     pub next_synapse: u64,
 }
 
-pub(crate) fn build(config: &ModelConfig, sensor: &SensorConfig) -> Result<Topology> {
+pub(crate) fn build(
+    config: &ModelConfig,
+    sensor: &SensorConfig,
+    layout: Option<&hemispheres::Hemispheres>,
+) -> Result<Topology> {
     let sensors = sensor.channels() as u64;
     let mut network = Network::new();
     let mut mapping = Mapping::new();
@@ -456,6 +460,11 @@ pub(crate) fn build(config: &ModelConfig, sensor: &SensorConfig) -> Result<Topol
                 )?;
             }
         }
+    }
+    // Alter only the destination of existing recurrent slots. Weight,
+    // propagation delay, sensory and readout draws have already been made.
+    if let Some(layout) = layout {
+        layout.wire(&mut network, &processing, config.seed)?;
     }
     if config.architecture == Architecture::Hippocampal {
         let ids: Vec<_> = network
