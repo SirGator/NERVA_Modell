@@ -15,6 +15,7 @@ von 0,10 wurden nach ersten Versuchen an Start 31440 gewählt.
 [Versuch](timing_pairs.py) · [Archiv](results/timing-pairs.jsonl.xz) ·
 [Auswertung](results/timing-pairs-estimates.json.gz) · [Nachrechnung](audit_timing_pairs.py) ·
 [Zeitpunkte und Kontakte](timing_effects.py) · [Plan für 20 neue Starts](TIMING_PAIRS_PLAN.md)
+· [Ergebnisse auf 20 neuen Starts](timing_pairs_confirmation.md)
 
 ![Anteil der Auslösungen beim dritten Fragment nach Stärke der Hemmung und Anzahl der Hemisphären](../sensory_organization/figures/timing-pairs.svg)
 

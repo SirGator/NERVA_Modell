@@ -129,6 +129,10 @@ Frage bereits an die nächste Region gelangt.
 In der [Vorserie](timing_pairs.md) verbessert lokales Lernen
 bei einem hemmenden Gewicht von 0,10 den Auslösezeitpunkt.
 Bei 0,13 löst dieselbe Schaltung in 123 von 468 Fällen zu spät aus.
+Auf [20 neuen Starts](timing_pairs_confirmation.md) bestätigt
+sich die Umkehrung. Bei 22 gleichzeitigen Störimpulsen hilft
+Lernen bei 0,10 auf allen 20 Starts. Bei 0,13 erreichen die
+festen Kontakte auf allen 20 Starts häufiger den richtigen Zeitpunkt.
 
 Für räumliche Bildmuster untersuchen wir in der Vorstufe die
 [Wirkung einzelner Störpixel](retinal_field.md).
