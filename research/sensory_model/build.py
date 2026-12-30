@@ -16,9 +16,16 @@ RESEARCH = Path(__file__).resolve().parents[1]
 
 
 def build(
-    *, offline=False, test=False, placement=False, vm=False, observer=False, motor_mass=False
+    *,
+    offline=False,
+    test=False,
+    placement=False,
+    vm=False,
+    observer=False,
+    motor_mass=False,
+    region_joint=False,
 ):
-    if sum((placement, vm, observer, motor_mass)) > 1:
+    if sum((placement, vm, observer, motor_mass, region_joint)) > 1:
         raise ValueError("Pro Aufruf nur ein Ziel bauen.")
     repo = RESEARCH.parents[1] / "NERVA"
     archive = subprocess.check_output(
@@ -50,6 +57,8 @@ def build(
                     ]
                 )
                 args.extend(["--tests"] if command == "test" else ["--bin", "nerva-vm"])
+            elif region_joint:
+                args.extend(["--example", "region_joint"])
             elif observer or motor_mass:
                 # The default observer may be needed to resume a historical campaign.
                 for program in ("motor_mass",) if motor_mass else ("observe", "intervene"):
@@ -94,6 +103,9 @@ if __name__ == "__main__":
         action="store_true",
         help="Motorische Gegenproben für eingefrorene Modellkopien separat bauen",
     )
+    programs.add_argument(
+        "--region-joint", action="store_true", help="Vier Mechanismen im regulären Sehmodell prüfen"
+    )
     args = parser.parse_args()
     try:
         build(
@@ -103,6 +115,7 @@ if __name__ == "__main__":
             vm=args.vm,
             observer=args.observer,
             motor_mass=args.motor_mass,
+            region_joint=args.region_joint,
         )
     except (OSError, subprocess.CalledProcessError) as exc:
         parser.error(str(exc))

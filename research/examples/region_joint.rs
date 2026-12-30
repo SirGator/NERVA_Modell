@@ -1,0 +1,244 @@
+//! Paired transfer experiment in the same NERVA model used by the desktop.
+//! The network sees pixels and its executed A/D channel. All scoring is offline.
+use nerva::core::NeuronId;
+use nerva_qemu::{
+    capture::Frame,
+    keyboard::Key,
+    motor_decoder::{AdRule, decode_ad},
+};
+use nerva_vm::{
+    Result,
+    model::{
+        KeyboardLayout, LearningRule, Model, ModelConfig, SensorConfig, SpikeCoding, Step,
+        audit::AuditOptions, hemispheres::Hemispheres,
+    },
+};
+use serde_json::{Value, json};
+
+const REFERENCE: u8 = 16;
+const COPIES: u8 = 1;
+const OPPONENT: u8 = 2;
+const RELAY: u8 = 4;
+const LOOP: u8 = 8;
+const EXPOSURE: [bool; 8] = [false, true, true, false, true, false, false, true];
+
+struct Circuit {
+    model: Model,
+    receiver: Vec<NeuronId>,
+    strong_bridges: [usize; 2],
+}
+
+fn construct(seed: u64, arm: u8) -> Result<Circuit> {
+    if arm > REFERENCE {
+        return Err("invalid transfer arm".into());
+    }
+    let layout = Hemispheres::balanced(256, 4, 1)?;
+    let config = ModelConfig {
+        seed,
+        keyboard: KeyboardLayout::Ad,
+        development: false,
+        homeostasis: false,
+        motor_competition: true,
+        motor_inhibition_weight: if arm & OPPONENT != 0 { 2.0 } else { 0.0 },
+        action_copy_weight: if arm == REFERENCE {
+            0.9
+        } else if arm & COPIES != 0 {
+            1.5
+        } else {
+            0.0
+        },
+        ..ModelConfig::default()
+    };
+    let sensor = SensorConfig {
+        resolution: 16,
+        coding: SpikeCoding::Deterministic,
+        max_rate_hz: 200.,
+        ..SensorConfig::default()
+    };
+    let mut model = Model::with_hemispheres(config, sensor, LearningRule::PairStdp, &layout)?;
+    let parts = layout.members(model.processing_ids(), seed)?;
+    let net = model.network();
+    // Reject graphs without the complete four-slot scaffold.
+    if net.neuron_count() != 518
+        || net.synapse_count() != 2080
+        || model.core_synapse_count() != 1024
+    {
+        return Err("unexpected cell or synapse budget".into());
+    }
+    let mut strong_bridges = [0; 2];
+    let mut edits = Vec::new();
+    if arm != REFERENCE {
+        for p in 0..2 {
+            for (rank, &source) in parts[p].iter().enumerate() {
+                let mut local = Vec::new();
+                let mut bridge = Vec::new();
+                for e in net.outgoing_synapses(source)? {
+                    if parts[p].contains(&e.post()) {
+                        local.push(e.id());
+                    }
+                    if parts[p + 1].contains(&e.post()) {
+                        bridge.push(e.id());
+                    }
+                }
+                if local.len() != 3 || bridge.len() != 1 {
+                    return Err("unexpected recurrent slots".into());
+                }
+                local.sort_unstable();
+                let transmit = match p {
+                    0 if arm & RELAY != 0 => true,
+                    1 if arm & LOOP != 0 => false,
+                    _ => rank % 2 == 0,
+                };
+                strong_bridges[p] += usize::from(transmit);
+                let (high, low) = if transmit {
+                    (bridge[0], local[0])
+                } else {
+                    (local[0], bridge[0])
+                };
+                edits.push((high, low));
+            }
+        }
+        // Only at construction time, before the first event or learning trace.
+        let settings = model.plasticity();
+        model.freeze()?;
+        for (high, low) in edits {
+            model.diagnostic_synapse_weight(high, 0.85)?;
+            model.diagnostic_synapse_weight(low, 0.18)?;
+        }
+        model.set_plasticity(settings)?;
+    }
+    Ok(Circuit {
+        model,
+        receiver: parts[1].clone(),
+        strong_bridges,
+    })
+}
+
+fn rectangle(x: usize, y: usize, w: usize, h: usize) -> Result<Frame> {
+    let mut pixels = vec![0; 16 * 16 * 3];
+    for j in y..y + h {
+        pixels[3 * (j * 16 + x)..3 * (j * 16 + x + w)].fill(255);
+    }
+    Frame::new(16, 16, pixels)
+}
+
+fn cue(right: bool, row: usize) -> Result<Frame> {
+    rectangle(if right { 10 } else { 0 }, row, 6, 12)
+}
+
+fn experience(model: &mut Model, blank: &Frame, query: &Frame) -> Result<usize> {
+    let initial: Vec<_> = model
+        .network()
+        .synapses()
+        .map(|e| (e.id(), e.weight()))
+        .collect();
+    for right in EXPOSURE {
+        let response = model.step(&cue(right, 2)?)?;
+        model.record_executed_keys(&response.keys)?;
+        model.step_for(blank, 16_000)?;
+        model.step(query)?;
+        model.step(blank)?;
+        model.step(blank)?;
+    }
+    Ok(initial
+        .iter()
+        .filter(|(id, w)| model.network().synapse(*id).unwrap().weight() != *w)
+        .count())
+}
+
+fn output(step: &Step) -> Result<Value> {
+    let action = decode_ad(
+        &step.motor_events,
+        step.start_us,
+        step.end_us,
+        AdRule::CountThenFirstSpike,
+        0,
+    )?;
+    if action != step.action
+        || step.weight_changes != 0
+        || step.homeostasis_changes != 0
+        || !step.formed.is_empty()
+        || !step.pruned.is_empty()
+    {
+        return Err("decoder mismatch or learning during probe".into());
+    }
+    Ok(json!({"choice":action.map(Key::channel),
+        "pulses":step.motor_events.iter().map(|e|(e.channel,e.at_us-step.start_us)).collect::<Vec<_>>()}))
+}
+
+fn experiment(seed: u64, arm: u8) -> Result<Value> {
+    let Circuit {
+        mut model,
+        receiver,
+        strong_bridges,
+    } = construct(seed, arm)?;
+    let blank = rectangle(0, 0, 0, 0)?;
+    let query = rectangle(6, 0, 4, 16)?;
+    let changed = experience(&mut model, &blank, &query)?;
+    model.freeze()?;
+    let mut trials = Vec::new();
+    let mut reference = None;
+    for row in [2, 1, 3] {
+        for right in [false, true] {
+            let mut shown = model.diagnostic_fork()?;
+            let stimulus = shown.step(&cue(right, row)?)?;
+            let immediate = output(&stimulus)?;
+            shown.record_executed_keys(&stimulus.keys)?;
+            for gap_ms in [16, 80] {
+                let mut trial = shown.diagnostic_fork()?;
+                let mut gap = gap_ms * 1000;
+                let mut copies = 0;
+                while gap > 0 {
+                    let span = gap.min(50_000);
+                    copies += trial.step_for(&blank, span)?.action_copy_arrivals;
+                    gap -= span;
+                }
+                trial.enable_audit(AuditOptions {
+                    input_spikes: true,
+                    raw_events: false,
+                });
+                let probe = trial.step(&query)?;
+                let input = trial
+                    .take_audit()
+                    .ok_or("missing input audit")?
+                    .input_spikes
+                    .into_iter()
+                    .map(|s| (s.channel.0, s.at.0 - probe.start_us, s.amplitude.to_bits()))
+                    .collect::<Vec<_>>();
+                if input.is_empty() || reference.get_or_insert_with(|| input.clone()) != &input {
+                    return Err("the common image produced different visual events".into());
+                }
+                let mut counts = [0u32; 256];
+                for (id, at) in &probe.core_events {
+                    if *at < probe.start_us + 20_000 {
+                        counts[(*id - 256) as usize] += 1;
+                    }
+                }
+                let signals: Vec<_> = receiver
+                    .iter()
+                    .map(|n| counts[(n.0 - 256) as usize])
+                    .collect();
+                trials.push(
+                    json!({"row":row,"right":right,"gap_ms":gap_ms,"copies":copies,
+                    "immediate":immediate,"query":output(&probe)?,"receiver":signals}),
+                );
+            }
+        }
+    }
+    Ok(
+        json!({"seed":seed,"arm":arm,"strong_bridges":strong_bridges,
+        "cells":model.network().neuron_count(),"contacts":model.network().synapse_count(),
+        "changed":changed,"input":reference,"trials":trials}),
+    )
+}
+
+fn main() -> Result<()> {
+    let mut args = std::env::args().skip(1);
+    let seed = args.next().ok_or("expected seed")?.parse()?;
+    let arm = args.next().ok_or("expected arm")?.parse()?;
+    if args.next().is_some() {
+        return Err("expected seed and arm".into());
+    }
+    println!("{}", experiment(seed, arm)?);
+    Ok(())
+}
