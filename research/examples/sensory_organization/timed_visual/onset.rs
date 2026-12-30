@@ -18,6 +18,8 @@ pub(super) const N: usize = 384;
 const K: usize = 8;
 const FIRST: usize = clock::SIZE;
 pub(super) const SIZE: usize = FIRST + N;
+pub(super) const RELAY_SIZE: usize = SIZE + N / 2;
+const TO_RELAY: u64 = 20;
 pub(super) const EXTRA: usize = N * (2 * K + 6) - EYE * 6;
 type Wiring = Vec<[usize; K]>;
 
@@ -58,6 +60,10 @@ pub(super) struct Settings {
     pub learn_inner: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub suppression: Option<Suppression>,
+    /// Two adjacent excitatory timing cells converge on one inhibitory
+    /// relay. PairStdp can then act on the recurrent excitatory contacts.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub paired_relay: bool,
 }
 
 fn shuffle(n: usize, rng: &mut Draw) -> Vec<usize> {
@@ -81,7 +87,14 @@ fn afferents(seed: u64) -> Wiring {
 }
 
 impl Settings {
+    pub(super) fn size(&self) -> usize {
+        if self.paired_relay { RELAY_SIZE } else { SIZE }
+    }
+
     pub(super) fn contacts(&self) -> usize {
+        if self.paired_relay {
+            return N * (2 * K + 1) + N / 2 * 6;
+        }
         EXTRA
             + if self.suppression.is_some() {
                 EYE * 6
@@ -94,6 +107,7 @@ impl Settings {
         matches!(self.parts, 1 | 2 | 3 | 4 | 6 | 8 | 16)
             && self.bridges <= 4
             && self.suppression.is_none_or(Suppression::valid)
+            && (!self.paired_relay || self.suppression.is_some_and(|s| s.delay > TO_RELAY))
             && (self.parts > 1 || self.bridges == 0)
             && (0.0..=1.).contains(&self.drive)
             && (0.0..=1.).contains(&self.recurrent)
@@ -141,21 +155,22 @@ impl Settings {
     }
 
     pub(super) fn add_cells(&self, net: &mut Network) -> Result<()> {
-        for i in FIRST..SIZE {
+        for i in FIRST..self.size() {
+            let relay = i >= SIZE;
             net.add_neuron(Neuron::new(
                 NeuronId(i as u64),
                 Position3D::new(0.45, 0.35, 0.35),
-                if self.suppression.is_some() {
+                if relay || (self.suppression.is_some() && !self.paired_relay) {
                     Polarity::Inhibitory
                 } else {
                     Polarity::Excitatory
                 },
                 None,
                 NeuronConfig {
-                    threshold: self.threshold,
+                    threshold: if relay { 1. } else { self.threshold },
                     reset_potential: 0.,
                     resting_potential: 0.,
-                    membrane_tau_us: self.integration,
+                    membrane_tau_us: if relay { 200. } else { self.integration },
                     refractory_period_us: 32000,
                     ..Default::default()
                 },
@@ -167,7 +182,15 @@ impl Settings {
 
     pub(super) fn wire(&self, net: &mut Network, seed: u64) -> Result<()> {
         let (weight, delay) = self.suppression.map_or((1., 30), |s| (s.strength, s.delay));
-        for id in FIRST..SIZE {
+        let (source, delay) = if self.paired_relay {
+            for i in 0..N {
+                connect(net, FIRST + i, SIZE + i / 2, 1.25, TO_RELAY, false)?;
+            }
+            (SIZE, delay - TO_RELAY)
+        } else {
+            (FIRST, delay)
+        };
+        for id in source..self.size() {
             for dst in clock::START..clock::SIZE {
                 connect(net, id, dst, weight, delay, false)?;
             }
@@ -193,7 +216,10 @@ impl Settings {
 }
 
 pub(super) fn banks(sim: &Brain) -> Option<[Range<usize>; 2]> {
-    if super::dual::base(sim.network().neuron_count()) != SIZE {
+    if !matches!(
+        super::dual::base(sim.network().neuron_count()),
+        SIZE | RELAY_SIZE
+    ) {
         return None;
     }
     let last = sim.network().synapse_count();
@@ -231,6 +257,7 @@ mod tests {
                             integration: 400.,
                             learn_inner: true,
                             suppression: None,
+                            paired_relay: false,
                             learn_input: true,
                         };
                         assert_eq!(cfg.valid(), parts > 1 || bridges == 0);

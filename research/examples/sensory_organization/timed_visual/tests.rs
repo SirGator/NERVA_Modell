@@ -491,6 +491,63 @@ fn delayed_inhibition_prevents_premature_triggering_with_sixteen_leading_inputs(
 }
 
 #[test]
+fn timing_pools_can_learn_recurrent_paths_through_excitation_then_inhibit_the_trigger() -> Result<()>
+{
+    let mut cfg = clocked();
+    cfg["clock"]["threshold"] = json!(22.25);
+    cfg["clock"]["trigger_tau"] = json!(5000.);
+    cfg["clock"]["onset"] = json!({"parts":4,"bridges":2,"shape":"mixed","drive":0.72,
+        "threshold":1.08,"recurrent":0.04,"integration":400.,"learn_input":true,"learn_inner":true,
+        "paired_relay":true, "suppression":{"strength":0.12,"delay":900}});
+    let exercise = json!({"cue":(0..10).collect::<Vec<_>>(),
+        "frames":[{"at":180,"cue":(10..20).collect::<Vec<_>>()}],"effect":null});
+    for paired in [false, true] {
+        let mut settings = cfg.clone();
+        if paired {
+            settings["dual"] = json!({"routing":"mixed","reverse":false});
+        }
+        let sim = graph::build(31440, &serde_json::from_value(settings.clone())?)?;
+        let net = sim.network();
+        assert_eq!(net.neuron_count(), if paired { 2281 } else { 1513 });
+        assert_eq!(net.synapse_count(), if paired { 35264 } else { 29632 });
+        let mut count = [0; 192];
+        for edge in net.synapses() {
+            let src = edge.pre().0 as usize;
+            let dst = edge.post().0 as usize;
+            if (onset::SIZE..onset::RELAY_SIZE).contains(&dst) {
+                assert!((clock::SIZE..onset::SIZE).contains(&src));
+                assert_eq!((src - clock::SIZE) / 2, dst - onset::SIZE);
+                assert_eq!(
+                    net.neuron(edge.pre()).unwrap().polarity(),
+                    Polarity::Excitatory
+                );
+                assert_eq!(
+                    net.neuron(edge.post()).unwrap().polarity(),
+                    Polarity::Inhibitory
+                );
+                count[dst - onset::SIZE] += 1;
+            }
+        }
+        assert_eq!(count, [2; 192]);
+        let out = run(serde_json::from_value(
+            json!({"seed":31440,"timed_visual":settings,
+            "lessons":[exercise],"probes":[{"cue":[]}]}),
+        )?)?;
+        let changes = &out["training"][0]["changes"];
+        assert!((0..3).all(|i| changes[i] == 0));
+        assert!(changes[3].as_u64().unwrap() > 0 && changes[4].as_u64().unwrap() > 0);
+    }
+    cfg["clock"]["onset"]["suppression"]["delay"] = json!(20);
+    assert!(graph::build(1, &serde_json::from_value(cfg.clone())?).is_err());
+    cfg["clock"]["onset"]
+        .as_object_mut()
+        .unwrap()
+        .remove("suppression");
+    assert!(graph::build(1, &serde_json::from_value(cfg)?).is_err());
+    Ok(())
+}
+
+#[test]
 fn each_inhibitory_copy_follows_its_electrode_even_after_recovery() -> Result<()> {
     let mut cfg = clocked();
     cfg["clock"]["threshold"] = json!(16.25);

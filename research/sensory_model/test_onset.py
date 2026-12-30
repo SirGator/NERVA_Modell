@@ -14,6 +14,35 @@ from .time_gate import designs
 
 @skipUnless(executable().is_file(), "build the sensory_organization example for native tests")
 class Onset(TestCase):
+    def test_paired_relay_learns_without_a_demonstration_and_replays_every_relay(self):
+        config = designs()["tissue"]["config"]
+        config["clock"]["onset"]["paired_relay"] = True
+        setup = {
+            "seed": 31440,
+            "timed_visual": config,
+            "lessons": [
+                {
+                    "cue": list(range(10)),
+                    "frames": [{"at": 180, "cue": list(range(10, 20))}],
+                    "effect": None,
+                }
+            ],
+            "probes": [{"cue": []}],
+        }
+        result = simulate(executable(), setup)["response"]
+        inspect(setup, result)
+        region = Tissue(31440, config)
+        trial = result["training"][0]
+        _, inside = split(trial, config["clock"], region, practice=True)
+        self.assertEqual(inside, {1: 1 << 674})
+        self.assertEqual(trial["changes"][:3], [0, 0, 0])
+        self.assertTrue(all(x > 0 for x in trial["changes"][3:]))
+        region.verify(result)
+        event = next(e for e in trial["events"] if int(e[1], 16) >> 1321)
+        event[1] = format(int(event[1], 16) ^ (1 << 1321), "x")
+        with self.assertRaisesRegex(ValueError, "unexpected activity"):
+            split(trial, config["clock"], Tissue(31440, config), practice=True)
+
     def test_inhibitory_senders_cannot_strengthen_even_with_ordered_pairings(self):
         setup = {"seed": 31440, "timed_visual": designs()["tissue"]["config"]}
         setup["lessons"] = [

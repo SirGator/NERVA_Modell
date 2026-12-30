@@ -66,7 +66,7 @@ class Tissue:
         self.w = np.empty(self.paths.shape, dtype=np.float32)
         self.w[:, :8] = c["drive"]
         self.w[:, 8:] = c["recurrent"]
-        self.inhibitory = "suppression" in c
+        self.inhibitory = "suppression" in c and not c.get("paired_relay")
         # PairStdp accepts only excitatory sources. Marking a contact
         # plastic does not make an inhibitory sender eligible.
         self.learn = (c["learn_input"], c["learn_inner"] and not self.inhibitory)

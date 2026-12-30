@@ -45,7 +45,13 @@ pub(super) struct Questions {
 /// Fixed ranges are also used to recognize the physical input addresses in
 /// diagnostic forks, which do not carry the settings of the enclosing study.
 pub(super) fn base(size: usize) -> usize {
-    for n in [regulator::SIZE, clock::SIZE, clock::COPY_SIZE, onset::SIZE] {
+    for n in [
+        regulator::SIZE,
+        clock::SIZE,
+        clock::COPY_SIZE,
+        onset::SIZE,
+        onset::RELAY_SIZE,
+    ] {
         if size == n + cells(n) {
             return n;
         }

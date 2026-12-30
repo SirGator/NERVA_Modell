@@ -47,8 +47,8 @@ pub(super) struct Settings {
 
 impl Settings {
     pub(super) fn size(&self) -> usize {
-        if self.onset.is_some() {
-            onset::SIZE
+        if let Some(s) = &self.onset {
+            s.size()
         } else if self.inhibitory_copy.is_some() {
             COPY_SIZE
         } else {

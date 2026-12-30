@@ -185,7 +185,7 @@ def second_field(config):
     if "clock" not in config:
         return 675
     if "onset" in config["clock"]:
-        return 1321
+        return 1513 if config["clock"]["onset"].get("paired_relay") else 1321
     return 1065 if "inhibitory_copy" in config["clock"] else 937
 
 
@@ -213,7 +213,9 @@ def inspect(job, result):
     if tissue is not None:
         size += 384
         edges += 7680
-        if "suppression" in tissue:
+        if tissue.get("paired_relay"):
+            size += 192
+        elif "suppression" in tissue:
             edges += 768
     second = second_field(config)
     if second is not None:

@@ -64,8 +64,20 @@ def front(external, clock, tissue=None):
             signals[t + 20] |= b << 937
             pulses[t + 20 + copy["delay"]] -= b.bit_count() * float(np.float32(copy["strength"]))
     if tissue is not None:
-        for t, b in tissue.items():
+        seen = 0
+        for t, b in sorted(tissue.items()):
             if delayed:
+                if clock["onset"].get("paired_relay"):
+                    # The inhibitory cells stay refractory for the whole
+                    # trial. The earliest of each pair recruits the relay.
+                    firing = np.unpackbits(
+                        np.frombuffer(b.to_bytes(48, "little"), dtype=np.uint8), bitorder="little"
+                    ).reshape(192, 2)
+                    b = bits(firing.any(axis=1)) & ~seen
+                    if not b:
+                        continue
+                    seen |= b
+                    signals[t + 20] |= b << 1321
                 pulses[t + delayed["delay"]] -= b.bit_count() * float(
                     np.float32(delayed["strength"])
                 )
