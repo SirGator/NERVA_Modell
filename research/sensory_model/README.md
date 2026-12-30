@@ -30,6 +30,12 @@ die langsamen unteren Schwellenränge nach 96 neuen Übungen
 entsteht beim ersten Lernen und fällt beim Vergleich der
 anfangs von beiden Varianten gelösten Fälle weg.
 
+Mit der großen Zielgrenze kehren bei einem
+[Eingriff ohne weitere Übung](question_recall.md) 219 alte
+Antworten zurück. 156 davon hängen nachweisbar von der ersten
+Übung ab. Sie verteilen sich auf 19 von 24 Starts und eine
+von drei Ansichten.
+
 Beim [Wiederlernen nach Gegenübungen](reacquisition.md) hilft
 die frühere Erfahrung gegenüber derselben Gegenübung ohne
 Vorerfahrung. Ein frisches Netz lernt im Zeitmittel schneller.

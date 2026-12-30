@@ -82,6 +82,8 @@ der Fragebilder auch ohne Erinnerung an die erste Übung
 zustande kommen. Die [neue Gegenprobe](RECALL_PLAN.md)
 fordert deshalb für dieselben Bilder nach identischen späteren
 Übungen zwei unterschiedliche Antworten je nach Vorgeschichte.
+[156 Fälle auf 19 von 24 neuen Starts](question_recall.md)
+erfüllen diese Bedingung.
 
 ## Reproduktion
 
