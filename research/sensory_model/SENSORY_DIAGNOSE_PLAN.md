@@ -1,0 +1,93 @@
+# Vorabplan zur Literaturrecherche über die ausbleibende Motorantwort
+
+Diese Gegenproben betreffen zwei **unterschiedliche** Beobachtungen.
+Im [Debian-Gast](../SENSORY_DESKTOP_RESEARCH.md#szenenwechsel-und-motorische-erregbarkeit-nach-längerer-stille)
+fehlten Motorimpulse. Beim [Lernvergleich](visual_carry.md)
+gab es Ausgaben, aber die Wahl blieb gegenüber der Kontrolle gleich.
+Die historischen Ergebnisse sind bereits bekannt. Vor den zusätzlichen
+Rechnungen legen wir die folgenden deskriptiven Vergleiche fest.
+Wir ändern weder das Hauptmodell noch einen Gast.
+
+## A. Wo kommen Gewichtsänderungen an?
+
+Die [vorhandene Versuchsanordnung](VISUAL_CARRY_PLAN.md) bleibt
+erhalten. Ergänze zu jedem der 96 Paare einen dritten Arm mit
+expliziter Paarregel und **eingeschalteter** Neuromodulation.
+Verwende dieselben Starts 31900 bis 31923, die beiden Profile,
+den räumlichen Kern und vier Hemisphären mit Zellgruppen,
+beide Reihenfolgen, alle vier Lernverläufe und alle Kontrollbilder.
+Die neue Bedingung hat keine neue Aufgabenvorgabe.
+
+* Prüfe die Übereinstimmung von Startgewichten, Graph, Bildfolge,
+  Sensoren und Kontrollverläufen ohne Gewichtslernen über die Regeln
+  hinweg. Wiederhole die beiden bisherigen Regeln mit dem Programm
+  des neuen Versuchs und prüfe sie gegen das Archiv. Bei Abweichung
+  den Vergleich unterbrechen und die erste Abweichung berichten.
+* Zähle pro Start im Verlauf mit zwei gelernten Blöcken getrennt
+  die vom Anfang abweichenden Endgewichte auf den Wegen vom Bild in
+  den Kern, im Kern und vom Kern zur Motorik. Jeder Kontakt zählt
+  einmal pro Reihenfolge. Die Lernregel mit drittem Faktor nutzt das
+  postsynaptische Signal. Bei den unveränderten Rezeptoren erwarten
+  wir hier null geänderte Motorgewichte für beide Speicherverfahren.
+  Bereits ein Gegenbeispiel widerlegt diese Vorhersage.
+* Primäre funktionale Größe ist die Zahl der **anderen Tastenauswahlen
+  gegenüber der eigenen Kontrolle ohne Gewichtslernen** unter den 24
+  Prüfungen pro Start und Schaltung. Die Paarregel dürfte in mehr
+  Starts die Wahl beeinflussen. Berichte Starts mit mindestens einer
+  Abweichung, gepaarte Gewinne, Gleichstände und Verluste pro
+  Schaltung. Kontrolliere motorische und innere Impulsfolgen, stumme
+  Antworten und das schwarze Bild. Prüfe auch die Zuordnung zum ersten
+  Block wie im vorigen Versuch. Eine geänderte Taste ist kein Treffer.
+* Ein Wechsel der Regel betrifft auch die anderen Projektionen.
+  Daraus folgt keine isolierte Kausalwirkung eines einzelnen
+  Kontaktwegs. Dieselben Starts sind keine unabhängige Bestätigung.
+
+## B. Unter welchen Bedingungen hilft die Motorregel?
+
+Untersuche die Übertragbarkeit der bisherigen Einzelverläufe. Nutze das
+[archivierte erste VGA-Bild](results/visual-frame.ppm.xz) sowie getrennt
+ein schwarzes Bild gleicher Größe zur Kontrolle. Neue Starts 32100 bis
+32111. Pro Start vier Bedingungen mit 16 × 16 und 64 × 64
+Helligkeitssensoren, jeweils mit lokaler und verteilter Ein- und Ausgabe.
+Der Wechsel auf verteilte Projektionen ändert gleichzeitig die visuelle
+Zuteilung und die Zahl der Motorzuflüsse. Die Vergleiche zwischen diesen
+Profilen sind beschreibend.
+
+Verwende das kortikale Modell mit 256 Kernzellen, räumlicher Verschaltung,
+vier ausgehenden Kernkontakten, Poisson-Eingang, 105 Motorzellen,
+getrennter Desktop-Auslese, Richtungs- und Tastenregulation,
+Helligkeitsanpassung und der regulären Paarregel. Die Hauptlinie sieht
+1.200-mal das Bild ohne Neustart, lernt mit Entwicklung und Homöostase
+und erhält die eben gewählten Kanäle als simulierte Aktionskopie.
+Es gibt keinen laufenden Gast und keine sichtbare Reaktion auf die
+Kanäle.
+
+Nach 200 und 1.200 Fenstern zunächst Eigenstrom, lokale Eingangs- und
+Feuerrate, Strukturtrieb und Gewicht der Motorzuflüsse erfassen.
+Zähle insbesondere Motorzellen mit negativem Eigenstrom, Feuerrate
+unter 8 Hz und Eingangsschätzung von mindestens 35 und unter 50.
+Bei diesen Werten unterscheiden sich die beiden Regeln in ihrer
+Möglichkeit, einen negativen Eigenstrom zu erhöhen.
+
+Von jeder Grenze aus für jedes der beiden Bilder vier Kopien für
+je 72 Fenster prüfen. Alle Gewichte und Kontakte bleiben fest. Neue
+externe Aktionskopien bleiben aus.
+
+1. Alle lokalen Anpassungsregeln aus.
+2. Nur motorische Homöostase mit Eingangsgrenze 50, Stromobergrenze null.
+3. Identisch mit Eingangsgrenze 35.
+4. Einmalig alle negativen Motorströme auf null, danach Regeln aus.
+
+**Primärer Vergleich** ist je Start die Differenz der Zahl der Fenster
+mit Desktop-Ausgabe zwischen 35 und 50 am späteren Messpunkt bei
+verteilten Projektionen, 64 × 64 Sensoren und dem VGA-Bild. Erwartung
+aus dem früheren Gastversuch ist eine Zunahme. Berichte auch
+Gleichstände, Bodeneffekte, Sättigung, tatsächliche Impulszahlen,
+verschiedene Ausgaben und die Kontrollen. Die übrigen Bedingungen
+dienen der Eingrenzung. Eine Ausgabe auf Schwarz nach dem Übergang
+kann auch auf eine Nachwirkung zurückgehen.
+
+Kein Zusammenwerfen der Fenster, der beiden Messpunkte oder der
+vier Konfigurationen als unabhängige Wiederholungen. Bei zwölf
+Startwerten und nur einem Gastbild bleibt die Auswertung explorativ.
+Kein Ergebnis rechtfertigt allein eine Änderung der Standardeinstellung.
