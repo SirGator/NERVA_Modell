@@ -21,10 +21,10 @@ def designs():
     return {f"{arm}-{s}": condition(s, neighbor=w) for s in SUBSETS for arm, w in ARMS.items()}
 
 
-def held_out(spec):
+def held_out(spec, groups=SUBSETS):
     s = spec["letters"]
-    if s not in SUBSETS:
-        raise ValueError("the exposure must be an ordered subset of three distinct signs")
+    if s not in groups:
+        raise ValueError("unexpected exposure group")
     return [k for k in SIGNS if k not in s]
 
 
@@ -47,28 +47,28 @@ def measure(view, record, letters):
     return values
 
 
-def summarize(views):
+def summarize(views, arms=ARMS, groups=SUBSETS):
     return {
         arm: {
             s: {
-                metric: mean(views[v][arm + "-" + q][s][metric] for v in VIEWS for q in SUBSETS)
+                metric: mean(views[v][arm + "-" + q][s][metric] for v in VIEWS for q in groups)
                 for metric in ("field", "exact", "full", "complete")
             }
             for s in SOURCES
         }
-        for arm in ARMS
+        for arm in arms
     }
 
 
-def describe(rows):
+def describe(rows, arms=ARMS, groups=SUBSETS):
     by_view = {}
     for row in rows:
         meta = row["description"]
         i, name, spec = meta["seed"], meta["name"], meta["spec"]
         result = check(i, spec, row["records"])
         view = VIEWS[i]
-        by_view.setdefault(view, {})[name] = measure(view, result, held_out(spec))
-    return {"views": by_view, "means": summarize(by_view)}
+        by_view.setdefault(view, {})[name] = measure(view, result, held_out(spec, groups))
+    return {"views": by_view, "means": summarize(by_view, arms, groups)}
 
 
 if __name__ == "__main__":
