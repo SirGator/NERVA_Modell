@@ -1,5 +1,6 @@
 # Research-Harness
 
+[Zusammenspiel der vier Funktionen](REGIONEN_ZUSAMMENSPIEL.md) ·
 [Vier Regionsfunktionen im Experiment](REGIONEN_TEST.md) ·
 [Welche Regionen und Gewebe braucht NERVA?](REGIONEN_UND_GEWEBE.md) ·
 [Kleinhirn und Zeitsteuerung](KLEINHIRN_MATHEMATIK.md) ·

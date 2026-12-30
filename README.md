@@ -1,5 +1,6 @@
 # Modell- und Versuchscode
 
+[Zusammenspiel der vier Funktionen](research/REGIONEN_ZUSAMMENSPIEL.md) ·
 [Vier Regionsfunktionen im Experiment](research/REGIONEN_TEST.md) ·
 [Welche Regionen und Gewebe braucht NERVA?](research/REGIONEN_UND_GEWEBE.md) ·
 [Kleinhirn und Zeitsteuerung](research/KLEINHIRN_MATHEMATIK.md) ·

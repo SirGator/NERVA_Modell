@@ -6,6 +6,9 @@ Membranzeit in einer einzelnen Zellgruppe machte einen früheren
 Bildhinweis deutlich besser aus den Impulsen dieser Gruppe ablesbar.
 Die A/D-Ausgabe konnte daraus nach 80 ms keine stabile Zuordnung bilden.
 
+[Gemeinsamer Test aller vier Funktionen](REGIONEN_ZUSAMMENSPIEL.md) ·
+[Zusammenspiel am VM-Modell](sensory_model/region_interaction.md)
+
 Stand 30. Dezember 2026 · [Architektur und Literatur](REGIONEN_UND_GEWEBE.md) ·
 [Kleinhirnhypothese](KLEINHIRN_MATHEMATIK.md) ·
 [Motorausgabe im Debian-Gast](SENSORY_TIEFENRECHERCHE.md)

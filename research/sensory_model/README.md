@@ -1,5 +1,6 @@
 # NERVA Sensory lokal trainieren und wieder laden
 
+[Zusammenspiel der vier Funktionen](../REGIONEN_ZUSAMMENSPIEL.md) ·
 [Hemmung, Vorhersage und Kontextdauer im Experiment](../REGIONEN_TEST.md) ·
 [Forschungsüberblick mit Messgrößen und Gegenproben](forschung.md) ·
 [Reguläres visuelles Modell](../../Modell/README.md)
