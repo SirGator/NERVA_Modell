@@ -19,13 +19,14 @@ from .cohort import records
 ROOT = Path(__file__).parent / "results"
 
 
-def audit(rows, x, retina, glyphs):
+def audit(rows, x, retina, glyphs, *, conditions=None, seeds=SEEDS):
     old = measurements(retina)
     new = banks(glyphs)
-    targets = {k + "-" + d for k, d in product(old, ("original", "flip"))}
-    if set(x["means"]) != targets or set(x["starts"]) != set(map(str, SEEDS)):
+    arms = old if conditions is None else conditions
+    targets = {k + "-" + d for k, d in product(arms, ("original", "flip"))}
+    if set(x["means"]) != targets or set(x["starts"]) != set(map(str, seeds)):
         raise ValueError("unexpected visual panel")
-    needed = set(product(SEEDS, targets))
+    needed = set(product(seeds, targets))
     totals = Counter()
     for r in rows:
         meta = r["description"]
@@ -34,6 +35,10 @@ def audit(rows, x, retina, glyphs):
         key, order = k.split("-")
         spec = meta["spec"]
         check("physical", True, 166.4, "selected", spec)
+        if conditions is not None:
+            if spec["config"].get("slow") != conditions[key]:
+                raise ValueError("unexpected regional learning rate")
+            key = "legacy"
         if spec["layout"] != key or spec["flip"] != (order == "flip"):
             raise ValueError("different electrode measurement")
         book = new["adklotv", key]
@@ -49,7 +54,7 @@ def audit(rows, x, retina, glyphs):
     if needed:
         raise ValueError("missing trials")
     for k in targets:
-        a = [outcome(x["starts"][str(n)][k]) for n in SEEDS]
+        a = [outcome(x["starts"][str(n)][k]) for n in seeds]
         assert_equal(x["means"][k], {m: mean(v[m] for v in a) for m in a[0]})
     return dict(totals)
 

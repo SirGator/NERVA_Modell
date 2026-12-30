@@ -7,16 +7,50 @@ from unittest import TestCase
 from sensory_organization.temporal import mask
 from sensory_organization.trials import NOVEL, TRAIN, bank
 
-from . import question_confirmation, question_layout, question_scale
+from . import question_confirmation, question_layout, question_rates, question_scale
 from .audit_glyph_roles import banks
 from .audit_question_confirmation import SEEDS as CONFIRM
 from .audit_question_confirmation import checks
 from .audit_question_memory import check_design, supports, treatments
+from .audit_question_rates import controls, masks
 from .cohort import records
 from .question_memory import CAPS, TYPES, designs, prompts, request, variant
 
 
 class Maintenance(TestCase):
+    def test_rank_gains_match_across_both_regions_and_leave_the_inputs_intact(self):
+        reference = question_layout.designs()
+        conditions = masks()
+        plans = question_rates.designs()
+        self.assertEqual(len(plans), 2 * len(conditions))
+        for key, spec in plans.items():
+            arm, order = key.split("-")
+            pattern = conditions[arm]
+            config = spec["config"].copy()
+            self.assertEqual(config.pop("slow"), pattern)
+            slowed = sum(pattern[region].bit_count() for region in ("gate", "prediction"))
+            mean_gain = 1 - (1 - pattern["scale"]) * slowed / 16
+            self.assertEqual(mean_gain, 1 if arm == "unchanged" else 0.75)
+            self.assertEqual(spec | {"config": config}, reference["legacy-" + order])
+
+    def test_unit_gain_must_reproduce_the_previous_result(self):
+        masks_one = masks()["unchanged"]
+
+        def row(name, state, **settings):
+            return {
+                "description": {"seed": 1, "name": name + "-original"},
+                "records": [{"response": {"timed_visual": settings, "state": state}}],
+            }
+
+        old = row("legacy", [1])
+        trial = row("unchanged", [1], slow=masks_one)
+        self.assertEqual(list(controls([trial], [old])), [trial])
+        with self.assertRaises(ValueError):
+            list(controls([], [old]))
+        for wrong in [row("unchanged", [2], slow=masks_one), row("unchanged", [1])]:
+            with self.assertRaises(ValueError):
+                list(controls([wrong], [old]))
+
     def test_only_the_second_query_flips_and_local_addresses_replay_the_pilot(self):
         seed = 31300
         layout = question_layout.designs()
