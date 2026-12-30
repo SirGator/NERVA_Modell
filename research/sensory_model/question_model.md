@@ -96,8 +96,9 @@ vier Pixeln frei, wenn der gemeinsame Beginn und mindestens
 acht aktive Rezeptoren in der Gruppe und ihrem Nachbarring
 zusammentreffen. Die Bilder liefern die Impulse. Ein
 Ortskennzeichen ist beim Abruf überflüssig. Der
-[Vergleich an sechs Cursororten](REGIONS_PLAN.md) prüft
-die Wirkung verschiedener Gruppengrößen und Lernreihenfolgen.
+[Vergleich an sechs Cursororten](field_regions.md) ergibt
+252 von 252 vollständigen Bildern in beiden Lernreihenfolgen.
+Bei doppelter Kantenlänge bleiben 90 von 252 erhalten.
 
 ## In drei Ständen üben
 

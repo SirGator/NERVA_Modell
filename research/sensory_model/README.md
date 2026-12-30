@@ -92,7 +92,10 @@ Vorhersage Bilder von anderen Orten einblenden. Die
 [örtliche Freigabe mit `--regional`](question_model.md#die-vorhersage-auf-aktive-bereiche-begrenzen)
 hebt bei drei gleichzeitig gespeicherten Orten die ersten
 vollständigen Fälle von 1 auf 18. Sie lässt sich auch mit
-der Zeitregion und beiden Bildfeldern verwenden.
+der Zeitregion und beiden Bildfeldern verwenden. An
+[sechs gelernten Orten](field_regions.md) rekonstruiert sie
+alle 252 bewegten Bilder je Lernreihenfolge. Beim gemeinsamen
+Beginn gelingt keines.
 
 Mit `--retina paired` gelten die [kalibrierten Schwellen](retinal_calibrated.md)
 für eine breite und eine schmale Karte. Bei [14 neuen Buchstaben](glyph_roles.md)
