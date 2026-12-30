@@ -102,6 +102,13 @@ def audit(rows, x, seeds=SEEDS, names=NAMES, modes=MODES):
             if spec.get("fragment") != 3 or spec.get("timing_exposure") != mode:
                 raise ValueError("timing target or exposure changed")
             check_design(row, clock, modes, lessons=192)
+            a, b = [r["response"]["tests"] for r in row["records"]]
+
+            def upstream(t):
+                return [(at, bits >> 675) for at, bits in observed(t).items() if bits >> 675]
+
+            if any(upstream(u) != upstream(v) for u, v in zip(a, b, strict=True)):
+                raise ValueError("timing traces depend on the demonstrated meaning")
             yield row
 
     return replay(checked(), x, seeds, names, extra_lessons=verify_exposure)

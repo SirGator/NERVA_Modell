@@ -6,12 +6,45 @@ from unittest import TestCase
 from sensory_organization.temporal import mask
 
 from . import audit_timing_pairs as audit
+from . import audit_timing_pairs_confirmation as confirmed
 from .clock_replay import front
 from .orienting import exposure
 from .timing_pairs import designs
+from .timing_pairs_confirmation import SEEDS, decisions
+from .timing_pairs_confirmation import designs as confirmation
 
 
 class PairedTiming(TestCase):
+    def test_registered_comparisons_require_both_counts_and_consistent_directions(self):
+        self.assertEqual(list(confirmed.SEEDS), SEEDS)
+        self.assertEqual(set(confirmation()), confirmed.NAMES)
+        self.assertTrue(all(v["modes"] == confirmed.MODES for v in confirmation().values()))
+        scores = {}
+        for i, n in enumerate(SEEDS):
+            small = 7 if i < 4 else 6 if i < 15 else 0
+            large = 20 if i < 8 else 19 if i < 16 else 0
+            counts = {k: 0 for k in confirmed.NAMES}
+            counts.update(h4=large, fixed13=large, h1=small, together=large - small)
+            scores[str(n)] = {
+                k: {"lead22": {"timely": v / 156}, "abort2": {"triggered": 1 - v / 156}}
+                for k, v in counts.items()
+            }
+        out = decisions(scores)
+        confirmed.thresholds({"starts": scores, "decisions": out})
+        self.assertTrue(all(k["passed"] for k in out.values()))
+        row = scores["31500"]
+        row["input"]["abort2"]["triggered"] = 155 / 156
+        row["h1"]["lead22"]["timely"] = 6 / 156
+        row["fixed13"]["lead22"]["timely"] = 19 / 156
+        # A greater total can still miss the minimum number of starts.
+        row["together"]["lead22"]["timely"] = 20 / 156
+        scores["31501"]["together"]["lead22"]["timely"] = 0
+        with self.assertRaises(ValueError):
+            confirmed.thresholds({"starts": scores, "decisions": out})
+        new = decisions(scores)
+        confirmed.thresholds({"starts": scores, "decisions": new})
+        self.assertFalse(any(k["passed"] for k in new.values()))
+
     def test_equal_budgets_and_matched_test_schedules(self):
         plans = designs()
         self.assertEqual(set(plans), audit.NAMES)
