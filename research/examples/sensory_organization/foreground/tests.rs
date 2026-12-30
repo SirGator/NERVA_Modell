@@ -266,12 +266,49 @@ fn restored_predictions_follow_physical_addresses_across_new_test_fields() -> Re
     assert_eq!(full["tests"], reloaded["tests"]);
     assert_eq!(full["weights"], reloaded["weights"]);
     assert_eq!(reloaded["tests"][0]["signal"], json!([1]));
+    let mut redirected = study.clone();
+    redirected["settings"]["spatial"] = json!("paired");
+    assert!(evaluate(serde_json::from_value(redirected)?, &load).is_err());
     study["width"] = json!(6);
     assert!(evaluate(serde_json::from_value(study.clone())?, &load).is_err());
     study["width"] = json!(5);
     study["settings"]["direct"] = json!(0.9);
     assert!(evaluate(serde_json::from_value(study)?, &load).is_err());
     std::fs::remove_file(path)?;
+    Ok(())
+}
+
+#[test]
+fn retinal_measurement_keeps_the_same_signed_residual_learning_and_spikes() -> Result<()> {
+    let mut job = sample(false);
+    job["tests"][0] = json!([
+        [1, [250, 250, 250]],
+        [4, [-128, -128, -128]],
+        [6, [190, 190, 190]]
+    ]);
+    let original = run(serde_json::from_value(job.clone())?)?;
+    for mode in ["single", "paired", "broad", "focal"] {
+        job["settings"]["spatial"] = json!(mode);
+        let out = run(serde_json::from_value(job.clone())?)?;
+        for key in ["weights", "cells", "pixels", "contacts"] {
+            assert_eq!(out[key], original[key]);
+        }
+        for key in ["exposure", "tests"] {
+            for (record, base) in out[key]
+                .as_array()
+                .unwrap()
+                .iter()
+                .zip(original[key].as_array().unwrap())
+            {
+                for property in ["spikes", "changes", "signal"] {
+                    assert_eq!(record[property], base[property]);
+                }
+            }
+        }
+        assert_eq!(out["tests"][2]["cue"], json!([]));
+    }
+    job["settings"]["spatial"] = json!("unknown");
+    assert!(serde_json::from_value::<Study>(job).is_err());
     Ok(())
 }
 

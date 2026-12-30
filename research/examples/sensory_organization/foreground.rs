@@ -7,6 +7,7 @@ mod graph;
 #[allow(dead_code)]
 #[path = "../generalization/retina.rs"]
 mod legacy;
+mod spatial;
 #[cfg(test)]
 mod tests;
 
@@ -73,6 +74,9 @@ struct Settings {
     spread: Option<Spread>,
     #[serde(skip_serializing_if = "Option::is_none")]
     alignment: Option<alignment::Settings>,
+    /// Optional fixed measurements of the same signed residual spikes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    spatial: Option<spatial::Layout>,
 }
 
 #[derive(Deserialize)]
@@ -213,7 +217,11 @@ impl Field {
         })
     }
 
-    fn contrast(&self, events: &[(usize, u64)]) -> Result<(Vec<i32>, Vec<usize>)> {
+    fn contrast(
+        &self,
+        events: &[(usize, u64)],
+        layout: Option<spatial::Layout>,
+    ) -> Result<(Vec<i32>, Vec<usize>)> {
         let mut plane = vec![0_i16; self.width * self.height];
         let mut signal = Vec::new();
         for &(cell, t) in events {
@@ -241,6 +249,10 @@ impl Field {
             plane[p] = sign * 255;
             // Store a one-based signed address to distinguish both signs at zero.
             signal.push((p as i32 + 1) * i32::from(sign));
+        }
+        if let Some(layout) = layout {
+            let cue = layout.measure(&signal, self.width);
+            return Ok((signal, cue));
         }
         let changes = legacy::Change::from_contrast(self.width, self.height, plane)
             .map_err(|e| e.to_string())?;
@@ -320,7 +332,7 @@ fn present(
     }
     spikes.sort_unstable();
     changes.sort_unstable();
-    let (signal, cue) = field.contrast(&spikes)?;
+    let (signal, cue) = field.contrast(&spikes, cfg.spatial)?;
     Ok(json!({"spikes":spikes,"changes":changes,"signal":signal,"cue":cue}))
 }
 
