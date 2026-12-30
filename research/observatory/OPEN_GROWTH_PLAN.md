@@ -39,3 +39,30 @@ einzelner neu gebildeter Verbindungen nicht aus.
 Die Versuche zur frühen Entwicklung beginnen jeweils im frisch
 initialisierten Modell. Eingriffe am späteren Zustand des beobachteten
 Netzes erfordern separate Kopien seines gespeicherten Zustands.
+
+## Folgeversuch mit später einsetzenden Bildern
+
+Die erste Serie ergab bei vier der 48 aktiven Netze mit Wachstum
+einen verspäteten Kontakt, nach zwei Sekunden aber stets 1.024 Zugänge.
+Die [Bedarfsbilanz](https://github.com/SirGator/NERVA_Math/blob/b42ffaa/research/validation/SensoryGrowth.md)
+erlaubt einen fünften Zugang pro Zelle, sobald die aufgelaufene
+wirksame Korrektur vor dessen Abbuchung positiv ist und eine Quelle
+bereitsteht. Bei schwarzem Bild und ohne Aktionskopie stieg der Bedarf
+in der ersten Serie in zwei Sekunden von 2,5 auf rund 2,7.
+
+Für die Startwerte 33033–33040 jeweils die ersten 40 Bilder der
+Mousepad-Phase einspielen. Bei allen drei Varianten Paar-STDP,
+vier Hemisphären mit je vier Zellgruppen, keine Rückmeldung. Nur
+die vorangestellte Dunkelzeit variieren (0, 1, 2 s). Auswerten nach
+gleicher Bildexposition. Vorhersage je Startwert
+
+1. Keine Zugänge vor dem ersten Bild.
+2. Nach zwei Sekunden Dunkelzeit mehr Zellen mit mindestens fünf neuen
+   Kontakten als bei sofortigem Bildbeginn.
+3. Der Anteil bei einer Sekunde liegt zwischen den beiden anderen.
+4. Bei jedem fünften Zugang ist die aus dem Restbedarf rekonstruierte
+   wirksame Gesamtkorrektur positiv.
+
+Dieser Versuch variiert zugleich das Netzalter beim ersten Bild.
+Auch die Folge der Poisson-Ziehungen kann sich verschieben. Ein
+eigenständiger Effekt der Bedarfsvariable allein wäre separat zu testen.
