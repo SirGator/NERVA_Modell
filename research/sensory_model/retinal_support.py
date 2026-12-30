@@ -108,10 +108,10 @@ def verify(job, records):
     if len(z["centers"]) != 2 * len(z["pixels"]) or any(item["changes"] for item in z["tests"]):
         raise ValueError("missing center weights or learning in probes")
     for item in z["exposure"] + z["tests"]:
-        if (
-            active(item).bit_length() > z["cells"]
-            or measure(item["supported"], "paired") != item["cue"]
-        ):
+        cue = measure(item["supported"], "paired")
+        if z["settings"].get("secondary_local"):
+            cue.extend(128 + i for i in measure(item["supported"], "legacy"))
+        if active(item).bit_length() > z["cells"] or cue != item["cue"]:
             raise ValueError("wrong spike address or spatial readout")
         if not set(item["supported"]).issubset(item["signal"]):
             raise ValueError("new signed pixel without sensory input")
@@ -135,6 +135,8 @@ def metrics(view, z, modes=MODES, extra=noise):
         signal = set(trace["signal"])
         passed = set(trace["supported"])
         electrodes = set(picture_bank("paired")[view, k])
+        if z["settings"].get("secondary_local"):
+            electrodes.update(128 + j for j in picture_bank("legacy")[view, k])
         out[mode + "-" + k] = {
             "aligned": signal == target.union(signed(extra(view, mode))),
             "pixels": len(target),

@@ -113,7 +113,10 @@ class Supported:
         output = [
             (project.ids[i] + 1) * (1 - 2 * int(s)) for i, s in zip(*np.where(passed), strict=True)
         ]
-        if log["supported"] != output or measure(output, self.layout) != log["cue"]:
+        cue = measure(output, self.layout)
+        if project.cfg.get("secondary_local"):
+            cue.extend(128 + i for i in measure(output, "legacy"))
+        if log["supported"] != output or cue != log["cue"]:
             raise ValueError("wrong signed transmission or projection")
         if learning and cfg["learn"] and project.cfg["rate"]:
             # The central presynaptic pulse arrives with the lateral drive.

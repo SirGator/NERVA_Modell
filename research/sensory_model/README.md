@@ -252,7 +252,10 @@ veränderten inneren Auswahl entstehen.
 | dual-focused mit Zeitregion und Ausgangsgrenze | varied | 384 | 384 | 8 |
 
 Die leere Zielposition bleibt in allen zehn Läufen 16 von 16 Mal
-still. Der letzte Lauf ist ein einzelnes Beispiel mit zusätzlicher
+still. In der [gesonderten Prüfung der Vorstufe](field_debian.md)
+stimmen bei acht Randpixeln 63 von 63 bewegten Bildern und
+eines von 63 ruhenden Bildern vollständig mit der Referenz überein.
+Der letzte Lauf ist ein einzelnes Beispiel mit zusätzlicher
 Begrenzung. Die Ergebnisse können sich mit anderen Buchstaben und
 Netzstarts ändern.
 

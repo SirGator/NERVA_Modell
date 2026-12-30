@@ -43,11 +43,12 @@ def expected(name):
     return 0.1, {"center": c, "lateral": l, "restore": r, "learn": w}
 
 
-def replay(view, name, z, totals, trials=TRIALS, settings=expected):
+def replay(view, name, z, totals, trials=TRIALS, settings=expected, *, dual=False):
     model = Supported(z, z["settings"])
     veto, support = settings(name)
     if (
         model.layout != "paired"
+        or z["settings"].get("secondary_local", False) != dual
         or not same_config(support, model.settings)
         or abs(z["settings"]["alignment"]["veto"] - veto) > 1e-7
     ):
@@ -66,9 +67,12 @@ def replay(view, name, z, totals, trials=TRIALS, settings=expected):
         data = (
             base
             if mode in ("still", "line", "square", "mixed", "quiet7", "quiet8")
+            or mode.startswith("rest")
             else archive("stimuli")[view, k]["changes"]
         )
         distractors = trials[mode]
+        if callable(distractors):
+            distractors = distractors(anchor)
         if mode in ("known_off", "known_on"):
             sign = 1 if mode == "known_on" else -1
             distractors = (sign * anchor, sign * (anchor + 1280))
@@ -77,6 +81,8 @@ def replay(view, name, z, totals, trials=TRIALS, settings=expected):
         model.frame(image, trace)
         expected = [p + 1 for p, color in base if color[0] >= 48]
         electrodes = measure(expected, "paired")
+        if dual:
+            electrodes.extend(128 + j for j in measure(expected, "legacy"))
         target = sorted(p + delta for p in expected)
         passed = trace["supported"]
         panel[mode + "-" + k] = {
@@ -94,7 +100,7 @@ def replay(view, name, z, totals, trials=TRIALS, settings=expected):
     return panel
 
 
-def audit(rows, estimates, design=DESIGN, trials=TRIALS, settings=expected):
+def audit(rows, estimates, design=DESIGN, trials=TRIALS, settings=expected, *, dual=False):
     totals = Counter()
     groups = {}
     table = {k: {mode: Counter() for mode in trials} for k in design}
@@ -121,7 +127,7 @@ def audit(rows, estimates, design=DESIGN, trials=TRIALS, settings=expected):
             actual = [item["signal"] for item in z["exposure"] + z["tests"]]
             if residuals.setdefault(settings(k)[0], actual) != actual or k in panel:
                 raise ValueError("different residuals or duplicate measurement")
-            panel[k] = replay(view, k, z, totals, trials, settings)
+            panel[k] = replay(view, k, z, totals, trials, settings, dual=dual)
             for label, numbers in panel[k].items():
                 table[k][label.rsplit("-", 1)[0]].update(numbers)
         groups[view] = panel
