@@ -144,10 +144,19 @@ fn run(mut job: Job) -> Result<Value> {
         plan.validate(&job)?;
     }
     let mut previous = None;
+    let mut history = None;
     let mut records = Vec::new();
     let mut practice = Vec::new();
     let mut practice_trace = Vec::new();
     for step in 0..=job.lessons.len() {
+        if job
+            .partition
+            .as_ref()
+            .and_then(|p| p.guard.as_ref())
+            .is_some_and(|g| g.since == step)
+        {
+            history = Some(weights(&sim));
+        }
         if let Some(schedule) = &mut schedule {
             schedule.advance(&mut sim, &mut rows, step)?;
         }
@@ -155,7 +164,8 @@ fn run(mut job: Job) -> Result<Value> {
             let mut observed = intervention::measure(&sim, step, &job, &initial)?;
             if let Some(plan) = &job.partition {
                 if plan.after == step {
-                    previous = Some(plan.start(&mut sim)?);
+                    previous =
+                        Some(plan.start(&mut sim, job.seed, history.as_deref(), &mut result)?);
                 } else if let Some(checkpoint) = &previous {
                     checkpoint.measure(&sim, step, &job, plan, &mut observed)?;
                 }

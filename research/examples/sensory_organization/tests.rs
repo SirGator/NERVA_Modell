@@ -11,6 +11,45 @@ fn plan(parts: usize, bridges: usize) -> Layout {
 }
 
 #[test]
+fn motor_guard_uses_only_completed_lessons_and_releases_diagnostic_weights() -> Result<()> {
+    let a = (0..24).collect::<Vec<_>>();
+    let b = (16..40).collect::<Vec<_>>();
+    let mut study = json!({
+        "seed":813,"layout":{"parts":2,"bridges":3},
+        "settings":{"prime":2400,"motor_refractory":4900,"eye":0.42,"horizontal":0.14,
+                    "motor":0.06,"rate":0.024,"eye_plastic":false},
+        "lessons":[{"cue":a,"effect":1},{"cue":b,"effect":0},{"cue":a,"effect":2}],
+        "probes":[{"cue":a},{"cue":b},{"cue":[]}],"at":[0,2,3],
+        "partition":{"after":2,"learning":"both","compare":[3],"by_change":true,
+                     "guard":{"since":1,"kind":"decreased"}}
+    });
+    let x = run(serde_json::from_value(study.clone())?)?;
+    let positions = x["guard"]["selected"].as_array().unwrap();
+    assert!(!positions.is_empty());
+    for i in positions {
+        let j = i.as_u64().unwrap() as usize;
+        assert!(
+            x["guard"]["past"][j].as_f64().unwrap() > x["guard"]["at_split"][j].as_f64().unwrap()
+        );
+        assert_eq!(
+            x["guard"]["at_split"][j],
+            x["series"][2]["guarded_motor"][j]
+        );
+    }
+    let crosses = &x["series"][2]["cross"];
+    assert_eq!(crosses["release"], x["series"][2]["responses"]);
+    assert_eq!(crosses["old_both"], x["series"][1]["responses"]);
+    assert!(crosses["old_increased"].is_array() && crosses["old_decreased"].is_array());
+    study["lessons"][2]["effect"] = json!(0);
+    study["probes"] = json!([{"cue":[]}]);
+    let altered = run(serde_json::from_value(study.clone())?)?;
+    assert_eq!(x["guard"], altered["guard"]);
+    study["partition"]["guard"]["since"] = json!(2);
+    assert!(run(serde_json::from_value(study)?).is_err());
+    Ok(())
+}
+
+#[test]
 fn restored_contact_classes_leave_training_intact() -> Result<()> {
     let a = (0..24).collect::<Vec<_>>();
     let b = (16..40).collect::<Vec<_>>();
