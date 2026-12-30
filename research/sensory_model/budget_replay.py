@@ -71,7 +71,7 @@ def identical(arrays, published):
             raise ValueError(("different weights", k, delta.max(), (delta >= 2.0e-7).sum()))
 
 
-def reconstruction(active_until, probe_charge=None):
+def reconstruction(active_until, probe_charge=None, exchange=None):
     def learn(result, actual, decay, eye, observed, add):
         cfg = result["timed_visual"]
         n = len(result["training"])
@@ -103,6 +103,9 @@ def reconstruction(active_until, probe_charge=None):
                         if np.any(after):
                             driver.append((idx, pre, after, dt))
         driver.append((1, observed(7901, 480, 608), observed(8301, 608, 640), 200))
+        intervention = exchange
+        if intervention and not 0 < intervention["step"] <= n:
+            raise ValueError("contact exchange outside the recorded history")
         for i in range(n):
             collect_inputs(i)
             if active_until is not None and i >= active_until:
@@ -111,6 +114,13 @@ def reconstruction(active_until, probe_charge=None):
                 changes[i, idx] += potentiate(arrays[idx], pre[i], post[i], cfg["rate"], dt)
             if limits and (i + 1) % limits["every"] == 0:
                 project(arrays, limits["caps"], i + 1, next(observed_boundaries))
+            if intervention and i + 1 == intervention["step"]:
+                identical(arrays, intervention["before"])
+                for bank, selected, reference in zip(
+                    arrays, intervention["selected"], intervention["source"], strict=True
+                ):
+                    if selected:
+                        bank[:] = np.asarray(reference, dtype=np.float32).reshape(32, 128).T
         if next(observed_boundaries, None) is not None:
             raise ValueError("projection during frozen practice")
         identical(arrays, result["weights"])
@@ -124,8 +134,10 @@ def reconstruction(active_until, probe_charge=None):
     return learn
 
 
-def verify(result, active_until=None, *, probe_charge=None):
-    counts = replay(result, reconstruction(active_until, probe_charge))
+def verify(result, active_until=None, *, probe_charge=None, exchange=None):
+    if "exchange" in result and result["exchange"] != exchange:
+        raise ValueError("unapproved contact exchange")
+    counts = replay(result, reconstruction(active_until, probe_charge, exchange))
     counts["boundaries"] = len(result.get("boundaries", []))
     counts["copies"] = int("retrieval" in result)
     counts["weights"] += counts["copies"] * 12288
