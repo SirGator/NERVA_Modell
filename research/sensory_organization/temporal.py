@@ -116,7 +116,7 @@ def mask(ids):
     return sum(1 << int(i) for i in ids)
 
 
-def trace(t, size=640):
+def trace(t, size=640, *, buffered=False):
     cells = 0
     repeated = 0
     last = 0
@@ -131,12 +131,16 @@ def trace(t, size=640):
         ):
             raise ValueError("invalid time, cell range or format")
         last = when
-        if active & EYES:
-            patterns[when] = active & EYES
+        entered = (active >> (675 if buffered else 0)) & EYES
+        if entered:
+            patterns[when] = entered
         repeated |= active & cells
         cells |= active
-    # Only the visual field and the burst cells need to recover between frames.
-    if repeated & ~(EYES | (((1 << 32) - 1) << 160)):
+    # Both the raw and hold fields can fire again at the next image.
+    allowed = EYES | (((1 << 32) - 1) << 160)
+    if buffered:
+        allowed |= ((1 << 256) - 1) << 675
+    if repeated & ~allowed:
         raise ValueError("unexpected repeated activation")
     return cells, patterns
 
@@ -164,6 +168,11 @@ def inspect(job, result):
     size, edges = (675, 20160) if "regulator" in config else (640, 15904)
     if "practice" in config.get("regulator", {}):
         edges += 32
+    buffered = "clock" in config
+    latency = 600 if buffered else 0
+    if buffered:
+        size += 262
+        edges += 1792
     if result["seed"] != job["seed"] or result["cells"] != size or result["contacts"] != edges:
         raise ValueError("wrong network")
     plastic = [config["learn_gate"], config["learn_response"]]
@@ -183,7 +192,7 @@ def inspect(job, result):
     measured = []
     for phase, field in (("training", "lessons"), ("tests", "probes")):
         for t, stimulus in zip(result[phase], job[field], strict=True):
-            cells, patterns = trace(t, size)
+            cells, patterns = trace(t, size, buffered=buffered)
             entry = [
                 (1, stimulus["cue"]),
                 *((1 + p["at"], p["cue"]) for p in stimulus.get("frames", ())),
@@ -195,7 +204,7 @@ def inspect(job, result):
             if cells >> 128 & 0xFFFFFFFF != demo:
                 raise ValueError("leaked or missing demonstration")
             if demo and not any(
-                when == 6201 and int(code, 16) >> 128 & 0xFFFFFFFF == demo
+                when == 6201 + latency and int(code, 16) >> 128 & 0xFFFFFFFF == demo
                 for when, code in t["events"]
             ):
                 raise ValueError("incorrect demonstration time")

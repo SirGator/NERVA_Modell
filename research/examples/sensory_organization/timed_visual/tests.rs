@@ -8,6 +8,93 @@ fn regulated() -> Value {
            "veto":1.2,"primer":2.4,"collateral":4.5,"delay":50,"opposite":true,"learn":true}})
 }
 
+fn clocked() -> Value {
+    let mut cfg = regulated();
+    cfg["clock"] =
+        json!({"threshold":12.,"drive":0.4,"pulse":0.87,"cancel":0.87,"integration":800.});
+    cfg
+}
+
+fn original_spikes(t: &Value) -> Vec<(u64, u64)> {
+    t["spikes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|s| {
+            let i = s[0].as_u64().unwrap();
+            (i < regulator::SIZE as u64).then(|| (i, s[1].as_u64().unwrap()))
+        })
+        .collect()
+}
+
+#[test]
+fn timing_window_preserves_the_original_lesson_and_corrects_independent_image_offsets() -> Result<()>
+{
+    let cue: Vec<_> = (0..24).collect();
+    let a: Vec<_> = (12..36).collect();
+    let b: Vec<_> = (18..42).collect();
+    let lesson = json!({"cue":cue,"frames":[{"at":2400,"cue":a}],"effect":1});
+    let probe =
+        |first, second| json!({"cue":cue,"frames":[{"at":first,"cue":a},{"at":second,"cue":b}]});
+    let study = |settings: Value, probes: Vec<Value>| {
+        json!({
+            "seed":31,"timed_visual":settings,"lessons":vec![lesson.clone();16],"probes":probes
+        })
+    };
+    let direct = run(serde_json::from_value(study(
+        regulated(),
+        vec![probe(2400, 3600)],
+    ))?)?;
+    let mut tests = vec![];
+    for first in [2000, 2400, 2800] {
+        for second in [3200, 3600, 4000] {
+            tests.push(probe(first, second));
+        }
+    }
+    tests.push(json!({"cue":[]}));
+    let buffered = run(serde_json::from_value(study(clocked(), tests))?)?;
+    assert_eq!(buffered["cells"], 937);
+    assert_eq!(buffered["contacts"], 21952);
+    assert_eq!(buffered["weights"], direct["weights"]);
+    for (field, count) in [("training", 16), ("tests", 9)] {
+        for i in 0..count {
+            let actual = &buffered[field][i];
+            let expected = &direct[field][if field == "tests" { 0 } else { i }];
+            let shifted: Vec<_> = original_spikes(expected)
+                .into_iter()
+                .map(|(i, t)| (i, t + clock::OFFSET))
+                .collect();
+            assert_eq!(original_spikes(actual), shifted);
+            assert_eq!(actual["changes"], expected["changes"]);
+        }
+    }
+    assert_eq!(buffered["tests"][9]["spikes"], json!([]));
+    Ok(())
+}
+
+#[test]
+fn clock_requires_an_input_volley_and_valid_times() -> Result<()> {
+    let mut job =
+        json!({"seed":31,"timed_visual":clocked(),"lessons":[],"probes":[{"cue":[1,2,3]}]});
+    let test = run(serde_json::from_value(job.clone())?)?;
+    assert!(original_spikes(&test["tests"][0]).is_empty());
+    assert_eq!(test["tests"][0]["spikes"].as_array().unwrap().len(), 3);
+    for (key, value) in [
+        ("threshold", 0.),
+        ("drive", 1.),
+        ("pulse", 1.),
+        ("integration", 0.),
+        ("cancel", -0.1),
+    ] {
+        let mut bad = job.clone();
+        bad["timed_visual"]["clock"][key] = json!(value);
+        assert!(run(serde_json::from_value(bad)?).is_err());
+    }
+    job["timed_visual"]["paths"] = json!([2400, 2600]);
+    assert!(run(serde_json::from_value(job)?).is_err());
+    Ok(())
+}
+
 #[test]
 fn regulatory_cells_receive_no_demonstration_and_preserve_the_old_network() -> Result<()> {
     let active = regulated();

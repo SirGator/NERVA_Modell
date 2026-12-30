@@ -12,6 +12,17 @@ from .visual_limits import conditions, trials
 
 
 class VisualSelection(TestCase):
+    def test_external_input_is_distinct_from_repeated_buffered_and_downstream_spikes(self):
+        events = [(678, 1), (806, 551), (3, 601), (678, 2001), (806, 2951), (3, 3001), (931, 51)]
+        raw = {"training": [], "tests": [{"spikes": events}], "cells": 937}
+        t = pack(raw)["tests"][0]
+        self.assertEqual(trace(t, 937, buffered=True)[1], {1: 8, 2001: 8})
+        with self.assertRaises(ValueError):
+            trace(t, 937)
+        t["events"].append([4000, format(1 << 931, "x")])
+        with self.assertRaises(ValueError):
+            trace(t, 937, buffered=True)
+
     def test_subthreshold_charge_survives_training_and_each_probe_is_a_fork(self):
         # A silent prediction cell retains a trace of the negative primer.
         # A cell that fired in the last lesson starts from the reset voltage.

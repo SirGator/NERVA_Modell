@@ -1,6 +1,7 @@
 //! Supervised selection with one stream of visual stimuli and no external time-slot labels.
 //! At test the complete input consists of electrode addresses and timestamps.
 mod budget;
+mod clock;
 mod graph;
 mod regulator;
 #[cfg(test)]
@@ -71,6 +72,8 @@ struct Settings {
     regulator: Option<regulator::Settings>,
     #[serde(skip_serializing_if = "Option::is_none")]
     maintenance: Option<budget::Maintenance>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    clock: Option<clock::Settings>,
 }
 
 impl Default for Settings {
@@ -93,6 +96,7 @@ impl Default for Settings {
             competition: None,
             regulator: None,
             maintenance: None,
+            clock: None,
         }
     }
 }
@@ -100,7 +104,11 @@ impl Default for Settings {
 impl Settings {
     fn budget(&self) -> (usize, usize) {
         if let Some(ref r) = self.regulator {
-            (regulator::SIZE, r.contacts())
+            if self.clock.is_some() {
+                (clock::SIZE, r.contacts() + clock::EXTRA)
+            } else {
+                (regulator::SIZE, r.contacts())
+            }
         } else {
             (CELLS, graph::CONTACTS)
         }
@@ -108,6 +116,10 @@ impl Settings {
 
     fn validate(&self) -> Result<()> {
         if self.maintenance.is_some_and(|p| p.every == 0)
+            || self
+                .clock
+                .as_ref()
+                .is_some_and(|c| self.regulator.is_none() || !c.valid(self.paths))
             || self.paths.iter().any(|d| !(600..=5400).contains(d))
             || !(100.0..=5000.0).contains(&self.integration)
             || !(0.1..=3.0).contains(&self.threshold)
@@ -167,6 +179,13 @@ fn episode(
     let events = input.events()?;
     let origin = step as u64 * WINDOW;
     let onset = origin + if lesson.is_some() { 2400 } else { 0 };
+    // All lesson signals, including the motor primer, move together
+    // by the physical latency of the optional sensory circuit.
+    let (source, latency) = if sim.network().neuron_count() >= clock::SIZE {
+        (clock::RAW, clock::OFFSET)
+    } else {
+        (0, 0)
+    };
     if sim.pending_event_count() != 0 || sim.current_time().0 > origin {
         return Err("unsettled previous stimulus".into());
     }
@@ -183,19 +202,23 @@ fn episode(
     if let Some(item) = lesson {
         sim.set_learning_enabled(!item.frozen);
         for i in MOTOR..CELLS {
-            sim.schedule_external_input(SimTime(origin + 1), NeuronId(i as u64), 3.)?;
+            sim.schedule_external_input(SimTime(origin + latency + 1), NeuronId(i as u64), 3.)?;
         }
         if let Some(k) = item.effect {
             if k >= ACTIONS {
                 return Err("invalid motor demonstration".into());
             }
             for i in BELL + k * POOL..BELL + (k + 1) * POOL {
-                sim.schedule_external_input(SimTime(onset + 6201), NeuronId(i as u64), 1.6)?;
+                sim.schedule_external_input(
+                    SimTime(onset + latency + 6201),
+                    NeuronId(i as u64),
+                    1.6,
+                )?;
             }
         }
     }
     for &(t, i) in &events {
-        sim.schedule_external_input(SimTime(onset + 1 + t), NeuronId(i as u64), 1.6)?;
+        sim.schedule_external_input(SimTime(onset + 1 + t), NeuronId((source + i) as u64), 1.6)?;
     }
     sim.run_until(SimTime(origin + WINDOW))?;
     if sim.pending_event_count() != 0 {
@@ -204,14 +227,14 @@ fn episode(
     let mut spikes = Vec::new();
     let mut prime = [false; OUTPUT];
     let mut observed = Vec::new();
-    let mut changes = vec![0; 2 + usize::from(sim.network().neuron_count() == regulator::SIZE)];
+    let mut changes = vec![0; 2 + usize::from(sim.network().neuron_count() >= regulator::SIZE)];
     for e in sim.drain_event_log().into_events() {
         match e {
             ObservationEvent::SpikeEmitted(s) => {
                 let i = s.neuron_id.0 as usize;
                 if s.time.0 <= onset {
                     if lesson.is_none()
-                        || s.time.0 != origin + 1
+                        || s.time.0 != origin + latency + 1
                         || !(MOTOR..CELLS).contains(&i)
                         || std::mem::replace(&mut prime[i - MOTOR], true)
                     {
@@ -220,11 +243,12 @@ fn episode(
                     continue;
                 }
                 let t = s.time.0 - onset;
-                if i < EYE {
-                    observed.push((t - 1, i));
+                if (source..source + EYE).contains(&i) {
+                    observed.push((t - 1, i - source));
                 }
                 if (BELL..BURST).contains(&i)
-                    && (t != 6201 || lesson.and_then(|m| m.effect) != Some((i - BELL) / POOL))
+                    && (t != latency + 6201
+                        || lesson.and_then(|m| m.effect) != Some((i - BELL) / POOL))
                 {
                     return Err("unrequested motor demonstration".into());
                 }

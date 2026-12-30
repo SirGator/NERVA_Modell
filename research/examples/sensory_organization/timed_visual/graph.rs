@@ -162,6 +162,9 @@ pub(super) fn build(seed: u64, cfg: &Settings) -> Result<Brain> {
     if let Some(region) = &cfg.regulator {
         region.add_cells(&mut net)?;
     }
+    if let Some(c) = &cfg.clock {
+        c.add_cells(&mut net)?;
+    }
     gate(&mut net, seed, cfg)?;
     relay(&mut net, cfg)?;
     if net.synapse_count() != CONTACTS {
@@ -169,6 +172,12 @@ pub(super) fn build(seed: u64, cfg: &Settings) -> Result<Brain> {
     }
     if let Some(region) = &cfg.regulator {
         region.wire(&mut net)?;
+    }
+    if let Some(c) = &cfg.clock {
+        c.wire(&mut net, cfg.paths)?;
+    }
+    if (net.neuron_count(), net.synapse_count()) != cfg.budget() {
+        return Err("wrong visual circuit budget".into());
     }
     let learning = LearningConfig {
         enabled: true,
