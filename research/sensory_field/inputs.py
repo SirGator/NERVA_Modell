@@ -6,16 +6,14 @@ from pathlib import Path
 from statistics import median
 from tempfile import TemporaryDirectory
 
-from generalization import native
-from observatory import journal
 from .capture import KEYS, TRAIN, VIEWS
 
-BINARY = native.BINARY.with_name("sensory_field")
+BINARY = Path(__file__).resolve().parents[1] / "target/release/examples/sensory_field"
 PAIRS = KEYS[:6]
 
 
 def extract(folder):
-    from generalization import debian
+    from generalization import debian, native
     meta = debian.verify(folder)
     rows = [json.loads(line) for line in (folder / "journal.jsonl").read_text().splitlines()]
     frames = {(r["view"], r["key"]): r["frames"] for r in rows}
@@ -67,6 +65,8 @@ def setup(seed, arm, size, doses):
 
 def calibrate(size, data, layouts=("regular", "wide")):
     """Fixed before learning. No image, test seed or decision adjusts its own dose."""
+    from generalization import native
+
     doses = {}
     with native.process(BINARY, None, None) as send:
         for name in layouts:
@@ -81,6 +81,8 @@ def calibrate(size, data, layouts=("regular", "wide")):
 
 
 if __name__ == "__main__":
+    from observatory import journal
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("archive", type=Path)

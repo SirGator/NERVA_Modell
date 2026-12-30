@@ -1,0 +1,144 @@
+# NERVA Sensory lokal trainieren und wieder laden
+
+Das Modell übt eine Entscheidung an **einzeln gezeigten Zeichen**.
+Im Test sieht es ein Fragebild und danach zwei Zeichen. Welches
+Zeichen die Bewegung bestimmen soll, hängt von der Übung ab.
+Das Programm verarbeitet vorzeichenbehaftete RGB-Änderungen aus den
+[Debian-Aufnahmen](../sensory_field/README.md) oder eigenen Dateien.
+Alle Versuche laufen lokal ohne Desktopzugriff. Die Ausgabe beschreibt
+die Motorzellen. Sie löst keine externe Aktion aus.
+
+## Direkt ausprobieren
+
+Neben `NERVA_Modell` muss der Ordner `NERVA` mit dem Framework liegen.
+Für beide Repositories wurde der Zweig `feature/model-budget` verwendet.
+Die folgenden Befehle beginnen im Hauptverzeichnis von `NERVA_Modell`.
+Für das Programm genügt nach dem Rust-Build die Python-Standardbibliothek.
+
+~~~sh
+cd research
+cargo build --locked --release --example sensory_organization
+python3 -B -m sensory_model demo
+~~~
+
+`demo` trainiert zwei Netze mit gegensätzlichen Bedeutungen, lädt
+beide in getrennten Prozessen und prüft sie auf denselben Bildfolgen.
+Die temporären Dateien werden danach entfernt. Für eine dauerhafte
+Kopie gibt es die folgenden Befehle.
+
+~~~sh
+python3 -B -m sensory_model train results/mein-modell --view bold --world 0
+python3 -B -m sensory_model sample wim --motion 101 --dx=-1 --dy=1 |
+    python3 -B -m sensory_model predict results/mein-modell
+python3 -B -m sensory_model sample gim --dx=1 --dy=-1 |
+    python3 -B -m sensory_model predict results/mein-modell
+~~~
+
+Bei Start 30530 und Welt 0 liefert die erste Folge Ausgang **3** für
+i mit den Stimmen `[1, 0, 2, 4]`. Die zweite liefert Ausgang **1** für
+m mit `[1, 4, 1, 0]`. Welt 1 kehrt die Fragebedeutung um. Die vier
+Ausgänge werden mit jedem Start neu verteilt. `motor` bleibt bei
+Schweigen oder Gleichstand leer. `state` unterscheidet `silent`,
+`tie` und `active`. `electrodes` enthält die im gemeinsamen inneren
+Feld weitergegebenen Elektroden, auch bei ausbleibender Bewegung.
+
+Der Hilfsbefehl `sample` erzeugt ausschließlich Bilddaten und Zeiten.
+Die Bits von `--motion` bestimmen für jedes Bild einzeln, ob der Cursor
+sich bewegt. Ein Bindestrich im Zeichentripel lässt ein Bild leer.
+Die Auswahl der Ansicht bei `train` bestimmt die unbeschriftete
+Eingewöhnung an ein h. Sie muss zur späteren Aufnahme passen. Der
+[Vergleich der Bildlagen](../sensory_organization/alignment.md)
+überbrückt einen Pixel in jede Richtung. Bei größeren Änderungen
+kann die Leistung vollständig ausfallen.
+
+## Eigene Folgen und Weiterlernen
+
+`predict --input folgen.json` liest eine Liste von Fällen. Fehlt
+`--input`, liest das Programm von der Standardeingabe. Ein Fall
+besteht ausschließlich aus `frames`. In diesem kleinen Formatbeispiel
+wird ein Pixel heller und einer dunkler. Die leere Folge prüft Ruhe.
+
+~~~json
+[
+  {"frames": [
+    {"at": 0, "changes": [[307581, [255, 255, 255]], [307582, [-120, -120, -120]]]},
+    {"at": 2400, "changes": [[307584, [88, 88, 88]]]}
+  ]},
+  {"frames": []}
+]
+~~~
+
+`at` bezeichnet aufsteigende ganzzahlige Mikrosekunden ab Beginn des
+Falls bis 10.000. Die [zeitlichen Wege][paths] wurden für 0, 2.400
+und 3.600 µs ausgelegt. Wiederholte Elektroden benötigen mindestens
+300 µs Abstand. Jede Adresse entspricht `1280 * y + x` in einem
+1280 × 800 großen Bild. Jeder geänderte Pixel erscheint einmal mit
+drei vorzeichenbehafteten Differenzen im Bereich −255 bis 255.
+Das Modell mittelt die Farbkanäle und ist für dünn besetzte Änderungen
+entwickelt. Dichte Vollbilder können sehr viel Speicher benötigen.
+
+Zum Weiterlernen ergänzt man **pro Fall** das Feld `effect`.
+Ein Wert von 0 bis 3 löst die jeweilige Demonstration aus, `null`
+lässt sie aus. Das letzte Bild muss vor 6.200 µs liegen. Die Liste
+enthält die Übungsfälle in der gewünschten Reihenfolge. Dieses
+Beispiel übt die erste Position mit einem Einzelzeichen.
+
+~~~sh
+python3 -B -m sensory_model sample wi- --motion 000 |
+    python3 -c 'import json,sys; print(json.dumps([dict(x,effect=3) for x in json.load(sys.stdin)]))' |
+    python3 -B -m sensory_model learn results/mein-modell results/nach-uebung
+~~~
+
+Für eigenes Training ab dem Anfang liest `train ziel --input datei.json`
+ein Objekt mit zwei Feldern. `exposure` enthält eine Liste von reinen
+`changes`-Listen für die Eingewöhnung und `lessons` die Übungsfälle mit
+`effect`. Das Fragebild, die Positionen und die Zuordnungen werden
+bei der Vorhersage nicht übergeben. Jedes Zielverzeichnis muss neu
+sein. Zum Laden sollten nur eigene lokale Modellstände verwendet werden.
+
+## Wie die zwei Schaltungen gekoppelt sind
+
+- Die [lokale Vorstufe](../sensory_organization/spread.md) lernt aus
+  einem bewegten Bild pro Ansicht. `field.nerva` enthält nur veränderte
+  Gewichte mit ihren Pixeladressen und die Schaltungseinstellungen.
+  Bei neuen Pixeln wird das Feld bei Ruhe neu aufgebaut. Erreicht ein
+  Impuls den berechneten Rand, startet der Versuch mit größerem Rand
+  vom selben Ausgangszustand.
+- Jede verschiedene RGB-Änderung durchläuft eine eingefrorene Kopie.
+  Zur [visuellen Auswahl](../sensory_organization/competition.md)
+  gelangen aktive Elektroden und Zeiten. Bei der Übung kommen die
+  getrennten Demonstrationsimpulse hinzu. Die Stufen laufen als zwei
+  Simulationen. Es gibt keine Rückprojektion von der Motorik zur Vorstufe.
+- `selection.nerva` speichert den vollständigen nativen Zustand der
+  640 Auswahl- und Motorzellen samt Uhr und Lernregel. Prüfungen
+  laufen auf eingefrorenen Kopien. `learn` setzt den ursprünglichen
+  Lernstand fort und lässt die Vorstufe bestehen.
+- `model.json` verbindet beide Dateien über Prüfsummen, Formatversion
+  und Startnummer. Es enthält keine Übungsbilder, Welt oder
+  Antworttabelle. Das [Speicherformat][format] prüft zusätzlich
+  Version, Länge und CRC. Die [Rust-Tests][resume] vergleichen
+  unterbrochenes und fortlaufendes Training einschließlich Spikezeiten.
+
+## Was bisher gemessen wurde
+
+Mit `--seed 30530` treffen in jeder der sieben Ansichten 384 von
+384 Entscheidungen und ebenso viele intern weitergeleitete Muster.
+Je Ansicht werden sechs Zeichenpaare, beide Reihenfolgen, beide
+Fragen, beide Bedeutungen und acht Kombinationen der Cursorbewegung
+getestet. Die drei Bilder werden zusätzlich in verschiedene Richtungen
+verschoben. Der Versuch verwendet 96 Übungen pro Bedeutung in drei
+ruhigen Trainingsansichten. Für die Vorstufe ist die Übungsaufnahme
+der jeweiligen Ansicht nötig. Es handelt sich um einen einzelnen
+Netzstart mit wiederverwendeten Bildern. Die Zahl misst keine
+allgemeine Fähigkeit zum Lesen. Der [Prüfplan](PLAN.md) legt die
+Messung mit weiteren Starts fest.
+
+Die [Tests](test_model.py) laufen mit `python3 -B -m unittest
+sensory_model.test_model`. Für abweichende Build-Verzeichnisse
+akzeptiert das Programm `CARGO_TARGET_DIR` oder
+`NERVA_SENSORY_BINARY`. Alternativ steht `--binary PFAD` vor dem
+Unterbefehl.
+
+[paths]: ../sensory_organization/visual_limits.md
+[format]: ../../Modell/src/model/checkpoint.rs
+[resume]: ../examples/sensory_organization/timed_visual/tests.rs

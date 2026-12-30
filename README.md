@@ -1,5 +1,9 @@
 # Modell- und Versuchscode
 
+[NERVA Sensory trainieren, speichern und anwenden](research/sensory_model/README.md) ·
+[Auswahl zwischen zwei Bildern](research/sensory_organization/competition.md) ·
+[Abruf nach einer Übung](research/sensory_organization/spread.md)
+
 [Sensory · Hemisphären und innere Verschaltung](research/sensory_organization/README.md) ·
 [Erhalt visueller Zuordnungen auf 48 neuen Starts](research/sensory_organization/confirmation.md)
 

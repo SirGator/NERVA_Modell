@@ -1,0 +1,98 @@
+"""Lokales NERVA-Modell für zeitlich geordnete Bildänderungen."""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from sensory_organization.foreground import VIEWS
+from sensory_organization.trials import targets
+
+from .model import Model, executable
+from .samples import DEFAULT_SEED, SIGNS, demonstrate, fit_example, stimulation
+
+
+def read(path):
+    if str(path) == "-":
+        return json.load(sys.stdin)
+    return json.loads(path.read_bytes())
+
+
+def setup():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--binary", type=Path, default=executable(), help="Pfad zu sensory_organization")
+    commands = p.add_subparsers(dest="action", required=True)
+    demo = commands.add_parser("demo", help="Üben, neu laden und beide Bedeutungen prüfen")
+    train = commands.add_parser("train", help="Ein Modell in einem neuen Verzeichnis speichern")
+    sample = commands.add_parser(
+        "sample", help="Eine rohe Bildfolge aus den Debian-Aufnahmen ausgeben"
+    )
+    predict = commands.add_parser("predict", help="Ein Modell auf Bildfolgen anwenden")
+    resume = commands.add_parser("learn", help="Mit weiteren Bildfolgen einen neuen Stand erzeugen")
+    for cmd in (demo, train, sample):
+        cmd.add_argument("--view", default="bold", choices=VIEWS)
+    for cmd in (demo, train):
+        cmd.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    for cmd in (predict, resume):
+        cmd.add_argument("model", type=Path)
+        cmd.add_argument(
+            "--input", type=Path, default=Path("-"), help="JSON-Datei oder - für stdin"
+        )
+    for cmd in (train, resume):
+        cmd.add_argument("output", type=Path)
+    train.add_argument(
+        "--world", type=int, choices=(0, 1), default=0, help="Bedeutung der beiden Fragebilder"
+    )
+    train.add_argument(
+        "--input", type=Path, help="Eigene Übungsfolgen und unbeschriftete Vorbilder"
+    )
+    sample.add_argument("sequence", metavar="wim")
+    sample.add_argument(
+        "--motion", default="111", help="Cursorbewegung für die drei Bilder, z. B. 101"
+    )
+    sample.add_argument("--dx", type=int, default=0)
+    sample.add_argument("--dy", type=int, default=0)
+    return p
+
+
+def execute(args):
+    if args.action == "sample":
+        return [stimulation(args.view, args.sequence, args.motion, [(args.dx, args.dy)] * 3)]
+    if args.action == "demo":
+        return demonstrate(args.binary, args.view, args.seed)
+    if args.action == "train":
+        if args.input:
+            study = read(args.input)
+            if set(study) != {"exposure", "lessons"} or not isinstance(study["exposure"], list):
+                raise ValueError("Erwartet werden exposure und lessons.")
+            model = Model.fit(
+                args.binary, args.output, args.seed, study["lessons"], study["exposure"]
+            )
+            return {"model": str(model.folder), "lessons": len(study["lessons"])}
+        model = fit_example(args.binary, args.output, args.view, args.seed, args.world)
+        return {
+            "model": str(model.folder),
+            "view": args.view,
+            "lessons": 96,
+            "world": args.world,
+            "ports": dict(zip(SIGNS, targets(model.seed, 0), strict=True)),
+        }
+    model = Model.load(args.model, args.binary)
+    items = read(args.input)
+    if args.action == "predict":
+        return model.predict(items)
+    updated = Model.fit(args.binary, args.output, model.seed, items, [], parent=model)
+    return {"model": str(updated.folder), "lessons": len(items)}
+
+
+def main():
+    parser = setup()
+    args = parser.parse_args()
+    try:
+        print(json.dumps(execute(args), ensure_ascii=False))
+    except (ValueError, TypeError, OSError) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()

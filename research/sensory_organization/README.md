@@ -3,6 +3,9 @@
 Was trägt die Aufteilung eines NERVA-Netzes dazu bei, eine visuelle
 Zuordnung zu lernen und während einer zweiten Übung zu behalten?
 Die erste Messung bestimmt, welche Unterschiede den Graphen erreichen.
+Das [lokal ausführbare Modell](../sensory_model/README.md) verbindet
+Vorstufe, zeitliche Auswahl und Motorik. Es lässt sich trainieren,
+speichern, erneut prüfen und weitertrainieren.
 
 [Aufnahmen und bestehender Sensor](../sensory_field/README.md) ·
 [Prüfer](inputs.py) · [Einzelwerte](results/inputs.json) ·
