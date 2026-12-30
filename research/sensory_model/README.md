@@ -165,6 +165,12 @@ Für diesen Vergleich beginnen die Messungen an den Elektroden.
 Jeder Fall verlangt sowohl die richtige Auswahl als auch Schweigen
 bei leerem Ziel.
 
+Im [direkten Vergleich mit RGB-Eingaben](regulation_reload.md) auf
+24 weiteren Starts gelingen beiden Schaltungen alle 432 Paare. Bei
+leerem Ziel bleibt das Netz mit Vorhersage in 1.152 von 1.152
+Prüfungen still, die Grundschaltung in 668. Bei ungeübten Zeichen
+bleibt die Motorik beider Netze häufig aktiv.
+
 Die [Vorserie zum Weiterlernen](retention_pilot.md) zeigt eine
 Grenze des normalen Trainings. Nach 96 Übungsfällen kann weiteres
 Üben die Auswahl vollständig stören. `learn` schreibt deshalb den

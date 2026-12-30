@@ -100,6 +100,8 @@ def verify(row, totals):
                 flags["transfer"].append(exact)
                 totals_row["passed"] += exact
                 totals_row["untrained_choice"] += loaded["state"] == "active"
+                if "regulator" in data["timed_visual"]:
+                    totals["untrained_" + loaded["state"]] += 1
             elif key == "-":
                 totals_row["absent"] += loaded["state"] == "silent"
             elif "-" in c:

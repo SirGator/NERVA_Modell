@@ -10,6 +10,10 @@ durch die Ankunftszeit der Hemmung ein- und ausschalten.
 [Einzelmessungen](results/veto.json.gz) · [Auswertung](results/veto-estimates.json.gz) ·
 [Nachrechnung](audit_regulation.py) · [Lokales Modell](README.md)
 
+Der [getrennte Vergleich mit RGB-Eingaben](regulation_reload.md)
+prüft die Vorhersage auch mit der gelernten Vorstufe und erneuter
+Ausführung aus dem gespeicherten Stand.
+
 ![Kombinierte Bewegung und Ruhe bei gezielten Eingriffen](../sensory_organization/figures/regulation.svg)
 
 ## Was in einem Fall gelingen muss
