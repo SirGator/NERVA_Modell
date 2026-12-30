@@ -61,6 +61,10 @@ Alle 20.192 Gewichte der Kopie stimmen mit dem Original überein.
 In der [offenen Suche](question_shift.md) kehren bei einer
 Anhebung um 0,55 an den Vorhersagezellen 33 alte Fälle zurück.
 18 bestehen die Gegenprobe.
+Auf [24 neuen Starts](question_shift_confirmation.md) bestehen
+225 von 864 Fällen und 112 von 432 Übertragungen die Gegenprobe.
+Die neue Regel bleibt dabei in keinem Fall in beiden
+Vorgeschichten gleichzeitig verfügbar.
 
 Beim [Wiederlernen nach Gegenübungen](reacquisition.md) hilft
 die frühere Erfahrung gegenüber derselben Gegenübung ohne
@@ -192,6 +196,7 @@ python3 -B -m sensory_model demo --buffered --offset-first=400 --offset-second=-
 python3 -B -m sensory_model demo --full-cue --timing-test lead22
 python3 -B -m sensory_model memory
 python3 -B -m sensory_model memory --questions ab --practice old96 --regional --motion 111
+python3 -B -S -m sensory_model recall --seed 31301 --motion 111 --regional
 ~~~
 
 Für bereits heruntergeladene Cargo-Abhängigkeiten gibt es

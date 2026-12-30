@@ -10,6 +10,9 @@ Dieses Einzelbeispiel stammt aus der [offenen Suche](question_shift.md). Der
 [Plan für 24 neue Starts](SHIFT_PLAN.md) verlangt zusätzlich
 die Gegenprobe mit vertauschten Fragen, leeren Positionen und
 beiden Anordnungen der Zeichen.
+Bei der [Prüfung auf diesen 24 Starts](question_shift_confirmation.md)
+zeigen beide Vorgeschichten in 225 von 864 Fällen wieder ihre
+jeweils eigene Auswahl und Bewegung.
 
 ## Vollständige Gegenprobe mit einem Befehl
 

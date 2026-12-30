@@ -11,7 +11,7 @@ Original überein.
 [Am gespeicherten Modell ausprobieren](thresholds.md) ·
 [Versuch](question_shift.py) · [Archiv](results/question-shift.jsonl.xz) ·
 [Fallmasken](results/question-shift-estimates.json.gz) · [Nachrechnung](audit_question_shift.py) ·
-[Plan für neue Starts](SHIFT_PLAN.md)
+[Plan für neue Starts](SHIFT_PLAN.md) · [Ergebnisse auf 24 neuen Starts](question_shift_confirmation.md)
 
 ![Wieder abgerufene alte Fälle bei einfacher Prüfung und bei entgegengesetzter Vorgeschichte](../sensory_organization/figures/question-shift.svg)
 
