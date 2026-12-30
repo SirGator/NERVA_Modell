@@ -57,7 +57,7 @@ def designs():
     return result
 
 
-def graph_check(binary, seed, variants):
+def graph_check(binary, seed, variants, reference="firm-uniform"):
     data = {}
     for k, spec in variants.items():
         x = inspect(binary, seed, spec["layout"])
@@ -66,7 +66,7 @@ def graph_check(binary, seed, variants):
         data[k] = audit(x)
     for k, row in data.items():
         config = variants[k]["layout"]
-        base = data["firm-uniform"]
+        base = data[reference]
         for field in ("sensory", "signs"):
             if row[field] != base[field]:
                 raise ValueError("changed contact signs or retinal input")
