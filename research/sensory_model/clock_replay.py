@@ -32,10 +32,12 @@ def row(mask):
     )[None, :]
 
 
-def front(external, clock):
+def front(external, clock, tissue=None):
     """Build the new region's spikes and the input to the original circuit."""
     if not clock:
         return {}, external
+    if ("onset" in clock) != (tissue is not None):
+        raise ValueError("missing or unexpected clock input")
     signals = defaultdict(int)
     arrivals = defaultdict(dict)
 
@@ -45,14 +47,20 @@ def front(external, clock):
 
     trigger = None
     last = 0
-    voltage = 0.0
+    voltage = np.float32(0)
+    if tissue is not None:
+        for t, b in tissue.items():
+            signals[t] |= b << 937
+    drive = external if tissue is None else tissue
+    for t, b in sorted(drive.items()):
+        factor = np.float32(exp(np.float32(last - t) / np.float32(clock.get("trigger_tau", 200))))
+        voltage = voltage * factor + np.float32(b.bit_count())
+        last = t
+        if voltage >= clock["threshold"]:
+            trigger = t + (50 if tissue is None else 30)
+            break
     for t, b in sorted(external.items()):
         signals[t] |= b << 675
-        if trigger is None:
-            voltage = voltage * exp((last - t) / 200) + b.bit_count()
-            last = t
-            if voltage >= clock["threshold"]:
-                trigger = t + 50
         indices = b
         while indices:
             i = indices & -indices
@@ -67,7 +75,7 @@ def front(external, clock):
             for j in range(128):
                 add(t, j, clock["pulse"])
                 add(t + 1, j, -clock["cancel"])
-    tau = clock["integration"]
+    tau = np.float32(clock["integration"])
     charge = [0.0] * 128
     at = [0] * 128
     ready = [0] * 128
@@ -76,21 +84,27 @@ def front(external, clock):
         for j, w in data.items():
             if t < ready[j]:
                 continue
-            charge[j] = charge[j] * exp((at[j] - t) / tau) + w
+            factor = np.float32(exp(np.float32(at[j] - t) / tau))
+            charge[j] = np.float32(charge[j]) * factor + np.float32(w)
             at[j] = t
             if charge[j] >= 1:
                 signals[t] |= 1 << (803 + j)
                 eye[t + 50] |= 1 << j
                 charge[j] = 0.0
-                ready[j] = t + 300
+                ready[j] = t + clock.get("hold_refractory", 300)
     return dict(signals), dict(eye)
 
 
-def split(trial, clock):
+def split(trial, clock, region=None, *, practice=False):
     spikes = observed(trial)
     offset = STAMP if clock else 0
     external = {t: b for t, h in spikes.items() if (b := h >> (675 if clock else 0) & FIELD)}
-    emitted, eye = front(external, clock)
+    tissue = None
+    if region is not None:
+        tissue, count = region(external, practice=practice)
+        if count != trial["changes"][3:]:
+            raise ValueError("different number of local timing updates")
+    emitted, eye = front(external, clock, tissue)
     if {t: b & ~ORIGINAL for t, b in spikes.items() if b >> 675} != emitted:
         raise ValueError("unexpected activity in the clock or its memory cells")
     if eye != {t: b & FIELD for t, b in spikes.items() if b & FIELD}:
@@ -102,19 +116,27 @@ def split(trial, clock):
 
 
 def reduced(trial, record):
-    return {"changes": trial["changes"], "events": [[t, format(b, "x")] for t, b in record.items()]}
+    return {
+        "changes": trial["changes"][:3],
+        "events": [[t, format(b, "x")] for t, b in record.items()],
+    }
 
 
-def audit_practice(z):
+def audit_practice(z, region=None):
     """Replay the actual lessons and nominal panel with their original time origin."""
     clock = z["timed_visual"].get("clock")
     n = 156
-    data = {k: z[k] for k in ("seed", "weights", "boundaries")}
+    data = {k: z[k] for k in ("seed", "boundaries")}
+    data["weights"] = z["weights"][:3]
     data["cells"] = 675
     data["contacts"] = 20192
     data["timed_visual"] = {k: v for k, v in z["timed_visual"].items() if k != "clock"}
     for kind, items in (("training", z["training"]), ("tests", z["tests"][:n] + z["tests"][-1:])):
-        data[kind] = [reduced(t, split(t, clock)[1]) for t in items]
+        data[kind] = [
+            reduced(t, split(t, clock, region, practice=kind == "training")[1]) for t in items
+        ]
+    if region is not None:
+        region.verify(z)
     charge = {}
     return verify(data, probe_charge=charge), data, charge
 
@@ -138,7 +160,7 @@ def direct(z, charge):
     decay, detectors = wiring(z["seed"], 675)
     cfg = z["timed_visual"]
     region = cfg["regulator"]
-    w, motor, predict = [np.asarray(a).reshape(32, 128).T for a in z["weights"]]
+    w, motor, predict = [np.asarray(a).reshape(32, 128).T for a in z["weights"][:3]]
     image_gate = w * decay[:128, 192:224]
     # Each transmitted amplitude is rounded before the simultaneous
     # arrivals are summed in double precision and cast to f32 again.
@@ -156,8 +178,10 @@ def direct(z, charge):
         # then checked at every cell, including the original sources.
         expected = defaultdict(int)
         eye = {t: row(b & FIELD) for t, b in record.items() if b & FIELD}
-        if 1 not in eye:
-            raise ValueError("unrecognized question time")
+        if not eye:
+            if record:
+                raise ValueError("internal activity without an effective input")
+            return
         bursts = {}
         ready = np.zeros((1, 32))
         for t, x in eye.items():
