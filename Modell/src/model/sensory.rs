@@ -14,6 +14,7 @@ use nerva_qemu::{
     vision_encoder::{Encoding, VisionEncoder, grayscale},
 };
 
+pub mod cell_transfer;
 mod exposure;
 pub mod placement;
 mod release;
