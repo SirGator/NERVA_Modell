@@ -314,6 +314,18 @@ Ziel und alle 16 leeren Ziele bleiben still. Bei 16 entfernten
 Pixeln bleibt die Lücke der früheren Schaltung bestehen. Die
 Werte beschreiben dieselbe Ansicht und denselben Start wie oben.
 
+Mit `--retina edges` oder `--retina dual-edges` werden
+[vier Richtungen gleichzeitig geprüft](field_edges.md).
+Bei den fünf Zeilen der Tabelle bleiben alle Werte gleich.
+Bei verschobenen, farbigen Störungen erhält die neue Schaltung
+2.544 von 2.544 Feldern. Sie schützt auch volle Quadrate.
+Isolierte Formen aus sieben oder acht Pixeln gehen weiterhin
+verloren, selbst wenn sie als eigenes Zeichen gemeint sind.
+
+~~~sh
+python3 -B -m sensory_model demo --retina dual-edges --pixels 8 --near --selective --fragmented --timing-test edge
+~~~
+
 ## Wenn zwei Bilder zeitlich näher zusammenrücken
 
 Im folgenden Beispiel erscheint das erste Zeichen 400 µs später

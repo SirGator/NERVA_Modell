@@ -9,10 +9,11 @@ LEVELS = {
     "focal": (0.240, 0.385),
     "paired": (0.260, 0.405),
 }
-CONTRAST = ("contrast", "dual-contrast")
-DUAL = ("dual", "dual-focused", "dual-contrast")
+EDGES = ("edges", "dual-edges")
+CONTRAST = ("contrast", "dual-contrast", *EDGES)
+DUAL = ("dual", "dual-focused", "dual-contrast", "dual-edges")
 FOCUSED = ("focused", "dual-focused", *CONTRAST)
-RETINAS = (*LEVELS, "supported", "focused", "contrast", *DUAL)
+RETINAS = (*LEVELS, "supported", "focused", "contrast", "edges", *DUAL)
 
 
 def layout(name):
@@ -41,9 +42,16 @@ def configure(settings, name):
             settings["alignment"]["veto"] = 0.015
         if name in CONTRAST:
             settings["support"]["contrast"] = {
-                "level": 180,
+                "level": 160 if name in EDGES else 180,
                 "minimum": 7,
                 "surround": 1.0,
                 "motion": True,
                 "veto": 1.2,
             }
+            if name in EDGES:
+                settings["support"]["contrast"]["edges"] = {
+                    "faint": 24,
+                    "open": True,
+                    "weak": True,
+                    "solid": True,
+                }

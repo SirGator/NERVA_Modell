@@ -87,6 +87,10 @@ Im [gespeicherten Modell](README.md#helle-flecken-bei-ruhendem-und-bewegtem-curs
 kann man den Versuch mit `--retina contrast` und
 `--retina dual-contrast` bis zur Motorantwort fortsetzen.
 
+Die [Weiterentwicklung mit vier Richtungen](field_edges.md)
+schützt das volle Quadrat und prüft versetzte Flecken beider
+Vorzeichen an allen vier Kanten.
+
 ## Reproduktion
 
 Die Rekonstruktion kontrolliert 9.800 Darbietungen, 20.419.831

@@ -10,10 +10,11 @@ from sensory_organization.foreground import raw
 from .__main__ import setup
 from .dual_transfer import designs as dual
 from .field_contrast import designs as contrast
+from .field_edges import designs as edges
 from .field_focus import designs as focus
 from .glyph_roles import calibration
 from .model import FIELD, META, VISUAL, Model, executable, field, fingerprint, selection
-from .retina import CONTRAST, DUAL, FOCUSED, LEVELS, RETINAS
+from .retina import CONTRAST, DUAL, EDGES, FOCUSED, LEVELS, RETINAS
 from .retinal_span import designs
 from .samples import DEFAULT_SEED, stimulation, teaching
 
@@ -46,9 +47,8 @@ class Presets(TestCase):
                 self.assertEqual(settings["support"]["focus"], spec["focus"])
                 self.assertEqual(settings["alignment"]["veto"], spec["veto"])
             if key in CONTRAST:
-                self.assertEqual(
-                    settings["support"]["contrast"], contrast()["selected"]["contrast"]
-                )
+                design = edges if key in EDGES else contrast
+                self.assertEqual(settings["support"]["contrast"], design()["selected"]["contrast"])
             else:
                 self.assertNotIn("contrast", settings.get("support", {}))
             self.assertEqual(selection(1, [], [], selective=True, retina=key), expected)
@@ -61,6 +61,13 @@ class Presets(TestCase):
 
     @skipUnless(executable().is_file(), "build sensory_organization first")
     def test_contrast_preserves_mixed_still_motion_and_empty_targets_after_resume(self):
+        self.mixed_motions("dual-contrast")
+
+    @skipUnless(executable().is_file(), "build sensory_organization first")
+    def test_directional_surround_also_works_in_a_saved_circuit(self):
+        self.mixed_motions("dual-edges")
+
+    def mixed_motions(self, retina):
         seed = DEFAULT_SEED
         lessons = teaching(seed, 0)
         images = [raw("stimuli")["bold", "h"]]
@@ -71,7 +78,7 @@ class Presets(TestCase):
         ]
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            opts = {"retina": "dual-contrast", "fragmented": True}
+            opts = {"retina": retina, "fragmented": True}
             first = Model.fit(executable(), root / "first", seed, lessons[:48], images, **opts)
             second = Model.fit(executable(), root / "second", seed, lessons[48:], [], parent=first)
             full = Model.fit(executable(), root / "full", seed, lessons, images, **opts)
@@ -81,7 +88,7 @@ class Presets(TestCase):
             self.assertEqual([x["motor"] for x in clean[:4]], [3, 1, None, 1])
             self.assertEqual(clean, clean[:5] * 4)
             loaded = Model.load(second.folder, executable())
-            self.assertEqual(loaded.retina, "dual-contrast")
+            self.assertEqual(loaded.retina, retina)
             self.assertEqual(
                 loaded.predict(
                     [stimulation(*c, pixels=8, near=True) for c in cases], timing_test="edge"
