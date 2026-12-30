@@ -22,6 +22,56 @@ fn inspect(args: &[&str]) -> Value {
 }
 
 #[test]
+fn graph_export_is_optional_and_changes_only_the_report() {
+    let plain = inspect(&["--hemispheres", "4", "--clusters", "4"]);
+    assert!(plain.get("core_graph").is_none());
+    let mut report = inspect(&["--hemispheres", "4", "--clusters", "4", "--core-graph"]);
+    let snapshot = report
+        .as_object_mut()
+        .unwrap()
+        .remove("core_graph")
+        .unwrap();
+    assert_eq!(report, plain);
+    let native = inspect(&["--core-graph"]);
+    assert!(native["core_graph"]["parts"].is_null());
+    assert_eq!(snapshot["cells"], native["core_graph"]["cells"]);
+    let members = snapshot["parts"].as_array().unwrap();
+    assert_eq!(members.len(), 4);
+    let mut rank = std::collections::BTreeMap::new();
+    for (i, part) in members.iter().enumerate() {
+        assert_eq!(part.as_array().unwrap().len(), 64);
+        for (j, id) in part.as_array().unwrap().iter().enumerate() {
+            assert!(rank.insert(id.as_u64().unwrap(), (i, j / 16)).is_none());
+        }
+    }
+    assert_eq!(
+        rank.keys().copied().collect::<Vec<_>>(),
+        (256..512).collect::<Vec<_>>() // the inspect fixture has 16 × 16 sensors
+    );
+    let mut counts = [0usize; 3];
+    let contacts = snapshot["contacts"].as_array().unwrap();
+    assert_eq!(contacts.len(), 1024);
+    let original = native["core_graph"]["contacts"].as_array().unwrap();
+    for (contact, base) in contacts.iter().zip(original) {
+        let mut aligned = contact.clone();
+        aligned["target"] = base["target"].clone();
+        assert_eq!(&aligned, base);
+        let (p, a) = rank[&contact["source"].as_u64().unwrap()];
+        let (q, b) = rank[&contact["target"].as_u64().unwrap()];
+        if p != q {
+            assert_eq!(q, (p + 1) % 4);
+            counts[0] += 1;
+        } else if a != b {
+            assert_eq!(b, (a + 1) % 4);
+            counts[1] += 1;
+        } else {
+            counts[2] += 1;
+        }
+    }
+    assert_eq!(counts, [256, 256, 512]);
+}
+
+#[test]
 fn defaults_keep_the_spatial_core_and_pixel_encoder() {
     let original = inspect(&[]);
     assert_eq!(original["hemispheres"], Value::Null);

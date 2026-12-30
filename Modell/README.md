@@ -139,6 +139,36 @@ entstehen und verschwinden. Für eine feste Topologie gibt es
 Die [Tests](tests/hemisphere_cli.rs) prüfen auch asymmetrische Größen,
 die automatische Regelwahl und zusammen unzulässige Optionen.
 
+### Wie sich die anfängliche Verschaltung verändert
+
+Mit `--core-graph` enthalten `inspect` und `probe` unter
+`core_graph` auch den vollständigen Kern **vor dem ersten Bild**.
+Die Gastsitzungen `demo`, `smoke` und `attach` schreiben bei
+dieser Option `core-initial.json` vor dem ersten Modellschritt
+und `core-final.json` nach dem letzten. Die Dateinamen stehen im
+Sitzungsbericht. Ohne die Option entfallen beide Dateien.
+
+```sh
+target/release/nerva-vm inspect --hemispheres 4 --clusters 4 --core-graph
+NERVA_VM_BINARY="$PWD/target/release/nerva-vm" ../Modell/run-demo.sh smoke --seed 42 --steps 40 --hemispheres 4 --clusters 4 --core-graph
+```
+
+In `cells` stehen die Zellkennung, der Ort im Modellraum und die
+hemmende oder erregende Polarität. Bei einer Aufteilung gibt
+`parts` die Zellkennungen in der Reihenfolge der ursprünglichen
+Schichten oder Gruppen an. Im räumlichen Standardkern ist
+`parts` gleich `null`. In `contacts` stehen Kennung, Quelle, Ziel,
+Verzögerung in Mikrosekunden, Gewicht und die beiden Merkmale
+`enabled` und `plastic` jedes Kontakts zwischen Kernzellen.
+
+Die Kontaktkennung erlaubt zusammen mit `structure.csv` die
+Unterscheidung zwischen erhaltenen, neu gebildeten und wieder
+abgebauten Verbindungen. Der [Gasttest](tests/visual_qemu.rs)
+rekonstruiert aus den protokollierten Änderungen die Endpunkte
+jedes verbliebenen Kontakts. Der [Versuchsplan zum Wachstum](../research/sensory_model/VISUAL_GROWTH_PLAN.md)
+beschreibt die Gegenproben. Zum Fortsetzen eines Modells dient
+der [vollständige Modellstand](#neuronalen-zustand-direkt-fortsetzen).
+
 ## Welche Lernregel ist aktiv?
 
 `--learning-rule automatic` bleibt die Voreinstellung. Das kortikale

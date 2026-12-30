@@ -35,6 +35,7 @@ fn single_frame_spikes_match_the_live_model() -> nerva_vm::Result<()> {
     let result = probe(&path, &[]);
     let audited = probe(&path, &["--learning-audit"]);
     let compact = probe(&path, &["--learning-summary"]);
+    let graph = probe(&path, &["--core-graph"]);
     let combined = probe(&path, &["--learning-summary", "--learning-audit"]);
     for options in [
         vec!["--steps", "2"],
@@ -61,6 +62,16 @@ fn single_frame_spikes_match_the_live_model() -> nerva_vm::Result<()> {
         String::from_utf8_lossy(&audited.stderr)
     );
     let out: Value = serde_json::from_slice(&result.stdout)?;
+    assert!(graph.status.success());
+    let mut exported: Value = serde_json::from_slice(&graph.stdout)?;
+    let snapshot = exported
+        .as_object_mut()
+        .unwrap()
+        .remove("core_graph")
+        .unwrap();
+    assert_eq!(exported, out);
+    assert_eq!(snapshot["contacts"].as_array().unwrap().len(), 1024);
+    assert_eq!(snapshot["cells"].as_array().unwrap().len(), 256);
     let mut other: Value = serde_json::from_slice(&audited.stdout)?;
     let audit = other.as_object_mut().unwrap().remove("learning").unwrap();
     assert_eq!(out, other);

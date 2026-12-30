@@ -81,6 +81,7 @@ Model
   --keyboard navigation|full|wasd|ad (attach defaults to navigation, others to full)
   --area-transition-width F (0.16, use 0 for sharp boundaries)
   --distributed-io (recurrent A/D), --no-feedback
+  --core-graph (initial graph in inspect/probe, initial and final files in sessions)
 
 Optional recurrent partitions
   --hemispheres N or --hemisphere-sizes N,N,... (sum must equal --processing)
@@ -145,6 +146,7 @@ Guest sessions
     let mut sensor_resolution = SensorConfig::default().resolution;
     let mut visual_exposure = false;
     let mut record_frames = false;
+    let mut core_graph = false;
     let mut pulse_keys = false;
     let mut neuromodulation_override = None;
     let mut learning_rule = None;
@@ -172,6 +174,7 @@ Guest sessions
             "--frozen" => model_config.learning = false,
             "--dashboard" => dashboard_enabled = true,
             "--record-frames" => record_frames = true,
+            "--core-graph" => core_graph = true,
             "--pulse-keys" => pulse_keys = true,
             "--motor-decoder" => {
                 model_config.motor_timing = match args.next().as_deref() {
@@ -289,6 +292,9 @@ Guest sessions
             return Err("a learning audit needs at least one frame".into());
         }
         let mut details = partitions::describe(&model, plan.as_ref())?;
+        if core_graph {
+            details["core_graph"] = partitions::snapshot(&model, plan.as_ref())?;
+        }
         record_learning(&mut details, &model, selected);
         details["visual_exposure"] = json!(model.visual_exposure_enabled());
         if let Some(path) = image {
@@ -351,6 +357,9 @@ Guest sessions
         fs::create_dir_all(parent)?;
     }
     fs::create_dir(&output)?;
+    if core_graph {
+        partitions::save(&model, plan.as_ref(), &output.join(partitions::BEFORE))?;
+    }
     let mut ledger = observe
         .then(|| {
             learning::Audit::start(
@@ -592,6 +601,10 @@ Guest sessions
         "key_frames": key_frames, "frame_changes": frame_changes,
         "output": output});
     record_learning(&mut report, &model, selected);
+    if core_graph {
+        partitions::save(&model, plan.as_ref(), &output.join(partitions::AFTER))?;
+        report["core_graph"] = json!({"initial":partitions::BEFORE,"final":partitions::AFTER});
+    }
     if learning_audit {
         report["learning_audit"] = json!("learning.jsonl");
     }

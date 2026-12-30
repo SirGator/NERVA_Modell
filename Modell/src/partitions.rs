@@ -1,12 +1,18 @@
 //! CLI options for the initial recurrent graph. No per-step routing.
 
+use nerva::core::Polarity;
 use nerva_qemu::Result;
 use nerva_vm::model::{
     Model,
     hemispheres::{Hemispheres, Tissue},
 };
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::{
+    collections::BTreeMap,
+    fs::File,
+    io::{BufWriter, Write},
+    path::Path,
+};
 
 #[derive(Default)]
 pub(super) struct Options {
@@ -104,4 +110,52 @@ pub(super) fn describe(model: &Model, plan: Option<&Hemispheres>) -> Result<Valu
         report["connections"] = counts(model, plan)?;
     }
     Ok(report)
+}
+
+/// A read-only view of the recurrent graph. The member order is the
+/// construction order within a part, so local layers can be recovered.
+pub(super) fn snapshot(model: &Model, plan: Option<&Hemispheres>) -> Result<Value> {
+    let ids = model.processing_ids();
+    let mut cells = Vec::with_capacity(ids.len());
+    let mut contacts = Vec::new();
+    let net = model.network();
+    for &source in ids {
+        let cell = net.neuron(source).ok_or("missing processing cell")?;
+        let p = cell.position();
+        cells.push(json!({"id":source.0, "position":[p.x,p.y,p.z],
+            "inhibitory":cell.polarity()==Polarity::Inhibitory}));
+        for edge in net.outgoing_synapses(source)? {
+            if ids.binary_search(&edge.post()).is_ok() {
+                contacts.push(
+                    json!({"id":edge.id().0, "source":source.0, "target":edge.post().0,
+                    "delay_us":edge.delay_us(), "weight":edge.weight().get(),
+                    "enabled":edge.is_enabled(), "plastic":edge.is_plastic()}),
+                );
+            }
+        }
+    }
+    if contacts.len() != model.core_synapse_count() {
+        return Err("core snapshot and model disagree".into());
+    }
+    let parts = plan
+        .map(|recipe| recipe.members(ids, model.config().seed))
+        .transpose()?
+        .map(|parts| {
+            parts
+                .into_iter()
+                .map(|g| g.into_iter().map(|n| n.0).collect::<Vec<_>>())
+                .collect::<Vec<_>>()
+        });
+    Ok(json!({"cells":cells,"parts":parts,"contacts":contacts}))
+}
+
+pub(super) const BEFORE: &str = "core-initial.json";
+pub(super) const AFTER: &str = "core-final.json";
+
+pub(super) fn save(model: &Model, plan: Option<&Hemispheres>, path: &Path) -> Result<()> {
+    let graph = snapshot(model, plan)?;
+    let mut out = BufWriter::new(File::create_new(path)?);
+    serde_json::to_writer(&mut out, &graph)?;
+    out.flush()?;
+    Ok(())
 }

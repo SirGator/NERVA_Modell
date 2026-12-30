@@ -64,6 +64,51 @@ fn smoke(options: &[&str]) -> serde_json::Value {
         106
     );
     assert!(stdout.contains("VISUAL_CONTROL_PASS"));
+    let snapshot = |file: &str| -> serde_json::Value {
+        serde_json::from_slice(&fs::read(output_dir.join(file)).unwrap()).unwrap()
+    };
+    if options.contains(&"--core-graph") {
+        assert_eq!(
+            report["core_graph"],
+            serde_json::json!({"initial":"core-initial.json","final":"core-final.json"})
+        );
+        let before = snapshot("core-initial.json");
+        let after = snapshot("core-final.json");
+        assert_eq!(before["parts"], after["parts"]);
+        assert_eq!(before["cells"], after["cells"]);
+        let links = |g: &serde_json::Value| {
+            g["contacts"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|edge| {
+                    let n = |k: &str| edge[k].as_u64().unwrap();
+                    (n("id"), (n("source"), n("target")))
+                })
+                .collect::<std::collections::BTreeMap<_, _>>()
+        };
+        let mut live = links(&before);
+        assert_eq!(live.len(), 1024);
+        for line in fs::read_to_string(output_dir.join("structure.csv"))
+            .unwrap()
+            .lines()
+            .skip(1)
+        {
+            let fields = line.split(',').collect::<Vec<_>>();
+            let n = |i: usize| fields[i].parse::<u64>().unwrap();
+            match fields[1] {
+                "formed" => assert!(live.insert(n(2), (n(3), n(4))).is_none()),
+                "pruned" => assert!(live.remove(&n(2)).is_some()),
+                _ => panic!("unrecognized structural change"),
+            }
+        }
+        assert_eq!(live, links(&after));
+        assert_eq!(report["final_core_synapses"], live.len());
+    } else {
+        assert!(report.get("core_graph").is_none());
+        assert!(!output_dir.join("core-initial.json").exists());
+        assert!(!output_dir.join("core-final.json").exists());
+    }
     if options.contains(&"--learning-summary") {
         let summary = &report["learning_summary"];
         assert_eq!(summary["weight_changes"], report["weight_changes"]);
@@ -127,7 +172,14 @@ fn guest_preserves_fixed_bridges_and_counts_actual_growth_when_enabled() {
     use serde_json::json;
     let initial =
         json!({"local":[192,192,192,192],"incoming":[64,64,64,64],"outgoing":[64,64,64,64]});
-    let dynamic = smoke(&["--hemispheres", "4", "--layers", "4", "--learning-summary"]);
+    let dynamic = smoke(&[
+        "--hemispheres",
+        "4",
+        "--layers",
+        "4",
+        "--learning-summary",
+        "--core-graph",
+    ]);
     assert_eq!(dynamic["hemispheres"]["initial"], initial);
     assert_eq!(
         dynamic["hemispheres"]["recipe"]["tissue"],
@@ -161,6 +213,7 @@ fn guest_preserves_fixed_bridges_and_counts_actual_growth_when_enabled() {
         "--fixed-topology",
         "--no-neuromodulation",
         "--learning-audit",
+        "--core-graph",
         "--learning-summary",
         "--learning-rule",
         "pair",
