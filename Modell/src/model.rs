@@ -1040,6 +1040,28 @@ impl Model {
         threshold_scale: f32,
         tau_scale: f32,
     ) -> Result<()> {
+        self.diagnostic_region_dynamics_at_window_end(
+            &self.processing.clone(),
+            threshold_scale,
+            tau_scale,
+        )
+    }
+
+    /// The same intervention restricted to distinct processing cells.
+    pub fn diagnostic_region_dynamics_at_window_end(
+        &mut self,
+        cells: &[NeuronId],
+        threshold_scale: f32,
+        tau_scale: f32,
+    ) -> Result<()> {
+        let mut selected = cells.to_vec();
+        selected.sort_unstable();
+        if selected.is_empty()
+            || selected.iter().any(|&id| !self.is_core(id))
+            || selected.windows(2).any(|p| p[0] == p[1])
+        {
+            return Err("expected distinct core cells".into());
+        }
         if threshold_scale == 1. && tau_scale == 1. {
             return self.diagnostic_core_dynamics(threshold_scale, tau_scale);
         }
@@ -1047,7 +1069,7 @@ impl Model {
         branch
             .simulation
             .apply_intrinsic_currents(SimTime(self.next_start - 1), &[])?;
-        branch.diagnostic_core_dynamics(threshold_scale, tau_scale)?;
+        branch.apply_core_dynamics(Some(&selected), threshold_scale, tau_scale)?;
         *self = branch;
         Ok(())
     }
@@ -1057,6 +1079,15 @@ impl Model {
     /// Inputs, weights, topology and external queues persist. Intrinsic spike
     /// predictions are refreshed through the native mutation API.
     pub fn diagnostic_core_dynamics(&mut self, threshold_scale: f32, tau_scale: f32) -> Result<()> {
+        self.apply_core_dynamics(None, threshold_scale, tau_scale)
+    }
+
+    fn apply_core_dynamics(
+        &mut self,
+        cells: Option<&[NeuronId]>,
+        threshold_scale: f32,
+        tau_scale: f32,
+    ) -> Result<()> {
         if self.config.learning || self.config.development || self.config.homeostasis {
             return Err("core dynamics intervention requires frozen rules".into());
         }
@@ -1072,7 +1103,7 @@ impl Model {
         }
         let now = self.simulation.current_time();
         let mut changes = Vec::new();
-        for &id in &self.processing {
+        for &id in cells.unwrap_or(&self.processing) {
             let neuron = self.network().neuron(id).unwrap();
             let threshold = neuron.params().resting_potential
                 + threshold_scale * (neuron.base_threshold() - neuron.params().resting_potential);

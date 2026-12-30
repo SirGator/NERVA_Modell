@@ -83,3 +83,31 @@ class Archive(unittest.TestCase):
         panel[0]["voltage"][0] = 0x7FC00000
         with self.assertRaises(ValueError):
             delay.voltage_readout(panel)
+
+    def test_slow_intervention_reaches_end_of_silent_gap(self):
+        # The long gap adds 64 ms. A switch at the last event instead of the
+        # observation boundary reproduces the much faster passive decay.
+        result = delay.summarize(self.delay)
+        self.assertEqual(result["contrasts"]["context_80"]["slow"]["signs"], [10, 14, 0])
+        rms = result["means"]
+        for learning in (0, 1):
+            normal = rms["rms_80"][learning][0] / rms["rms_16"][learning][0]
+            slow = rms["rms_80"][learning][1] / rms["rms_16"][learning][1]
+            self.assertLess(normal, 0.05)
+            self.assertGreater(slow, 0.18)
+
+    def test_regional_readouts_and_spatial_control(self):
+        from . import region_local as local
+
+        panel = read(local.ARCHIVE)
+        s = local.summarize(panel)
+        self.assertEqual(s["means"]["context_80"], s["means"]["part2_80"])
+        self.assertEqual(s["local_minus_dispersed"]["part2_80"]["signs"], [11, 12, 1])
+        altered = deepcopy(panel[2])
+        altered["slow_cells"] = [16, 16, 16, 16]
+        with self.assertRaises(ValueError):
+            local.measure(altered)
+        altered = deepcopy(panel[2])
+        altered["trials"][0]["parts"][1][0] += 1
+        with self.assertRaises(ValueError):
+            local.measure(altered)

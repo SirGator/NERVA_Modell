@@ -170,6 +170,9 @@ fn output(step: &Step) -> Result<Value> {
 enum Pause {
     Same,
     Slow,
+    LocalSlow,
+    RemoteSlow,
+    Dispersed,
     Receiver,
     Remote,
 }
@@ -179,9 +182,22 @@ impl Pause {
         match name {
             "same" => Ok(Self::Same),
             "slow" => Ok(Self::Slow),
+            "local" => Ok(Self::LocalSlow),
+            "distant" => Ok(Self::RemoteSlow),
+            "dispersed" => Ok(Self::Dispersed),
             "receiver" => Ok(Self::Receiver),
             "remote" => Ok(Self::Remote),
-            _ => Err("expected same, slow, receiver or remote".into()),
+            _ => Err("unknown pause condition".into()),
+        }
+    }
+
+    fn slow_cells(self, model: &Model, parts: &[Vec<NeuronId>]) -> Vec<NeuronId> {
+        match self {
+            Self::Slow => model.processing_ids().to_vec(),
+            Self::LocalSlow => parts[1].clone(),
+            Self::RemoteSlow => parts[3].clone(),
+            Self::Dispersed => parts.iter().flat_map(|p| p[..16].iter().copied()).collect(),
+            _ => vec![],
         }
     }
 
@@ -208,14 +224,14 @@ impl Pause {
     }
 
     fn run(
-        self,
         model: &mut Model,
         weights: &[(SynapseId, f32)],
+        cells: &[NeuronId],
         blank: &Frame,
         mut us: u64,
     ) -> Result<usize> {
-        if self == Self::Slow {
-            model.diagnostic_core_dynamics_at_window_end(1., 2.)?;
+        if !cells.is_empty() {
+            model.diagnostic_region_dynamics_at_window_end(cells, 1., 2.)?;
         }
         for &(id, _) in weights {
             model.diagnostic_synapse_weight(id, 0.)?;
@@ -226,8 +242,8 @@ impl Pause {
             copies += model.step_for(blank, span)?.action_copy_arrivals;
             us -= span;
         }
-        if self == Self::Slow {
-            model.diagnostic_core_dynamics_at_window_end(1., 0.5)?;
+        if !cells.is_empty() {
+            model.diagnostic_region_dynamics_at_window_end(cells, 1., 0.5)?;
         }
         for &(id, w) in weights {
             model.diagnostic_synapse_weight(id, w)?;
@@ -253,7 +269,7 @@ fn potentials(model: &Model, receiver: &[NeuronId]) -> Result<Vec<u32>> {
     Ok(out)
 }
 
-fn experiment(seed: u64, arm: u8, control: Option<(&str, bool)>) -> Result<Value> {
+fn experiment(seed: u64, arm: u8, control: Option<(&str, bool)>, all_parts: bool) -> Result<Value> {
     let (name, learn) = control.unwrap_or(("same", true));
     let pause = Pause::parse(name)?;
     let Circuit {
@@ -268,6 +284,8 @@ fn experiment(seed: u64, arm: u8, control: Option<(&str, bool)>) -> Result<Value
     }
     let changed = experience(&mut model, &blank, &query)?;
     let weights = pause.local_weights(&model, seed)?;
+    let parts = Hemispheres::balanced(256, 4, 1)?.members(model.processing_ids(), seed)?;
+    let slow = pause.slow_cells(&model, &parts);
     model.freeze()?;
     let mut trials = Vec::new();
     let mut reference = None;
@@ -279,7 +297,7 @@ fn experiment(seed: u64, arm: u8, control: Option<(&str, bool)>) -> Result<Value
             shown.record_executed_keys(&stimulus.keys)?;
             for gap_ms in [16, 80] {
                 let mut trial = shown.diagnostic_fork()?;
-                let copies = pause.run(&mut trial, &weights, &blank, gap_ms * 1000)?;
+                let copies = Pause::run(&mut trial, &weights, &slow, &blank, gap_ms * 1000)?;
                 let voltage = control.map(|_| potentials(&trial, &receiver)).transpose()?;
                 trial.enable_audit(AuditOptions {
                     input_spikes: true,
@@ -308,6 +326,17 @@ fn experiment(seed: u64, arm: u8, control: Option<(&str, bool)>) -> Result<Value
                     .collect();
                 let mut result = json!({"row":row,"right":right,"gap_ms":gap_ms,"copies":copies,
                     "immediate":immediate,"query":output(&probe)?,"receiver":signals});
+                if all_parts {
+                    result["parts"] = json!(
+                        parts
+                            .iter()
+                            .map(|p| p
+                                .iter()
+                                .map(|n| counts[(n.0 - 256) as usize])
+                                .collect::<Vec<_>>())
+                            .collect::<Vec<_>>()
+                    );
+                }
                 if let Some(v) = voltage {
                     result["voltage"] = json!(v);
                 }
@@ -318,6 +347,14 @@ fn experiment(seed: u64, arm: u8, control: Option<(&str, bool)>) -> Result<Value
     let mut result = json!({"seed":seed,"arm":arm,"strong_bridges":strong_bridges,
         "cells":model.network().neuron_count(),"contacts":model.network().synapse_count(),
         "changed":changed,"input":reference,"trials":trials});
+    if all_parts {
+        result["slow_cells"] = json!(
+            parts
+                .iter()
+                .map(|p| p.iter().filter(|n| slow.contains(n)).count())
+                .collect::<Vec<_>>()
+        );
+    }
     if control.is_some() {
         result["pause"] = json!(name);
         result["learn"] = json!(learn);
@@ -336,10 +373,11 @@ fn main() -> Result<()> {
     } else {
         None
     };
-    if args.next().is_some() {
-        return Err("expected seed, arm and optionally pause condition and learning flag".into());
+    let tail = args.next();
+    if !matches!(tail.as_deref(), None | Some("parts")) || args.next().is_some() {
+        return Err("expected seed, arm and optionally pause, learning flag and parts".into());
     }
-    println!("{}", experiment(seed, arm, control)?);
+    println!("{}", experiment(seed, arm, control, tail.is_some())?);
     Ok(())
 }
 
@@ -389,7 +427,15 @@ mod tests {
         circuit.model.freeze()?;
         circuit.model.step(&cue(true, 2)?)?;
         let blank = rectangle(0, 0, 0, 0)?;
-        for pause in [Pause::Same, Pause::Slow, Pause::Receiver, Pause::Remote] {
+        for pause in [
+            Pause::Same,
+            Pause::Slow,
+            Pause::Receiver,
+            Pause::Remote,
+            Pause::LocalSlow,
+            Pause::RemoteSlow,
+            Pause::Dispersed,
+        ] {
             let mut probe = circuit.model.diagnostic_fork()?;
             let weights = pause.local_weights(&probe, 32599)?;
             assert_eq!(
@@ -400,7 +446,9 @@ mod tests {
                     0
                 }
             );
-            pause.run(&mut probe, &weights, &blank, 80_000)?;
+            let parts = Hemispheres::balanced(256, 4, 1)?.members(probe.processing_ids(), 32599)?;
+            let slow = pause.slow_cells(&probe, &parts);
+            Pause::run(&mut probe, &weights, &slow, &blank, 80_000)?;
             for e in circuit.model.network().synapses() {
                 assert_eq!(
                     probe.network().synapse(e.id()).unwrap().weight(),
@@ -419,15 +467,15 @@ mod tests {
 
     #[test]
     fn sham_replays_primary_and_fixed_weights_stay_fixed() -> Result<()> {
-        let primary = experiment(32599, 15, None)?;
-        let mut sham = experiment(32599, 15, Some(("same", true)))?;
+        let primary = experiment(32599, 15, None, false)?;
+        let mut sham = experiment(32599, 15, Some(("same", true)), false)?;
         for t in sham["trials"].as_array_mut().unwrap() {
             let v = t.as_object_mut().unwrap().remove("voltage").unwrap();
             assert_eq!(v.as_array().unwrap().len(), 64);
         }
         assert_eq!(primary["trials"], sham["trials"]);
         assert_eq!(primary["changed"], sham["changed"]);
-        let fixed = experiment(32599, 15, Some(("slow", false)))?;
+        let fixed = experiment(32599, 15, Some(("slow", false)), false)?;
         assert_eq!(fixed["changed"], 0);
         Ok(())
     }

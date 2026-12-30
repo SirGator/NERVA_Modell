@@ -184,3 +184,30 @@ fn dynamics_probe_respects_silent_observation_boundaries() {
     assert!((neuron.numerical_state().membrane_potential - expected).abs() < 1e-6);
     model.step(&blank).unwrap();
 }
+
+#[test]
+fn regional_probe_rejects_non_core_and_duplicate_cells_without_mutation() {
+    let mut model = Model::with_pixel_resolution(ModelConfig::default(), 8).unwrap();
+    model.freeze().unwrap();
+    let cells = model.processing_ids().to_vec();
+    let before = model.diagnostic_fork().unwrap();
+    for invalid in [
+        vec![],
+        vec![cells[0], cells[0]],
+        vec![nerva::core::NeuronId(0)],
+    ] {
+        assert!(
+            model
+                .diagnostic_region_dynamics_at_window_end(&invalid, 1., 2.)
+                .is_err()
+        );
+        assert!(model.same_replay_state(&before));
+    }
+    model
+        .diagnostic_region_dynamics_at_window_end(&cells[..64], 1., 2.)
+        .unwrap();
+    for (i, &id) in cells.iter().enumerate() {
+        let tau = model.network().neuron(id).unwrap().params().membrane_tau_us;
+        assert_eq!(tau, if i < 64 { 40_000. } else { 20_000. });
+    }
+}
