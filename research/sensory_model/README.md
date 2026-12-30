@@ -37,6 +37,11 @@ bleiben bei Verschiebungen um bis zu 400 µs alle 426 vorher
 gelösten Fälle erhalten. Die Zeitregion kann gemeinsam mit
 `--selective` verwendet werden.
 
+Der [Vergleich von einer bis sechzehn Hemisphären](orienting.md)
+untersucht einen verteilten Fragebeginn nach einem Störimpuls.
+In der Vorserie sind die Zeiten für das Auslösen, Speichern und
+Erholen wichtiger als die Anzahl der Hemisphären.
+
 ## Direkt ausprobieren
 
 Neben `NERVA_Modell` muss der Ordner `NERVA` mit dem Framework liegen.

@@ -63,7 +63,8 @@ Die [Vorserie](results/pulse-trial-estimates.json.gz) zeigt die
 Grenze der Zeitkorrektur. Bei einer gemeinsamen Verschiebung um
 500 µs scheitern alle 72 Fälle. Die feste Folge von Impulsen
 lernt hier weder neue Abstände noch die Erkennung eines gestörten
-Fragebeginns. Die Prüfungen beginnen an den Elektroden und verwenden
+Fragebeginns. Der [Versuch mit mehreren Hemisphären](orienting.md)
+untersucht genau diesen Fall. Die Prüfungen beginnen an den Elektroden und verwenden
 dieselben aufgenommenen Zeichen wie die vorherigen Untersuchungen.
 
 ## Vorab festgelegte Vergleiche
