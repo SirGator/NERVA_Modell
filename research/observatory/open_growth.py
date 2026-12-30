@@ -2,8 +2,9 @@
 
 import json
 from argparse import ArgumentParser
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from itertools import islice, product
+from itertools import chain, islice, product, repeat
 from pathlib import Path
 from statistics import mean
 from tempfile import TemporaryDirectory
@@ -39,7 +40,7 @@ def configure(base, seed, variant):
     )
 
 
-def run_arm(config, variant, observations):
+def run_arm(config, variant, observations, *, delay=None):
     with journal.process(config) as (header, query, _):
         partitions.check_header(config, header)
         parts = {cell: g for g, part in enumerate(header["hemispheres"]["parts"]) for cell in part}
@@ -54,6 +55,13 @@ def run_arm(config, variant, observations):
         change = 0.0
         targets = []
         n = header["initial"]["synapses"]
+        if delay is not None:
+            if variant != "no_copy" or delay not in (0, 20, 40):
+                raise ValueError("unexpected first-image schedule")
+            blank = observations[0][1]
+            observations = chain(repeat((blank, blank, [], None), delay), observations)
+        counts = Counter()
+        fifth = []
         for index, (frame, black, actions, blocked) in enumerate(observations):
             feedback = variant not in ("no_copy", "dark")
             observed = query(
@@ -76,13 +84,36 @@ def run_arm(config, variant, observations):
             if observed["synapses"] != n + sum(added) - pruned:
                 raise ValueError("invalid synapse balance")
             drive = [observed["state"][i][3] for i in positions]
+            if delay is not None:
+                residuals = dict(
+                    zip((header["cells"][i][0] for i in positions), drive, strict=True)
+                )
+                counts.update(target_set)
+                # After the fifth debit D = 2.5 + C - 5/2 = C.
+                fifth.extend(residuals[t] for t in target_set if counts[t] == 5)
             maximum.append(max(drive))
             above.append(sum(d > 0.5 for d in drive))
             spikes += observed["spikes"]
             change += observed["movement"]
             outcomes.append(physical_channels("desktop-peak", header["keys"], observed))
-        if len(added) != WINDOWS:
+        if len(added) != WINDOWS + (delay or 0):
             raise ValueError("incomplete exposure")
+        if delay is not None:
+            if n != 2783:
+                raise ValueError("initial number of connections changed")
+            return {
+                "delay_windows": delay,
+                "during_dark": sum(added[:delay]),
+                "first_six_deadlines": added[delay + 1 : delay + 12 : 2],
+                "new": sum(added),
+                "lost": pruned,
+                "per_cell": {
+                    str(k): v for k, v in sorted(Counter(counts[t] for t in parts).items())
+                },
+                "fifth": len(fifth),
+                "lowest_fifth_residual": min(fifth, default=None),
+                "spikes": spikes,
+            }
         return {
             "initial": n,
             "new": sum(added),
@@ -110,14 +141,17 @@ def compare(panel):
     return panel
 
 
-def study(source, workers):
+def study(source, workers, *, onset=False):
     meta = journal.validated(source)
     if meta["binary"] != journal.fingerprint() or not meta["config"]["plastic"]:
         raise ValueError("expected the observer of the learning line")
     with TemporaryDirectory() as tmp:
         black = Path(tmp) / "blank.ppm"
         inputs = []
-        for i, row in enumerate(islice(journal.entries(source), WINDOWS)):
+        rows = journal.entries(source)
+        if onset:
+            rows = (row for row in rows if row["phase"] == 1 and row["app"] == "mousepad")
+        for i, row in enumerate(islice(rows, WINDOWS)):
             frame = Path(tmp) / f"{i}.ppm"
             journal.restore_frame(source, row["image"], frame)
             if i == 0:
@@ -125,12 +159,23 @@ def study(source, workers):
                     Image.new("RGB", img.size).save(black)
             inputs.append((frame, black, row["executed"], row["blocked_feedback"]))
 
+        if len(inputs) != WINDOWS:
+            raise ValueError("incomplete source")
+
         def one(case):
             seed, variant = case
+            if onset:
+                return run_arm(
+                    configure(meta["config"], seed, "no_copy"),
+                    "no_copy",
+                    inputs,
+                    delay=int(variant),
+                )
             return run_arm(configure(meta["config"], seed, variant), variant, inputs)
 
-        cases = list(product(SEEDS, CONDITIONS))
-        panels = {s: {} for s in SEEDS}
+        seeds, variants = (range(33033, 33041), ("0", "20", "40")) if onset else (SEEDS, CONDITIONS)
+        cases = list(product(seeds, variants))
+        panels = {s: {} for s in seeds}
         with ThreadPoolExecutor(max_workers=workers) as pool:
             for (s, kind), res in zip(cases, pool.map(one, cases), strict=True):
                 panels[s][kind] = res
@@ -139,7 +184,7 @@ def study(source, workers):
             "binary": meta["binary"],
             "journal": meta["journal_sha256"],
             "windows": WINDOWS,
-            "starts": {str(s): compare(p) for s, p in panels.items()},
+            "starts": {str(s): p if onset else compare(p) for s, p in panels.items()},
         }
 
 
@@ -170,9 +215,16 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument(
+        "--onset", action="store_true", help="vary the dark interval before unseen Mousepad images"
+    )
     args = parser.parse_args()
-    report = study(args.source, args.workers)
+    report = study(args.source, args.workers, onset=args.onset)
     with args.out.open("x") as f:
         json.dump(report, f, sort_keys=True, allow_nan=False, indent=2)
         f.write("\n")
-    summary(report)
+    if args.onset:
+        for seed, arms in report["starts"].items():
+            print(seed, [arms[d]["fifth"] for d in ("0", "20", "40")])
+    else:
+        summary(report)
