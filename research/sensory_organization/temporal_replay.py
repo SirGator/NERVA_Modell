@@ -14,10 +14,14 @@ from .audit_draw import Draw
 
 
 @lru_cache(maxsize=1)
-def wiring(seed):
+def wiring(seed, size=640):
     order = list(range(640))
     Draw(seed ^ 0x2A975B62).shuffle(order)
     p = np.asarray([(i % 10, i // 10 % 8, i // 80) for i in order], dtype=float) * 0.1
+    if size == 675:
+        p = np.vstack([p, np.tile([0.45, 0.35, 0.35], (35, 1))])
+    elif size != 640:
+        raise ValueError("unrecognized selection graph")
     decay = np.exp(-np.linalg.norm(p[:, None] - p[None, :], axis=-1) / 5.0)
     rng = Draw(seed ^ 0x1030043A)
     field = list(range(128))
@@ -30,6 +34,8 @@ def wiring(seed):
 
 def unpack(result):
     rows = result["training"] + result["tests"]
+    size = result.get("cells", 640)
+    width = (size + 7) // 8
     # One row per trial. Wire order runs from the low to the high bit.
     data = {}
     for i, r in enumerate(rows):
@@ -39,15 +45,15 @@ def unpack(result):
             if (
                 type(t) is not int
                 or not last < t <= 64000
-                or not 0 < x < 1 << 640
+                or not 0 < x < 1 << size
                 or format(x, "x") != bits
             ):
                 raise ValueError("invalid native spike train")
             last = t
             if t not in data:
-                data[t] = np.zeros((len(rows), 80), dtype=np.uint8)
-            data[t][i] = np.frombuffer(x.to_bytes(80, "little"), dtype=np.uint8)
-    return {t: np.unpackbits(x, axis=1, bitorder="little") for t, x in data.items()}
+                data[t] = np.zeros((len(rows), width), dtype=np.uint8)
+            data[t][i] = np.frombuffer(x.to_bytes(width, "little"), dtype=np.uint8)
+    return {t: np.unpackbits(x, axis=1, bitorder="little", count=size) for t, x in data.items()}
 
 
 def crossing(inputs, threshold, tau):
@@ -77,7 +83,7 @@ def update(w, pre, post, rate, dt):
     return len(i) * len(j)
 
 
-def route(settings, decay, eyes, burst, demo, support):
+def route(settings, decay, eyes, burst, demo, support, feedback=None):
     times = settings["paths"]
     if times != [2400, 3600]:
         raise ValueError("visual replay requires the two original path times")
@@ -98,6 +104,8 @@ def route(settings, decay, eyes, burst, demo, support):
         )
     for t in eyes:
         pulses[t + 7300] = pulses.get(t + 7300, 0.0) + support[t]
+    for t, x in (feedback or {}).items():
+        pulses[t] = pulses.get(t, 0.0) + x
     threshold = settings["threshold"]
     if c := settings.get("competition"):
         threshold = threshold + np.tile(np.linspace(-0.5, 0.5, 8) * c["span"], 4)
@@ -130,13 +138,66 @@ def relay(settings, decay, eyes, gates):
     return out
 
 
+def regulate(cfg, eye, actual, decay, n, changes, add):
+    """Reconstruct early vetoes, then verify every upstream gate including late spikes."""
+    reg = cfg["regulator"]
+    total = len(eye[1])
+    w = np.full((128, 32), 0.0001)
+    links = decay[:128, 640:672]
+    arrivals = {t + 7300: np.empty((total, 32)) for t in eye}
+    for i in range(n):
+        for t, x in eye.items():
+            arrivals[t + 7300][i] = x[i] @ (w * links)
+        if reg["learn"]:
+            for t in (7401, 7501):
+                if t in actual:
+                    changes[i, 2] += update(
+                        w, eye[1][i], actual[t][i, 640:672], cfg["rate"], t - 7301
+                    )
+    for t, x in eye.items():
+        arrivals[t + 7300][n:] = x[n:] @ (w * links)
+    guard = np.zeros((total, 1), dtype=bool)
+    guard[:n] = np.sum(decay[608:640, 674]) * 0.1 >= 2
+    add(1, 674, guard)
+    arrivals[7301] -= guard * reg["primer"]
+    # In a probe a late motor response can recruit the same cell. The
+    # teacher and earlier primer in training fall within one refractory period.
+    if 8101 in actual:
+        late = (actual[8101][:, 608:640] @ decay[608:640, 674] * 0.1 >= 2)[:, None]
+        add(10501, 674, late)
+        arrivals[17801] = -reg["primer"] * late
+    src = 192 + np.tile(np.arange(8), 4) + 16 * np.repeat([0, 1], 16)
+    for t, obs in actual.items():
+        if obs[:, src].any():
+            arrivals[t + 100] = (
+                arrivals.get(t + 100, 0.0) + obs[:, src] * reg["collateral"] * decay[src, 640]
+            )
+    threshold = np.tile(np.linspace(reg["low"], reg["high"], 8), 4)
+    shifts = {}
+    for t, active in crossing(arrivals, threshold, 4000).items():
+        if active.any():
+            add(t, 640, active)
+            a, b, c, d = active.reshape(total, 4, 8).sum(axis=2).T.astype(int)
+            shifts[t + 50] = np.column_stack([a - d, c - b])
+    routes = np.repeat([0, 1], 16) ^ int(reg["opposite"])
+    feedback = {}
+    for t, veto in crossing(shifts, reg["threshold"], 100).items():
+        add(t, 672, veto)
+        feedback[t + reg["delay"]] = -reg["veto"] * veto[:, routes] * decay[672, 192:224]
+    return w, feedback
+
+
 def replay(result):
     cfg = result["timed_visual"]
-    decay, detectors = wiring(result["seed"])
+    region = "regulator" in cfg
+    size = 675 if region else 640
+    if size != result.get("cells", 640):
+        raise ValueError("unexpected network size")
+    decay, detectors = wiring(result["seed"], size)
     actual = unpack(result)
     n = len(result["training"])
     total = n + len(result["tests"])
-    empty = np.zeros((total, 640), dtype=np.uint8)
+    empty = np.zeros((total, size), dtype=np.uint8)
     expected = {}
 
     def observed(t, a, b):
@@ -163,7 +224,7 @@ def replay(result):
     gate = np.full((128, 32), 0.0001)
     response = gate.copy()
     support = {t: np.empty((total, 32)) for t in eye}
-    changes = np.zeros((total, 2), dtype=np.int32)
+    changes = np.zeros((total, 2 + int(region)), dtype=np.int32)
     for i in range(n):
         live = gate * links
         for t, x in eye.items():
@@ -177,12 +238,17 @@ def replay(result):
             changes[i, 1] = update(response, observed(7901, 480, 608)[i], demo[i], cfg["rate"], 200)
     for t, x in eye.items():
         support[t][n:] = x[n:] @ (gate * links)
-    for w, stored in zip((gate, response), result["weights"], strict=True):
+    weights = [gate, response]
+    feedback = None
+    if region:
+        learned, feedback = regulate(cfg, eye, actual, decay, n, changes, add)
+        weights.append(learned)
+    for w, stored in zip(weights, result["weights"], strict=True):
         if not np.allclose(w.T.ravel(), stored, rtol=0, atol=1e-7):
             raise ValueError(("wrong synaptic weights", np.max(abs(w.T.ravel() - stored))))
     if not np.array_equal(changes, [x["changes"] for x in result["training"] + result["tests"]]):
         raise ValueError("unexpected number of synaptic updates")
-    gates = route(cfg, decay, eye, burst, demo, support)
+    gates = route(cfg, decay, eye, burst, demo, support, feedback)
     for t, x in gates.items():
         add(t, 192, x)
     images = relay(cfg, decay, eye, gates)
@@ -209,5 +275,5 @@ def replay(result):
         episodes=total,
         spikes=sum(int(x.sum()) for x in expected.values()),
         updates=int(changes.sum()),
-        weights=8192,
+        weights=4096 * len(weights),
     )
