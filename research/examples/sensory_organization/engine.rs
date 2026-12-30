@@ -64,7 +64,7 @@ impl Default for Settings {
     }
 }
 
-fn connect(
+pub(super) fn connect(
     net: &mut Network,
     src: usize,
     dst: usize,
@@ -83,7 +83,7 @@ fn connect(
     Ok(())
 }
 
-pub fn build(seed: u64, rows: &[Row], cfg: &Settings, layout: &Layout) -> Result<Brain> {
+pub(super) fn network(seed: u64, rows: &[Row], cfg: &Settings, layout: &Layout) -> Result<Network> {
     if rows.len() != INNER
         || ((cfg.outward.is_some() || cfg.inward.is_some())
             && (layout.parts != 4 || layout.bridges == 0))
@@ -182,6 +182,11 @@ pub fn build(seed: u64, rows: &[Row], cfg: &Settings, layout: &Layout) -> Result
     if net.synapse_count() != CONTACTS {
         return Err("unexpected graph budget".into());
     }
+    Ok(net)
+}
+
+pub fn build(seed: u64, rows: &[Row], cfg: &Settings, layout: &Layout) -> Result<Brain> {
+    let net = network(seed, rows, cfg, layout)?;
     let learning = LearningConfig {
         enabled: true,
         a_plus: cfg.rate,

@@ -1,0 +1,121 @@
+use super::*;
+
+fn study() -> Value {
+    let cue = [
+        4, 9, 10, 11, 16, 17, 18, 19, 38, 39, 40, 47, 53, 59, 62, 66, 68, 70, 89, 96, 109, 111,
+        124, 127,
+    ];
+    let other = [
+        3, 9, 10, 12, 17, 22, 24, 26, 31, 37, 38, 41, 51, 59, 66, 68, 72, 82, 88, 95, 96, 103, 111,
+        117,
+    ];
+    let q = json!({"cue":cue,"context":other,"state":false,"feedback":3800});
+    let mut reversed = q.clone();
+    reversed["reverse"] = json!(true);
+    let mut skip = q.clone();
+    skip["feedback"] = Value::Null;
+    let mut wait = q.clone();
+    wait["feedback"] = json!(5100);
+    let mut blank = q.clone();
+    blank["cue"] = json!([]);
+    json!({
+        "seed":30001,"layout":{"parts":2,"bridges":3},
+        "settings":{"prime":2400,"motor_refractory":4900,"eye":0.42,"horizontal":0.14,
+            "motor":0.05,"rate":0.024,"depression":0.008,"eye_plastic":false},
+        "lessons":vec![json!({"cue":cue,"effect":3});18],
+        "probes":[{"cue":cue},{"cue":[]}],"at":[18],
+        "forecast":{
+            "outputs":[3,2],"senses":[(0..16).collect::<Vec<_>>(),(16..32).collect::<Vec<_>>()],
+            "invert":false,"bundle":true,"prime":true,
+            "actuation":0.55,"vision":0.13,"movement":0.115,"integration":1200.0,"mass":2.4,
+            "rate":0.03,"depression":0.012,"copy_delay":400,"context_delay":1790,
+            "exposure":[q,q],"probes":[q,reversed,skip,wait,blank],"test_delays":[400,10400]
+        }
+    })
+}
+
+#[test]
+fn feedback_follows_native_action_and_cannot_change_earlier_predictions() -> Result<()> {
+    let mut input = study();
+    let x = crate::run(serde_json::from_value(input.clone())?)?;
+    input.as_object_mut().unwrap().remove("forecast");
+    let policy = crate::run(serde_json::from_value(input)?)?;
+    assert_eq!(x["series"], policy["series"]);
+    let f = &x["forecast"];
+    assert_eq!(f["cells"], 948);
+    assert_eq!(f["contacts"], 18480);
+    let train = &f["exposure"][0];
+    assert_eq!(train["changes"][0][0], 0);
+    assert!(train["changes"][1][1].as_u64().unwrap() > 0);
+    assert_eq!(
+        train["before"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|s| s[1] == 801)
+            .count(),
+        32
+    );
+    let a = &f["batches"][0]["tests"];
+    for (j, expected) in [0, 1, 0, 0].into_iter().enumerate() {
+        assert_eq!(a[j]["action"], 0);
+        assert_eq!(a[j]["lamp"], expected);
+        assert_eq!(a[j]["before"], a[0]["before"]);
+        assert_eq!(a[j]["changes"], json!([[0, 0], [0, 0]]));
+        assert!(
+            a[j]["before"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|s| s[1] != 801)
+        );
+    }
+    assert_eq!(a[2]["after"], json!([]));
+    assert_ne!(a[1]["after"], a[0]["after"]);
+    assert_ne!(a[3]["after"], a[0]["after"]);
+    assert!(a[4]["action"].is_null());
+    assert!(a[4]["lamp"].is_null());
+    let delayed = &f["batches"][1]["tests"][0];
+    assert_eq!(delayed["action"], a[0]["action"]);
+    let active = |e: &Value| {
+        e.as_array()
+            .unwrap()
+            .iter()
+            .filter(|s| (COPY..RELAY).contains(&(s[0].as_u64().unwrap() as usize)))
+            .count()
+    };
+    assert_eq!(active(&a[0]["before"]), 8);
+    assert_eq!(active(&delayed["before"]), 0);
+    assert_eq!(active(&delayed["after"]), 8);
+    Ok(())
+}
+
+#[test]
+fn motor_conflicts_cannot_emit_a_lamp() {
+    assert_eq!(command(&[], [1, 2]), None);
+    assert_eq!(command(&[(TRIGGER, 400)], [1, 2]), None);
+    assert_eq!(
+        command(&[(TRIGGER + 1, 901), (TRIGGER + 2, 905)], [1, 2]),
+        None
+    );
+    assert_eq!(command(&[(TRIGGER + 1, 901), (TRIGGER, 905)], [1, 2]), None);
+    assert_eq!(command(&[(TRIGGER + 2, 901)], [1, 2]), Some(1));
+}
+
+#[test]
+fn reject_early_feedback_and_ambiguous_electrodes() -> Result<()> {
+    for (pointer, value) in [
+        ("/exposure/0/feedback", json!(3300)),
+        ("/outputs/0", json!(2)),
+        ("/senses/1/1", json!(0)),
+        ("/probes/2/context", json!([8, 8])),
+        ("/test_delays", json!([400, 400])),
+        ("/test_delays", json!([])),
+    ] {
+        let mut input = study();
+        *input["forecast"].pointer_mut(pointer).unwrap() = value;
+        let job: Job = serde_json::from_value(input)?;
+        assert!(job.forecast.as_ref().unwrap().validate(&job).is_err());
+    }
+    Ok(())
+}

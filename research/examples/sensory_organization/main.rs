@@ -2,6 +2,7 @@
 mod calibration;
 mod development;
 mod engine;
+mod forecast;
 mod intervention;
 mod layout;
 mod partition;
@@ -74,6 +75,8 @@ struct Job {
     #[serde(default)]
     partition: Option<partition::Plan>,
     #[serde(default)]
+    forecast: Option<forecast::Plan>,
+    #[serde(default)]
     intervention: Option<intervention::Intervention>,
 }
 
@@ -105,6 +108,7 @@ fn run(mut job: Job) -> Result<Value> {
         && job.probes.is_empty()
         && job.calibration.is_none()
         && job.partition.is_none()
+        && job.forecast.is_none()
         && job.development.is_none()
         && job.intervention.is_none()
     {
@@ -196,6 +200,9 @@ fn run(mut job: Job) -> Result<Value> {
                 practice_trace.push(response.trace);
             }
         }
+    }
+    if let Some(plan) = &job.forecast {
+        result["forecast"] = forecast::experiment(&job, &rows, &sim, plan)?;
     }
     result["series"] = json!(records);
     if let Some(schedule) = schedule {
