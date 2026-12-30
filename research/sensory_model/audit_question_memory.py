@@ -81,13 +81,16 @@ def check_design(name, spec, scale):
         raise ValueError("changed activation threshold")
 
 
-def reference(outputs, seed, kind, bank, totals, *, first=None, retrieval=None):
+def reference(outputs, seed, kind, bank, totals, *, first=None, retrieval=None, opposite=False):
     keys, old, new = supports(seed, kind, bank, original=first)
     primary = list(panel(seed, True, book=first))
     other = [((keys[v[0]], v[1], v[2]), pair, q) for v, pair, q in primary]
     ports = list(range(4))
     random.Random(f"ports/{seed}").shuffle(ports)
-    for start, stop, seq, stim in ((0, 96, "SS", primary), (96, 288, "NNNN", other)):
+    for start, stop, seq, stim in (
+        (0, 96, "NN" if opposite else "SS", primary),
+        (96, 288, "NNNN", other),
+    ):
         phase = [{"training": r["training"][start:stop]} for r in outputs]
         classroom(seq, stim, dict(zip("imcx", ports, strict=True)), phase)
     states = []
@@ -108,7 +111,7 @@ def reference(outputs, seed, kind, bank, totals, *, first=None, retrieval=None):
             raise ValueError("unbalanced task count")
         views = {}
         for k, probe, panels, off in (
-            ("first", primary, readings, 0),
+            ("first", primary, readings[::-1] if opposite else readings, 0),
             ("second", other, readings[::-1], 156),
         ):
             trials = [{"tests": m["tests"][off : off + 156] + m["tests"][-1:]} for m in panels]

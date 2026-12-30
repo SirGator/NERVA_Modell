@@ -132,7 +132,10 @@ def result(item):
     for step in histories[0]:
         moment = {}
         for j, k in enumerate(("first", "second")):
-            selected = [histories[w ^ j][step][j * LENGTH : (j + 1) * LENGTH] + [0] for w in (0, 1)]
+            opposite = j == 1 or spec["program"].startswith("NN")
+            selected = [
+                histories[w ^ opposite][step][j * LENGTH : (j + 1) * LENGTH] + [0] for w in (0, 1)
+            ]
             moment[k] = measures(n, selected, ref)
         labels[str(step)] = moment
     _, a, b = groups(n, spec)
