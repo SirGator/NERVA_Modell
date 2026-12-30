@@ -21,6 +21,12 @@ Vorerfahrung. Ein frisches Netz lernt im Zeitmittel schneller.
 Bei vertauschten Bewegungen bleiben alle 432 inneren Auswahlen
 intakt, selbst wenn alle ursprünglichen Fälle scheitern.
 
+Durch einen [gezielten Tausch gelernter Kontakte](exchange_confirmation.md)
+lässt sich dieser Vorteil auf ein zweites Netz übertragen. Nach
+96 erneuten Übungen löst es mit der Vorhersage des erfahrenen Netzes
+265 von 432 Fällen. Ohne Eingriff gelingen 126. Beim Wechsel der
+Bewegungen wandert der Vorteil mit den Motorverbindungen.
+
 Mit `--selective` erhält jede Zelle des ausgewählten Bildes beim
 Abruf eine gemeinsame Grenze für ihre 32 Motorverbindungen.
 Diese Versuchsvariante soll bei Zeichen ohne geübte Bewegung

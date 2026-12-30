@@ -75,5 +75,7 @@ python3 -B -m sensory_model.audit_exchange "$p.jsonl.xz" "$p-estimates.json.gz"
 
 Der [Plan für 24 neue Starts](EXCHANGE_PLAN.md) legt die
 Messzeit und die Vergleiche getrennt von dieser Vorserie fest.
+Die [Ergebnisse](exchange_confirmation.md) unterscheiden auch,
+welche einzelnen Fälle in beiden Netzen gelingen.
 
 [native]: https://github.com/SirGator/NERVA_Modell/blob/68be8eef1e39746d2592a1e35903780cae16f4bf/research/examples/sensory_organization/timed_visual/exchange.rs

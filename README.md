@@ -1,6 +1,7 @@
 # Modell- und Versuchscode
 
 [NERVA Sensory trainieren, speichern und anwenden](research/sensory_model/README.md) ·
+[Übertragung des Lernvorsprungs](research/sensory_model/exchange_confirmation.md) ·
 [Auswahl zwischen zwei Bildern](research/sensory_organization/competition.md) ·
 [Abruf nach einer Übung](research/sensory_organization/spread.md)
 

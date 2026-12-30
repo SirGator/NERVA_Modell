@@ -4,10 +4,29 @@ from unittest import TestCase
 from .audit_exchange_confirmation import paired
 from .budget_replay import verify
 from .exchange import BANKS, PAIRS, designs, inspect_boundary, request
+from .exchange_cases import compare
 from .exchange_confirmation import SEEDS, comparisons, effects
 
 
 class ProjectionExperiment(TestCase):
+    def test_equal_totals_can_hide_a_gain_and_a_loss(self):
+        trial = {k: {"96": {"correct": 5, "internal": 3, "transfer": 7}} for k in designs()}
+        trial["opposite-prediction"]["96"] = {"correct": 3, "internal": 5, "transfer": 6}
+        result = compare({"starts": {"0": trial}})
+        self.assertEqual(
+            result["opposite-prediction"],
+            {
+                "gained": 1,
+                "lost": 1,
+                "motor_only": 1,
+                "internal_only": 1,
+                "both": 1,
+                "diff_correct": 2,
+                "diff_internal": 2,
+                "diff_transfer": 1,
+            },
+        )
+
     def test_only_demonstrations_change_between_histories(self):
         for w in range(2):
             trials = {k: request(31000, w, spec) for k, spec in designs().items()}
