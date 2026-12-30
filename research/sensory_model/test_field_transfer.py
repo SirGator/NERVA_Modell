@@ -1,6 +1,8 @@
+from itertools import product
 from unittest import TestCase
 
-from . import field_focus
+from . import field_contrast, field_focus
+from .audit_field_contrast import ARMS, TAGS, VIEWS_ALL, patches, stimuli
 from .audit_field_focus import render
 from .audit_field_transfer import additions, moving
 from .field_transfer import MODES, SEEDS, cursor, designs, extra, trial
@@ -8,6 +10,32 @@ from .glyph_inputs import ALL, VIEWS, inputs
 
 
 class CursorTransfer(TestCase):
+    def test_signed_contrast_panels_match_independent_cursor_and_border_geometry(self):
+        study = field_contrast
+        self.assertEqual(list(study.PANEL), VIEWS_ALL)
+        self.assertEqual(study.MODES, TAGS)
+        self.assertEqual(set(study.designs()), set(ARMS))
+        for n, (source, view) in enumerate(VIEWS_ALL):
+            clean, moving, cursor_frame = stimuli(source, view)
+            exposure, still, frames = study.scenes(n)
+            self.assertEqual(dict(exposure), dict(cursor_frame))
+            self.assertEqual(list(clean), list(still))
+            noise = patches(cursor_frame)
+            for mode in study.SIDES:
+                self.assertEqual(len(noise[mode]), 8)
+                self.assertTrue(all(rgb == [206] * 3 for _, rgb in noise[mode]))
+            for image, (mode, symbol) in zip(frames[:-3], product(TAGS, clean), strict=True):
+                original = moving if mode.startswith("move") else clean
+                delta = 0 if mode == "still" else 1 - 1280
+                expected = [(p + delta, c) for p, c in original[symbol]] + noise[mode]
+                self.assertEqual(dict(image), dict(expected))
+                self.assertEqual(len(image), len(dict(expected)))
+            self.assertEqual(dict(frames[-3]), dict(noise["square"]))
+            self.assertEqual(frames[-2:], [[], frames[0]])
+            spec = study.designs()["selected"]
+            with self.assertRaises(ValueError):
+                study.trial(n, spec | {"images": "changed"})
+
     def test_focus_reconstructs_both_kinds_of_extra_pixels_and_real_overhang(self):
         for view in VIEWS:
             for m in field_focus.MODES:
