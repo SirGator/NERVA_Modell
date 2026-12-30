@@ -69,3 +69,17 @@ Prozentpunkten, beschreibende 95-%-Perzentilintervalle aus 100.000
 gepaarten Ziehungen ganzer Starts. Den Beitrag der Kopie an derselben
 Motorwahl kontrollieren. Weder ein besserer Gesamtwert noch eine
 Wechselwirkung identifiziert eine anatomische Region.
+
+## Präzisierung vor der Serie 33000–33023
+
+Im technischen Vorlauf 32999 löste ein Einzelimpuls mit Gewicht 1,6
+bereits einen Aktor aus. In allen 48 Erfahrungen feuerten drei oder
+vier Aktoren gleichzeitig. So entstand keine einzige reale Rückmeldung.
+Für alle Hauptbedingungen gilt daher ein einheitliches Gewicht von
+0,332 pro Kontakt zwischen Motorzelle und Aktor. Bei Schwelle 1
+reichen drei gleichzeitige Eingänge selbst ohne Dämpfung nicht.
+Vier reichen auch bei größtmöglicher Entfernung, denn
+`4 × 0,332 × exp(−√1,94 / 5) > 1`. Die Koordinatendifferenzen betragen
+höchstens 0,9, 0,7 und 0,8. Diese Festlegung betrifft alle vier
+Aktorgruppen gleich. Mehrere gleichzeitig aktive Gruppen bleiben
+Fehler. Der Vorlauf geht in keine Auswertung ein.
