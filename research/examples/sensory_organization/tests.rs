@@ -224,6 +224,51 @@ fn compulsory_relays_keep_the_same_degree_at_every_observed_port() -> Result<()>
 }
 
 #[test]
+fn learning_restrictions_change_neither_the_graph_nor_the_input() -> Result<()> {
+    let base = Layout {
+        ports: Ports::Relay,
+        route: Route::Via,
+        ..plan(4, 6)
+    };
+    let mut restricted = base.clone();
+    restricted.learning = vec![vec![true; 4]; 4];
+    restricted.learning[0][2] = false;
+    restricted.learning[1][2] = false;
+    let rows = recurrent(91, &base)?;
+    assert_eq!(rows, recurrent(91, &restricted)?);
+    let cfg = Settings {
+        eye: 0.31,
+        outward: Some(0.52),
+        horizontal: 0.1,
+        ..Default::default()
+    };
+    let mut a = build(91, &rows, &cfg, &base)?;
+    let mut b = build(91, &rows, &cfg, &restricted)?;
+    let initial = weights(&a);
+    assert_eq!(initial, weights(&b));
+    let image = (0..24).collect::<Vec<_>>();
+    for (i, row) in rows.iter().enumerate() {
+        for (j, &s) in row.iter().enumerate() {
+            assert_eq!(
+                restricted.plastic(s, i),
+                !((240..360).contains(&i) && j >= 6)
+            );
+        }
+    }
+    drive(&mut a, 0, &image, Some((1, &cfg)), 4, 0)?;
+    drive(&mut b, 0, &image, Some((1, &cfg)), 4, 0)?;
+    let (a, b) = (weights(&a), weights(&b));
+    let ids = (240..360)
+        .flat_map(|t| (6..K).map(move |j| t * K + j))
+        .collect::<Vec<_>>();
+    assert!(ids.iter().any(|&i| a[i] != initial[i]));
+    assert!(ids.iter().all(|&i| b[i] == initial[i]));
+    restricted.learning.pop();
+    assert!(recurrent(91, &restricted).is_err());
+    Ok(())
+}
+
+#[test]
 fn receiver_timing_preserves_wiring_and_delay_totals() -> Result<()> {
     let layout = Layout {
         route: Route::Via,

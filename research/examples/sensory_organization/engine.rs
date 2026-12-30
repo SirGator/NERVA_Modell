@@ -147,7 +147,7 @@ pub fn build(seed: u64, rows: &[Row], cfg: &Settings, layout: &Layout) -> Result
                 EYE + t,
                 weight,
                 layout.delay(t, j),
-                cfg.inner_plastic,
+                cfg.inner_plastic && layout.plastic(s, t),
             )?;
         }
     }

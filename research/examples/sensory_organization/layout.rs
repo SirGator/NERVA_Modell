@@ -83,10 +83,21 @@ pub struct Layout {
     pub ports: Ports,
     #[serde(default)]
     pub timing: Timing,
+    /// Optional experimental restriction by source part and receiving part.
+    /// An empty matrix allows learning at every recurrent contact.
+    #[serde(default)]
+    pub learning: Vec<Vec<bool>>,
 }
 
 impl Layout {
     pub fn width(&self) -> Result<usize> {
+        if !self.learning.is_empty()
+            && (self.labels_only
+                || self.learning.len() != self.parts
+                || self.learning.iter().any(|r| r.len() != self.parts))
+        {
+            return Err("invalid plasticity matrix".into());
+        }
         let relay = matches!(self.route, Route::Separate | Route::Via | Route::Cycle)
             || self.ports != Ports::Distributed
             || self.timing != Timing::Uniform;
@@ -118,6 +129,11 @@ impl Layout {
             [one] => *one,
             shapes => shapes[part],
         }
+    }
+
+    pub fn plastic(&self, s: usize, t: usize) -> bool {
+        let width = INNER / self.parts;
+        self.learning.is_empty() || self.learning[s / width][t / width]
     }
 
     fn from_part(&self, p: usize, offset: usize) -> usize {
