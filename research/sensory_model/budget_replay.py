@@ -180,7 +180,7 @@ def reconstruction(
         identical(arrays, result["weights"], exact=checkpoints is not None)
         if r := result.get("retrieval"):
             project(arrays, r["caps"], n, r["boundary"], sources)
-            identical(arrays, r["weights"])
+            identical(arrays, r["weights"], exact=checkpoints is not None)
         collect_inputs(slice(n, None))
         feedback = compare(
             cfg,
@@ -208,9 +208,13 @@ def verify(result, active_until=None, *, probe_charge=None, exchange=None):
     return counts
 
 
-def verify_series(result, *, exchange=None):
+def verify_series(result, *, exchange=None, retrieval=None):
     """Reconstruct training once and fork each panel at the exact measured contact state."""
-    if "retrieval" in result or result.get("exchange") != exchange:
+    if (
+        ("retrieval" in result) != (retrieval is not None)
+        or (retrieval is not None and result["retrieval"]["caps"] != retrieval)
+        or result.get("exchange") != exchange
+    ):
         raise ValueError("unapproved change of contacts")
     steps = [row["step"] for row in result["trajectory"]]
     if steps != sorted(set(steps)) or any(not 0 < k < len(result["training"]) for k in steps):
@@ -223,6 +227,9 @@ def verify_series(result, *, exchange=None):
     counts["boundaries"] = len(result["boundaries"])
     counts["panels"] = len(steps) + 1
     counts["runs"] = 1
+    if retrieval is not None:
+        counts["copies"] = 1
+        counts["weights"] += 12288
     cfg = {k: result[k] for k in ("cells", "contacts", "timed_visual", "seed")}
     for step, reading in checkpoints.items():
         view = cfg | reading | {"training": []}

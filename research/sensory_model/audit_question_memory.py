@@ -81,7 +81,7 @@ def check_design(name, spec, scale):
         raise ValueError("changed activation threshold")
 
 
-def reference(outputs, seed, kind, bank, totals, *, first=None):
+def reference(outputs, seed, kind, bank, totals, *, first=None, retrieval=None):
     keys, old, new = supports(seed, kind, bank, original=first)
     primary = list(panel(seed, True, book=first))
     other = [((keys[v[0]], v[1], v[2]), pair, q) for v, pair, q in primary]
@@ -95,7 +95,7 @@ def reference(outputs, seed, kind, bank, totals, *, first=None):
     for r in outputs:
         if len(r["training"]) != 288 or [q["step"] for q in r["trajectory"]] != [96, 192]:
             raise ValueError("missing time point")
-        totals.update(verify_series(r))
+        totals.update(verify_series(r, retrieval=retrieval))
         states.append([*r["trajectory"], r])
         for m, j in (("gate", 0), ("prediction", 2)):
             for i in old - new:
@@ -162,7 +162,7 @@ def treatments(scale):
     }
 
 
-def audit(rows, x, raster, scale=False, *, seeds=SEEDS, confirm=None):
+def audit(rows, x, raster, scale=False, *, seeds=SEEDS, confirm=None, interventions=None):
     totals = Counter()
     targets = treatments(scale) if confirm is None else set(confirm)
     if set(x["means"]) != targets or set(x["starts"]) != set(map(str, seeds)):
@@ -182,7 +182,11 @@ def audit(rows, x, raster, scale=False, *, seeds=SEEDS, confirm=None):
         for z in outputs:
             if z["seed"] != n or not same_config(z["timed_visual"], spec["config"]):
                 raise ValueError("wrong network")
-        if reference(outputs, n, spec["second"], signals, totals) != x["starts"][str(n)][k]:
+        mode = None if interventions is None else interventions[k]
+        if (
+            reference(outputs, n, spec["second"], signals, totals, retrieval=mode)
+            != x["starts"][str(n)][k]
+        ):
             raise ValueError("mismatch in paired transfer masks")
     if needed:
         raise ValueError("missing network")

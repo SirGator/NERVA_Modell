@@ -8,7 +8,9 @@ from sensory_organization.temporal import mask
 from sensory_organization.trials import NOVEL, TRAIN, bank
 
 from . import (
+    audit_question_access,
     audit_question_rank,
+    question_access,
     question_confirmation,
     question_layout,
     question_rank,
@@ -20,11 +22,28 @@ from .audit_question_confirmation import SEEDS as CONFIRM
 from .audit_question_confirmation import checks
 from .audit_question_memory import check_design, supports, treatments
 from .audit_question_rates import controls, masks
+from .budget_replay import verify_series
 from .cohort import records
 from .question_memory import CAPS, TYPES, designs, prompts, request, variant
 
 
 class Maintenance(TestCase):
+    def test_only_the_disposable_copy_is_changed_for_retrieval(self):
+        baseline = question_confirmation.designs()
+        caps = audit_question_access.limits()
+        plans = question_access.designs()
+        self.assertEqual(set(plans), set(caps))
+        for label, spec in plans.items():
+            action = "physical-" + label.split("-")[0]
+            self.assertEqual(spec, baseline[action] | {"retrieval": caps[label]})
+        control = request(31300, 1, plans["source-control"])
+        intervention = request(31300, 1, plans["source-q55"])
+        self.assertEqual(control | {"retrieval": {"question": 0.55}}, intervention)
+        with self.assertRaises(ValueError):
+            verify_series({"retrieval": {"caps": {"question": 0.55}}})
+        with self.assertRaises(ValueError):
+            verify_series({}, retrieval={"gate": 1.0})
+
     def test_paired_rank_comparison_requires_first_success_and_tracks_case_turnover(self):
         self.assertEqual(list(audit_question_rank.SEEDS), question_rank.SEEDS)
         self.assertEqual(set(audit_question_rank.NAMES), set(question_rank.ARMS))
