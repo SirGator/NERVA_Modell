@@ -76,14 +76,19 @@ def audit(x):
         external.append(sum(i // width != dst for i in src))
     b = x["layout"]["bridges"]
     timing = x["layout"].get("timing", "uniform")
-    require(timing in ("uniform", "split", "reverse", "interleaved"), "wrong timing")
+    require(timing in ("uniform", "split", "reverse", "interleaved", "inverted"), "wrong timing")
     if timing != "uniform" or "delays" in x:
         delays = x.get("delays", [])
         require(len(delays) == 480, "missing delays")
         for t, slots in enumerate(delays):
             arrival = 600
             if t >= 240 and timing != "uniform":
-                quick = {"split": t < 360, "reverse": t >= 360, "interleaved": t % 10 < 5}
+                quick = {
+                    "split": t < 360,
+                    "reverse": t >= 360,
+                    "interleaved": t % 10 < 5,
+                    "inverted": t % 10 >= 5,
+                }
                 arrival = 240 if quick[timing] else 960
             require(slots == [600] * (12 - b) + [arrival] * b, "wrong delay")
     if not x["layout"].get("labels_only"):

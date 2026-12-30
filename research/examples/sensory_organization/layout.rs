@@ -63,6 +63,7 @@ pub enum Timing {
     Split,
     Reverse,
     Interleaved,
+    Inverted,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
@@ -250,6 +251,7 @@ impl Layout {
             Timing::Reverse => t >= 3 * INNER / 4,
             // Blocks of five preserve the 4:1 sign split in every field.
             Timing::Interleaved => (t / 5) % 2 == 0,
+            Timing::Inverted => (t / 5) % 2 != 0,
         };
         if fast { 240 } else { 960 }
     }

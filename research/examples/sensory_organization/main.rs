@@ -1,10 +1,11 @@
 //! Offline comparison of learned visual associations in one native NERVA graph.
 mod engine;
+mod intervention;
 mod layout;
 #[cfg(test)]
 mod tests;
 
-use engine::{Settings, Stimulus, build, changes, present, weights};
+use engine::{Settings, Stimulus, build, present, weights};
 use layout::*;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -52,6 +53,8 @@ struct Job {
     at: Vec<usize>,
     #[serde(default)]
     inspect: bool,
+    #[serde(default)]
+    intervention: Option<intervention::Intervention>,
 }
 
 fn run(job: Job) -> Result<Value> {
@@ -88,28 +91,12 @@ fn run(job: Job) -> Result<Value> {
     }
     let mut sim = build(job.seed, &rows, &job.settings, &job.layout)?;
     let initial = weights(&sim);
+    intervention::prepare(&mut sim, &job)?;
     let mut records = Vec::new();
     let mut practice = Vec::new();
     for step in 0..=job.lessons.len() {
         if job.at.contains(&step) {
-            let mut tests = Vec::new();
-            for probe in &job.probes {
-                let mut copy = sim.diagnostic_fork()?;
-                copy.freeze_learning();
-                tests.push(present(
-                    &mut copy,
-                    step,
-                    Stimulus {
-                        cue: &probe.cue,
-                        second: &probe.second,
-                        after: probe.after,
-                        stagger: probe.stagger,
-                    },
-                    None,
-                    job.layout.parts,
-                )?);
-            }
-            records.push(json!({"step":step,"responses":tests,"change":changes(&initial,&sim)}));
+            records.push(intervention::measure(&sim, step, &job, &initial)?);
         }
         if let Some(item) = job.lessons.get(step) {
             sim.set_learning_enabled(!item.frozen);

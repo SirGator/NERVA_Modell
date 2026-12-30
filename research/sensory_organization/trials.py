@@ -91,6 +91,7 @@ def build(seed, world, spec):
         "lessons": lessons,
         "probes": questions(source, symbols),
         "at": [0, 6 * turns, 12 * turns],
+        **({"intervention": spec["intervention"]} if "intervention" in spec else {}),
     }
 
 
@@ -114,23 +115,39 @@ def validate(job, result):
             ):
                 raise ValueError("unexpected practice response")
     for record in result["series"]:
-        if len(record["responses"]) != len(job["probes"]):
-            raise ValueError("different panel size")
-        for r, q in zip(record["responses"], job["probes"], strict=True):
+        treatment = job.get("intervention", {})
+        if record["step"] in treatment.get("at", []):
+            cut = record["intervention"]
             if (
-                r["extra"]
-                or len(r["motor"]) != 32
-                or len(r["spikes"]) != job["layout"]["parts"]
-                or any(type(t) != int or not 0 <= t <= 64000 for t in r["motor"])
-                or any(
-                    not (0 <= i <= n <= 480 // job["layout"]["parts"] and 0 <= l <= n)
-                    for i, n, l in zip(r["inhibitory"], r["spikes"], r["late"], strict=True)
-                )
-                or not q["cue"]
-                and not q.get("second")
-                and (any(r["spikes"]) or any(r["motor"]))
+                cut["release"] != record["responses"]
+                or cut["n"] != len(treatment["contacts"])
+                or not 0 <= cut["magnitude"] <= cut["n"]
             ):
-                raise ValueError("invalid response or non-silent blank")
+                raise ValueError("invalid intervention or incomplete release")
+            validate_responses(job, cut["muted"])
+        elif "intervention" in record:
+            raise ValueError("unexpected treatment")
+        validate_responses(job, record["responses"])
+
+
+def validate_responses(job, responses):
+    if len(responses) != len(job["probes"]):
+        raise ValueError("different panel size")
+    for r, q in zip(responses, job["probes"], strict=True):
+        if (
+            r["extra"]
+            or len(r["motor"]) != 32
+            or len(r["spikes"]) != job["layout"]["parts"]
+            or any(type(t) != int or not 0 <= t <= 64000 for t in r["motor"])
+            or any(
+                not (0 <= i <= n <= 480 // job["layout"]["parts"] and 0 <= l <= n)
+                for i, n, l in zip(r["inhibitory"], r["spikes"], r["late"], strict=True)
+            )
+            or not q["cue"]
+            and not q.get("second")
+            and (any(r["spikes"]) or any(r["motor"]))
+        ):
+            raise ValueError("invalid response or non-silent blank")
 
 
 def run(binary, job):

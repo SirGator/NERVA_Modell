@@ -407,6 +407,47 @@ fn timing_rule_leaves_initial_connectivity_and_spikes_unchanged() -> Result<()> 
 }
 
 #[test]
+fn temporary_and_practice_interventions_use_independent_copies() -> Result<()> {
+    let mut request = json!({
+        "seed":29001, "layout":{"parts":4,"bridges":6,"ports":"relay","route":"via"},
+        "settings":{"eye":0.31,"horizontal":0.1,"outward":0.55,"motor":0.14},
+        "probes":[{"cue":(0..24).collect::<Vec<_>>()},{"cue":[]}],
+        "lessons":[{"cue":(0..24).collect::<Vec<_>>(),"effect":2}],
+        "at":[0,1]
+    });
+    let inspect = |v: &Value| run(serde_json::from_value(v.clone())?);
+    let intact = inspect(&request)?;
+    let ids = (240..480)
+        .flat_map(|t| (6..K).map(move |k| t * K + k))
+        .collect::<Vec<_>>();
+    for training in [false, true] {
+        request["intervention"] = json!({"contacts":ids,"practice":training,"at":[0,1]});
+        let data = inspect(&request)?;
+        for i in [0, 1] {
+            let result = &data["series"][i];
+            let cut = &result["intervention"];
+            assert_eq!(cut["release"], result["responses"]);
+            assert_eq!(cut["muted"][0]["motor"], json!(vec![0; OUTPUT]));
+            assert_eq!(cut["muted"][0]["spikes"][2], 0);
+            assert_eq!(cut["muted"][0]["spikes"][3], 0);
+            assert_ne!(cut["release"][0]["motor"], cut["muted"][0]["motor"]);
+            if !training || i == 0 {
+                assert_eq!(intact["series"][i]["responses"], result["responses"]);
+                assert_eq!(intact["series"][i]["change"], result["change"]);
+            }
+        }
+        if training {
+            assert_ne!(data["series"][1]["change"], intact["series"][1]["change"]);
+        }
+    }
+    for ids in [vec![], vec![5, 5], vec![8, 2], vec![K * INNER]] {
+        request["intervention"]["contacts"] = json!(ids);
+        assert!(inspect(&request).is_err());
+    }
+    Ok(())
+}
+
+#[test]
 fn timing_changes_only_the_requested_electrode_times() -> Result<()> {
     let mut image = Stimulus {
         cue: &[0, 4],
