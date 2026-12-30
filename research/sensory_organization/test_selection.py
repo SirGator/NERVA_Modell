@@ -6,6 +6,20 @@ from .selection_search import designs, variant
 
 
 class SelectiveAction(TestCase):
+    def test_inconsistent_practice_matches_every_image_and_teaching_quota(self):
+        for w in BITS:
+            normal = build(29740, w, variant("SS"))["lessons"]
+            reverse = build(29740, w, variant("NN"))["lessons"]
+            self.assertEqual(reverse, build(29740, 1 - w, variant("SS"))["lessons"])
+            for name in ("SN", "NS"):
+                altered = build(29740, w, variant(name))["lessons"]
+                self.assertEqual(
+                    Counter(x["effect"] for x in normal), Counter(x["effect"] for x in altered)
+                )
+                self.assertEqual(sum(a != b for a, b in zip(normal, altered, strict=True)), 48)
+                for a, b in zip(normal, altered, strict=True):
+                    self.assertEqual(a | {"effect": None}, b | {"effect": None})
+
     def test_equal_input_for_opposite_policies(self):
         for name, spec in designs().items():
             first, second = [build(29720, w, spec) for w in BITS]

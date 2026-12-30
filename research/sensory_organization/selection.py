@@ -19,7 +19,7 @@ from .scores import choice
 from .trials import NOVEL, TRAIN, bank, digest, run, targets, validate
 
 REVISION = "bc67eaa1416ee45ca902b214cfc39278e902fc31"
-PROGRAMS = "FSPYR"
+PROGRAMS = "FSPYRN"
 
 
 def parts(views):
@@ -58,7 +58,8 @@ def exercises(seed, world, spec, full):
         block = []
         for v, letter, slot, query in parts(TRAIN):
             # S and Y only receive a teacher pulse if the requested slot contains the task letter.
-            expected = slot == query ^ world or kind in ("P", "R")
+            # N reverses this contingency without changing any input or pulse count.
+            expected = slot == (query ^ world ^ int(kind == "N")) or kind in ("P", "R")
             block.append(
                 component(spec, v, letter, slot, query, kind)
                 | {
