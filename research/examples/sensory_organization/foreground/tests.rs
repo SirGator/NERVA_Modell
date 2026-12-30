@@ -177,6 +177,49 @@ fn four_neighbors_can_be_used_during_practice_or_only_in_a_frozen_probe() -> Res
 }
 
 #[test]
+fn alignment_follows_a_new_displacement_at_every_presentation() -> Result<()> {
+    let panel = |veto: f32, reverse: bool, center_only: bool| -> Result<Value> {
+        let frame = |p: usize| json!([[p, [255, 255, 255]], [p + 1, [-255, -255, -255]]]);
+        let mut tests = Vec::new();
+        for delta in [-10, -9, -8, -1, 0, 1, 8, 9, 10, 2, -2] {
+            tests.push(frame((30_i32 + delta) as usize));
+        }
+        tests.push(json!([]));
+        tests.push(json!([[30, [255, 255, 255]]]));
+        tests.push(frame(29));
+        let item = json!({"width":9,"height":7,
+            "settings":{"rate":0.3,"threshold":48,"onset":{"minimum":1,"both":true},
+                        "spread":{"strength":0.049,"probe":0.049,"delay":30},
+                        "alignment":{"veto":veto,"reverse":reverse,"center_only":center_only},
+                        "direct":0.7,"neighbor":0.0,"feedback":"subtract"},
+            "exposure":[frame(30)],"tests":tests});
+        run(serde_json::from_value(item)?)
+    };
+    let active = panel(0.5, false, false)?;
+    let crossed = panel(0.5, true, false)?;
+    let tied = panel(0., false, false)?;
+    let fixed = panel(0., false, true)?;
+    for r in [&crossed, &tied, &fixed] {
+        for k in ["weights", "contacts", "cells", "pixels"] {
+            assert_eq!(r[k], active[k]);
+        }
+    }
+    let empty = json!([]);
+    for i in 0..9 {
+        assert_eq!(active["tests"][i]["signal"], empty);
+        assert_eq!(crossed["tests"][i]["signal"] == empty, i == 4);
+        assert_eq!(fixed["tests"][i]["signal"] == empty, i == 4);
+        assert_ne!(tied["tests"][i]["signal"], empty);
+    }
+    assert_eq!(active["tests"][9]["signal"], json!([33, -34]));
+    assert_eq!(active["tests"][10]["signal"], json!([29, -30]));
+    assert_eq!(active["tests"][11]["spikes"], empty);
+    assert_eq!(active["tests"][12]["signal"], json!([31]));
+    assert_eq!(active["tests"][13], active["tests"][3]);
+    Ok(())
+}
+
+#[test]
 fn reject_invalid_signed_pixel_data() -> Result<()> {
     for image in [
         json!([[15, [9, 8, 7]]]),

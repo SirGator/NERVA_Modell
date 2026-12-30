@@ -1,5 +1,6 @@
 //! Learning a repeated contrast field before compressing the visual electrodes.
 //! Only signed RGB changes, physical dimensions and exposure order enter here.
+mod alignment;
 #[path = "../generalization/electrodes.rs"]
 mod electrodes;
 mod graph;
@@ -67,6 +68,8 @@ struct Settings {
     onset: Option<Onset>,
     #[serde(skip_serializing_if = "Option::is_none")]
     spread: Option<Spread>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    alignment: Option<alignment::Settings>,
 }
 
 #[derive(Deserialize)]
@@ -113,6 +116,11 @@ impl Field {
             || !(0.0..=1.0).contains(&job.settings.rate)
             || !(1..=255).contains(&job.settings.threshold)
             || job.settings.onset.as_ref().is_some_and(|c| c.minimum == 0)
+            || job
+                .settings
+                .alignment
+                .as_ref()
+                .is_some_and(|a| job.settings.spread.is_none() || !(0.0..=1.6).contains(&a.veto))
             || job.settings.spread.as_ref().is_some_and(|s| {
                 !(0.0..=0.06).contains(&s.strength)
                     || !(0.0..=0.06).contains(&s.probe)
@@ -240,6 +248,11 @@ fn present(
                 // integrate these pulses without a frame-level decision.
                 let id = field.signed_inputs() + usize::from(raw < 0);
                 sim.schedule_external_input(SimTime(t + 1), NeuronId(id as u64), 1.)?;
+                if cfg.alignment.is_some() {
+                    let receptor =
+                        alignment::sensor(field, (start - FIRST) / BANK, usize::from(raw < 0));
+                    sim.schedule_external_input(SimTime(t + 1), NeuronId(receptor as u64), 1.6)?;
+                }
             }
             let cell = start + usize::from(raw < 0);
             sim.schedule_external_input(SimTime(t + IMAGE), NeuronId(cell as u64), 1.6)?;

@@ -1,3 +1,4 @@
+use super::alignment;
 use super::{BANK, Brain, FIRST, Field, RESIDUAL, Result, Return, Settings, connect, neighbors};
 use nerva::{
     config::{LearningConfig, NeuronConfig, RuntimeConfig},
@@ -6,6 +7,40 @@ use nerva::{
     learning::PairStdp,
     math::Position3D,
 };
+
+pub(super) fn cell(
+    net: &mut Network,
+    field: &Field,
+    p: usize,
+    threshold: f32,
+    negative: bool,
+) -> Result<()> {
+    let i = net.neuron_count();
+    net.add_neuron(Neuron::new(
+        NeuronId(i as u64),
+        Position3D::new(
+            (p % field.width) as f32 / field.width as f32 * 0.25,
+            (p / field.width) as f32 / field.height as f32 * 0.25,
+            0.,
+        ),
+        if negative {
+            Polarity::Inhibitory
+        } else {
+            Polarity::Excitatory
+        },
+        None,
+        NeuronConfig {
+            threshold,
+            reset_potential: 0.,
+            resting_potential: 0.,
+            membrane_tau_us: 1000.,
+            refractory_period_us: 32000,
+            ..Default::default()
+        },
+        SimTime::ZERO,
+    )?)?;
+    Ok(())
+}
 
 pub(super) fn build(field: &Field, cfg: &Settings) -> Result<Brain> {
     let mut net = Network::new();
@@ -30,29 +65,7 @@ pub(super) fn build(field: &Field, cfg: &Settings) -> Result<Brain> {
                 k == 3 || k == 5,
             )
         };
-        net.add_neuron(Neuron::new(
-            NeuronId(i as u64),
-            Position3D::new(
-                (p % field.width) as f32 / field.width as f32 * 0.25,
-                (p / field.width) as f32 / field.height as f32 * 0.25,
-                0.,
-            ),
-            if negative {
-                Polarity::Inhibitory
-            } else {
-                Polarity::Excitatory
-            },
-            None,
-            NeuronConfig {
-                threshold,
-                reset_potential: 0.,
-                resting_potential: 0.,
-                membrane_tau_us: 1000.,
-                refractory_period_us: 32000,
-                ..Default::default()
-            },
-            SimTime::ZERO,
-        )?)?;
+        cell(&mut net, field, p, threshold, negative)?;
     }
     // A common visual onset precedes the measured signed change. Only
     // these two contacts per pixel can learn from the temporal pairing.
@@ -65,6 +78,15 @@ pub(super) fn build(field: &Field, cfg: &Settings) -> Result<Brain> {
     if cfg.onset.is_some() {
         connect(&mut net, tail, 0, 0.6, 20, false)?;
         connect(&mut net, tail + 1, 0, 0.6, 20, false)?;
+    }
+    let weight = if matches!(cfg.feedback, Return::Cut) {
+        0.
+    } else {
+        1.
+    };
+    let reverse_sign = usize::from(matches!(cfg.feedback, Return::Add));
+    if let Some(params) = &cfg.alignment {
+        alignment::wire(&mut net, field, params, weight, reverse_sign)?;
     }
     for (&pixel, &base) in &field.offsets {
         for sign in 0..2 {
@@ -100,28 +122,25 @@ pub(super) fn build(field: &Field, cfg: &Settings) -> Result<Brain> {
             }
             // One inhibitory and one excitatory copy shift the two signed
             // residual channels by exactly one contrast unit in opposite directions.
-            let weight = if matches!(cfg.feedback, Return::Cut) {
-                0.
-            } else {
-                1.
-            };
-            let own = sign ^ usize::from(matches!(cfg.feedback, Return::Add));
-            connect(
-                &mut net,
-                pair,
-                base + RESIDUAL + 1 - own,
-                weight,
-                100,
-                false,
-            )?;
-            connect(
-                &mut net,
-                pair + 1,
-                base + RESIDUAL + own,
-                weight,
-                100,
-                false,
-            )?;
+            if cfg.alignment.is_none() {
+                let own = sign ^ reverse_sign;
+                connect(
+                    &mut net,
+                    pair,
+                    base + RESIDUAL + 1 - own,
+                    weight,
+                    100,
+                    false,
+                )?;
+                connect(
+                    &mut net,
+                    pair + 1,
+                    base + RESIDUAL + own,
+                    weight,
+                    100,
+                    false,
+                )?;
+            }
             // Close the response window before any late predictions arrive.
             let stop = if cfg.spread.is_some() { 301 } else { 400 };
             connect(&mut net, 1, base + RESIDUAL + sign, 3., stop, false)?;
