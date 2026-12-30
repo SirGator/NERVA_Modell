@@ -2,6 +2,7 @@ from unittest import TestCase
 
 from .matched import designs, materialize
 from .matching import calibration, fast, match
+from .pathways import paths
 
 
 class MatchedContactSelection(TestCase):
@@ -45,3 +46,14 @@ class MatchedContactSelection(TestCase):
         self.assertTrue(a["layout"]["learning"][1][1])
         self.assertNotEqual(a["intervention"].pop("contacts"), b["intervention"].pop("contacts"))
         self.assertEqual(a, b)
+
+    def test_exact_direction_reversal_includes_every_contact(self):
+        x, y = [
+            paths({"local": self.rows, "pairs": match(12, t, self.rows, [1] * 240)}, t)
+            for t in ("interleaved", "inverted")
+        ]
+        self.assertEqual(len(x["all"]), 1440)
+        self.assertEqual(x["el"], y["le"])
+        self.assertEqual(x["le"], y["el"])
+        self.assertEqual(x["ee"], y["ll"])
+        self.assertFalse(set(x["el"]) & set(y["el"]))

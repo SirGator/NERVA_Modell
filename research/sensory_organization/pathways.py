@@ -39,6 +39,13 @@ def paths(value, timing):
 
 def designs(mask, groups):
     arms = {}
+    left, right = [paths(mask[t], t) for t in TIMES]
+    if (
+        left["el"] != right["le"]
+        or left["le"] != right["el"]
+        or mask[TIMES[0]]["local"] != mask[TIMES[1]]["local"]
+    ):
+        raise ValueError("the two orientations do not exchange the exact same edges")
     for t in TIMES:
         links = paths(mask[t], t)
         for group, practice, first in product(groups, (0, 1), (0, 1)):
