@@ -1,6 +1,96 @@
 use super::*;
 use nerva::core::Polarity;
 
+fn regulated() -> Value {
+    json!({"competition":{"span":0.08,"inhibition":0.75,"opposite":true},
+           "threshold":1.08,"image":0.925,"drive":0.9,"support":0.58,
+           "regulator":{"low":0.26,"high":0.54,"threshold":0.5,
+           "veto":1.2,"primer":2.4,"collateral":4.5,"delay":50,"opposite":true,"learn":true}})
+}
+
+#[test]
+fn regulatory_cells_receive_no_demonstration_and_preserve_the_old_network() -> Result<()> {
+    let active = regulated();
+    let mut matched = active.clone();
+    matched.as_object_mut().unwrap().remove("regulator");
+    let old = graph::build(31, &serde_json::from_value(matched)?)?;
+    let new = graph::build(31, &serde_json::from_value(active)?)?;
+    assert_eq!(new.network().neuron_count(), 675);
+    assert_eq!(new.network().synapse_count(), 20160);
+    for (i, s) in new.network().synapses().enumerate() {
+        if i < graph::CONTACTS {
+            let before = old.network().synapse(SynapseId(i as u64)).unwrap();
+            assert_eq!(before.pre(), s.pre());
+            assert_eq!(before.post(), s.post());
+            assert_eq!(before.delay_us(), s.delay_us());
+            assert_eq!(before.weight(), s.weight());
+            assert_eq!(before.is_plastic(), s.is_plastic());
+        } else {
+            assert_eq!(s.is_plastic(), regulator::WEIGHTS.contains(&i));
+            for id in [s.pre(), s.post()] {
+                assert!(!(BELL..BURST).contains(&(id.0 as usize)));
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn the_regional_choice_precedes_the_next_gate_even_when_the_queried_image_is_missing() -> Result<()>
+{
+    let questions = [(0..24).collect::<Vec<_>>(), (24..48).collect()];
+    let image: Vec<_> = (48..72).collect();
+    let schedule = |cfg: Value, w: usize| -> Result<Value> {
+        let mut lessons = Vec::new();
+        let mut probes = Vec::new();
+        for i in 0..16 {
+            for (j, q) in questions.iter().enumerate() {
+                let bit = j ^ w;
+                lessons
+                    .push(json!({"cue":q,"frames":[{"at":2400+1200*bit,"cue":image}],"effect":1}));
+                if i == 0 {
+                    probes.push(json!({"cue":q,"frames":[{"at":3600-1200*bit,"cue":image}]}));
+                }
+            }
+        }
+        run(serde_json::from_value(
+            json!({"seed":31,"timed_visual":cfg,"lessons":lessons,"probes":probes}),
+        )?)
+    };
+    for w in 0..2 {
+        let active = schedule(regulated(), w)?;
+        let mut settings = regulated();
+        settings["regulator"]["veto"] = json!(0.0);
+        let cut = schedule(settings, w)?;
+        assert_eq!(active["training"], cut["training"]);
+        assert_eq!(active["weights"], cut["weights"]);
+        let mut stop = regulated();
+        stop["regulator"]["collateral"] = json!(0.0);
+        let off = schedule(stop, w)?;
+        assert!(
+            off["weights"][2]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|v| v.as_f64().unwrap() < 0.00011)
+        );
+        for q in 0..2 {
+            let get = |r: &Value| {
+                r["tests"][q]["spikes"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|s| s[1] == 7351)
+                    .map(|s| s[0].as_u64().unwrap())
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(get(&active), vec![672 + (q ^ w) as u64]);
+            assert!(get(&off).is_empty());
+        }
+    }
+    Ok(())
+}
+
 #[test]
 fn lateral_inhibition_changes_targets_but_preserves_every_degree() -> Result<()> {
     let make = |opposite| {

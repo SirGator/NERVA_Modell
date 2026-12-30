@@ -1,6 +1,7 @@
 //! Supervised selection with one stream of visual stimuli and no external time-slot labels.
 //! At test the complete input consists of electrode addresses and timestamps.
 mod graph;
+mod regulator;
 #[cfg(test)]
 mod tests;
 
@@ -65,6 +66,8 @@ struct Settings {
     learn_response: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     competition: Option<Competition>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    regulator: Option<regulator::Settings>,
 }
 
 impl Default for Settings {
@@ -85,17 +88,30 @@ impl Default for Settings {
             learn_gate: true,
             learn_response: true,
             competition: None,
+            regulator: None,
         }
     }
 }
 
 impl Settings {
+    fn budget(&self) -> (usize, usize) {
+        if self.regulator.is_some() {
+            (regulator::SIZE, regulator::CONTACTS)
+        } else {
+            (CELLS, graph::CONTACTS)
+        }
+    }
+
     fn validate(&self) -> Result<()> {
         if self.paths.iter().any(|d| !(600..=5400).contains(d))
             || !(100.0..=5000.0).contains(&self.integration)
             || !(0.1..=3.0).contains(&self.threshold)
             || !(0.01..=1.0).contains(&self.low)
             || !(self.low..=1.0).contains(&self.high)
+            || self
+                .regulator
+                .as_ref()
+                .is_some_and(|r| self.competition.is_none() || !r.valid())
             || self.competition.as_ref().is_some_and(|c| {
                 !(0.0..=1.6).contains(&c.inhibition)
                     || !(0.0..=1.5).contains(&c.span)
@@ -129,7 +145,7 @@ struct Trace {
     // One entry per emitted spike, sorted by cell then time. The common
     // motor primer during practice is checked separately and omitted.
     spikes: Vec<(u16, u16)>,
-    changes: [u32; 2],
+    changes: Vec<u32>,
 }
 
 fn episode(
@@ -178,7 +194,7 @@ fn episode(
     let mut spikes = Vec::new();
     let mut prime = [false; OUTPUT];
     let mut observed = Vec::new();
-    let mut changes = [0, 0];
+    let mut changes = vec![0; 2 + usize::from(sim.network().neuron_count() == regulator::SIZE)];
     for e in sim.drain_event_log().into_events() {
         match e {
             ObservationEvent::SpikeEmitted(s) => {
@@ -213,6 +229,8 @@ fn episode(
                     changes[0] += 1;
                 } else if graph::RESPONSE.contains(&i) {
                     changes[1] += 1;
+                } else if regulator::WEIGHTS.contains(&i) && changes.len() == 3 {
+                    changes[2] += 1;
                 } else {
                     return Err("fixed timing contact changed".into());
                 }
@@ -228,11 +246,15 @@ fn episode(
     Ok(Trace { spikes, changes })
 }
 
-fn learned(sim: &Brain) -> Result<[Vec<f32>; 2]> {
-    let mut data = [Vec::new(), Vec::new()];
-    for (j, range) in [graph::QUESTION, graph::RESPONSE].into_iter().enumerate() {
+fn learned(sim: &Brain) -> Result<Vec<Vec<f32>>> {
+    let mut data = Vec::new();
+    for range in [graph::QUESTION, graph::RESPONSE, regulator::WEIGHTS] {
+        if range.start == sim.network().synapse_count() {
+            break;
+        }
+        let mut group = Vec::with_capacity(range.len());
         for i in range {
-            data[j].push(
+            group.push(
                 sim.network()
                     .synapse(SynapseId(i as u64))
                     .ok_or("missing visual contact")?
@@ -240,6 +262,7 @@ fn learned(sim: &Brain) -> Result<[Vec<f32>; 2]> {
                     .get(),
             );
         }
+        data.push(group);
     }
     Ok(data)
 }
@@ -261,8 +284,7 @@ impl Snapshot {
             state.sim.validate_checkpoint()?;
             if state.seed != study.seed
                 || state.settings != settings
-                || state.sim.network().neuron_count() != CELLS
-                || state.sim.network().synapse_count() != graph::CONTACTS
+                || (state.sim.network().neuron_count(),state.sim.network().synapse_count()) != study.timed_visual.budget()
                 || state.sim.pending_event_count() != 0
                 // Every lesson emits its primer. The scheduler records the
                 // last event in that window, leaving its idle tail unsealed.
@@ -325,7 +347,7 @@ pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
     }
     files.write(TAG, &state)?;
     Ok(
-        json!({"seed":study.seed,"timed_visual":study.timed_visual,"cells":CELLS,
-          "contacts":graph::CONTACTS,"training":training,"tests":tests,"weights":weights}),
+        json!({"seed":study.seed,"timed_visual":study.timed_visual,"cells":state.sim.network().neuron_count(),
+          "contacts":state.sim.network().synapse_count(),"training":training,"tests":tests,"weights":weights}),
     )
 }

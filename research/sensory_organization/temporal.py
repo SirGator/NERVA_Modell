@@ -97,13 +97,13 @@ def build(seed, world, spec):
 
 
 def pack(record):
-    # A reversible bit set per timestamp keeps all 640 cell identities, including
+    # A reversible bit set per timestamp keeps all cell identities, including
     # repeated field activity, without duplicating an integer timestamp per spike.
     for phase in ("training", "tests"):
         for t in record[phase]:
             observed = defaultdict(int)
             for cell, when in t.pop("spikes"):
-                if not 0 <= cell < 640 or observed[when] & (1 << cell):
+                if not 0 <= cell < record.get("cells", 640) or observed[when] & (1 << cell):
                     raise ValueError("invalid or duplicate spike")
                 observed[when] |= 1 << cell
             t["events"] = [[when, format(bits, "x")] for when, bits in sorted(observed.items())]
@@ -114,7 +114,7 @@ def mask(ids):
     return sum(1 << int(i) for i in ids)
 
 
-def trace(t):
+def trace(t, size=640):
     cells = 0
     repeated = 0
     last = 0
@@ -124,7 +124,7 @@ def trace(t):
         if not (
             type(when) is int
             and last < when <= 64000
-            and 0 < active < 1 << 640
+            and 0 < active < 1 << size
             and code == format(active, "x")
         ):
             raise ValueError("invalid time, cell range or format")
@@ -158,24 +158,28 @@ def same_config(v, w):
 
 
 def inspect(job, result):
-    if result["seed"] != job["seed"] or result["cells"] != 640 or result["contacts"] != 15904:
-        raise ValueError("wrong network")
     config = job["timed_visual"]
+    size, edges = (675, 20160) if "regulator" in config else (640, 15904)
+    if result["seed"] != job["seed"] or result["cells"] != size or result["contacts"] != edges:
+        raise ValueError("wrong network")
+    plastic = [config["learn_gate"], config["learn_response"]]
+    if "regulator" in config:
+        plastic.append(config["regulator"]["learn"])
     if not same_config(config, result["timed_visual"]):
         raise ValueError("wrong setting")
-    if len(result["weights"]) != 2:
+    if len(result["weights"]) != len(plastic):
         raise ValueError("missing weights")
-    for group, learn in zip(result["weights"], ("learn_gate", "learn_response"), strict=True):
+    for group, learn in zip(result["weights"], plastic, strict=True):
         if (
             len(group) != 4096
             or any(not 0 <= x <= 1 for x in group)
-            or (not config[learn] and any(abs(x - 0.0001) > 1e-8 for x in group))
+            or (not learn and any(abs(x - 0.0001) > 1e-8 for x in group))
         ):
             raise ValueError("missing or changed weights")
     measured = []
     for phase, field in (("training", "lessons"), ("tests", "probes")):
         for t, stimulus in zip(result[phase], job[field], strict=True):
-            cells, patterns = trace(t)
+            cells, patterns = trace(t, size)
             entry = [
                 (1, stimulus["cue"]),
                 *((1 + p["at"], p["cue"]) for p in stimulus.get("frames", ())),
@@ -191,11 +195,11 @@ def inspect(job, result):
                 for when, code in t["events"]
             ):
                 raise ValueError("incorrect demonstration time")
-            for n, k in zip(t["changes"], ("learn_gate", "learn_response"), strict=True):
+            for n, learn in zip(t["changes"], plastic, strict=True):
                 if (
                     type(n) is not int
                     or n < 0
-                    or (n > 0 and (phase == "tests" or not config[k] or stimulus.get("frozen")))
+                    or (n > 0 and (phase == "tests" or not learn or stimulus.get("frozen")))
                 ):
                     raise ValueError("unexpected plasticity")
             if phase == "tests":

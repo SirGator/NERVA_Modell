@@ -159,10 +159,16 @@ fn relay(net: &mut Network, cfg: &Settings) -> Result<()> {
 pub(super) fn build(seed: u64, cfg: &Settings) -> Result<Brain> {
     cfg.validate()?;
     let mut net = neurons(seed, cfg)?;
+    if let Some(region) = &cfg.regulator {
+        region.add_cells(&mut net)?;
+    }
     gate(&mut net, seed, cfg)?;
     relay(&mut net, cfg)?;
     if net.synapse_count() != CONTACTS {
         return Err("unexpected timing budget".into());
+    }
+    if let Some(region) = &cfg.regulator {
+        region.wire(&mut net)?;
     }
     let learning = LearningConfig {
         enabled: true,
