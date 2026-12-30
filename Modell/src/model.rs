@@ -339,15 +339,7 @@ impl Model {
 
     /// Assemble the live pixel encoder at one of its supported resolutions.
     pub fn with_pixel_resolution(config: ModelConfig, resolution: usize) -> Result<Self> {
-        let sensor = SensorConfig {
-            resolution,
-            coding: if config.encoding == Encoding::Change {
-                SpikeCoding::OnOff
-            } else {
-                SpikeCoding::Poisson
-            },
-            ..SensorConfig::default()
-        };
+        let sensor = SensorConfig::pixels(resolution, config.encoding);
         Self::with_sensor(config, sensor)
     }
 

@@ -80,6 +80,19 @@ impl Default for SensorConfig {
     }
 }
 impl SensorConfig {
+    /// Pixel path shared by the default and partitioned live models.
+    pub fn pixels(resolution: usize, encoding: Encoding) -> Self {
+        Self {
+            resolution,
+            coding: if encoding == Encoding::Change {
+                SpikeCoding::OnOff
+            } else {
+                SpikeCoding::Poisson
+            },
+            ..Self::default()
+        }
+    }
+
     pub fn validate(&self) -> Result<()> {
         if ![8, 16, 64].contains(&self.resolution) {
             return Err("sensor resolution must be 8, 16 or 64".into());

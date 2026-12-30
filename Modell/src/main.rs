@@ -1,3 +1,4 @@
+mod partitions;
 mod telemetry;
 
 use nerva_qemu::{
@@ -8,7 +9,10 @@ use nerva_qemu::{
     vision_encoder::Encoding,
 };
 use nerva_vm::{
-    model::{Architecture, KeyboardLayout, Model, ModelConfig, ModelKind, SensorConfig, WINDOW_US},
+    model::{
+        Architecture, KeyboardLayout, LearningRule, Model, ModelConfig, ModelKind, SensorConfig,
+        WINDOW_US,
+    },
     visual_vm::DemoVm,
 };
 use serde_json::json;
@@ -36,7 +40,7 @@ fn run() -> Result<()> {
     let command = args.next().unwrap_or_else(|| "help".into());
     if matches!(command.as_str(), "help" | "--help" | "-h") {
         println!(
-            "Usage:\n  nerva-vm demo [OPTIONS]\n  nerva-vm smoke [OPTIONS]\n  nerva-vm attach QMP_SOCKET [OPTIONS]\n  nerva-vm layout\n\nOptions: --dashboard (write live observations), --record-frames (save numbered PPMs),\n --pulse-keys (release each decision), --steps N (40), --seed N (42),\n --keyboard navigation|full|wasd|ad (attach: navigation, demo/smoke: full),\n navigation: arrows, Enter, Esc, Backspace, unique count >= 3, automatic key pulses,\n --encoding brightness|change, --visual-exposure (with brightness),\n --sensor-resolution 8|16|64, --motor-decoder timing|count (default timing),\n --model recurrent|direct, --processing N (256), --frozen,\n --architecture cortical|hippocampal (default cortical),\n --neuromodulation / --no-neuromodulation (hippocampal default on),\n --area-transition-width F (0.16; 0 is sharp-boundary control),\n --distributed-io (recurrent A/D), --fixed-topology, --no-feedback, --no-homeostasis,\n --homeostasis-scope all|core|core_sensor|sensor|motor (default all),\n --initial-drive F (2.5), --pruning-min-us N (300000), --output NEW_DIRECTORY\n\nDemo/smoke boot a disposable VGA guest. Attach leaves the existing VM running.\nSmoke verifies A/D key effects and all 105 physical keyboard codes.\nResearch protocols live in research/run.sh."
+            "Usage:\n  nerva-vm demo [OPTIONS]\n  nerva-vm smoke [OPTIONS]\n  nerva-vm attach QMP_SOCKET [OPTIONS]\n  nerva-vm inspect [OPTIONS]\n  nerva-vm layout\n\nOptions: --dashboard (write live observations), --record-frames (save numbered PPMs),\n --pulse-keys (release each decision), --steps N (40), --seed N (42),\n --keyboard navigation|full|wasd|ad (attach: navigation, demo/smoke: full),\n navigation: arrows, Enter, Esc, Backspace, unique count >= 3, automatic key pulses,\n --encoding brightness|change, --visual-exposure (with brightness),\n --sensor-resolution 8|16|64, --motor-decoder timing|count (default timing),\n --model recurrent|direct, --processing N (256), --frozen,\n --architecture cortical|hippocampal (default cortical),\n --neuromodulation / --no-neuromodulation (hippocampal default on),\n --hemispheres N or --hemisphere-sizes N,N,... (optional recurrent scaffold),\n --bridges N (per cell, default 1 between parts), --layers N or --clusters N,\n --area-transition-width F (0.16; 0 is sharp-boundary control),\n --distributed-io (recurrent A/D), --fixed-topology, --no-feedback, --no-homeostasis,\n --homeostasis-scope all|core|core_sensor|sensor|motor (default all),\n --initial-drive F (2.5), --pruning-min-us N (300000), --output NEW_DIRECTORY\n\nInspect prints the assembled network without starting a guest.\nDemo/smoke boot a disposable VGA guest. Attach leaves the existing VM running.\nSmoke verifies A/D key effects and all 105 physical keyboard codes.\nResearch protocols live in research/run.sh."
         );
         return Ok(());
     }
@@ -53,7 +57,7 @@ fn run() -> Result<()> {
         return Ok(());
     }
     let socket = match command.as_str() {
-        "demo" | "smoke" => None,
+        "demo" | "smoke" | "inspect" => None,
         "attach" => Some(PathBuf::from(
             args.next().ok_or("attach requires a QMP socket")?,
         )),
@@ -73,8 +77,12 @@ fn run() -> Result<()> {
     let mut record_frames = false;
     let mut pulse_keys = false;
     let mut neuromodulation_override = None;
+    let mut regions = partitions::Options::default();
     while let Some(option) = args.next() {
         match option.as_str() {
+            "--hemispheres" | "--hemisphere-sizes" | "--bridges" | "--layers" | "--clusters" => {
+                regions.set(&option, &args.next().ok_or("missing partition value")?)?;
+            }
             "--steps" => steps = args.next().ok_or("missing step count")?.parse()?,
             "--seed" => model_config.seed = args.next().ok_or("missing seed")?.parse()?,
             "--sensor-resolution" => {
@@ -172,6 +180,33 @@ fn run() -> Result<()> {
     let mode = model_config.encoding;
     let learning = model_config.learning;
     let layout = model_config.keyboard;
+    let plan = regions.build(model_config.processing_neurons)?;
+    let mut model = if let Some(partition) = &plan {
+        Model::with_hemispheres(
+            model_config,
+            SensorConfig::pixels(sensor_resolution, mode),
+            LearningRule::Automatic,
+            partition,
+        )?
+    } else {
+        Model::with_pixel_resolution(model_config, sensor_resolution)?
+    };
+    if visual_exposure {
+        model.enable_visual_exposure()?;
+    }
+    if command == "inspect" {
+        if dashboard_enabled || record_frames || output.is_some() {
+            return Err("inspect prints the initial model without creating a session".into());
+        }
+        let mut details = partitions::describe(&model, plan.as_ref())?;
+        details["visual_exposure"] = json!(model.visual_exposure_enabled());
+        println!("{}", serde_json::to_string_pretty(&details)?);
+        return Ok(());
+    }
+    let initial_connections = plan
+        .as_ref()
+        .map(|p| partitions::counts(&model, p))
+        .transpose()?;
     pulse_keys |= layout == KeyboardLayout::Navigation;
     let cancelled = Arc::new(AtomicBool::new(false));
     let interrupt = Arc::clone(&cancelled);
@@ -246,10 +281,6 @@ fn run() -> Result<()> {
         }
         pulse(&mut keyboard, Key::Space)?;
         println!("QMP_FULL_KEYBOARD_PASS: all 105 key-down/up codes accepted.");
-    }
-    let mut model = Model::with_pixel_resolution(model_config, sensor_resolution)?;
-    if visual_exposure {
-        model.enable_visual_exposure()?;
     }
     let effective_config = model.config().clone();
     let mut core_activity = fs::File::create_new(output.join("core-activity.csv"))?;
@@ -428,6 +459,13 @@ fn run() -> Result<()> {
         "output": output});
     if visual_exposure {
         report["visual_exposure"] = json!(true);
+    }
+    if let Some(partition) = &plan {
+        report["hemispheres"] = json!({
+            "recipe":partition,
+            "initial":initial_connections,
+            "final":partitions::counts(&model,partition)?,
+        });
     }
     fs::write(
         output.join("report.json"),

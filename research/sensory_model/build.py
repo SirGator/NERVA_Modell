@@ -1,4 +1,4 @@
-"""Build the sensory example against a known NERVA revision without switching its checkout."""
+"""Build a sensory example or the regular VM against NERVA without switching its checkout."""
 
 import json
 import subprocess
@@ -14,7 +14,9 @@ REVISION = "4f2a8de084ebab9c90eb8ce10b8d6f9ae9946d51"
 RESEARCH = Path(__file__).resolve().parents[1]
 
 
-def build(*, offline=False, test=False, placement=False):
+def build(*, offline=False, test=False, placement=False, vm=False):
+    if placement and vm:
+        raise ValueError("Je Aufruf entweder das Bildexperiment oder das laufende Modell bauen.")
     repo = RESEARCH.parents[1] / "NERVA"
     archive = subprocess.check_output(
         ["git", "-C", str(repo), "archive", REVISION, "Cargo.toml", "src"]
@@ -34,9 +36,21 @@ def build(*, offline=False, test=False, placement=False):
                 command,
                 "--locked",
                 "--release",
-                "--example",
-                "visual_placement" if placement else "sensory_organization",
             ]
+            if vm:
+                args.extend(
+                    [
+                        "--manifest-path",
+                        str(RESEARCH.parent / "Modell" / "Cargo.toml"),
+                        "--target-dir",
+                        str(target),
+                    ]
+                )
+                args.extend(["--tests"] if command == "test" else ["--bin", "nerva-vm"])
+            else:
+                args.extend(
+                    ["--example", "visual_placement" if placement else "sensory_organization"]
+                )
             if offline:
                 args.append("--offline")
             subprocess.run(args, cwd=RESEARCH, check=True)
@@ -50,13 +64,19 @@ if __name__ == "__main__":
     parser.add_argument(
         "--test", action="store_true", help="Anschließend die nativen Tests ausführen"
     )
-    parser.add_argument(
+    programs = parser.add_mutually_exclusive_group()
+    programs.add_argument(
+        "--vm",
+        action="store_true",
+        help="Das reguläre nerva-vm in research/target/release bauen",
+    )
+    programs.add_argument(
         "--visual-placement",
         action="store_true",
         help="Gewichtsvergleich im regulären visuellen Modell bauen",
     )
     args = parser.parse_args()
     try:
-        build(offline=args.offline, test=args.test, placement=args.visual_placement)
+        build(offline=args.offline, test=args.test, placement=args.visual_placement, vm=args.vm)
     except (OSError, subprocess.CalledProcessError) as exc:
         parser.error(str(exc))

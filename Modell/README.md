@@ -8,7 +8,7 @@ Verarbeitung, lokales Lernen und Aktionen über die vollständige virtuelle Tast
 Kontrollierte Forschungsversuche und externe Auswertungen liegen ausschließlich
 im [Research-Harness](../research/README.md).
 
-Das laufende Modell kann die [Zuordnung gelernter Gewichte](../research/sensory_model/timing_weights.md)
+Das laufende Modell kann die [Zuordnung gelernter Gewichte](../research/sensory_model/visual_placement.md)
 auf einer eingefrorenen Kopie prüfen. Die Methode
 [`diagnostic_placement_fork`](src/model/sensory/placement.rs) trennt
 visuelle Eingänge und rückläufige Verbindungen im Verarbeitungskern.
@@ -60,6 +60,57 @@ Die bisherigen Messläufe liegen unverändert unter `Messungen/Experimente/`.
 `--visual-exposure` aktiviert bei Helligkeitskodierung die begrenzte
 Verstärkung in den visuellen Rezeptorfeldern. Das Laufprotokoll hält
 die Aktivierung fest. [Debian-Gegenprobe](../research/SENSORY_DESKTOP_RESEARCH.md#lokale-helligkeitsanpassung-im-wahrnehmungspfad)
+
+## Hemisphären und innere Verschaltung
+
+`inspect` baut dasselbe Modell wie `demo` auf und gibt vor dem ersten
+Bild einen JSON-Bericht aus. Es startet keinen Gast, schreibt keine
+Sitzungsdateien und gibt keine Tasten aus. Die folgenden Beispiele
+beginnen in `NERVA_Modell/research`. Der erste Befehl liest den im
+[Buildskript](../research/sensory_model/build.py) festgelegten NERVA-Stand
+aus dem lokalen Git-Archiv des Nachbarprojekts. So kann der dortige
+Arbeitszweig auch während eines Experiments unverändert bleiben.
+
+```sh
+python3 -B -S -m sensory_model.build --offline --test --vm
+target/release/nerva-vm inspect
+target/release/nerva-vm inspect --hemispheres 4 --layers 4 --architecture hippocampal
+target/release/nerva-vm inspect --hemisphere-sizes 64,192 --clusters 4 --bridges 1
+```
+
+Ohne Angaben zur Aufteilung bleibt die räumliche Verdrahtung aktiv.
+Mit `--hemispheres 1` erhält der Kern die ungeteilte Vergleichsschaltung
+mit gemischter Zellreihenfolge. Für zwei oder mehr Teile verwendet das
+Modell standardmäßig einen der vier ausgehenden Kernkontakte jeder
+Zelle als Brücke zum nächsten Teil im Ring. Bei `--hemispheres 3`
+entstehen zum Beispiel Gruppen aus 86, 85 und 85 Zellen. Exakte Größen
+müssen zusammen `--processing` ergeben. Die Aufteilung setzt einen
+rekurrenten Kern voraus.
+
+Mit `--layers 4` gehen alle lokalen Kontakte in die nächste von vier
+Schichten. Mit `--clusters 4` geht je Zelle ein lokaler Kontakt in die
+nächste Gruppe, sofern es lokale Kontakte gibt. Jeder Teil muss sich
+gleichmäßig unterteilen lassen. Der [Aufbau](src/model/hemispheres.rs)
+verändert nur die Ziele innerer Kontakte. Bei vier gleich großen Teilen
+und einer Brücke pro Zelle zählt `connections` je 192 lokale, 64
+eingehende und 64 ausgehende Kontakte. Die 1.024 Kernkontakte enthalten
+die 256 Brücken bereits.
+
+Auch `demo`, `smoke` und `attach` verwenden diese Optionen.
+Zum Test mit einem eigenen VGA-Gast und dem oben gebauten Programm
+genügt bei installiertem QEMU folgender Aufruf aus `research`.
+
+```sh
+NERVA_VM_BINARY="$PWD/target/release/nerva-vm" ../Modell/run-demo.sh smoke --steps 40 --hemispheres 4 --layers 4
+```
+
+In `report.json` stehen dann unter `hemispheres` die Bauvorgabe
+(`recipe`) und die gezählten Kontakte zu Beginn (`initial`) und Ende
+(`final`). Die Grenzen gelten nur zu Beginn. Später können Verbindungen
+entstehen und verschwinden. Für eine feste Topologie gibt es
+`--fixed-topology`. Gewichtslernen bleibt dabei möglich.
+Die [Tests](tests/hemisphere_cli.rs) prüfen auch asymmetrische Größen,
+die automatische Regelwahl und zusammen unzulässige Optionen.
 
 ## Neuronalen Zustand direkt fortsetzen
 
