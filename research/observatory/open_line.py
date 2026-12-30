@@ -22,11 +22,11 @@ GIB = 1024**3
 APPS = ("continue", "thunar", "continue", "mousepad", "thunar", "continue")
 
 
-def lineage(folder):
+def lineage(folder, *, transfer=False):
     meta = journal.validated(folder)
     journal.native_input(folder, meta)
     if (
-        not meta.get("snapshot")
+        (not meta.get("snapshot") and not (transfer and meta.get("recovery", {}).get("model_only")))
         or meta.get("stop")
         or meta.get("task")
         or meta.get("document")
@@ -41,14 +41,17 @@ def lineage(folder):
     return meta
 
 
-def next_block(root, source):
+def next_block(root, source, *, transfer=False):
     parent = source
-    meta = lineage(parent)
+    meta = lineage(parent, transfer=transfer)
     for i in range(1, 1_000_000):
         folder = root / f"segment-{i:04d}"
         if not folder.exists():
             return folder, parent, meta
         current = lineage(folder)
+        journal.validate_transfer(current, meta)
+        if bool(current.get("new_environment")) != (transfer and i == 1):
+            raise ValueError("unexpected transfer")
         if (
             current["parent"] != str(parent)
             or current["parent_hash"] != journal.fingerprint(parent / "meta.json")
@@ -63,13 +66,15 @@ def next_block(root, source):
     raise ValueError("segment limit exceeded")
 
 
-def command(state, folder, parent, steps, delay):
+def command(state, folder, parent, steps, delay, *, transfer=False, marker=None):
+    if transfer and not marker:
+        raise ValueError("a transfer needs a guarded desktop")
     return [
         str(state),
         str(folder),
         "--mode",
         "desktop-peak",
-        "--resume",
+        "--carry-model" if transfer else "--resume",
         str(parent),
         "--steps",
         str(steps),
@@ -80,6 +85,7 @@ def command(state, folder, parent, steps, delay):
         "2",
         "--apps",
         *APPS,
+        *(["--return-guest-marker", *marker] if marker else []),
     ]
 
 
@@ -100,8 +106,11 @@ def limit(root, offset, target, used, free, budget):
     return None
 
 
-def verify_child(parent, meta, folder, windows):
+def verify_child(parent, meta, folder, windows, *, transfer=False):
     data = lineage(folder)
+    journal.validate_transfer(data, meta)
+    if bool(data.get("new_environment")) != transfer:
+        raise ValueError("unexpected transfer")
     if (
         data["parent"] != str(parent)
         or data["parent_hash"] != journal.fingerprint(parent / "meta.json")
@@ -195,7 +204,7 @@ def run(args):
     root.mkdir(exist_ok=True, parents=True, mode=0o700)
     with (root / "line.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        folder, parent, meta = next_block(root, source)
+        folder, parent, meta = next_block(root, source, transfer=args.transfer)
         if meta["iso"] != (state / "iso.sha256").read_text().split()[0] or (
             meta["display_awake"] != (state / "display-awake.sha256").read_text().split()[0]
         ):
@@ -224,10 +233,21 @@ def run(args):
                     proc = start_guest(iso, state)
                 steps = args.first_steps if parent == source else args.steps
                 steps = min(steps, (args.target - offset + len(APPS) - 1) // len(APPS))
-                argv = command(state, folder, parent, steps, args.delay)
+                transfer = args.transfer and parent == source
+                argv = command(
+                    state,
+                    folder,
+                    parent,
+                    steps,
+                    args.delay,
+                    transfer=transfer,
+                    marker=args.return_guest_marker,
+                )
                 journal.store(root / f"{folder.name}-command.json", argv)
                 live.run(live.argument_parser().parse_args(argv))
-                meta, counts = verify_child(parent, meta, folder, steps * len(APPS))
+                meta, counts = verify_child(
+                    parent, meta, folder, steps * len(APPS), transfer=transfer
+                )
                 with (folder / "timeline.jsonl").open("x") as stream:
                     sync = open_sync.sync(folder, stream)
                 journal.store(folder / "sync.json", sync)
@@ -270,4 +290,14 @@ if __name__ == "__main__":
     parser.add_argument("--delay", type=float, default=0.12)
     parser.add_argument("--target", type=int, default=72000, help="absolute model age in windows")
     parser.add_argument("--budget-gib", type=int, default=96)
+    parser.add_argument(
+        "--transfer",
+        action="store_true",
+        help="transfer a recovered model to the clean desktop for the first block only",
+    )
+    parser.add_argument(
+        "--return-guest-marker",
+        nargs=6,
+        metavar=("SOURCE", "INDEX", "LEFT", "TOP", "RIGHT", "BOTTOM"),
+    )
     run(parser.parse_args())

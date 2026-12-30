@@ -83,6 +83,49 @@ def rest_phases(args, independent, task):
     return set(phases)
 
 
+def guest_marker(args, old, state, iso, display_awake):
+    """Only the open schedule may replace a guest while learning continues."""
+    from . import visual_events
+
+    if (len(args.return_guest_marker) != 1 or not old or not old.get("native")
+            or not args.checkpoint or not args.rest_phase or not args.apps
+            or args.mode != "desktop-peak" or args.independent_desktop or args.task is not None
+            or args.social or args.glyph_session or args.frozen or not old["config"]["plastic"]
+            or any(old.get(k) for k in ("protocol", "document", "task", "social", "library"))
+            or not display_awake or display_awake != old.get("display_awake") or iso != old["iso"]
+            or any((state / f).exists() for f in ("explore.sha256", "classroom.sha256",
+                                                  "library.sha256", "partner.sock"))):
+        raise ValueError("guest return requires a matching ordinary Debian checkpoint and open plastic schedule")
+    directory, index, *box = args.return_guest_marker[0]
+    path = Path(directory).resolve()
+    sample = visual_events.marker("login", path, int(index), tuple(map(int, box)))
+    return sample, dict(sample.reference, directory=str(path))
+
+
+def guarded_frame(stream, camera, sample, device, folder, meta, index, action):
+    """The rejected frame is external evidence only. Keep the pending feedback intact."""
+    from . import visual_events
+
+    def marked():
+        request(stream, "screendump", filename=str(camera))
+        with Image.open(camera) as frame:
+            if frame.mode != "RGB":
+                raise ValueError("RGB camera required")
+            return visual_events.first_visible(frame, [sample]) is not None
+
+    if not marked():
+        return
+    image = journal.save_frame(folder, camera)
+    snapshot(stream, name="desktop")
+    t = now()
+    action(dict(t=t, origin="extern", type="guest-return", values=[index]))
+    meta["guest_returns"].append(dict(index=index, t=t, image=image))
+    journal.store(folder / "meta.json", meta)
+    device.move(*device.pointer, "extern", absolute=True)
+    if marked():
+        raise ValueError("login marker still visible after guest return")
+
+
 def apply(device, codes, origin, mode, delay):
     blocked = None
     if mode in ("desktop", "desktop-peak"):
@@ -290,7 +333,8 @@ def run(args):
         if not old.get("snapshot") or "completed" not in old:
             raise ValueError("resume requires a completed guest checkpoint")
     elif carry:
-        if not load_model or (args.task is None and not args.social and not args.independent_desktop):
+        if not load_model or (args.task is None and not args.social and not args.independent_desktop
+                              and not args.return_guest_marker):
             raise ValueError("a new environment needs a saved model and a task, classroom or independent desktop")
         config = dict(old["config"], visual_exposure=True) if enable_exposure else old["config"]
     else:
@@ -301,6 +345,8 @@ def run(args):
             raise ValueError("the glyph study needs a fresh two-key tap session without other tasks")
         args.task = "Explore the letter keys."
         args.checkpoint = True
+    if args.return_guest_marker and not args.apps:
+        raise ValueError("guest return requires explicit --apps")
     task, args.apps = schedule(args, old if parent else None)
     independent = args.independent_desktop or bool(parent and old.get("protocol") == "independent-desktop")
     rest = rest_phases(args, independent, task)
@@ -369,6 +415,9 @@ def run(args):
     display_awake = display_profile.read_text().split()[0] if display_profile.is_file() else None
     if parent and display_awake != old.get("display_awake"):
         raise ValueError("checkpoint belongs to another guest display profile")
+    return_sample = None
+    if args.return_guest_marker:
+        return_sample, reference = guest_marker(args, old if source else None, state, iso, display_awake)
     folder.mkdir(parents=True)
     (folder / "frames").mkdir()
     (folder / "windows").mkdir()
@@ -380,6 +429,8 @@ def run(args):
                 created=time.time(), name=args.name, snapshot="run" + sha256(str(folder).encode()).hexdigest()[:16])
     if rest:
         meta["rest_phases"] = sorted(rest)
+    if return_sample:
+        meta.update(return_marker=reference, guest_returns=[])
     if parent and old.get("document"):
         meta["document"] = old["document"]
     elif task and not parent:
@@ -456,7 +507,7 @@ def run(args):
         camera = Path(temp) / "camera.ppm"
         journal.store(folder / "header.json.gz", header)
         with session(state / "qmp.sock", timeout=DESKTOP_QMP_TIMEOUT) as stream:
-            if education or meta.get("isolated_test") or independent:
+            if education or meta.get("isolated_test") or independent or return_sample:
                 meta["guest_devices"] = classroom.check_device(stream, state, training=bool(education))
             if library is not None:
                 blocks = [device["inserted"] for device in request(stream, "query-block")
@@ -472,8 +523,8 @@ def run(args):
                 device = Device(stream, action)
                 if args.mode in ("pointer", "desktop", "desktop-peak"):
                     device.configure_pointer(old.get("pointer") if parent else None)
-                if motion_feedback and device.pointer is None:
-                    raise ValueError("blocked motion feedback requires an absolute pointer")
+                if (motion_feedback or return_sample) and device.pointer is None:
+                    raise ValueError("motion feedback or guest return requires an absolute pointer")
                 recorder = None if args.decision_frames_only else Recorder(state, folder)
                 capture = nullcontext() if recorder is None else recorder.capture()
                 index = 0
@@ -498,6 +549,8 @@ def run(args):
                             action(dict(t=now(), origin="extern", type="handover", values=[]))
                         for phase, app in enumerate(args.apps):
                             if app != "continue":
+                                if return_sample:
+                                    guarded_frame(stream, camera, return_sample, device, folder, meta, index, action)
                                 action(dict(t=now(), origin="extern", type="open", values=[app]))
                                 device.launch(app)
                             for _ in range(args.steps):
@@ -505,7 +558,10 @@ def run(args):
                                     room.half()
                                 if recorder is not None:
                                     recorder.check()
-                                request(stream, "screendump", filename=str(camera))
+                                if return_sample:
+                                    guarded_frame(stream, camera, return_sample, device, folder, meta, index, action)
+                                else:
+                                    request(stream, "screendump", filename=str(camera))
                                 t = now()
                                 if stop_samples:
                                     with Image.open(camera) as frame:
@@ -662,6 +718,9 @@ def argument_parser():
     parser.add_argument("--stop-marker", nargs=7, action="append", default=[],
                         metavar=("LABEL", "REFERENCE", "INDEX", "LEFT", "TOP", "RIGHT", "BOTTOM"),
                         help="archive the first matching camera frame and stop before sending an action")
+    parser.add_argument("--return-guest-marker", nargs=6, action="append", default=[],
+                        metavar=("DIRECTORY", "INDEX", "LEFT", "TOP", "RIGHT", "BOTTOM"),
+                        help="restore only the guest on an exact login marker during an open schedule")
     return parser
 
 

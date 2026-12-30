@@ -90,6 +90,7 @@ def read_blocks(folders):
         if pending is None and not offset:
             pending = []
         layout, expected = current, offset
+        returns = {e["index"] for e in meta.get("guest_returns", [])}
         yield header, None
         digest = sha256()
         with (folder / "journal.jsonl").open("rb") as stream:
@@ -104,6 +105,7 @@ def read_blocks(folders):
                     raise ValueError("discontinuous journal")
                 if row["phase"] != i // meta["steps"] or row["app"] != meta["apps"][row["phase"]]:
                     raise ValueError("unexpected external phase")
+                row["guest_return"] = i in returns
                 row["motor_rest"] = row["phase"] in meta.get("rest_phases", [])
                 if row["motor_rest"] and (row["app"] != "continue" or row["sent"]):
                     raise ValueError("external action during motor rest")
@@ -424,6 +426,8 @@ def report(folders):
         first = pulses.add(row, detail)
         if first is not None:
             point["sent_first_us"] = first
+        if row.get("guest_return"):
+            triples.tail.clear()
         triples.add(row, point)
         phase = phases[-1]
         phase.update(
