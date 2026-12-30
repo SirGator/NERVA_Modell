@@ -75,7 +75,10 @@ def build(seed, world, spec):
         raise ValueError("four different cues required")
     values = targets(seed, world)
     lessons = []
-    for pair in (0, 1):
+    first = spec.get("first", 0)
+    if first not in (0, 1):
+        raise ValueError("unrecognized first pair")
+    for pair in (first, 1 - first):
         for v, k in schedule(seed, turns, pair):
             cue = bank(source)[v, symbols[k]]
             lessons.append(
@@ -101,6 +104,15 @@ def validate(job, result):
         or [m["step"] for m in result["series"]] != job["at"]
     ):
         raise ValueError("inconsistent experiment")
+    if "prime" in result["settings"]:
+        for lesson, (off, early, on_time) in zip(job["lessons"], result["practice"], strict=True):
+            if not (
+                0 <= off <= 24
+                and 0 <= early <= 32
+                and 0 <= on_time <= 8
+                and early + on_time <= 8 + off
+            ):
+                raise ValueError("unexpected practice response")
     for record in result["series"]:
         if len(record["responses"]) != len(job["probes"]):
             raise ValueError("different panel size")
@@ -135,8 +147,9 @@ def check_family(seed, spec, records):
             raise ValueError("different inputs, mapping or schedule")
         validate(job, row["response"])
         rows.append(row["response"]["series"])
+    future = 1 << (1 - spec.get("first", 0))
     for w in WORLDS:
-        if rows[w][0] != rows[0][0] or rows[w][1] != rows[w ^ 2][1]:
+        if rows[w][0] != rows[0][0] or rows[w][1] != rows[w ^ future][1]:
             raise ValueError("effect before the associated lesson")
         if sorted(spec.get("frozen", [])) == [0, 1]:
             for stage in rows[w]:

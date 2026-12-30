@@ -5,7 +5,7 @@ from argparse import ArgumentParser
 from pathlib import Path
 
 from .scores import overview
-from .trials import assemble, collect, read, verify, write
+from .trials import NETWORK, assemble, collect, read, verify, write
 
 SEEDS = list(range(29002, 29010))
 
@@ -41,8 +41,8 @@ def variants():
     return result
 
 
-if __name__ == "__main__":
-    parser = ArgumentParser(description=__doc__)
+def series(description, seeds, cases, revision):
+    parser = ArgumentParser(description=description)
     parser.add_argument("--binary", type=Path)
     parser.add_argument("--folder", type=Path)
     parser.add_argument("--jobs", type=int, default=3)
@@ -51,10 +51,14 @@ if __name__ == "__main__":
     if bool(args.binary) != bool(args.folder):
         parser.error("supply both binary and cache directory")
     if args.binary:
-        cost = collect(args.binary, args.folder, SEEDS, variants(), args.jobs)
+        cost = collect(args.binary, args.folder, seeds, cases, args.jobs, revision=revision)
         print(json.dumps(cost), flush=True)
-        write(args.archive, assemble(args.folder, SEEDS, variants()))
+        write(args.archive, assemble(args.folder, seeds, cases, revision=revision))
     data = read(args.archive)
-    verify(data, SEEDS, variants())
+    verify(data, seeds, cases, revision=revision)
     for row in overview(data):
-        print(json.dumps(row))
+        print(json.dumps(row), flush=True)
+
+
+if __name__ == "__main__":
+    series(__doc__, SEEDS, variants(), NETWORK)

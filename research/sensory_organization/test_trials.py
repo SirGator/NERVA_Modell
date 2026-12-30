@@ -5,6 +5,13 @@ from .trials import WORLDS, build, targets
 
 
 class LearningTrials(TestCase):
+    def test_reverse_preserves_assignments_and_within_block_order(self):
+        for world in WORLDS:
+            x = build(29011, world, {"settings": {}})
+            y = build(29011, world, {"settings": {}, "first": 1})
+            self.assertEqual(x["probes"], y["probes"])
+            self.assertEqual(x["lessons"], y["lessons"][36:] + y["lessons"][:36])
+
     def test_only_consequences_differ(self):
         jobs = [build(29002, w, {"settings": {}}) for w in WORLDS]
         for w, job in enumerate(jobs):
@@ -35,8 +42,8 @@ class LearningTrials(TestCase):
             guessed = [answer(i) for i in targets(29001, 0)] * 6
             rows.append([{"responses": x} for x in (guessed, correct, guessed)])
         result = summarize(rows, 29001)
-        self.assertEqual((result["AB"]["a"], result["AB"]["a_both"]), (0.5, 0))
-        self.assertEqual(result["A"]["full"], 1)
+        self.assertEqual((result["end"]["a"], result["end"]["a_both"]), (0.5, 0))
+        self.assertEqual(result["first"]["full"], 1)
         self.assertEqual(result["retain_switches"]["lost"], 12)
         self.assertEqual(result["retain_items"]["kept"], 12)
         self.assertIsNone(transition({4: False}, {4: True})["rate"])

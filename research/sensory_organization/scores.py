@@ -48,13 +48,16 @@ def facts(candidate, labels, subset):
     return result
 
 
-def summarize(rows, seed, *, until=64000, views=TRAIN + NOVEL, subset=NOVEL, indices=(0, 1, 2)):
+def summarize(
+    rows, seed, *, first=0, until=64000, views=TRAIN + NOVEL, subset=NOVEL, indices=(0, 1, 2)
+):
+    """Pair a/b always identifies the images, regardless of lesson order."""
     labels = [targets(seed, w) for w in WORLDS]
     if len(rows) != 4 or len(indices) != 3 or not subset or not set(subset) <= set(views):
         raise ValueError("incomplete panel")
     seen = []
     out = {}
-    for stage, index in zip(("start", "A", "AB"), indices, strict=True):
+    for stage, index in zip(("start", "first", "end"), indices, strict=True):
         candidates = {
             (w, v, i): choice(rows[w][index]["responses"][4 * j + i], until)
             for w in WORLDS
@@ -79,19 +82,21 @@ def summarize(rows, seed, *, until=64000, views=TRAIN + NOVEL, subset=NOVEL, ind
         )
         out[stage] = measures
     for k in ("items", "switches"):
-        out["retain_" + k] = transition(seen[1]["a"][k], seen[2]["a"][k])
+        key = ("a", "b")[first]
+        out["retain_" + k] = transition(seen[1][key][k], seen[2][key][k])
     return out
 
 
 def evaluate(record, **kwargs):
     d = record["description"]
     rows = check_family(d["seed"], d["spec"], record["records"])
-    return summarize(rows, d["seed"], **kwargs)
+    return summarize(rows, d["seed"], first=d["spec"].get("first", 0), **kwargs)
 
 
 def overview(trials):
     for name in dict.fromkeys(t["description"]["name"] for t in trials):
         sample = [t for t in trials if t["description"]["name"] == name]
+        first = ("a_both", "b_both")[sample[0]["description"]["spec"].get("first", 0)]
         stages = [evaluate(r) for r in sample]
         known = [evaluate(r, subset=TRAIN) for r in sample]
 
@@ -101,16 +106,16 @@ def overview(trials):
         yield {
             "name": name,
             "n": len(sample),
-            "known": avg("A", "a_both", known),
-            "known_end": (avg("AB", "a_both", known) + avg("AB", "b_both", known)) / 2,
+            "known": avg("first", first, known),
+            "known_end": (avg("end", "a_both", known) + avg("end", "b_both", known)) / 2,
             "start": avg("start", "a_both"),
-            "early": avg("A", "a_both"),
-            "a": avg("AB", "a_both"),
-            "b": avg("AB", "b_both"),
-            "accuracy": (avg("AB", "a") + avg("AB", "b")) / 2,
-            "end": (avg("AB", "a_both") + avg("AB", "b_both")) / 2,
-            "silent": avg("AB", "silent"),
-            "tie": avg("AB", "tie"),
-            "complete": avg("AB", "complete"),
-            "full": avg("AB", "full"),
+            "early": avg("first", first),
+            "a": avg("end", "a_both"),
+            "b": avg("end", "b_both"),
+            "accuracy": (avg("end", "a") + avg("end", "b")) / 2,
+            "end": (avg("end", "a_both") + avg("end", "b_both")) / 2,
+            "silent": avg("end", "silent"),
+            "tie": avg("end", "tie"),
+            "complete": avg("end", "complete"),
+            "full": avg("end", "full"),
         }
