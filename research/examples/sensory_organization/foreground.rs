@@ -15,6 +15,7 @@ use crate::{
 };
 use nerva::{
     core::{NeuronId, SimTime, SynapseId},
+    primitives::Weight,
     runtime::ObservationEvent,
 };
 use serde::{Deserialize, Serialize};
@@ -44,6 +45,14 @@ struct Onset {
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
+struct Spread {
+    strength: f32,
+    probe: f32,
+    delay: u64,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 struct Settings {
     /// Affinity for the prediction at the same position.
     direct: f32,
@@ -56,6 +65,8 @@ struct Settings {
     feedback: Return,
     #[serde(skip_serializing_if = "Option::is_none")]
     onset: Option<Onset>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    spread: Option<Spread>,
 }
 
 #[derive(Deserialize)]
@@ -73,6 +84,7 @@ struct Field {
     height: usize,
     pixels: Vec<usize>,
     offsets: BTreeMap<usize, usize>,
+    edge: BTreeSet<usize>,
 }
 
 fn neighbors(a: usize, w: usize, h: usize) -> impl Iterator<Item = usize> {
@@ -101,11 +113,19 @@ impl Field {
             || !(0.0..=1.0).contains(&job.settings.rate)
             || !(1..=255).contains(&job.settings.threshold)
             || job.settings.onset.as_ref().is_some_and(|c| c.minimum == 0)
+            || job.settings.spread.as_ref().is_some_and(|s| {
+                !(0.0..=0.06).contains(&s.strength)
+                    || !(0.0..=0.06).contains(&s.probe)
+                    || !(10..=1200).contains(&s.delay)
+                    || job.settings.neighbor != 0.
+                    || job.settings.onset.is_none()
+                    || !(0.5..=0.8).contains(&job.settings.direct)
+            })
         {
             return Err("invalid contrast study".into());
         }
-        // Sparse allocation of the full plane. Predictions can travel one
-        // neighbor step only. Empty sites beyond that halo have zero output.
+        // For one step a single halo suffices. For recurrent propagation
+        // additionally verify that no spike could reach any omitted cell.
         let mut active = BTreeSet::new();
         for row in job.exposure.iter().chain(&job.tests) {
             let mut ids = BTreeSet::new();
@@ -125,6 +145,20 @@ impl Field {
             field.extend(neighbors(p, width, height));
         }
         let pixels: Vec<_> = field.into_iter().collect();
+        let edge = if job.settings.spread.is_some() {
+            let present: BTreeSet<_> = pixels.iter().copied().collect();
+            pixels
+                .iter()
+                .enumerate()
+                .filter_map(|(i, &pixel)| {
+                    neighbors(pixel, width, height)
+                        .any(|p| !present.contains(&p))
+                        .then_some(i)
+                })
+                .collect()
+        } else {
+            BTreeSet::new()
+        };
         let offsets = pixels
             .iter()
             .enumerate()
@@ -135,6 +169,7 @@ impl Field {
             height,
             pixels,
             offsets,
+            edge,
         })
     }
 
@@ -142,7 +177,13 @@ impl Field {
         let mut plane = vec![0_i16; self.width * self.height];
         let mut signal = Vec::new();
         for &(cell, t) in events {
-            if cell < FIRST || cell >= self.signed_inputs() || (cell - FIRST) % BANK < RESIDUAL {
+            if cell < FIRST || cell >= self.signed_inputs() {
+                continue;
+            }
+            if (cell - FIRST) % BANK < 2 && self.edge.contains(&((cell - FIRST) / BANK)) {
+                return Err("predictor spike reaches the edge of the sparse field".into());
+            }
+            if (cell - FIRST) % BANK < RESIDUAL {
                 continue;
             }
             if t != IMAGE {
@@ -238,6 +279,43 @@ fn present(
     Ok(json!({"spikes":spikes,"changes":changes,"signal":signal,"cue":cue}))
 }
 
+fn test_contacts(sim: &mut Brain, field: &Field, spread: &Spread) -> Result<usize> {
+    if sim.pending_event_count() != 0 {
+        return Err("late pre-exposure activity".into());
+    }
+    let predictor = |id: NeuronId| {
+        let i = id.0 as usize;
+        (FIRST..field.signed_inputs()).contains(&i) && (i - FIRST) % BANK < 2
+    };
+    let mut replacements = Vec::new();
+    let target = Weight::new(spread.probe)?;
+    for i in 0..sim.network().synapse_count() {
+        let id = SynapseId(i as u64);
+        let edge = sim
+            .network()
+            .synapse(id)
+            .ok_or("missing recurrent contact")?;
+        if predictor(edge.pre()) && predictor(edge.post()) {
+            if edge.weight().get() != spread.strength
+                || edge.is_plastic()
+                || edge.delay_us() != spread.delay
+            {
+                return Err("unintended recurrent learning".into());
+            }
+            replacements.push((id, target));
+        }
+    }
+    if !replacements.is_empty() {
+        sim.set_synapse_weights(&replacements)?;
+    }
+    for &(id, w) in &replacements {
+        if sim.network().synapse(id).is_none_or(|s| s.weight() != w) {
+            return Err("incomplete recurrent intervention".into());
+        }
+    }
+    Ok(replacements.len())
+}
+
 pub(super) fn run(study: Study) -> Result<Value> {
     let field = Field::new(&study)?;
     let mut sim = graph::build(&field, &study.settings)?;
@@ -246,6 +324,12 @@ pub(super) fn run(study: Study) -> Result<Value> {
         exposure.push(present(&mut sim, &field, p, i, &study.settings, true)?);
     }
     sim.freeze_learning();
+    let changed = study
+        .settings
+        .spread
+        .as_ref()
+        .map(|s| test_contacts(&mut sim, &field, s))
+        .transpose()?;
     let mut weights = Vec::new();
     for j in 0..2 * field.pixels.len() {
         weights.push(
@@ -268,8 +352,10 @@ pub(super) fn run(study: Study) -> Result<Value> {
             false,
         )?);
     }
-    Ok(
-        json!({"settings":study.settings,"pixels":field.pixels,"cells":sim.network().neuron_count(),
-        "contacts":sim.network().synapse_count(),"weights":weights,"exposure":exposure,"tests":tests}),
-    )
+    let mut out = json!({"settings":study.settings,"pixels":field.pixels,"cells":sim.network().neuron_count(),
+        "contacts":sim.network().synapse_count(),"weights":weights,"exposure":exposure,"tests":tests});
+    if let Some(n) = changed {
+        out["recurrent_contacts"] = json!(n);
+    }
+    Ok(out)
 }

@@ -69,8 +69,29 @@ pub(super) fn build(field: &Field, cfg: &Settings) -> Result<Brain> {
     for (&pixel, &base) in &field.offsets {
         for sign in 0..2 {
             let pair = base + 2 + 2 * sign;
+            if let Some(spread) = &cfg.spread {
+                for p in neighbors(pixel, field.width, field.height) {
+                    if let Some(&next) = field.offsets.get(&p) {
+                        connect(
+                            &mut net,
+                            next + sign,
+                            base + sign,
+                            spread.strength,
+                            spread.delay,
+                            false,
+                        )?;
+                    }
+                }
+            }
             for dst in [pair, pair + 1] {
-                connect(&mut net, base + sign, dst, cfg.direct, 100, false)?;
+                if cfg.spread.is_some() {
+                    // Weak early predictions need the common pulse at 201 us.
+                    // This keeps the readout time equal across recurrent hops.
+                    connect(&mut net, base + sign, dst, cfg.direct, 10, false)?;
+                    connect(&mut net, 0, dst, 0.64, 180, false)?;
+                } else {
+                    connect(&mut net, base + sign, dst, cfg.direct, 100, false)?;
+                }
                 for p in neighbors(pixel, field.width, field.height) {
                     if let Some(&next) = field.offsets.get(&p) {
                         connect(&mut net, next + sign, dst, cfg.neighbor, 100, false)?;
@@ -101,9 +122,9 @@ pub(super) fn build(field: &Field, cfg: &Settings) -> Result<Brain> {
                 100,
                 false,
             )?;
-            // Predictions recruited by the image itself arrive only at 501 us.
-            // Close the response window at 401 us with a common inhibitory spike.
-            connect(&mut net, 1, base + RESIDUAL + sign, 3., 400, false)?;
+            // Close the response window before any late predictions arrive.
+            let stop = if cfg.spread.is_some() { 301 } else { 400 };
+            connect(&mut net, 1, base + RESIDUAL + sign, 3., stop, false)?;
         }
     }
     let learn = LearningConfig {

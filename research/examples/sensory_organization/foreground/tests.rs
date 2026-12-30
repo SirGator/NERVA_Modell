@@ -140,6 +140,43 @@ fn onset_detectors_require_each_polarity_and_keep_the_same_arrival_time() -> Res
 }
 
 #[test]
+fn four_neighbors_can_be_used_during_practice_or_only_in_a_frozen_probe() -> Result<()> {
+    let study = |a: f32, b: f32, delay: u64| -> Result<Value> {
+        let exposure = json!([
+            [1, [255, 255, 255]],
+            [5, [255, 255, 255]],
+            [7, [255, 255, 255]],
+            [11, [255, 255, 255]],
+            [4, [-255, -255, -255]]
+        ]);
+        let mut complete = exposure.clone();
+        complete
+            .as_array_mut()
+            .unwrap()
+            .push(json!([6, [255, 255, 255]]));
+        let item = json!({"width":5,"height":3,
+            "settings":{"rate":0.3,"threshold":48,"onset":{"minimum":1,"both":true},
+                        "spread":{"strength":a,"probe":b,"delay":delay},
+                        "direct":0.7,"neighbor":0.0,"feedback":"subtract"},
+            "exposure":[exposure],"tests":[complete]});
+        run(serde_json::from_value(item)?)
+    };
+    let off = study(0., 0., 30)?;
+    let recall = study(0., 0.049, 30)?;
+    let learned = study(0.049, 0., 30)?;
+    let late = study(0.049, 0.049, 1200)?;
+    assert_eq!(off["weights"], recall["weights"]);
+    assert_eq!(off["exposure"], recall["exposure"]);
+    assert_eq!(off["weights"], late["weights"]);
+    assert_ne!(off["weights"], learned["weights"]);
+    assert_eq!(off["tests"][0]["signal"], json!([7]));
+    assert_eq!(recall["tests"][0]["signal"], json!([]));
+    assert_eq!(learned["tests"][0]["signal"], json!([]));
+    assert_eq!(late["tests"][0]["signal"], json!([7]));
+    Ok(())
+}
+
+#[test]
 fn reject_invalid_signed_pixel_data() -> Result<()> {
     for image in [
         json!([[15, [9, 8, 7]]]),
