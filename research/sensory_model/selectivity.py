@@ -61,8 +61,9 @@ def panel():
     return tuple(product(NOVEL, permutations(SIGNS + "-", 2), BITS))
 
 
-def request(seed, world, spec):
-    eye = bank("still")
+def request(seed, world, spec, *, eye=None):
+    if eye is None:
+        eye = bank("still")
     taught = letters(seed, spec)
     ports = targets(seed, 0)
     rng = random.Random(f"selection/{seed}")
@@ -98,11 +99,11 @@ def request(seed, world, spec):
     return job
 
 
-def check(seed, spec, records):
+def check(seed, spec, records, *, eye=None):
     outputs = []
     prev = None
     for w, r in zip(BITS, records, strict=True):
-        job = request(seed, w, spec)
+        job = request(seed, w, spec, eye=eye)
         if digest(job) != r["request"]:
             raise ValueError("changed visual exercises")
         verify_limits(job, r["response"])
@@ -120,11 +121,12 @@ def capture(binary, seed, spec):
     return records
 
 
-def measure(seed, spec, outputs):
+def measure(seed, spec, outputs, *, eye=None):
     rule = spec["program"][-1]
     taught = letters(seed, spec)
     ports = dict(zip(taught, targets(seed, 3 if rule == "M" else 0), strict=True))
-    eye = bank("still")
+    if eye is None:
+        eye = bank("still")
     rates = defaultdict(list)
     known = defaultdict(list)
     grouped = defaultdict(list)

@@ -137,7 +137,7 @@ class Replay:
             raise ValueError("use the spatial replay for graphs with alignment")
         return copies == 201
 
-    def frame(self, raw, log, learning):
+    def frame(self, raw, log, learning, *, electrodes=compact):
         x = np.zeros(self.n)
         for p, rgb in raw:
             x[self.idx[p]] = sum(rgb) / 3
@@ -193,7 +193,7 @@ class Replay:
             (self.ids[i] + 1) * (1 if delta[i] > 0 else -1)
             for i in np.flatnonzero(abs(delta) >= 48)
         ]
-        if signal != log["signal"] or compact(signal, 1280) != log["cue"]:
+        if signal != log["signal"] or electrodes(signal, 1280) != log["cue"]:
             raise ValueError("invalid residual field or electrode")
         self.counts.update({"spikes": int(np.count_nonzero(cell)), "updates": len(ok), "frames": 1})
 

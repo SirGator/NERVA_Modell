@@ -23,8 +23,9 @@ SYMBOLS = "imcxhry"
 VIEWS = ("zoom2", "joint", "bold")
 
 
-def classroom(output, program, ports, world):
-    bank = pictures()
+def classroom(output, program, ports, world, bank=None):
+    if bank is None:
+        bank = pictures()
     if len(output["training"]) != 48 * len(program):
         raise ValueError("different duration")
     for j, rule in enumerate(program):
@@ -47,7 +48,7 @@ def classroom(output, program, ports, world):
             raise ValueError("different exposure or motor supervision")
 
 
-def assess(row, counts, rotation=None):
+def assess(row, counts, rotation=None, *, signals=None):
     info = row["description"]
     spec = info["spec"]
     seed = info["seed"]
@@ -57,7 +58,8 @@ def assess(row, counts, rotation=None):
         SYMBOLS[:4] if rotation is None else list(combinations(SYMBOLS, 4))[(seed - rotation) % 35]
     )
     ports = dict(zip(keys, values, strict=True))
-    signals = pictures()
+    if signals is None:
+        signals = pictures()
     queries = {signals[v, q]: (v, int(q == "g")) for v in VIEWS for q in "wg"}
     lookup = {v: {signals[v, t]: t for t in SYMBOLS + "-"} for v in VIEWS}
     outcomes = defaultdict(list)
@@ -69,7 +71,7 @@ def assess(row, counts, rotation=None):
             "retrieval", {}
         ).get("caps"):
             raise ValueError("unplanned circuit")
-        classroom(z, spec["program"], ports, w)
+        classroom(z, spec["program"], ports, w, bank=signals)
         counts.update(verify(z))
         counts["runs"] += 1
         seen = set()
