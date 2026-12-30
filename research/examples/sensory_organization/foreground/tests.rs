@@ -107,6 +107,39 @@ fn direct_receptors_keep_the_48_level_boundary_and_signed_zero_address() -> Resu
 }
 
 #[test]
+fn onset_detectors_require_each_polarity_and_keep_the_same_arrival_time() -> Result<()> {
+    let mut job = sample(false);
+    let one = json!([
+        [0, [255, 255, 255]],
+        [1, [255, 255, 255]],
+        [3, [-255, -255, -255]]
+    ]);
+    let two = json!([
+        [0, [255, 255, 255]],
+        [1, [255, 255, 255]],
+        [3, [-255, -255, -255]],
+        [4, [-255, -255, -255]]
+    ]);
+    job["exposure"] = json!([two]);
+    job["tests"] = json!([one, two, []]);
+    let before = run(serde_json::from_value(job.clone())?)?;
+    job["settings"]["onset"] = json!({"minimum":2,"both":true});
+    let after = run(serde_json::from_value(job.clone())?)?;
+    assert_eq!(before["weights"], after["weights"]);
+    assert_eq!(after["tests"][0]["signal"], json!([1, 2, -4]));
+    assert_eq!(after["tests"][1]["signal"], json!([]));
+    assert_eq!(after["tests"][2]["spikes"], json!([]));
+    let spikes = after["tests"][1]["spikes"].as_array().unwrap();
+    assert!(spikes.contains(&json!([0, 21])) && spikes.contains(&json!([2, 101])));
+    job["settings"]["onset"]["both"] = json!(false);
+    let either = run(serde_json::from_value(job.clone())?)?;
+    assert_eq!(either["tests"][0]["signal"], before["tests"][0]["signal"]);
+    job["settings"]["onset"]["minimum"] = json!(0);
+    assert!(run(serde_json::from_value(job)?).is_err());
+    Ok(())
+}
+
+#[test]
 fn reject_invalid_signed_pixel_data() -> Result<()> {
     for image in [
         json!([[15, [9, 8, 7]]]),

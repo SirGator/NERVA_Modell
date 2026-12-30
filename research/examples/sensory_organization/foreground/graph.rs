@@ -9,9 +9,14 @@ use nerva::{
 
 pub(super) fn build(field: &Field, cfg: &Settings) -> Result<Brain> {
     let mut net = Network::new();
-    for i in 0..FIRST + field.pixels.len() * BANK {
-        let (p, threshold, negative) = if i < FIRST {
-            (0, 1.0, i == 1)
+    let tail = field.signed_inputs();
+    for i in 0..tail + 2 * usize::from(cfg.onset.is_some()) {
+        let (p, threshold, negative) = if i >= tail {
+            let gate = cfg.onset.as_ref().ok_or("missing onset threshold")?;
+            (0, f32::from(gate.minimum) - 0.5, false)
+        } else if i < FIRST {
+            let either = i == 0 && cfg.onset.as_ref().is_some_and(|c| !c.both);
+            (0, if either { 0.5 } else { 1. }, i == 1)
         } else {
             let k = (i - FIRST) % BANK;
             let threshold = match k {
@@ -53,8 +58,13 @@ pub(super) fn build(field: &Field, cfg: &Settings) -> Result<Brain> {
     // these two contacts per pixel can learn from the temporal pairing.
     for &base in field.offsets.values() {
         for j in 0..2 {
-            connect(&mut net, 0, base + j, 0.0001, 100, cfg.rate > 0.)?;
+            let delay = if cfg.onset.is_some() { 80 } else { 100 };
+            connect(&mut net, 0, base + j, 0.0001, delay, cfg.rate > 0.)?;
         }
+    }
+    if cfg.onset.is_some() {
+        connect(&mut net, tail, 0, 0.6, 20, false)?;
+        connect(&mut net, tail + 1, 0, 0.6, 20, false)?;
     }
     for (&pixel, &base) in &field.offsets {
         for sign in 0..2 {

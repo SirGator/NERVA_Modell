@@ -37,6 +37,13 @@ enum Return {
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
+struct Onset {
+    minimum: u16,
+    both: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 struct Settings {
     /// Affinity for the prediction at the same position.
     direct: f32,
@@ -47,6 +54,8 @@ struct Settings {
     /// Initial coincidence potentiation. No learning at zero.
     rate: f32,
     feedback: Return,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    onset: Option<Onset>,
 }
 
 #[derive(Deserialize)]
@@ -77,6 +86,10 @@ fn neighbors(a: usize, w: usize, h: usize) -> impl Iterator<Item = usize> {
 }
 
 impl Field {
+    fn signed_inputs(&self) -> usize {
+        FIRST + self.pixels.len() * BANK
+    }
+
     fn new(job: &Study) -> Result<Self> {
         let (width, height) = (job.width, job.height);
         let area = width.checked_mul(height).ok_or("oversized plane")?;
@@ -87,6 +100,7 @@ impl Field {
             || !(0.0..=1.0).contains(&job.settings.neighbor)
             || !(0.0..=1.0).contains(&job.settings.rate)
             || !(1..=255).contains(&job.settings.threshold)
+            || job.settings.onset.as_ref().is_some_and(|c| c.minimum == 0)
         {
             return Err("invalid contrast study".into());
         }
@@ -128,7 +142,7 @@ impl Field {
         let mut plane = vec![0_i16; self.width * self.height];
         let mut signal = Vec::new();
         for &(cell, t) in events {
-            if cell < FIRST || (cell - FIRST) % BANK < RESIDUAL {
+            if cell < FIRST || cell >= self.signed_inputs() || (cell - FIRST) % BANK < RESIDUAL {
                 continue;
             }
             if t != IMAGE {
@@ -171,7 +185,7 @@ fn present(
         return Err("previous pulse not settled".into());
     }
     if !frame.is_empty() {
-        for neuron in 0..2 {
+        for neuron in u64::from(cfg.onset.is_some())..2 {
             sim.schedule_external_input(SimTime(t + 1), NeuronId(neuron), 1.6)?;
         }
     }
@@ -180,6 +194,12 @@ fn present(
         let raw = i32::from(rgb[0]) + i32::from(rgb[1]) + i32::from(rgb[2]);
         // Both training and testing receive exactly the same raw input paths.
         if raw.unsigned_abs() >= u32::from(cfg.threshold) * 3 {
+            if cfg.onset.is_some() {
+                // Each pixel contributes one event. The two onset receptors
+                // integrate these pulses without a frame-level decision.
+                let id = field.signed_inputs() + usize::from(raw < 0);
+                sim.schedule_external_input(SimTime(t + 1), NeuronId(id as u64), 1.)?;
+            }
             let cell = start + usize::from(raw < 0);
             sim.schedule_external_input(SimTime(t + IMAGE), NeuronId(cell as u64), 1.6)?;
         }
