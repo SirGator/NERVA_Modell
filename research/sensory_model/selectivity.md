@@ -67,8 +67,9 @@ verwenden 99.999 Ziehungen ganzer Starts. Das Nullintervall
 entsteht durch die identischen Anteile auf allen betrachteten
 Starts. Es lässt offen, wie gut sich die Einstellung auf andere
 Zeichen oder Bilder überträgt. Der [Versuch mit allen 35
-Zeichengruppen](selectivity_rotation.py) prüft den Wechsel
-zwischen geübten und ungeübten Rollen.
+Zeichengruppen](roles.md) zeigt eine andere Rangfolge.
+Im Mittel über die wechselnden Rollen erreichen höhere
+Schwellen 87,33 %, die Ausgangsgrenze 83,22 %.
 
 ## Nachrechnung
 

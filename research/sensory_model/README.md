@@ -21,6 +21,9 @@ Diese Versuchsvariante soll bei Zeichen ohne geübte Bewegung
 still bleiben. In der [Prüfung auf 24 Starts](selectivity.md)
 gelingt das für acht von neun Kombinationen aus Zeichen und Ansicht.
 Bei y in der Ansicht `joint` reagiert das Netz weiterhin.
+Beim [Wechsel aller 35 Gruppen geübter Zeichen](roles.md) erzielt
+die Ausgangsgrenze im Mittel beider Rollen 83,22 %. Einfach
+erhöhte Schwellen erreichen dort 87,33 %.
 
 Mit `--buffered` erhält die Schaltung zum Weiterlernen eine
 [zusätzliche Zeitregion](pacing.md). Auf 24 neuen Starts
