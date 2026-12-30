@@ -49,6 +49,51 @@ derselben Bilder liefern keine neuen unabhängigen Bilder. Diese
 Untersuchung verwendet die Offline-Archive ohne Zugriff auf den
 laufenden Desktop.
 
+## Native Schaltung
+
+Der [Rust-Versuch](../examples/sensory_organization/main.rs) benutzt
+eine gemeinsame Ereigniswarteschlange und die vorhandene lokale
+Paarplastizität `PairStdp`. Alle Varianten besitzen 640 Zellen und
+11.520 Kontakte.
+
+| Bereich | Zellen | Verschaltung |
+|---|---:|---|
+| Bildeingang | 128 | Jede Elektrode erreicht 30 verschiedene innere Zellen |
+| Inneres Netz | 480 | Je acht Bildeingänge und zwölf innere Eingänge. Jede innere Zelle hat zwölf innere Ausgänge. |
+| Vier motorische Gruppen | 32 | Pro Gruppe acht Zellen mit jeweils 60 Eingängen, darunter zwölf hemmende |
+
+Der [Generator](../examples/sensory_organization/layout.rs) erlaubt
+1, 2, 3, 4, 6, 8 oder 16 gleich große Teile. Ausgetauscht werden
+Quellen innerer Kontakte. Je Ziel und Kontaktplatz bleibt das
+Vorzeichen fest. 96 innere Zellen sind hemmend. Der Bildeingang
+und die motorischen Gruppen behalten bei gleichem Start genau
+dieselben Anschlüsse. Die motorischen Zellen besitzen keine
+Rückleitung. Sie können daher die eingehenden Wege aus mehreren
+Hemisphären zusammenführen, aber keine Reize zwischen ihnen
+zurückgeben. Auch bei null Brücken kann ein Bild mehrere Teile
+gleichzeitig anregen.
+
+Bei 120, 240 oder 480 Zellen je Teil sind zusätzlich sechs Felder
+möglich. Geprüft werden gerichtete Gruppen, Nachbarschichten, ein
+Dreierzyklus mit zwei Feldern je Stufe, Randgruppen mit zwei
+gemeinsamen inneren Feldern und Auffächerung mit Rückweg. Ein
+Wechsel in nur einem Teil erhält die übrigen Teile und alle
+Brücken. Die Schaltung legt keine Zuständigkeit für ein Zeichen fest.
+
+Während der Übung folgt einem Bild eine äußere Anregung einer
+motorischen Gruppe. In der Prüfung gibt es nur das Bild. Jede Probe
+beginnt auf einer eigenen unveränderten Kopie mit ausgeschaltetem
+Lernen. Der Bericht hält die Zeit des ersten Spikes jeder der 32
+motorischen Zellen fest. Eine Null kennzeichnet das Ausbleiben eines
+Spikes. Die Modellzeit folgt Fenstern von je 64 ms. Die Zeit des
+letzten Ereignisses kann deutlich davor liegen. Ein kurzer
+Funktionstest deckte diese Verwechslung auf. Seit der Korrektur
+prüft der Versuch bei jedem Bild die Zahl der abgefeuerten
+Elektroden, Mehrfachspikes und den Abschluss aller Ereignisse.
+
+Diese Messung betrifft die neuronale Antwort auf einen Reiz.
+Die motorischen Gruppen sind an keine reale Tastatur angeschlossen.
+
 ## Nachrechnen
 
 Alle Aufrufe erfolgen aus `NERVA_Modell/research`.
@@ -56,6 +101,9 @@ Alle Aufrufe erfolgen aus `NERVA_Modell/research`.
 ~~~sh
 python3 -B -m sensory_organization.inputs --check sensory_organization/results/inputs.json
 python3 -B -m unittest sensory_organization.test_inputs
+cargo test --locked --offline --release --example sensory_organization
+cargo build --locked --offline --release --example sensory_organization
+echo '{"seed":29001,"layout":{"parts":4,"bridges":3},"inspect":true}' | target/release/examples/sensory_organization
 ~~~
 
 [arch]: https://github.com/SirGator/NERVA/blob/e222342894f480a58a395eafdf49954e16548f5a/docs/architecture-research-goal.md

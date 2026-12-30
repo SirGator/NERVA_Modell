@@ -1,0 +1,120 @@
+//! Offline comparison of learned visual associations in one native NERVA graph.
+mod engine;
+mod layout;
+#[cfg(test)]
+mod tests;
+
+use engine::{Settings, build, changes, drive, weights};
+use layout::*;
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::io::{self, BufRead, Write};
+
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Lesson {
+    cue: Vec<usize>,
+    effect: usize,
+    #[serde(default)]
+    frozen: bool,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Probe {
+    cue: Vec<usize>,
+    #[serde(default)]
+    stagger: u64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Job {
+    seed: u64,
+    layout: Layout,
+    #[serde(default)]
+    settings: Settings,
+    #[serde(default)]
+    lessons: Vec<Lesson>,
+    #[serde(default)]
+    probes: Vec<Probe>,
+    #[serde(default)]
+    at: Vec<usize>,
+    #[serde(default)]
+    inspect: bool,
+}
+
+fn run(job: Job) -> Result<Value> {
+    let rows = recurrent(job.seed, &job.layout)?;
+    let mut result = json!({"seed":job.seed,"layout":job.layout,"settings":job.settings,
+                          "cells":CELLS,"contacts":CONTACTS});
+    if job.inspect {
+        result["internal"] = json!(rows);
+        result["afferents"] = json!(eyes(job.seed));
+        result["motor_inputs"] = json!(
+            motors(job.seed)
+                .iter()
+                .map(|r| r.to_vec())
+                .collect::<Vec<_>>()
+        );
+    }
+    if job.at.is_empty() && job.inspect && job.lessons.is_empty() && job.probes.is_empty() {
+        return Ok(result);
+    }
+    if job.at.is_empty()
+        || job.at.windows(2).any(|p| p[0] >= p[1])
+        || job.at.last() != Some(&job.lessons.len())
+        || job.probes.is_empty()
+    {
+        return Err("unmatched learning schedule or empty probes".into());
+    }
+    let mut sim = build(job.seed, &rows, &job.settings)?;
+    let initial = weights(&sim);
+    let mut records = Vec::new();
+    for step in 0..=job.lessons.len() {
+        if job.at.contains(&step) {
+            let mut tests = Vec::new();
+            for probe in &job.probes {
+                let mut copy = sim.diagnostic_fork()?;
+                copy.freeze_learning();
+                tests.push(drive(
+                    &mut copy,
+                    step,
+                    &probe.cue,
+                    None,
+                    0,
+                    job.layout.parts,
+                    probe.stagger,
+                )?);
+            }
+            records.push(json!({"step":step,"responses":tests,"change":changes(&initial,&sim)}));
+        }
+        if let Some(item) = job.lessons.get(step) {
+            sim.set_learning_enabled(!item.frozen);
+            drive(
+                &mut sim,
+                step,
+                &item.cue,
+                Some(item.effect),
+                job.settings.interval,
+                job.layout.parts,
+                0,
+            )?;
+        }
+    }
+    result["series"] = json!(records);
+    Ok(result)
+}
+
+fn main() -> Result<()> {
+    let mut stdout = io::BufWriter::new(io::stdout().lock());
+    for line in io::stdin().lock().lines() {
+        let value = run(serde_json::from_str(&line?)?)?;
+        serde_json::to_writer(&mut stdout, &value)?;
+        writeln!(stdout)?;
+        stdout.flush()?;
+    }
+    Ok(())
+}

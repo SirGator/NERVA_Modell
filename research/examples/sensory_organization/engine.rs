@@ -1,0 +1,295 @@
+//! A single graph and a single event queue for all parts of the circuit.
+use crate::{Result, layout::*};
+use nerva::{
+    config::{LearningConfig, NeuronConfig, RuntimeConfig},
+    core::{Network, Neuron, NeuronId, Polarity, SimTime, Synapse, SynapseId},
+    framework::GraphBuilder,
+    learning::PairStdp,
+    math::Position3D,
+    primitives::Weight,
+    runtime::{ObservationEvent, Simulation},
+};
+use serde::{Deserialize, Serialize};
+
+pub type Brain = Simulation<PairStdp>;
+pub const WINDOW: u64 = 64000;
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Settings {
+    pub eye: f32,
+    pub horizontal: f32,
+    pub motor: f32,
+    pub rate: f32,
+    pub depression: f32,
+    pub tau: f32,
+    pub tau_motor: f32,
+    pub interval: u64,
+    pub eye_plastic: bool,
+    pub inner_plastic: bool,
+    pub motor_plastic: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            eye: 0.36,
+            horizontal: 0.14,
+            motor: 0.025,
+            rate: 0.006,
+            depression: 0.007,
+            tau: 1700.,
+            tau_motor: 4000.,
+            interval: 2600,
+            eye_plastic: true,
+            inner_plastic: true,
+            motor_plastic: true,
+        }
+    }
+}
+
+fn connect(
+    net: &mut Network,
+    src: usize,
+    dst: usize,
+    weight: f32,
+    delay: u64,
+    plastic: bool,
+) -> Result<()> {
+    net.add_synapse(Synapse::new(
+        SynapseId(net.synapse_count() as u64),
+        NeuronId(src as u64),
+        NeuronId(dst as u64),
+        Weight::new(weight)?,
+        delay,
+        plastic,
+    )?)?;
+    Ok(())
+}
+
+pub fn build(seed: u64, rows: &[Row], cfg: &Settings) -> Result<Brain> {
+    if rows.len() != INNER
+        || cfg.interval > 12000
+        || [cfg.eye, cfg.horizontal, cfg.motor]
+            .iter()
+            .any(|&v| !(0.0..=1.0).contains(&v))
+    {
+        return Err("invalid size, timing or weight".into());
+    }
+    let mut net = Network::new();
+    for i in 0..CELLS {
+        let polarity = if (EYE..EYE + INNER).contains(&i) && inhibitory(i - EYE) {
+            Polarity::Inhibitory
+        } else {
+            Polarity::Excitatory
+        };
+        let tau = if i >= EYE + INNER {
+            cfg.tau_motor
+        } else {
+            cfg.tau
+        };
+        net.add_neuron(Neuron::new(
+            NeuronId(i as u64),
+            Position3D::new(
+                (i % 10) as f32 * 0.1,
+                ((i / 10) % 8) as f32 * 0.1,
+                (i / 80) as f32 * 0.1,
+            ),
+            polarity,
+            None,
+            NeuronConfig {
+                threshold: 1.,
+                reset_potential: 0.,
+                resting_potential: 0.,
+                membrane_tau_us: tau,
+                refractory_period_us: 32000,
+                ..Default::default()
+            },
+            SimTime::ZERO,
+        )?)?;
+    }
+    // Local contact index is always target * K + slot.
+    for (t, row) in rows.iter().enumerate() {
+        for &s in row {
+            connect(
+                &mut net,
+                EYE + s,
+                EYE + t,
+                cfg.horizontal,
+                600,
+                cfg.inner_plastic,
+            )?;
+        }
+    }
+    for (t, row) in eyes(seed).iter().enumerate() {
+        for &s in row {
+            connect(&mut net, s, EYE + t, cfg.eye, 350, cfg.eye_plastic)?;
+        }
+    }
+    for (t, row) in motors(seed).iter().enumerate() {
+        for &s in row {
+            connect(
+                &mut net,
+                EYE + s,
+                EYE + INNER + t,
+                cfg.motor,
+                440,
+                cfg.motor_plastic,
+            )?;
+        }
+    }
+    if net.synapse_count() != CONTACTS {
+        return Err("unexpected graph budget".into());
+    }
+    let learning = LearningConfig {
+        enabled: true,
+        a_plus: cfg.rate,
+        a_minus: cfg.depression,
+        tau_plus_us: 3000.,
+        tau_minus_us: 3000.,
+        stdp_window_us: 12000,
+        ..Default::default()
+    };
+    Ok(GraphBuilder::new(
+        net,
+        PairStdp::try_from_config(&learning)?,
+        RuntimeConfig::default(),
+        5.,
+    )
+    .build()?)
+}
+
+#[derive(Debug, PartialEq, Serialize)]
+pub struct Response {
+    pub motor: [u32; OUTPUT],
+    pub spikes: Vec<usize>,
+    pub late: Vec<usize>,
+    pub inhibitory: Vec<usize>,
+    pub extra: usize,
+}
+
+pub fn drive(
+    sim: &mut Brain,
+    step: usize,
+    frame: &[usize],
+    target: Option<usize>,
+    gap: u64,
+    parts: usize,
+    stagger: u64,
+) -> Result<Response> {
+    if sim.pending_event_count() != 0
+        || gap > 12000
+        || stagger > 2400
+        || target.is_some_and(|k| k >= ACTIONS)
+        || frame.iter().any(|&x| x >= EYE)
+        || frame.windows(2).any(|p| p[0] >= p[1])
+    {
+        return Err("invalid exposure or pending events".into());
+    }
+    // current_time is the last event, which may be much earlier than the window end.
+    let origin = step as u64 * WINDOW;
+    if sim.current_time().0 > origin {
+        return Err("trial overlaps previous input".into());
+    }
+    for &i in frame {
+        let lag = stagger * (i as u64 % 4);
+        sim.schedule_external_input(SimTime(origin + 1 + lag), NeuronId(i as u64), 1.6)?;
+    }
+    if let Some(k) = target {
+        for j in 0..POOL {
+            sim.schedule_external_input(
+                SimTime(origin + 1 + gap),
+                NeuronId((EYE + INNER + k * POOL + j) as u64),
+                3.0,
+            )?;
+        }
+    }
+    sim.run_until(SimTime(origin + WINDOW))?;
+    if sim.pending_event_count() != 0 {
+        return Err("unsettled trial".into());
+    }
+    let mut out = Response {
+        motor: [0; OUTPUT],
+        spikes: vec![0; parts],
+        late: vec![0; parts],
+        inhibitory: vec![0; parts],
+        extra: 0,
+    };
+    let mut seen = [false; CELLS];
+    for event in sim.drain_event_log().into_events() {
+        if let ObservationEvent::SpikeEmitted(spike) = event {
+            let when = spike.time.0 - origin;
+            let i = spike.neuron_id.0 as usize;
+            if seen[i] {
+                out.extra += 1;
+                continue;
+            }
+            seen[i] = true;
+            if i >= EYE + INNER {
+                out.motor[i - EYE - INNER] = when as u32;
+            } else if i >= EYE {
+                let s = i - EYE;
+                let group = s / (INNER / parts);
+                out.spikes[group] += 1;
+                out.late[group] += usize::from(when > 351);
+                out.inhibitory[group] += usize::from(inhibitory(s));
+            }
+        }
+    }
+    if out.extra != 0 || seen[..EYE].iter().filter(|&&v| v).count() != frame.len() {
+        return Err(format!(
+            "{} repeated spikes, eye {}/{} at {}, inner {:?}",
+            out.extra,
+            seen[..EYE].iter().filter(|&&v| v).count(),
+            frame.len(),
+            origin,
+            out.spikes
+        )
+        .into());
+    }
+    Ok(out)
+}
+
+pub fn weights(sim: &Brain) -> Vec<f32> {
+    (0..CONTACTS)
+        .map(|i| {
+            sim.network()
+                .synapse(SynapseId(i as u64))
+                .unwrap()
+                .weight()
+                .get()
+        })
+        .collect()
+}
+
+#[derive(Serialize)]
+pub struct Changes {
+    initial: f64,
+    final_sum: f64,
+    absolute: f64,
+    increased: usize,
+    decreased: usize,
+}
+
+pub fn changes(before: &[f32], brain: &Brain) -> Vec<Changes> {
+    let after = weights(brain);
+    let bounds = [0, K * INNER, (K + AFFERENTS) * INNER, CONTACTS];
+    bounds
+        .windows(2)
+        .map(|b| {
+            let a = &before[b[0]..b[1]];
+            let z = &after[b[0]..b[1]];
+            Changes {
+                initial: a.iter().map(|&v| v as f64).sum(),
+                final_sum: z.iter().map(|&v| v as f64).sum(),
+                absolute: a
+                    .iter()
+                    .zip(z)
+                    .map(|(&x, &y)| (x as f64 - y as f64).abs())
+                    .sum(),
+                increased: a.iter().zip(z).filter(|(x, y)| x < y).count(),
+                decreased: a.iter().zip(z).filter(|(x, y)| x > y).count(),
+            }
+        })
+        .collect()
+}

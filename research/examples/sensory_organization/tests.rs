@@ -1,0 +1,158 @@
+use super::*;
+use std::collections::BTreeSet;
+
+fn plan(parts: usize, bridges: usize) -> Layout {
+    Layout {
+        parts,
+        bridges,
+        ..Layout::default()
+    }
+}
+
+#[test]
+fn same_slots_for_all_hemisphere_counts() -> Result<()> {
+    for h in [1, 2, 3, 4, 6, 8, 16] {
+        for b in [0, 1, 3, 6] {
+            if h == 1 && b != 0 {
+                continue;
+            }
+            for route in [Route::Ring, Route::Spread, Route::Reciprocal] {
+                let spec = Layout {
+                    route,
+                    ..plan(h, b)
+                };
+                let rows = recurrent(91, &spec)?;
+                let width = INNER / h;
+                for (i, row) in rows.iter().enumerate() {
+                    assert_eq!(row.iter().filter(|&&s| s / width != i / width).count(), b);
+                    assert_eq!(row.iter().copied().collect::<BTreeSet<_>>().len(), K);
+                    assert!(!row.contains(&i));
+                    for (j, &s) in row.iter().enumerate() {
+                        assert_eq!(inhibitory(s), inhibitory(i + j));
+                    }
+                }
+            }
+        }
+    }
+    assert!(recurrent(91, &plan(1, 1)).is_err());
+    assert!(recurrent(91, &plan(5, 1)).is_err());
+    assert!(
+        recurrent(
+            91,
+            &Layout {
+                route: Route::Pairs,
+                ..plan(3, 1)
+            }
+        )
+        .is_err()
+    );
+    Ok(())
+}
+
+#[test]
+fn local_structure_never_changes_the_boundary() -> Result<()> {
+    let base = recurrent(78, &plan(4, 3))?;
+    for shape in [
+        Tissue::Fields,
+        Tissue::Layers,
+        Tissue::Clusters,
+        Tissue::Loop,
+        Tissue::Center,
+        Tissue::Fan,
+    ] {
+        for b in [0, 1, 3, 6] {
+            let config = Layout {
+                tissue: vec![Tissue::Mixed, Tissue::Mixed, shape, Tissue::Mixed],
+                ..plan(4, b)
+            };
+            let rows = recurrent(78, &config)?;
+            let regular = recurrent(
+                78,
+                &Layout {
+                    regular: true,
+                    ..config
+                },
+            )?;
+            assert_ne!(rows, regular);
+            for (i, row) in rows.iter().enumerate() {
+                if (240..360).contains(&i) {
+                    let field = i / 20;
+                    let histogram = |r: &Row| {
+                        let mut counts = [0; 24];
+                        for &v in r {
+                            counts[v / 20] += 1;
+                        }
+                        counts
+                    };
+                    let h = histogram(row);
+                    assert_eq!(h, histogram(&regular[i]));
+                    let mut expected = [0; 6];
+                    for j in 0..K - b {
+                        expected[shape.source(field - 12, j)] += 1;
+                    }
+                    assert_eq!(h[12..18], expected);
+                    if b == 3 {
+                        assert_eq!(row[9..], base[i][9..]);
+                    }
+                } else if b == 3 {
+                    assert_eq!(*row, base[i]);
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn transduction_and_motor_contacts_are_balanced() {
+    let eye = eyes(1);
+    let mut counts = [0; EYE];
+    for row in eye {
+        assert_eq!(row.into_iter().collect::<BTreeSet<_>>().len(), AFFERENTS);
+        for id in row {
+            counts[id] += 1;
+        }
+    }
+    assert_eq!(counts, [30; EYE]);
+    for pool in motors(1).chunks_exact(POOL) {
+        let sources = pool.iter().flatten().copied().collect::<BTreeSet<_>>();
+        assert_eq!(sources, (0..INNER).collect());
+        for row in pool {
+            assert_eq!(row.iter().filter(|&&i| inhibitory(i)).count(), 12);
+        }
+    }
+    assert_eq!((CELLS, CONTACTS), (640, 11520));
+}
+
+#[test]
+fn each_probe_is_a_frozen_fork_and_each_trial_has_a_real_pause() -> Result<()> {
+    let config = plan(2, 3);
+    let rows = recurrent(812, &config)?;
+    let mut sim = build(812, &rows, &Settings::default())?;
+    let cue = (0..24).collect::<Vec<_>>();
+    let before = weights(&sim);
+    let mut frozen = sim.diagnostic_fork()?;
+    frozen.freeze_learning();
+    let first = drive(&mut frozen, 0, &cue, None, 0, 2, 0)?;
+    let mut again = sim.diagnostic_fork()?;
+    again.freeze_learning();
+    assert_eq!(first, drive(&mut again, 0, &cue, None, 0, 2, 0)?);
+    assert_eq!(before, weights(&frozen));
+    assert_eq!(sim.current_time().0, 0);
+    drive(&mut sim, 0, &cue, Some(0), 2600, 2, 0)?;
+    assert!(sim.current_time().0 < engine::WINDOW);
+    assert!(drive(&mut sim, 0, &cue, Some(0), 2600, 2, 0).is_err());
+    drive(&mut sim, 1, &cue, Some(0), 2600, 2, 0)?;
+    assert_ne!(before, weights(&sim));
+    let blank = drive(&mut sim, 2, &[], None, 0, 2, 0)?;
+    assert_eq!(blank.motor, [0; OUTPUT]);
+    assert_eq!(blank.spikes, [0, 0]);
+    assert!(drive(&mut sim, 3, &[1, 1], None, 0, 2, 0).is_err());
+    assert!(drive(&mut sim, 3, &[EYE], None, 0, 2, 0).is_err());
+    Ok(())
+}
+
+#[test]
+fn probes_do_not_accept_a_motor_label() {
+    assert!(serde_json::from_str::<Probe>(r#"{"cue":[1,2],"effect":1}"#).is_err());
+}
