@@ -60,3 +60,27 @@ Rückgang nach Reizende. Ein Nutzen der laufenden STDP für dieses
 Merkmal setzt mehr richtige Prüfantworten als ohne Gewichtslernen
 voraus. Die kleine Untersuchung liefert weder ein allgemeines
 Gütemaß für Verhalten noch unabhängige Replikationen der Entwicklung.
+
+## Kleine Anschlusskontrollen nach Sichtung der Ergebnisse
+
+Am dritten Checkpoint stieg die Zahl der Kernspikes in 48 Prüfungen
+von 6.545 auf 41.784 mit den alten Eingangsgewichten. Die Zahl korrekt
+erkannter Bildseiten stieg von 25 auf 26. Mit alten Kerngewichten
+stieg die Aktivität auf 6.596 und die Erkennung auf 29. Diese Daten
+motivieren drei weitere Vergleiche, explorativ auf denselben Bildern.
+
+* Alte visuelle Gewichte pro Zielzelle zyklisch unter ihren Eingängen
+  verschieben. Summe und Verteilung je Ziel bleiben gleich. Bleibt
+  die starke Zunahme der Aktivität dabei bestehen?
+* Alte Kerngewichte auf verbliebenen Kontakten nur innerhalb der
+  ursprünglichen Hemisphären oder nur zwischen diesen übertragen.
+  Sind Leistungsänderungen und Veränderungen der motorischen
+  Vorschläge auf eine der beiden Gruppen beschränkt? Anzahl und
+  Gewichtsverteilung der gewählten Kontakte können verschieden sein.
+
+Im ersten Durchlauf fiel ein Randfall auf. Bei einer Bildumschaltung
+können am Anfang des ersten dunklen Fensters noch einzelne visuelle
+Impulse eintreffen. Alle Bildpaare bleiben in der Hauptauswertung.
+Die zweite Zeitmessung schließt solche Paare in Kalibrierung und
+Prüfung aus. Ab dem zweiten dunklen Fenster müssen die externen
+Sehimpulse vollständig ausbleiben.
