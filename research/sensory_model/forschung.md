@@ -4,6 +4,8 @@
 [Kleinhirn und Zeitsteuerung](../KLEINHIRN_MATHEMATIK.md) ·
 [Erreichbarkeit im Kern mit Lean-Beweisen](../sensory_model/region_paths.md)
 
+[Wie Anfangsverschaltung und Lernen die Tastenauswahl verändern](visual_paths.md) ·
+[Ursachen motorischer Stille](../SENSORY_TIEFENRECHERCHE.md) ·
 [Forschungsauftrag für fortlaufende VM-Sitzungen bis zu 30 Tagen Modellzeit](../SENSORY_LANGZEITFORSCHUNG_GOAL.md)
 
 **Was bleibt von einer Regel, wenn NERVA die richtige Antwort

@@ -11,7 +11,8 @@
 
 [Drei Neustarts in 52 Konfigurationen](research/observatory/PARTITIONS.md) ·
 [Kontaktumbau in 288 Gastläufen](research/sensory_model/visual_growth.md) ·
-[Gewichtsänderungen und Tastenauswahl](research/sensory_model/visual_carry.md)
+[Gewichtsänderungen und Tastenauswahl](research/sensory_model/visual_carry.md) ·
+[Welcher Signalweg ändert die Wahl?](research/sensory_model/visual_paths.md)
 
 [Sensory und das reguläre Modell im Vergleich](research/sensory_model/forschung.md) ·
 [Reguläres Modell offline starten](Modell/README.md#hemisphären-und-innere-verschaltung) ·

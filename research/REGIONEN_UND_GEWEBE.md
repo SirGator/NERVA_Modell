@@ -11,6 +11,7 @@ Anordnung allein erfüllt diese Anforderung noch nicht.
 
 Forschungsstand 30. Dezember 2026 · [Graphen und Beweise](sensory_model/region_paths.md) ·
 [Kleinhirn und Lampenversuch](KLEINHIRN_MATHEMATIK.md) ·
+[Tastenauswahl nach zwei Bildfolgen](sensory_model/visual_paths.md) ·
 [Debian-Ausgabe](observatory/MOTOR_INPUT.md) ·
 [Motorik und Gedächtnis](SENSORY_TIEFENRECHERCHE.md) ·
 [Langzeitstudie](SENSORY_LANGZEITFORSCHUNG_GOAL.md)
@@ -191,6 +192,34 @@ unter den Kandidaten, die Zahl freier Plätze am Ziel und den
 als wichtige weitere Prüfgrößen übrig. Eine größere Reichweite kann
 auch bei vorhandenem Ersatz die Wahrscheinlichkeit verändern, dass
 genau dieser Kandidat zum Zug kommt.
+
+### Wie stark wirkt die Aufteilung auf die Wahl einer Taste?
+
+In einer [separaten Versuchsreihe mit fester Verschaltung](sensory_model/visual_paths.md)
+erhielten dieselben Netzstarts zwei Bildfolgen in beiden Reihenfolgen.
+Die räumliche Schaltung wurde mit vier Teilen zu je vier Zellgruppen
+verglichen. Innerhalb eines Profils blieben die visuellen und
+motorischen Kontakte gleich. Bei den rekurrenten Kontakten änderten
+sich unter anderem die Zielzellen und die Entfernungen. Daher ist das
+ein Vergleich zweier ganzer Baupläne.
+
+| Vergleich in den zwölf neuen Starts | Kortikal | Hippocampal |
+|---|---:|---:|
+| Unterschiedliche Kanalwahl zwischen den Bauplänen ohne Gewichtslernen | 168 / 288 | 156 / 288 |
+| Lernen verändert die Wahl innerhalb des räumlichen Bauplans | 16 / 288 | 3 / 288 |
+| Lernen verändert die Wahl innerhalb der vierteiligen Schaltung | 2 / 288 | 4 / 288 |
+| Veränderte rekurrente Gewichte, räumlich → vierteilig, je 24.576 Vergleiche | 2.550 → 825 | 1.720 → 462 |
+
+In beiden Profilen fand sich der Rückgang geänderter rekurrenter
+Gewichte in **jedem der zwölf neuen Starts** und bereits in allen
+24 früheren Starts. Wenn sich weniger Kerngewichte ändern,
+kann das sowohl unerwünschte Interferenz als auch erwünschtes
+Lernen einschränken. Von je 144 Prüfungen der ersten
+Bildfolge waren in den neuen Starts nur zwei bzw. vier Fälle in
+beiden Bauplänen eindeutig einer frühen Kernantwort zuzuordnen. In
+diesen sechs Fällen hatte keiner der beiden Baupläne allein einen
+Erhaltungsvorteil. Die Aussage „vier Hemisphären schützen das
+Gedächtnis“ wäre damit verfrüht.
 
 ## 3. Warum unterschiedliche Gewebe ähnliche Leistungen ermöglichen
 

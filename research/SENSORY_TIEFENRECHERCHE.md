@@ -271,6 +271,41 @@ Gleichstand der gewöhnlichen Tasten zusammenfallen. Der
 Richtungs- und Tastengruppen. Einen Befund zum einen Decoder
 muss man am anderen gesondert prüfen.
 
+### Welcher Weg die geänderte Auswahl erklärt
+
+Die [Vergleiche A, C und E](sensory_model/visual_paths.md) verwenden
+eine feste Verschaltung bei 16 × 16 RGB-Bildpunkten. 288
+Wiederholungen reproduzierten die jeweiligen Referenzantworten.
+Bei beiden Dreifaktorvarianten blieb die Wahl gegenüber derselben
+Bildfolge mit festen Gewichten in allen 2.304 Prüfungen gleich.
+Bei der Paarregel änderte sie sich in 54 Prüfungen. Nur in 18
+davon wechselte eine gewöhnliche Taste zu einer anderen gewöhnlichen
+Taste. Aus der Anzahl geänderter Gewichte lässt sich daher nur
+schwer ableiten, was ein Beobachter am Desktop bemerken würde.
+
+In 23 Starts außerhalb des Pilotversuchs gab es 48 Unterschiede.
+Beim gegenseitigen Tausch der Motorgewichte folgte die Antwort
+in neun Fällen in beiden Richtungen den ausgetauschten Gewichten.
+In 39 behielt der Empfänger seine Wahl. Woher kam sie?
+
+Für die genauere Prüfung bilden wir alle 16 Kombinationen aus
+Bildgewichten, Kerngewichten, Motorgewichten und restlichem Zustand
+der trainierten bzw. der unveränderten Kopie. Ein Teil erklärt
+den Unterschied allein, wenn die Wahl in **jeder** Kombination
+ausschließlich seiner Herkunft folgt. Bei zwölf neuen Starts
+unterschied sich die Wahl in **25 von 1.152 Prüfungen**. Davon
+folgten 13 allein dem Kern, sieben allein dem Bildweg und fünf
+mehreren Faktoren. Bei elf weiteren Prüfungen blieben die beiden
+ursprünglichen Wahlen gleich, einzelne gemischte Zustände wichen
+aber ab. Ein gleiches Ergebnis kann also Änderungen auf mehreren
+Wegen verdecken.
+
+Die zwei ursprünglichen Wahlen hatten hier keine vorgegebene
+Bewertung. Erfolg oder Misserfolg bei einer echten Handlung bleibt
+eine getrennte Frage. Die [Aufteilung in vier Teile mit Zellgruppen](REGIONEN_UND_GEWEBE.md)
+veränderte die Antwort in dieser Bildserie schon bei festen Gewichten
+wesentlich häufiger als die kurze Lernphase.
+
 ## 5. Wann eine Ausgabe Handlungserwerb zeigt
 
 Eine Aktionskopie informiert das Netz darüber, was es getan hat.
