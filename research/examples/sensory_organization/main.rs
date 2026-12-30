@@ -8,6 +8,7 @@ mod intervention;
 mod layout;
 mod partition;
 mod split;
+mod state;
 #[cfg(test)]
 mod tests;
 mod timed_visual;
@@ -231,18 +232,34 @@ fn run(mut job: Job) -> Result<Value> {
 }
 
 fn main() -> Result<()> {
-    let mode = std::env::args_os().nth(1);
+    let mut args = std::env::args_os().skip(1);
+    let mode = args.next();
+    let files = state::Files::parse(args)?;
+    let mode = match mode.as_deref().and_then(|v| v.to_str()) {
+        None if mode.is_none() => None,
+        Some(s @ ("--timed-visual" | "--foreground")) => Some(s),
+        _ => return Err("unknown sensory study".into()),
+    };
     let mut stdout = io::BufWriter::new(io::stdout().lock());
-    for line in io::stdin().lock().lines() {
+    let mut completed = false;
+    let mut lines = io::stdin().lock().lines();
+    while let Some(line) = lines.next() {
+        if files.save.is_some() && lines.next().is_some() {
+            return Err("only one study can save to a given path".into());
+        }
         let line = line?;
-        let value = match mode.as_deref().and_then(|v| v.to_str()) {
-            Some("--timed-visual") => timed_visual::run(serde_json::from_str(&line)?)?,
-            Some("--foreground") => foreground::run(serde_json::from_str(&line)?)?,
+        let value = match mode {
+            Some("--timed-visual") => timed_visual::evaluate(serde_json::from_str(&line)?, &files)?,
+            Some("--foreground") => foreground::evaluate(serde_json::from_str(&line)?, &files)?,
             _ => run(serde_json::from_str(&line)?)?,
         };
         serde_json::to_writer(&mut stdout, &value)?;
         writeln!(stdout)?;
         stdout.flush()?;
+        completed = true;
+    }
+    if !completed && (files.load.is_some() || files.save.is_some()) {
+        return Err("a checkpoint requires an input study".into());
     }
     Ok(())
 }

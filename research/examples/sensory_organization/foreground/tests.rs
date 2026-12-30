@@ -220,6 +220,41 @@ fn alignment_follows_a_new_displacement_at_every_presentation() -> Result<()> {
 }
 
 #[test]
+fn restored_predictions_follow_physical_addresses_across_new_test_fields() -> Result<()> {
+    let path = crate::state::scratch("field");
+    let save = Files {
+        load: None,
+        save: Some(path.clone()),
+    };
+    let load = Files {
+        load: Some(path.clone()),
+        save: None,
+    };
+    let mut study = sample(false);
+    study["exposure"] = json!([[[14, [255, 255, 255]]]]);
+    study["tests"] = json!([]);
+    let saved = evaluate(serde_json::from_value(study.clone())?, &save)?;
+    let state: Snapshot = load.read(TAG)?.unwrap();
+    assert_eq!(state.memory.len(), 1);
+    assert_eq!(state.memory[0].0, 14);
+    study["tests"] = json!([[[14, [255, 255, 255]], [0, [255, 255, 255]]], []]);
+    let full = run(serde_json::from_value(study.clone())?)?;
+    assert_ne!(saved["pixels"], full["pixels"]);
+    study["exposure"] = json!([]);
+    let reloaded = evaluate(serde_json::from_value(study.clone())?, &load)?;
+    assert_eq!(full["tests"], reloaded["tests"]);
+    assert_eq!(full["weights"], reloaded["weights"]);
+    assert_eq!(reloaded["tests"][0]["signal"], json!([1]));
+    study["width"] = json!(6);
+    assert!(evaluate(serde_json::from_value(study.clone())?, &load).is_err());
+    study["width"] = json!(5);
+    study["settings"]["direct"] = json!(0.9);
+    assert!(evaluate(serde_json::from_value(study)?, &load).is_err());
+    std::fs::remove_file(path)?;
+    Ok(())
+}
+
+#[test]
 fn reject_invalid_signed_pixel_data() -> Result<()> {
     for image in [
         json!([[15, [9, 8, 7]]]),

@@ -8,6 +8,7 @@ use crate::{
     Lesson, Probe, Result,
     engine::{Brain, Stimulus, WINDOW},
     layout::{ACTIONS, CELLS, EYE, OUTPUT, POOL},
+    state::Files,
 };
 use nerva::{
     core::{NeuronId, SimTime, SynapseId},
@@ -243,13 +244,61 @@ fn learned(sim: &Brain) -> Result<[Vec<f32>; 2]> {
     Ok(data)
 }
 
-pub(super) fn run(study: Study) -> Result<Value> {
-    if study.probes.is_empty() {
+const TAG: [u8; 8] = *b"NERVA-TQ";
+
+#[derive(Serialize, Deserialize)]
+struct Snapshot {
+    seed: u64,
+    settings: Vec<u8>,
+    step: usize,
+    sim: Brain,
+}
+
+impl Snapshot {
+    fn start(study: &Study, files: &Files) -> Result<Self> {
+        let settings = serde_json::to_vec(&study.timed_visual)?;
+        if let Some(state) = files.read::<Self>(TAG)? {
+            state.sim.validate_checkpoint()?;
+            if state.seed != study.seed
+                || state.settings != settings
+                || state.sim.network().neuron_count() != CELLS
+                || state.sim.network().synapse_count() != graph::CONTACTS
+                || state.sim.pending_event_count() != 0
+                // Every lesson emits its primer. The scheduler records the
+                // last event in that window, leaving its idle tail unsealed.
+                || state.sim.current_time().0.div_ceil(WINDOW) != state.step as u64
+            {
+                return Err("incompatible visual graph, settings or clock".into());
+            }
+            return Ok(state);
+        }
+        Ok(Self {
+            seed: study.seed,
+            settings,
+            step: 0,
+            sim: graph::build(study.seed, &study.timed_visual)?,
+        })
+    }
+}
+
+#[cfg(test)]
+fn run(study: Study) -> Result<Value> {
+    evaluate(study, &Files::default())
+}
+
+pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
+    if study.probes.is_empty() && files.save.is_none() {
         return Err("empty visual test".into());
     }
-    let mut sim = graph::build(study.seed, &study.timed_visual)?;
+    let mut state = Snapshot::start(&study, files)?;
+    if (state.step as u64)
+        .checked_add(study.lessons.len() as u64)
+        .is_none_or(|n| n >= u64::MAX / WINDOW)
+    {
+        return Err("visual schedule exceeds the clock".into());
+    }
     let mut training = Vec::new();
-    for (i, q) in study.lessons.iter().enumerate() {
+    for q in &study.lessons {
         let input = Stimulus {
             cue: &q.cue,
             second: &q.second,
@@ -257,13 +306,14 @@ pub(super) fn run(study: Study) -> Result<Value> {
             after: q.after,
             stagger: 0,
         };
-        training.push(episode(&mut sim, i, input, Some(q))?);
+        training.push(episode(&mut state.sim, state.step, input, Some(q))?);
+        state.step += 1;
     }
-    let weights = learned(&sim)?;
-    sim.freeze_learning();
+    let weights = learned(&state.sim)?;
     let mut tests = Vec::new();
     for q in &study.probes {
-        let mut probe = sim.diagnostic_fork()?;
+        let mut probe = state.sim.diagnostic_fork()?;
+        probe.freeze_learning();
         let input = Stimulus {
             cue: &q.cue,
             second: &q.second,
@@ -271,8 +321,9 @@ pub(super) fn run(study: Study) -> Result<Value> {
             after: q.after,
             stagger: q.stagger,
         };
-        tests.push(episode(&mut probe, study.lessons.len(), input, None)?);
+        tests.push(episode(&mut probe, state.step, input, None)?);
     }
+    files.write(TAG, &state)?;
     Ok(
         json!({"seed":study.seed,"timed_visual":study.timed_visual,"cells":CELLS,
           "contacts":graph::CONTACTS,"training":training,"tests":tests,"weights":weights}),

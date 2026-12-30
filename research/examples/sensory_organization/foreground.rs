@@ -13,6 +13,7 @@ mod tests;
 use crate::{
     Result,
     engine::{Brain, WINDOW, connect},
+    state::Files,
 };
 use nerva::{
     core::{NeuronId, SimTime, SynapseId},
@@ -28,6 +29,8 @@ const BANK: usize = 8;
 const FIRST: usize = 2;
 const RESIDUAL: usize = 6;
 const IMAGE: u64 = 301;
+const INITIAL: f32 = 0.0001;
+const TAG: [u8; 8] = *b"NERVA-FG";
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -105,12 +108,11 @@ impl Field {
         FIRST + self.pixels.len() * BANK
     }
 
-    fn new(job: &Study) -> Result<Self> {
+    fn new(job: &Study, memory: &[(usize, [f32; 2])]) -> Result<Self> {
         let (width, height) = (job.width, job.height);
         let area = width.checked_mul(height).ok_or("oversized plane")?;
         if area == 0
             || area > 16_777_216
-            || job.tests.is_empty()
             || !(0.0..=1.6).contains(&job.settings.direct)
             || !(0.0..=1.0).contains(&job.settings.neighbor)
             || !(0.0..=1.0).contains(&job.settings.rate)
@@ -135,6 +137,14 @@ impl Field {
         // For one step a single halo suffices. For recurrent propagation
         // additionally verify that no spike could reach any omitted cell.
         let mut active = BTreeSet::new();
+        for &(pixel, weights) in memory {
+            if pixel >= area
+                || !active.insert(pixel)
+                || !weights.iter().all(|w| (INITIAL..=1.).contains(w))
+            {
+                return Err("invalid or duplicate prediction weight".into());
+            }
+        }
         for row in job.exposure.iter().chain(&job.tests) {
             let mut ids = BTreeSet::new();
             for &(p, delta) in row {
@@ -329,9 +339,44 @@ fn test_contacts(sim: &mut Brain, field: &Field, spread: &Spread) -> Result<usiz
     Ok(replacements.len())
 }
 
-pub(super) fn run(study: Study) -> Result<Value> {
-    let field = Field::new(&study)?;
+/// The sparse field can acquire new coordinates on later images. Save only
+/// changed onset weights by physical pixel, never the active test footprint.
+/// A new process starts the foreground circuit at rest between isolated frames.
+#[derive(Serialize, Deserialize)]
+struct Snapshot {
+    dimensions: [usize; 2],
+    settings: Vec<u8>,
+    memory: Vec<(usize, [f32; 2])>,
+}
+
+#[cfg(test)]
+fn run(study: Study) -> Result<Value> {
+    evaluate(study, &Files::default())
+}
+
+pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
+    if study.tests.is_empty() && files.save.is_none() {
+        return Err("empty sensory test".into());
+    }
+    let dimensions = [study.width, study.height];
+    let settings = serde_json::to_vec(&study.settings)?;
+    let memory = match files.read::<Snapshot>(TAG)? {
+        Some(state) if state.dimensions == dimensions && state.settings == settings => state.memory,
+        Some(_) => return Err("incompatible prediction field or settings".into()),
+        None => vec![],
+    };
+    let field = Field::new(&study, &memory)?;
     let mut sim = graph::build(&field, &study.settings)?;
+    if !memory.is_empty() {
+        let mut changes = Vec::with_capacity(2 * memory.len());
+        for (p, pair) in memory {
+            let first = 2 * ((field.offsets[&p] - FIRST) / BANK);
+            for (j, w) in pair.into_iter().enumerate() {
+                changes.push((SynapseId((first + j) as u64), Weight::new(w)?));
+            }
+        }
+        sim.set_synapse_weights(&changes)?;
+    }
     let mut exposure = Vec::new();
     for (i, p) in study.exposure.iter().enumerate() {
         exposure.push(present(&mut sim, &field, p, i, &study.settings, true)?);
@@ -364,6 +409,22 @@ pub(super) fn run(study: Study) -> Result<Value> {
             &study.settings,
             false,
         )?);
+    }
+    if files.save.is_some() {
+        let memory = field
+            .pixels
+            .iter()
+            .zip(weights.as_chunks::<2>().0)
+            .filter_map(|(&p, &w)| (w != [INITIAL; 2]).then_some((p, w)))
+            .collect();
+        files.write(
+            TAG,
+            &Snapshot {
+                dimensions,
+                settings,
+                memory,
+            },
+        )?;
     }
     let mut out = json!({"settings":study.settings,"pixels":field.pixels,"cells":sim.network().neuron_count(),
         "contacts":sim.network().synapse_count(),"weights":weights,"exposure":exposure,"tests":tests});

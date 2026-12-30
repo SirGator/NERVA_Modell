@@ -72,7 +72,7 @@ pub(super) fn build(field: &Field, cfg: &Settings) -> Result<Brain> {
     for &base in field.offsets.values() {
         for j in 0..2 {
             let delay = if cfg.onset.is_some() { 80 } else { 100 };
-            connect(&mut net, 0, base + j, 0.0001, delay, cfg.rate > 0.)?;
+            connect(&mut net, 0, base + j, super::INITIAL, delay, cfg.rate > 0.)?;
         }
     }
     if cfg.onset.is_some() {

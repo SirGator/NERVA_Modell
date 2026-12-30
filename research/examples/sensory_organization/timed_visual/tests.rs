@@ -173,6 +173,45 @@ fn visual_checks_reject_inconsistent_schedule_and_invalid_targets() -> Result<()
 }
 
 #[test]
+fn resume_the_complete_state_across_practice_and_read_only_probes() -> Result<()> {
+    let path = crate::state::scratch("visual");
+    let save = Files {
+        load: None,
+        save: Some(path.clone()),
+    };
+    let load = Files {
+        load: Some(path.clone()),
+        save: None,
+    };
+    let q: Vec<_> = (0..24).collect();
+    let a: Vec<_> = (24..48).collect();
+    let b: Vec<_> = (48..72).collect();
+    let item = json!({"cue":q,"frames":[{"at":2400,"cue":a}],"effect":1});
+    let panel = json!([{"cue":q,"frames":[{"at":2400,"cue":a},{"at":3600,"cue":b}]},{"cue":[]}]);
+    let job = |n: usize| json!({"seed":17,"timed_visual":{},"lessons":vec![item.clone();n],"probes":panel});
+    let full = run(serde_json::from_value(job(24))?)?;
+    let early = evaluate(serde_json::from_value(job(12))?, &save)?;
+    assert_ne!(early["weights"], full["weights"]);
+    let recalled = evaluate(serde_json::from_value(job(0))?, &load)?;
+    assert_eq!(recalled["tests"], early["tests"]);
+    let later = evaluate(serde_json::from_value(job(12))?, &load)?;
+    assert_eq!(later["tests"], full["tests"]);
+    assert_eq!(later["weights"], full["weights"]);
+    assert_eq!(
+        later["training"].as_array().unwrap().as_slice(),
+        &full["training"].as_array().unwrap()[12..]
+    );
+    let mut changed = job(0);
+    changed["seed"] = json!(18);
+    assert!(evaluate(serde_json::from_value(changed)?, &load).is_err());
+    let mut changed = job(0);
+    changed["timed_visual"]["rate"] = json!(0.003);
+    assert!(evaluate(serde_json::from_value(changed)?, &load).is_err());
+    std::fs::remove_file(path)?;
+    Ok(())
+}
+
+#[test]
 fn no_teacher_neurons_in_a_probe() -> Result<()> {
     let study: Study = serde_json::from_value(json!({"seed":1,"timed_visual":{},
         "lessons":[{"cue":[1,2],"effect":1}],"probes":[{"cue":[]},{"cue":[1,2]}]}))?;
