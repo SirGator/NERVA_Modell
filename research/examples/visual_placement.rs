@@ -14,6 +14,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::io;
 
+#[path = "visual_placement/cells.rs"]
+mod cells;
+
 #[derive(Clone, Copy, Deserialize, Serialize)]
 enum Rule {
     Automatic,
@@ -30,6 +33,8 @@ struct Job {
     neuromodulation: bool,
     #[serde(default)]
     reset_release: bool,
+    #[serde(default)]
+    transfer_cells: bool,
     pictures: Vec<Vec<u8>>,
     lessons: Vec<usize>,
 }
@@ -147,7 +152,7 @@ fn restore(initial: &Model, learned: &Model, projection: &str) -> Result<(Model,
 
 /// Start a fresh pool with each contact's own parameters on an already frozen
 /// copy. Keep the trajectories of the parent and of its matched control intact.
-fn fresh_release(state: &Model, pictures: &[Frame]) -> Result<Value> {
+fn fresh_copy(state: &Model) -> Result<(Model, Value)> {
     let mut copy = state.diagnostic_fork()?;
     let profiles: Vec<_> = state
         .network()
@@ -192,12 +197,12 @@ fn fresh_release(state: &Model, pictures: &[Frame]) -> Result<Value> {
     if profiles.is_empty() && !copy.same_replay_state(state) {
         return Err("empty release reset changed the model".into());
     }
-    measure(
-        &copy,
-        pictures,
-        json!({"changed":changed,"contacts":entries}),
-        true,
-    )
+    Ok((copy, json!({"changed":changed,"contacts":entries})))
+}
+
+fn fresh_release(state: &Model, pictures: &[Frame]) -> Result<Value> {
+    let (copy, report) = fresh_copy(state)?;
+    measure(&copy, pictures, report, true)
 }
 
 fn run(
@@ -206,7 +211,7 @@ fn run(
     lessons: &[usize],
     learn: bool,
     reset_release: bool,
-) -> Result<Value> {
+) -> Result<(Value, Model)> {
     let mut current = model.diagnostic_fork()?;
     if !learn {
         current.freeze()?;
@@ -278,10 +283,15 @@ fn run(
     if reset_release {
         result["fresh"] = Value::Object(fresh);
     }
-    Ok(result)
+    Ok((result, current))
 }
 
 fn observe(data: Job) -> Result<Value> {
+    if data.transfer_cells && (!data.reset_release || data.neuromodulation) {
+        return Err(
+            "cell comparisons require release controls and inactive neuromodulation".into(),
+        );
+    }
     let pictures = data
         .pictures
         .iter()
@@ -322,12 +332,17 @@ fn observe(data: Job) -> Result<Value> {
         },
         rule,
     )?;
-    Ok(
-        json!({"seed":data.seed,"architecture":data.architecture,"graph":graph(&model)?,
-              "sensor":model.sensor_config(),"config":model.config(),"rule":data.rule,"initial":weights(&model),
-              "frozen":run(&model,&pictures,&data.lessons,false,data.reset_release)?,
-              "learned":run(&model,&pictures,&data.lessons,true,data.reset_release)?}),
-    )
+    let (frozen, left) = run(&model, &pictures, &data.lessons, false, data.reset_release)?;
+    let (learned, right) = run(&model, &pictures, &data.lessons, true, data.reset_release)?;
+    let mut result = json!({"seed":data.seed,"architecture":data.architecture,"graph":graph(&model)?,
+              "sensor":model.sensor_config(),"config":model.config(),"rule":data.rule,"initial":weights(&model)});
+    result["frozen"] = frozen;
+    result["learned"] = learned;
+    if data.transfer_cells {
+        let (reset, _) = restore(&model, &right, "all")?;
+        result["cells"] = cells::observe(&left, &reset, &pictures)?;
+    }
+    Ok(result)
 }
 
 fn main() -> Result<()> {
@@ -349,6 +364,7 @@ mod tests {
             rule: Rule::Pair,
             neuromodulation: false,
             reset_release: false,
+            transfer_cells: false,
             pictures: vec![input, vec![0; 1024]],
             lessons: vec![0, 0, 1, 1],
         }
@@ -368,6 +384,38 @@ mod tests {
         let mut job = sample();
         job.pictures[0].pop();
         assert!(observe(job).is_err());
+    }
+
+    #[test]
+    fn cell_probe_compares_both_histories_at_the_same_instant() -> Result<()> {
+        assert!(
+            observe(Job {
+                transfer_cells: true,
+                ..sample()
+            })
+            .is_err()
+        );
+        let mut job = sample();
+        job.transfer_cells = true;
+        job.reset_release = true;
+        job.architecture = Architecture::Hippocampal;
+        let z = observe(job)?;
+        for pools in ["observed", "fresh"] {
+            for (to, from) in [("frozen", "reset"), ("reset", "frozen")] {
+                let tests = &z["cells"][pools][to];
+                let donor = &z["cells"][pools][from]["aligned"];
+                assert_eq!(tests["all"]["states"], donor["states"]);
+                assert_eq!(tests["all"]["states"].as_array().unwrap().len(), 361);
+                assert_eq!(
+                    tests["core"]["trials"][0]["core"],
+                    tests["all"]["trials"][0]["core"]
+                );
+                if pools == "fresh" {
+                    assert_eq!(tests["all"]["trials"], donor["trials"]);
+                }
+            }
+        }
+        Ok(())
     }
 
     #[test]
