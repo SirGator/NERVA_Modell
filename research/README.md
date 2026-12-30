@@ -29,6 +29,8 @@
 [Hemmung beim Abruf](recall_switch/README.md) ·
 [Übertragung bei konkurrierenden Zeichen](local_vision/README.md)
 
+[Sensory · Hemisphären, Regionen und innere Verschaltung](sensory_organization/README.md)
+
 [LR-0079 · Entwicklung an festen Zellorten](STABLE_ORGANIZATION.md) ·
 [Mustertrennung und Gedächtnis](separation/REPORT.md) ·
 [Archiv und Checkpoints](stationary/README.md) ·
