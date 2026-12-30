@@ -56,6 +56,13 @@ def front(external, clock, tissue=None):
     if tissue is None or delayed:
         for t, b in external.items():
             pulses[t + 50] += b.bit_count()
+    if "inhibitory_copy" in clock:
+        if tissue is not None:
+            raise ValueError("two inhibitory timing populations")
+        copy = clock["inhibitory_copy"]
+        for t, b in external.items():
+            signals[t + 20] |= b << 937
+            pulses[t + 20 + copy["delay"]] -= b.bit_count() * float(np.float32(copy["strength"]))
     if tissue is not None:
         for t, b in tissue.items():
             if delayed:
@@ -78,7 +85,7 @@ def front(external, clock, tissue=None):
         indices = b
         while indices:
             i = indices & -indices
-            add(t + 100, i.bit_length() - 1, clock["drive"])
+            add(t + clock.get("hold_delay", 100), i.bit_length() - 1, clock["drive"])
             indices ^= i
     if trigger is not None:
         signals[trigger] |= 63 << 931

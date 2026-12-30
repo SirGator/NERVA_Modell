@@ -135,7 +135,7 @@ def measure(item):
                 first = expected = 1651 if j else 51
                 if key in fragments.CHALLENGES:
                     steps = modify(original[k], seed, k, key)["frames"]
-                    offset = int(key == "split16")
+                    offset = int(key in ("split16", "split22"))
                     first = steps[offset]["at"] + 51
                     expected = steps[offset + 1]["at"] + 51
                 early = t is not None and t < first

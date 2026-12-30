@@ -117,11 +117,12 @@ def mask(ids):
     return sum(1 << int(i) for i in ids)
 
 
-def trace(t, size=640, *, buffered=False, second=None):
+def trace(t, size=640, *, buffered=False, second=None, inhibitory_copy=False):
     cells = 0
     repeated = 0
     last = 0
     patterns = {}
+    copies = {}
     for when, code in t["events"]:
         active = int(code, 16)
         if not (
@@ -137,12 +138,18 @@ def trace(t, size=640, *, buffered=False, second=None):
             entered |= ((active >> second) & EYES) << 128
         if entered:
             patterns[when] = entered
+        if inhibitory_copy and (copy := active >> 937 & EYES):
+            copies[when] = copy
         repeated |= active & cells
         cells |= active
     # Both the raw and hold fields can fire again at the next image.
     allowed = EYES | (((1 << 32) - 1) << 160)
     if buffered:
         allowed |= ((1 << 256) - 1) << 675
+    if inhibitory_copy:
+        if not buffered or copies != {t + 20: x & EYES for t, x in patterns.items() if x & EYES}:
+            raise ValueError("inhibitory relay differs from its primary electrode")
+        allowed |= EYES << 937
     if second is not None:
         allowed |= EYES << second
         if buffered:
@@ -177,7 +184,9 @@ def second_field(config):
         raise ValueError("two visual fields require regulated selection")
     if "clock" not in config:
         return 675
-    return 1321 if "onset" in config["clock"] else 937
+    if "onset" in config["clock"]:
+        return 1321
+    return 1065 if "inhibitory_copy" in config["clock"] else 937
 
 
 def readout(bits, config):
@@ -198,6 +207,9 @@ def inspect(job, result):
         size += 262
         edges += 1792
     tissue = config.get("clock", {}).get("onset")
+    if "inhibitory_copy" in config.get("clock", {}):
+        size += 128
+        edges += 896
     if tissue is not None:
         size += 384
         edges += 7680
@@ -232,7 +244,13 @@ def inspect(job, result):
     measured = []
     for phase, field in (("training", "lessons"), ("tests", "probes")):
         for t, stimulus in zip(result[phase], job[field], strict=True):
-            cells, patterns = trace(t, size, buffered=buffered, second=second)
+            cells, patterns = trace(
+                t,
+                size,
+                buffered=buffered,
+                second=second,
+                inhibitory_copy="inhibitory_copy" in config.get("clock", {}),
+            )
             entry = [
                 (1, stimulus["cue"]),
                 *((1 + p["at"], p["cue"]) for p in stimulus.get("frames", ())),

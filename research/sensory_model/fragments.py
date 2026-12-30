@@ -6,7 +6,22 @@ from collections import defaultdict
 from sensory_organization.trials import NOVEL, bank
 
 MODES = ("nominal", "varied", "edge", "overload")
-EXTENDED = ("lead14", "lead15", "lead16", "lead17", "split16", "sweep")
+EXTENDED = (
+    "lead14",
+    "lead15",
+    "lead16",
+    "lead17",
+    "split16",
+    "sweep",
+    "lead18",
+    "lead19",
+    "lead20",
+    "lead21",
+    "lead22",
+    "lead23",
+    "split22",
+    "sweep22",
+)
 CHALLENGES = MODES[1:] + EXTENDED
 
 
@@ -55,11 +70,16 @@ def perturb(probe, seed, index, mode):
         # picture times. The 13 original inputs remain a common prefix.
         extra = random.Random(f"precursor/{seed}/{index}")
         precursor.extend(extra.sample(sorted(set(selection) - set(precursor)), 4))
-        take = (index + seed) % 16 + 1 if mode == "sweep" else int(mode[-2:])
+        if mode in ("sweep", "sweep22"):
+            take = (index + seed) % (16 if mode == "sweep" else 22) + 1
+        else:
+            take = int(mode[-2:])
+        if take > 17:
+            precursor.extend(extra.sample(sorted(set(selection) - set(precursor)), 6))
     frames = defaultdict(list)
-    if mode == "split16":
-        frames[180] = precursor[8:16]
-        take = 8
+    if mode in ("split16", "split22"):
+        frames[180] = precursor[take // 2 : take]
+        take //= 2
     frames[start] = cue[:first] + other[:first]
     frames[start + lag] = cue[first:second] + other[first:second]
     frames[start + end] = cue[second:] + other[second:]

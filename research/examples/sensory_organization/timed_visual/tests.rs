@@ -491,6 +491,60 @@ fn delayed_inhibition_prevents_premature_triggering_with_sixteen_leading_inputs(
 }
 
 #[test]
+fn each_inhibitory_copy_follows_its_electrode_even_after_recovery() -> Result<()> {
+    let mut cfg = clocked();
+    cfg["clock"]["threshold"] = json!(16.25);
+    cfg["clock"]["trigger_tau"] = json!(4000.);
+    cfg["clock"]["inhibitory_copy"] = json!({"delay":900,"strength":0.805});
+    let q: Vec<_> = (0..16).collect();
+    let partial = json!({"cue":q,"frames":[{"at":1200,"cue":q[..11]}]});
+    let complete = json!({"cue":q,"frames":[{"at":1200,"cue":q[..11]},
+        {"at":1400,"cue":(16..24).collect::<Vec<_>>()}]});
+    let repeat = json!({"cue":[8],"frames":[{"at":300,"cue":[8]}]});
+    for paired in [false, true] {
+        let mut settings = cfg.clone();
+        if paired {
+            settings["dual"] = json!({"routing":"mixed","reverse":false});
+        }
+        let out = run(serde_json::from_value(
+            json!({"seed":31,"timed_visual":settings,
+            "lessons":[],"probes":[partial,complete,repeat]}),
+        )?)?;
+        assert_eq!(out["cells"], if paired { 1833 } else { 1065 });
+        assert_eq!(out["contacts"], if paired { 28480 } else { 22848 });
+        for (trial, expected) in
+            out["tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .zip([None, Some(1451), None])
+        {
+            let mut fired = vec![];
+            let mut inputs = vec![];
+            let mut copied = vec![];
+            for s in trial["spikes"].as_array().unwrap() {
+                let i = s[0].as_u64().unwrap() as usize;
+                let t = s[1].as_u64().unwrap();
+                if (clock::RAW..clock::RAW + EYE).contains(&i) {
+                    inputs.push((i - clock::RAW, t + 20));
+                } else if (clock::SIZE..clock::COPY_SIZE).contains(&i) {
+                    copied.push((i - clock::SIZE, t));
+                } else if (clock::START..clock::SIZE).contains(&i) {
+                    fired.push(t);
+                }
+            }
+            assert!(!inputs.is_empty());
+            assert_eq!(inputs, copied);
+            assert_eq!(fired, expected.map_or_else(Vec::new, |t| vec![t; 6]));
+        }
+    }
+    cfg["clock"]["onset"] = json!({"parts":4,"bridges":2,"shape":"mixed","drive":0.72,
+        "threshold":1.08,"recurrent":0.04,"integration":400.,"learn_input":true,"learn_inner":true});
+    assert!(graph::build(31, &serde_json::from_value(cfg)?).is_err());
+    Ok(())
+}
+
+#[test]
 fn timing_window_preserves_the_original_lesson_and_corrects_independent_image_offsets() -> Result<()>
 {
     let cue: Vec<_> = (0..24).collect();
@@ -598,6 +652,11 @@ fn clock_requires_an_input_volley_and_valid_times() -> Result<()> {
     let mut bad = job.clone();
     bad["timed_visual"]["clock"]["hold_refractory"] = json!(1);
     assert!(run(serde_json::from_value(bad)?).is_err());
+    for delay in [0, 551] {
+        let mut bad = job.clone();
+        bad["timed_visual"]["clock"]["hold_delay"] = json!(delay);
+        assert!(run(serde_json::from_value(bad)?).is_err());
+    }
     job["timed_visual"]["paths"] = json!([2400, 2600]);
     assert!(run(serde_json::from_value(job)?).is_err());
     Ok(())

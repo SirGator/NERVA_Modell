@@ -51,6 +51,12 @@ class Orientation(TestCase):
                 if key == "split16":
                     self.assertEqual([events[t].bit_count() for t in (1, 181)], [8, 8])
             self.assertEqual(lead["lead16"], lead["split16"])
+            self.assertEqual(lead["lead22"], lead["split22"])
+            self.assertEqual(lead["sweep22"].bit_count(), (k + n) % 22 + 1)
+            for count in range(18, 24):
+                longer = lead["lead" + str(count)]
+                self.assertEqual(longer.bit_count(), count)
+                self.assertEqual(longer & lead["lead17"], lead["lead17"])
             self.assertEqual(lead["sweep"].bit_count(), (k + n) % 16 + 1)
             for length, key in enumerate(("overload", "lead14", "lead15", "lead16", "lead17"), 13):
                 self.assertEqual(lead[key].bit_count(), length)

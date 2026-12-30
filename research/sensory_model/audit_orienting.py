@@ -19,7 +19,25 @@ from .audit_pacing import IDS, summarize
 from .clock_replay import FIELD, audit_practice, direct, split
 from .onset_replay import Tissue
 
-TIMED = ("varied", "edge", "overload", "lead14", "lead15", "lead16", "lead17", "split16", "sweep")
+TIMED = (
+    "varied",
+    "edge",
+    "overload",
+    "lead14",
+    "lead15",
+    "lead16",
+    "lead17",
+    "split16",
+    "sweep",
+    "lead18",
+    "lead19",
+    "lead20",
+    "lead21",
+    "lead22",
+    "lead23",
+    "split22",
+    "sweep22",
+)
 
 
 def active(b):
@@ -46,15 +64,26 @@ def randomized(n, k, key, images):
         "lead15": 15,
         "lead16": 16,
         "lead17": 17,
+        "lead18": 18,
+        "lead19": 19,
+        "lead20": 20,
+        "lead21": 21,
+        "lead22": 22,
+        "lead23": 23,
         "split16": 16,
+        "split22": 22,
         "sweep": 1 + (n + k) % 16,
+        "sweep22": 1 + (n + k) % 22,
     }[key]
     if take > 13:
         remaining = sorted(i for i in source if i not in values)
-        values += random.Random(f"precursor/{n}/{k}").sample(remaining, 4)
+        generator = random.Random(f"precursor/{n}/{k}")
+        values += generator.sample(remaining, 4)
+        if take > 17:
+            values += generator.sample([i for i in remaining if i not in values], 6)
     signals = {}
     for pos, bit in enumerate(values[:take]):
-        t = 181 if key == "split16" and pos >= 8 else 1
+        t = 181 if key in ("split16", "split22") and pos >= take // 2 else 1
         signals[t] = signals.get(t, 0) | (1 << bit)
     for j, i in enumerate(q):
         t = start if j < a else second if j < a + b else third
@@ -139,7 +168,7 @@ def evidence(item, counts):
                 if tick:
                     if key in TIMED:
                         events = sorted(raw)
-                        start = 2 if key == "split16" else 1
+                        start = 2 if key in ("split16", "split22") else 1
                         rates[key]["early"] += tick[0] + 1 < events[start]
                         rates[key]["timely"] += tick[0] + 1 == events[start + 1]
                     else:

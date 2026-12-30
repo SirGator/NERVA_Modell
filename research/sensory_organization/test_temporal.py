@@ -41,6 +41,20 @@ class VisualSelection(TestCase):
         with self.assertRaises(ValueError):
             trace(t, 937, buffered=True)
 
+    def test_inhibitory_relays_follow_repeated_primary_inputs_only(self):
+        events = [(678, 1), (940, 21), (678, 301), (940, 321), (1577, 301)]
+        raw = {"training": [], "tests": [{"spikes": events}], "cells": 1833}
+        t = pack(raw)["tests"][0]
+        self.assertEqual(
+            trace(t, 1833, buffered=True, second=1577, inhibitory_copy=True)[1],
+            {1: 8, 301: 8 | (1 << 128)},
+        )
+        with self.assertRaises(ValueError):
+            trace(t, 1833, buffered=True, second=1577)
+        t["events"][-1][0] += 1
+        with self.assertRaises(ValueError):
+            trace(t, 1833, buffered=True, second=1577, inhibitory_copy=True)
+
     def test_subthreshold_charge_survives_training_and_each_probe_is_a_fork(self):
         # A silent prediction cell retains a trace of the negative primer.
         # A cell that fired in the last lesson starts from the reset voltage.

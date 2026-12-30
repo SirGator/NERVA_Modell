@@ -15,6 +15,7 @@ pub(super) const RAW: usize = regulator::SIZE;
 const HOLD: usize = RAW + EYE;
 pub(super) const START: usize = HOLD + EYE;
 pub(super) const SIZE: usize = START + 6;
+pub(super) const COPY_SIZE: usize = SIZE + EYE;
 pub(super) const EXTRA: usize = EYE * (2 + 6 + 6);
 pub(super) const OFFSET: u64 = 600;
 const REPORT: u64 = 50;
@@ -32,21 +33,33 @@ pub(super) struct Settings {
     pub trigger_tau: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hold_refractory: Option<u64>,
+    /// Conduction time to the short-lived visual store. A later input
+    /// keeps adjacent images apart when the clock waits for more evidence.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hold_delay: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub onset: Option<onset::Settings>,
+    /// Matched inhibitory relay per electrode as a smaller control for
+    /// collective timing. The relay has no connection to the teacher.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub inhibitory_copy: Option<onset::Suppression>,
 }
 
 impl Settings {
     pub(super) fn size(&self) -> usize {
         if self.onset.is_some() {
             onset::SIZE
+        } else if self.inhibitory_copy.is_some() {
+            COPY_SIZE
         } else {
             SIZE
         }
     }
 
     pub(super) fn contacts(&self) -> usize {
-        EXTRA + self.onset.as_ref().map_or(0, onset::Settings::contacts)
+        EXTRA
+            + self.onset.as_ref().map_or(0, onset::Settings::contacts)
+            + self.inhibitory_copy.map_or(0, |_| EYE * 7)
     }
 
     pub(super) fn valid(&self, paths: [u64; 2]) -> bool {
@@ -54,9 +67,15 @@ impl Settings {
         (1.0..=maximum as f32).contains(&self.threshold)
             && self.onset.as_ref().is_none_or(|s| s.valid())
             && self
+                .inhibitory_copy
+                .is_none_or(|c| c.valid() && self.onset.is_none())
+            && self
                 .trigger_tau
                 .is_none_or(|v| (50.0..=5000.0).contains(&v))
             && self.hold_refractory.is_none_or(|v| (2..=1200).contains(&v))
+            && self
+                .hold_delay
+                .is_none_or(|v| (1..=TRIGGER + 500).contains(&v))
             && (0.0..1.0).contains(&self.drive)
             && (0.0..1.0).contains(&self.pulse)
             && (0.0..=1.5).contains(&self.cancel)
@@ -97,6 +116,22 @@ impl Settings {
         if let Some(s) = &self.onset {
             s.add_cells(net)?;
         }
+        if self.inhibitory_copy.is_some() {
+            for i in SIZE..COPY_SIZE {
+                let source = net
+                    .neuron(NeuronId((RAW + i - SIZE) as u64))
+                    .ok_or("missing clock input")?;
+                let relay = Neuron::new(
+                    NeuronId(i as u64),
+                    source.position(),
+                    Polarity::Inhibitory,
+                    None,
+                    *source.params(),
+                    SimTime::ZERO,
+                )?;
+                net.add_neuron(relay)?;
+            }
+        }
         Ok(())
     }
 
@@ -109,7 +144,14 @@ impl Settings {
     ) -> Result<()> {
         let hold = raw + EYE;
         for i in 0..EYE {
-            connect(net, raw + i, hold + i, self.drive, 100, false)?;
+            connect(
+                net,
+                raw + i,
+                hold + i,
+                self.drive,
+                self.hold_delay.unwrap_or(100),
+                false,
+            )?;
             connect(net, hold + i, eye + i, 1.6, REPORT, false)?;
             for (j, at) in [0, paths[0], paths[1]].into_iter().enumerate() {
                 let exc = START + 2 * j;
@@ -135,6 +177,14 @@ impl Settings {
         self.follow(net, paths, 0, RAW)?;
         if let Some(s) = &self.onset {
             s.wire(net, seed)?;
+        }
+        if let Some(c) = self.inhibitory_copy {
+            for i in 0..EYE {
+                connect(net, RAW + i, SIZE + i, 1.25, 20, false)?;
+                for dst in START..SIZE {
+                    connect(net, SIZE + i, dst, c.strength, c.delay, false)?;
+                }
+            }
         }
         if net.synapse_count() != start + self.contacts() || start < graph::CONTACTS {
             return Err("wrong clock budget".into());

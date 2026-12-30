@@ -26,8 +26,14 @@ type Wiring = Vec<[usize; K]>;
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Suppression {
-    strength: f32,
-    delay: u64,
+    pub strength: f32,
+    pub delay: u64,
+}
+
+impl Suppression {
+    pub(super) fn valid(self) -> bool {
+        (0.0..=1.6).contains(&self.strength) && (1..=16000).contains(&self.delay)
+    }
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
@@ -87,9 +93,7 @@ impl Settings {
     pub(super) fn valid(&self) -> bool {
         matches!(self.parts, 1 | 2 | 3 | 4 | 6 | 8 | 16)
             && self.bridges <= 4
-            && self
-                .suppression
-                .is_none_or(|s| (0.0..=1.6).contains(&s.strength) && (1..=16000).contains(&s.delay))
+            && self.suppression.is_none_or(Suppression::valid)
             && (self.parts > 1 || self.bridges == 0)
             && (0.0..=1.).contains(&self.drive)
             && (0.0..=1.).contains(&self.recurrent)
