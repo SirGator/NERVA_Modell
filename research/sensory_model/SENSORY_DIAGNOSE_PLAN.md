@@ -91,3 +91,44 @@ Kein Zusammenwerfen der Fenster, der beiden Messpunkte oder der
 vier Konfigurationen als unabhängige Wiederholungen. Bei zwölf
 Startwerten und nur einem Gastbild bleibt die Auswertung explorativ.
 Kein Ergebnis rechtfertigt allein eine Änderung der Standardeinstellung.
+
+## C. Welche Tasten hängen unmittelbar von den Motorgewichten ab?
+
+Ergänzung nach der ersten Sichtung **nur von Start 31900** aus
+Vergleich A. Bei der Paarregel wichen im räumlichen Kern vier bzw.
+zwei Ausgaben von der Kontrolle ab. Zugleich veränderten sich
+Gewichte auf allen drei Wegen. Das erlaubt keine Zuordnung des
+Effekts. Start 31900 dient deshalb als Pilot und wird in C separat
+berichtet. Die verbleibenden 23 Starts aus A bilden eine eigene
+Auswertung. Sie sind keine neuen Starts gegenüber der früheren
+Dreifaktorstudie.
+
+Kreuze in der Bedingung mit Paarregel auf eingefrorenen Kopien
+den Zustand nach beiden Übungen mit dem Zustand nach derselben
+Bildfolge ohne Gewichtslernen. Tausche nach der Ruhezeit nur die
+Gewichte der Kontakte vom Kern zur Motorik in beide Richtungen.
+Prüfe für jede Richtung die tatsächlich ausgetauschten Kontakte,
+unveränderte sonstige Gewichte, alle Kernimpulse, das schwarze
+Kontrollbild und die unveränderten ursprünglichen Antworten aus A.
+Ein Scheineingriff muss den vollständigen Ausgangszustand bewahren.
+
+Zähle für jedes der vier Systeme und jeden Start die Zahl der
+Prüfbilder mit unterschiedlichen Ausgaben **vor** dem Austausch.
+Darin getrennt zählen, bei wie vielen Bildern
+
+* der trainierte Zustand mit ursprünglichen Motorgewichten die
+  ursprüngliche Ausgabe zurückerhält,
+* der Kontrollzustand mit trainierten Motorgewichten die Ausgabe
+  des trainierten Zustands annimmt,
+* beide Kriterien gleichzeitig gelten.
+
+Zähle weitere Änderungen auch dann, wenn die Ausgangsantworten gleich
+waren. Berichte den Nenner und die Zahl der betroffenen Starts.
+Falls beide Richtungen bei derselben Probe greifen, ist die aktuelle
+Motorprojektion für diese Ausgabedifferenz unter beiden getesteten
+Hintergründen ausschlaggebend. Wenn beide Ausgaben beim Wechsel
+der Gewichte bestehen bleiben, liegt die Differenz im restlichen
+Zustand. In diesem Versuch fehlt eine Rückleitung aus der Motorik.
+Die Ergebnisse betreffen die unmittelbare Auslese nach dem Lernen.
+Sie belegen weder ein gelerntes Handlungsziel noch die Ursache des
+ursprünglichen Erwerbs.
