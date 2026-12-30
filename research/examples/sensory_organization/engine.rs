@@ -236,6 +236,10 @@ pub struct Stimulus<'a> {
 
 impl Stimulus<'_> {
     pub fn events(&self) -> Result<Vec<(u64, usize)>> {
+        self.events_with_width(EYE)
+    }
+
+    pub(super) fn events_with_width(&self, width: usize) -> Result<Vec<(u64, usize)>> {
         if self.stagger > 2400
             || self.after > 10000
             || (!self.second.is_empty() && self.stagger != 0)
@@ -258,7 +262,7 @@ impl Stimulus<'_> {
                 return Err("expected sorted electrodes".into());
             }
             for &i in frame {
-                if i >= EYE {
+                if i >= width {
                     return Err("invalid electrode".into());
                 }
                 events.push((delay + self.stagger * (i as u64 % 4), i));

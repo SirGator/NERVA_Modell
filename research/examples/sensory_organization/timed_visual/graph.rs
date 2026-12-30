@@ -1,7 +1,7 @@
 //! Two delay lines on one visual field. Every electrode travels down both lines.
 //! Motor demonstration reaches the temporal cells symmetrically across all groups.
 
-use super::{BELL, BURST, CODE, GATE, MOTOR, RELAY, Settings, Timing};
+use super::{BELL, BURST, CODE, GATE, MOTOR, RELAY, Settings, Timing, dual};
 use crate::{
     Result,
     engine::{Brain, connect},
@@ -116,12 +116,18 @@ fn gate(net: &mut Network, seed: u64, cfg: &Settings) -> Result<()> {
     Ok(())
 }
 
-fn relay(net: &mut Network, cfg: &Settings) -> Result<()> {
+fn transmit(
+    net: &mut Network,
+    cfg: &Settings,
+    eye: usize,
+    relay: usize,
+    code: usize,
+) -> Result<()> {
     for side in 0..2 {
         let delay = 7700 - cfg.paths[side];
         for i in 0..EYE {
-            let dst = RELAY + side * EYE + i;
-            connect(net, i, dst, cfg.image, delay, false)?;
+            let dst = relay + side * EYE + i;
+            connect(net, eye + i, dst, cfg.image, delay, false)?;
             for k in 0..16 {
                 let (from, weight) = match &cfg.competition {
                     Some(c) if k >= 8 => (side ^ usize::from(c.opposite), c.inhibition / 8.),
@@ -136,14 +142,23 @@ fn relay(net: &mut Network, cfg: &Settings) -> Result<()> {
     // The final motor bank has no contact carrying a temporal label.
     for i in 0..EYE {
         for layer in 0..2 {
-            connect(net, RELAY + layer * EYE + i, CODE + i, 1.6, 200, false)?;
+            connect(net, relay + layer * EYE + i, code + i, 1.6, 200, false)?;
         }
     }
+    Ok(())
+}
+
+fn relay(net: &mut Network, cfg: &Settings, seed: u64, first: usize) -> Result<()> {
+    transmit(net, cfg, 0, RELAY, CODE)?;
     if net.synapse_count() != RESPONSE.start {
         return Err("wrong relay budget".into());
     }
+    let rows = cfg.dual.map(|d| d.sources(seed, first));
     for dst in MOTOR..CELLS {
-        for src in CODE..MOTOR {
+        for i in 0..EYE {
+            let src = rows
+                .as_ref()
+                .map_or(CODE + i, |r| r[(dst - MOTOR) % POOL][i]);
             connect(net, src, dst, 0.0001, 200, cfg.learn_response)?;
         }
     }
@@ -165,13 +180,23 @@ pub(super) fn build(seed: u64, cfg: &Settings) -> Result<Brain> {
     if let Some(c) = &cfg.clock {
         c.add_cells(&mut net)?;
     }
+    let first = net.neuron_count();
+    if cfg.dual.is_some() {
+        dual::append(&mut net)?;
+    }
     gate(&mut net, seed, cfg)?;
-    relay(&mut net, cfg)?;
+    relay(&mut net, cfg, seed, first)?;
     if net.synapse_count() != CONTACTS {
         return Err("unexpected timing budget".into());
     }
     if let Some(region) = &cfg.regulator {
         region.wire(&mut net)?;
+    }
+    if cfg.dual.is_some() {
+        transmit(&mut net, cfg, first, first + EYE, first + 3 * EYE)?;
+        if let Some(c) = &cfg.clock {
+            c.follow(&mut net, cfg.paths, first, first + dual::EXTRA)?;
+        }
     }
     if let Some(c) = &cfg.clock {
         c.wire(&mut net, cfg.paths, seed)?;

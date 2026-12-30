@@ -161,7 +161,7 @@ impl Settings {
 }
 
 pub(super) fn banks(sim: &Brain) -> Option<[Range<usize>; 2]> {
-    if sim.network().neuron_count() != SIZE {
+    if super::dual::base(sim.network().neuron_count()) != SIZE {
         return None;
     }
     let last = sim.network().synapse_count();

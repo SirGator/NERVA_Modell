@@ -48,15 +48,21 @@ impl Caps {
     pub(super) fn prepare(self, sim: &Brain) -> Result<Pools> {
         let mut pools = Pools::default();
         let net = sim.network();
+        let first = super::dual::base(net.neuron_count());
+        let second_code = first + 3 * EYE;
+        let paired = first != net.neuron_count();
         for (start, count, cap) in [
             (GATE, OUTPUT, self.gate),
             (MOTOR, OUTPUT, self.motor),
             (CELLS, OUTPUT, self.prediction),
             (CODE, EYE, self.code),
+            (second_code, EYE, self.code.filter(|_| paired)),
         ] {
             let Some(cap) = cap else { continue };
-            let (limits, degree, minimum) = if start == CODE {
-                (&mut pools.outgoing, OUTPUT, 0.0032)
+            let outgoing = start == CODE || start == second_code;
+            let (limits, degree, minimum) = if outgoing {
+                let degree = if paired { OUTPUT / 2 } else { OUTPUT };
+                (&mut pools.outgoing, degree, 0.0001 * degree as f64)
             } else {
                 (&mut pools.incoming, EYE, 0.02)
             };
@@ -67,7 +73,7 @@ impl Caps {
                 let owner = NeuronId(i as u64);
                 let mut fixed = 0.;
                 let mut plastic = 0;
-                let edges = if start == CODE {
+                let edges = if outgoing {
                     net.outgoing_synapse_ids(owner)
                 } else {
                     net.incoming_synapse_ids(owner)

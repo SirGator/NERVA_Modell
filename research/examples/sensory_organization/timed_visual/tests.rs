@@ -28,6 +28,141 @@ fn original_spikes(t: &Value) -> Vec<(u64, u64)> {
 }
 
 #[test]
+fn two_fields_split_every_motor_target_pair_without_creating_plastic_contacts() -> Result<()> {
+    let mut cfg = regulated();
+    for routing in ["segregated", "blocks", "interleaved", "mixed"] {
+        let mut previous = Vec::new();
+        for reverse in [false, true] {
+            cfg["dual"] = json!({"routing":routing,"reverse":reverse});
+            let sim = graph::build(41, &serde_json::from_value(cfg.clone())?)?;
+            let graph = sim.network();
+            assert_eq!(graph.neuron_count(), 1187);
+            assert_eq!(graph.synapse_count(), 24768);
+            let mut active = Vec::new();
+            for id in graph::RESPONSE {
+                let edge = graph.synapse(SynapseId(id as u64)).unwrap();
+                let j = id - graph::RESPONSE.start;
+                let i = j % EYE;
+                let primary = CODE + i;
+                let other = regulator::SIZE + 3 * EYE + i;
+                assert!(edge.is_plastic());
+                assert_eq!(edge.post().0 as usize, MOTOR + j / EYE);
+                assert!(matches!(edge.pre().0 as usize, s if s==primary || s==other));
+                active.push(edge.pre().0 as usize == other);
+            }
+            for pair in active.chunks_exact(2 * EYE) {
+                for i in 0..EYE {
+                    assert_ne!(pair[i], pair[EYE + i]);
+                }
+                let amount = pair[..EYE].iter().filter(|&&b| b).count();
+                assert_eq!(
+                    amount,
+                    if routing == "segregated" {
+                        usize::from(reverse) * EYE
+                    } else {
+                        EYE / 2
+                    }
+                );
+            }
+            if reverse {
+                assert!(previous.iter().zip(&active).all(|(a, b)| a != b));
+            }
+            previous = active;
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn duplicate_inputs_preserve_the_entire_learned_response_with_or_without_a_clock() -> Result<()> {
+    let mut onset = clocked();
+    onset["clock"]["threshold"] = json!(90.);
+    onset["clock"]["onset"] = json!({"parts":6,"bridges":2,"shape":"layers","drive":0.9,
+        "threshold":0.95,"recurrent":0.04,"integration":400.,"learn_input":true,"learn_inner":true});
+    for mut cfg in [regulated(), clocked(), onset] {
+        cfg["maintenance"] = json!({"every":1,"caps":{"gate":1.075,"motor":0.5,"prediction":1.0}});
+        let request = |twin: bool| {
+            let field = |first: usize| {
+                let mut active: Vec<_> = (first..first + 24).collect();
+                if twin {
+                    active.extend(first + EYE..first + 24 + EYE);
+                }
+                active
+            };
+            let mut settings = cfg.clone();
+            if twin {
+                settings["dual"] = json!({"routing":"mixed","reverse":false});
+            }
+            let task = json!({"cue":field(0),"frames":[{"at":2400,"cue":field(24)}],"effect":1});
+            json!({"seed":31,"timed_visual":settings,"lessons":vec![task;16],
+                "probes":[{"cue":field(0),"frames":[{"at":2400,"cue":field(24)},{"at":3600,"cue":field(60)}]},{"cue":[]}]})
+        };
+        let single = run(serde_json::from_value(request(false))?)?;
+        let double = run(serde_json::from_value(request(true))?)?;
+        assert_eq!(single["weights"], double["weights"]);
+        assert_eq!(single["boundaries"], double["boundaries"]);
+        assert_eq!(
+            single["cells"].as_u64().unwrap() as usize,
+            dual::base(double["cells"].as_u64().unwrap() as usize)
+        );
+        for name in ["training", "tests"] {
+            for (a, b) in single[name]
+                .as_array()
+                .unwrap()
+                .iter()
+                .zip(double[name].as_array().unwrap())
+            {
+                let limit = single["cells"].as_u64().unwrap();
+                let reduced = b["spikes"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|p| p[0].as_u64().unwrap() < limit)
+                    .collect::<Vec<_>>();
+                assert_eq!(json!(reduced), a["spikes"]);
+                assert_eq!(a["changes"], b["changes"]);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn a_second_visual_measurement_changes_motor_learning_without_teaching_the_gate() -> Result<()> {
+    let mut cfg = regulated();
+    cfg["dual"] = json!({"routing":"segregated","reverse":false});
+    let run_case = |different: bool| {
+        let cue: Vec<_> = (0..24).chain(EYE..EYE + 24).collect();
+        let from = if different { 72 } else { 24 };
+        let picture = (24..48)
+            .chain(EYE + from..EYE + from + 24)
+            .collect::<Vec<_>>();
+        let lesson = json!({"cue":cue,"frames":[{"at":2400,"cue":picture}],"effect":1});
+        json!({"seed":31,"timed_visual":cfg,"lessons":vec![lesson;16],"retrieval":{"code":0.01},
+            "probes":[{"cue":cue,"frames":[{"at":2400,"cue":picture}]}]})
+    };
+    let repeat = run(serde_json::from_value(run_case(false))?)?;
+    let changed = run(serde_json::from_value(run_case(true))?)?;
+    assert_eq!(changed["retrieval"]["boundary"]["cells"], 256);
+    for i in [0, 2] {
+        assert_eq!(repeat["weights"][i], changed["weights"][i]);
+    }
+    for i in 0..OUTPUT {
+        let a = &repeat["weights"][1].as_array().unwrap()[i * EYE..(i + 1) * EYE];
+        let b = &changed["weights"][1].as_array().unwrap()[i * EYE..(i + 1) * EYE];
+        assert_eq!(a != b, (8..16).contains(&i) && i % 2 == 1);
+    }
+    let mut trial = run_case(true);
+    for q in [json!([256]), json!([129, 129]), json!([128, 1])] {
+        trial["probes"][0]["cue"] = q;
+        assert!(run(serde_json::from_value(trial.clone())?).is_err());
+    }
+    trial["timed_visual"] = regulated();
+    assert!(run(serde_json::from_value(trial)?).is_err());
+    Ok(())
+}
+
+#[test]
 fn exchanging_a_projection_only_moves_the_selected_learned_weights() -> Result<()> {
     let mut cfg = regulated();
     cfg["regulator"]["practice"] = json!({"strength":0.44,"delay":7400});

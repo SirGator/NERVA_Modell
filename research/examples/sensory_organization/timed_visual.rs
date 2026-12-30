@@ -2,6 +2,7 @@
 //! At test the complete input consists of electrode addresses and timestamps.
 mod budget;
 mod clock;
+mod dual;
 mod exchange;
 mod graph;
 mod onset;
@@ -76,6 +77,8 @@ struct Settings {
     maintenance: Option<budget::Maintenance>,
     #[serde(skip_serializing_if = "Option::is_none")]
     clock: Option<clock::Settings>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    dual: Option<dual::Settings>,
 }
 
 impl Default for Settings {
@@ -99,13 +102,14 @@ impl Default for Settings {
             regulator: None,
             maintenance: None,
             clock: None,
+            dual: None,
         }
     }
 }
 
 impl Settings {
     fn budget(&self) -> (usize, usize) {
-        if let Some(ref r) = self.regulator {
+        let (cells, contacts) = if let Some(ref r) = self.regulator {
             if let Some(c) = &self.clock {
                 (c.size(), r.contacts() + c.contacts())
             } else {
@@ -113,11 +117,17 @@ impl Settings {
             }
         } else {
             (CELLS, graph::CONTACTS)
+        };
+        if self.dual.is_some() {
+            (cells + dual::cells(cells), contacts + dual::contacts(cells))
+        } else {
+            (cells, contacts)
         }
     }
 
     fn validate(&self) -> Result<()> {
         if self.maintenance.is_some_and(|p| p.every == 0)
+            || (self.dual.is_some() && self.regulator.is_none())
             || self
                 .clock
                 .as_ref()
@@ -186,12 +196,15 @@ fn episode(
     input: Stimulus<'_>,
     lesson: Option<Demonstration>,
 ) -> Result<Trace> {
-    let events = input.events()?;
+    let cells = sim.network().neuron_count();
+    let first = dual::base(cells);
+    let paired = first != cells;
+    let events = input.events_with_width(if paired { 2 * EYE } else { EYE })?;
     let origin = step as u64 * WINDOW;
     let onset = origin + if lesson.is_some() { 2400 } else { 0 };
     // All lesson signals, including the motor primer, move together
     // by the physical latency of the optional sensory circuit.
-    let (source, latency) = if sim.network().neuron_count() >= clock::SIZE {
+    let (source, latency) = if first >= clock::SIZE {
         (clock::RAW, clock::OFFSET)
     } else {
         (0, 0)
@@ -199,7 +212,8 @@ fn episode(
     if sim.pending_event_count() != 0 || sim.current_time().0 > origin {
         return Err("unsettled previous stimulus".into());
     }
-    let mut previous = [None; EYE];
+    let secondary = first + if latency > 0 { dual::EXTRA } else { 0 };
+    let mut previous = [None; 2 * EYE];
     for &(t, i) in &events {
         if (lesson.is_some() && t >= 6200)
             || t > 10000
@@ -228,7 +242,12 @@ fn episode(
         }
     }
     for &(t, i) in &events {
-        sim.schedule_external_input(SimTime(onset + 1 + t), NeuronId((source + i) as u64), 1.6)?;
+        let cell = if i < EYE {
+            source + i
+        } else {
+            secondary + i - EYE
+        };
+        sim.schedule_external_input(SimTime(onset + 1 + t), NeuronId(cell as u64), 1.6)?;
     }
     sim.run_until(SimTime(origin + WINDOW))?;
     if sim.pending_event_count() != 0 {
@@ -259,6 +278,8 @@ fn episode(
                 let t = s.time.0 - onset;
                 if (source..source + EYE).contains(&i) {
                     observed.push((t - 1, i - source));
+                } else if paired && (secondary..secondary + EYE).contains(&i) {
+                    observed.push((t - 1, i - secondary + EYE));
                 }
                 if (BELL..BURST).contains(&i)
                     && (t != latency + 6201

@@ -105,27 +105,39 @@ impl Settings {
         Ok(())
     }
 
-    pub(super) fn wire(&self, net: &mut Network, paths: [u64; 2], seed: u64) -> Result<()> {
-        let start = net.synapse_count();
+    pub(super) fn follow(
+        &self,
+        net: &mut Network,
+        paths: [u64; 2],
+        eye: usize,
+        raw: usize,
+    ) -> Result<()> {
+        let hold = raw + EYE;
         for i in 0..EYE {
-            connect(net, RAW + i, HOLD + i, self.drive, 100, false)?;
-            connect(net, HOLD + i, i, 1.6, REPORT, false)?;
+            connect(net, raw + i, hold + i, self.drive, 100, false)?;
+            connect(net, hold + i, eye + i, 1.6, REPORT, false)?;
             for (j, at) in [0, paths[0], paths[1]].into_iter().enumerate() {
                 let exc = START + 2 * j;
                 let inh = exc + 1;
                 // All pairs detect the first volley. Later visual inputs
                 // arrive during the refractory period of the same cells.
-                if self.onset.is_none() {
+                if raw == RAW && self.onset.is_none() {
                     connect(net, RAW + i, exc, 1., TRIGGER, false)?;
                     connect(net, RAW + i, inh, 1., TRIGGER, false)?;
                 }
                 let delay = at + OFFSET - REPORT - TRIGGER;
-                connect(net, exc, HOLD + i, self.pulse, delay, false)?;
+                connect(net, exc, hold + i, self.pulse, delay, false)?;
                 // A spiking hold cell is refractory. In a silent cell
                 // the following pulse removes the common excitation.
-                connect(net, inh, HOLD + i, self.cancel, delay + 1, false)?;
+                connect(net, inh, hold + i, self.cancel, delay + 1, false)?;
             }
         }
+        Ok(())
+    }
+
+    pub(super) fn wire(&self, net: &mut Network, paths: [u64; 2], seed: u64) -> Result<()> {
+        let start = net.synapse_count();
+        self.follow(net, paths, 0, RAW)?;
         if let Some(s) = &self.onset {
             s.wire(net, seed)?;
         }
