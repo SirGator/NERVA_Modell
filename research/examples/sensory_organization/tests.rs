@@ -1,4 +1,5 @@
 use super::*;
+use engine::drive;
 use std::collections::BTreeSet;
 
 fn plan(parts: usize, bridges: usize) -> Layout {
@@ -288,6 +289,33 @@ fn each_probe_is_a_frozen_fork_and_each_trial_has_a_real_pause() -> Result<()> {
     assert_eq!(blank.spikes, [0, 0]);
     assert!(drive(&mut sim, 3, &[1, 1], None, 2, 0).is_err());
     assert!(drive(&mut sim, 3, &[EYE], None, 2, 0).is_err());
+    Ok(())
+}
+
+#[test]
+fn timing_changes_only_the_requested_electrode_times() -> Result<()> {
+    let mut image = Stimulus {
+        cue: &[0, 4],
+        second: &[1, 2],
+        after: 700,
+        stagger: 0,
+    };
+    assert_eq!(image.events()?, vec![(0, 0), (0, 4), (700, 1), (700, 2)]);
+    image.after = 0;
+    let flat = image.events()?;
+    std::mem::swap(&mut image.cue, &mut image.second);
+    assert_eq!(image.events()?, flat);
+    image.second = &[1, 3];
+    assert!(image.events().is_err());
+    image.second = &[3, 5];
+    image.stagger = 1;
+    assert!(image.events().is_err());
+    image.stagger = 0;
+    image.after = 2700;
+    let layout = plan(1, 0);
+    let mut sim = build(9, &recurrent(9, &layout)?, &Settings::default(), &layout)?;
+    assert!(present(&mut sim, 0, image, Some((1, &Settings::default())), 1).is_err());
+    assert_eq!(sim.pending_event_count(), 0);
     Ok(())
 }
 

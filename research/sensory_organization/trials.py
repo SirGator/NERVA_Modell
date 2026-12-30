@@ -127,6 +127,7 @@ def validate(job, result):
                     for i, n, l in zip(r["inhibitory"], r["spikes"], r["late"], strict=True)
                 )
                 or not q["cue"]
+                and not q.get("second")
                 and (any(r["spikes"]) or any(r["motor"]))
             ):
                 raise ValueError("invalid response or non-silent blank")

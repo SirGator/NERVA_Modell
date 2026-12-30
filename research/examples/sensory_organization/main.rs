@@ -4,7 +4,7 @@ mod layout;
 #[cfg(test)]
 mod tests;
 
-use engine::{Settings, build, changes, drive, weights};
+use engine::{Settings, Stimulus, build, changes, present, weights};
 use layout::*;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -16,6 +16,10 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 #[serde(deny_unknown_fields)]
 struct Lesson {
     cue: Vec<usize>,
+    #[serde(default)]
+    second: Vec<usize>,
+    #[serde(default)]
+    after: u64,
     effect: usize,
     #[serde(default)]
     frozen: bool,
@@ -25,6 +29,10 @@ struct Lesson {
 #[serde(deny_unknown_fields)]
 struct Probe {
     cue: Vec<usize>,
+    #[serde(default)]
+    second: Vec<usize>,
+    #[serde(default)]
+    after: u64,
     #[serde(default)]
     stagger: u64,
 }
@@ -85,26 +93,34 @@ fn run(job: Job) -> Result<Value> {
             for probe in &job.probes {
                 let mut copy = sim.diagnostic_fork()?;
                 copy.freeze_learning();
-                tests.push(drive(
+                tests.push(present(
                     &mut copy,
                     step,
-                    &probe.cue,
+                    Stimulus {
+                        cue: &probe.cue,
+                        second: &probe.second,
+                        after: probe.after,
+                        stagger: probe.stagger,
+                    },
                     None,
                     job.layout.parts,
-                    probe.stagger,
                 )?);
             }
             records.push(json!({"step":step,"responses":tests,"change":changes(&initial,&sim)}));
         }
         if let Some(item) = job.lessons.get(step) {
             sim.set_learning_enabled(!item.frozen);
-            let response = drive(
+            let response = present(
                 &mut sim,
                 step,
-                &item.cue,
+                Stimulus {
+                    cue: &item.cue,
+                    second: &item.second,
+                    after: item.after,
+                    stagger: 0,
+                },
                 Some((item.effect, &job.settings)),
                 job.layout.parts,
-                0,
             )?;
             // Report early and off-target activity without feeding it back into training.
             let mut off = 0;

@@ -198,6 +198,42 @@ pub struct Response {
     pub extra: usize,
 }
 
+pub struct Stimulus<'a> {
+    pub cue: &'a [usize],
+    pub second: &'a [usize],
+    pub after: u64,
+    pub stagger: u64,
+}
+
+impl Stimulus<'_> {
+    pub fn events(&self) -> Result<Vec<(u64, usize)>> {
+        if self.stagger > 2400
+            || self.after > 10000
+            || (!self.second.is_empty() && self.stagger != 0)
+            || (self.second.is_empty() && self.after != 0)
+        {
+            return Err("invalid visual timing".into());
+        }
+        let mut events = Vec::new();
+        let mut used = [false; EYE];
+        for (frame, delay) in [(self.cue, 0), (self.second, self.after)] {
+            if frame.windows(2).any(|p| p[0] >= p[1]) {
+                return Err("expected sorted electrodes".into());
+            }
+            for &i in frame {
+                if i >= EYE || std::mem::replace(&mut used[i], true) {
+                    return Err("invalid or repeated electrode".into());
+                }
+                events.push((delay + self.stagger * (i as u64 % 4), i));
+            }
+        }
+        // A collapsed sequence must not retain an order cue through event insertion.
+        events.sort_unstable();
+        Ok(events)
+    }
+}
+
+#[cfg(test)]
 pub fn drive(
     sim: &mut Brain,
     step: usize,
@@ -206,13 +242,33 @@ pub fn drive(
     parts: usize,
     stagger: u64,
 ) -> Result<Response> {
+    present(
+        sim,
+        step,
+        Stimulus {
+            cue: frame,
+            second: &[],
+            after: 0,
+            stagger,
+        },
+        teaching,
+        parts,
+    )
+}
+
+pub fn present(
+    sim: &mut Brain,
+    step: usize,
+    stimulus: Stimulus<'_>,
+    teaching: Option<(usize, &Settings)>,
+    parts: usize,
+) -> Result<Response> {
+    let events = stimulus.events()?;
     let (prime, gap) = teaching.map_or((0, 0), |(_, cfg)| (cfg.prime, cfg.interval));
     if sim.pending_event_count() != 0
         || gap > 12000
-        || stagger > 2400
+        || (teaching.is_some() && events.last().is_some_and(|&(t, _)| t >= gap))
         || teaching.is_some_and(|(k, _)| k >= ACTIONS)
-        || frame.iter().any(|&x| x >= EYE)
-        || frame.windows(2).any(|p| p[0] >= p[1])
     {
         return Err("invalid exposure or pending events".into());
     }
@@ -228,8 +284,7 @@ pub fn drive(
         }
     }
     let onset = origin + prime;
-    for &i in frame {
-        let lag = stagger * (i as u64 % 4);
+    for &(lag, i) in &events {
         sim.schedule_external_input(SimTime(onset + 1 + lag), NeuronId(i as u64), 1.6)?;
     }
     if let Some((k, _)) = teaching {
@@ -287,12 +342,12 @@ pub fn drive(
     if prime != 0 && !primed.iter().all(|&p| p) {
         return Err("motor priming failed".into());
     }
-    if out.extra != 0 || seen[..EYE].iter().filter(|&&v| v).count() != frame.len() {
+    if out.extra != 0 || seen[..EYE].iter().filter(|&&v| v).count() != events.len() {
         return Err(format!(
             "{} repeated spikes, eye {}/{} at {}, inner {:?}",
             out.extra,
             seen[..EYE].iter().filter(|&&v| v).count(),
-            frame.len(),
+            events.len(),
             origin,
             out.spikes
         )
