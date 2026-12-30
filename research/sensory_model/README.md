@@ -15,6 +15,12 @@ gesamten Ablauf mit gespeicherten Dateien. Auf
 [24 weiteren Starts](reversal.md) gelingen 420 von 432 Fällen
 in allen drei Phasen.
 
+Mit [zwei unterschiedlichen Fragepaaren](question_memory.md)
+sollen beide gegensätzlichen Regeln nach dem Weiterlernen
+gleichzeitig abrufbar bleiben. In der Vorserie gelingen mit
+veränderten Quellgrenzen und Schwellen 33 von 54 Fällen für
+beide Regeln, mit den bisherigen Grenzen keiner.
+
 Beim [Wiederlernen nach Gegenübungen](reacquisition.md) hilft
 die frühere Erfahrung gegenüber derselben Gegenübung ohne
 Vorerfahrung. Ein frisches Netz lernt im Zeitmittel schneller.
