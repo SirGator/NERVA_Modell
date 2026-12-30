@@ -9,6 +9,12 @@ if [[ "${1:-}" == "gui" || "${1:-}" == "dashboard" ]]; then
     exec "$model_dir/gui.sh" "$@"
 fi
 
+pinned=false
+if [[ "${1:-}" == "--pinned" ]]; then
+    pinned=true
+    shift
+fi
+
 case "${1:-}" in
     ""|--*|-h|demo|smoke|attach|layout|inspect|probe|help) ;;
     *)
@@ -39,6 +45,12 @@ if "$needs_qemu" && [[ -z "${QEMU_SYSTEM_X86_64:-}" ]] && ! command -v qemu-syst
 fi
 if [[ $# -eq 0 ]] || [[ "${1:-}" == --* && "${1:-}" != --help ]]; then
     set -- demo "$@"
+fi
+if "$pinned"; then
+    # Keep the caller's working directory and stdin for probe and attach.
+    research="$model_dir/../research"
+    (cd -- "$research" && python3 -B -S -m sensory_model.build --offline --vm) </dev/null >&2
+    exec "$research/target/release/nerva-vm" "$@"
 fi
 if [[ -n "${NERVA_VM_BINARY:-}" ]]; then
     exec "$NERVA_VM_BINARY" "$@"

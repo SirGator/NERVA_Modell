@@ -70,6 +70,26 @@ die Aktivierung fest. [Debian-Gegenprobe](../research/SENSORY_DESKTOP_RESEARCH.m
 
 ## Hemisphären und innere Verschaltung
 
+Für einen ersten Test aus dem Stammverzeichnis `NERVA_Modell` ist
+weder ein laufender Gast noch ein Wechsel des Framework-Zweigs nötig.
+
+```sh
+./Modell/run-demo.sh --pinned inspect --hemispheres 4 --layers 4
+xz -dc research/sensory_model/results/visual-frame.ppm.xz |
+  ./Modell/run-demo.sh --pinned probe /dev/stdin --architecture hippocampal \
+    --fixed-topology --hemispheres 4 --clusters 4 --learning-summary
+```
+
+Die Option `--pinned` steht vor dem Terminalbefehl. Das Skript baut
+die aktuelle Modellanwendung offline mit dem festgelegten NERVA-Stand
+aus dem lokalen Git-Archiv. Das hilft etwa, wenn dem ausgecheckten
+Framework die Tokenports fehlen. Es braucht dazu Python, Git und
+die lokal vorhandenen Rust-Abhängigkeiten. Die Bilddaten des Beispiels
+liest `xz` aus dem Archiv. Für mehrere Aufrufe hintereinander kann man
+anschließend direkt `research/target/release/nerva-vm` verwenden.
+Ohne `--pinned` nutzt das Skript wie bisher `NERVA_VM_BINARY` oder
+die aktuelle Arbeitskopie des Frameworks.
+
 `inspect` baut dasselbe Modell wie `demo` auf und gibt vor dem ersten
 Bild einen JSON-Bericht aus. Es startet keinen Gast, schreibt keine
 Sitzungsdateien und gibt keine Tasten aus. Die folgenden Beispiele

@@ -1,7 +1,8 @@
 # Modell- und Versuchscode
 
 [Sensory und das reguläre Modell im Vergleich](research/sensory_model/forschung.md) ·
-[Aufbau und Lernregel direkt prüfen](Modell/README.md#hemisphären-und-innere-verschaltung) ·
+[Reguläres Modell offline starten](Modell/README.md#hemisphären-und-innere-verschaltung) ·
+[Lernsignale und Rundung prüfen](Modell/README.md#wieso-bleibt-der-zähler-auf-null) ·
 [Erhalt nach zwei Bildfolgen](research/sensory_model/visual_hemispheres.md)
 
 [NERVA Sensory trainieren, speichern und anwenden](research/sensory_model/README.md) ·
