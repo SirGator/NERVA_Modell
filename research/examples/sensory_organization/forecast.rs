@@ -44,6 +44,9 @@ pub struct Plan {
     frozen: bool,
     #[serde(default)]
     bundle: bool,
+    /// Swap this many movement inputs between relays with opposite bundles.
+    #[serde(default)]
+    exchange: usize,
     #[serde(default)]
     learn_inputs: bool,
     /// One identical pulse per sense cell during exposure only. Never used by a probe.
@@ -77,6 +80,8 @@ impl Plan {
             || self.exposure.is_empty()
             || self.probes.is_empty()
             || self.test_delays.is_empty()
+            || self.exchange > 3
+            || (self.exchange > 0 && !self.bundle)
             || self.outputs[0] == self.outputs[1]
             || self.outputs.iter().any(|&i| i >= ACTIONS)
             || self

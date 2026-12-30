@@ -30,14 +30,14 @@ fn id(i: usize) -> NeuronId {
 
 /// Exactly 16 visual inputs and six movement inputs per relay. The second option
 /// bundles the six sources within one movement. Both plans use the same visual draws.
-fn wiring(seed: u64, bundle: bool) -> Vec<[usize; 22]> {
+fn wiring(seed: u64, bundle: bool, exchange: usize) -> Vec<[usize; 22]> {
     let mut eye = Draw(seed ^ 0x9acf_4ad5);
     let mut movement = Draw(seed ^ 0x367b_9aed);
     let mut sides = [0; 128];
     sides[64..].fill(1);
     movement.shuffle(&mut sides);
     let mut images: Vec<_> = (SCENE..COPY).collect();
-    sides
+    let mut rows: Vec<_> = sides
         .into_iter()
         .map(|side| {
             eye.shuffle(&mut images);
@@ -50,7 +50,23 @@ fn wiring(seed: u64, bundle: bool) -> Vec<[usize; 22]> {
             sources[16..].copy_from_slice(&copy[..6]);
             sources
         })
-        .collect()
+        .collect();
+    if exchange > 0 {
+        let mut pair = Draw(seed ^ 0x699f_a1e6);
+        let (mut a, mut b): (Vec<_>, Vec<_>) = (0..128).partition(|&i| sides[i] == 0);
+        pair.shuffle(&mut a);
+        pair.shuffle(&mut b);
+        for (x, y) in a.into_iter().zip(b) {
+            // Each row has distinct sources drawn in random order. The two
+            // source pools are disjoint, so no duplicate edge is possible.
+            for j in 16..16 + exchange {
+                let temp = rows[x][j];
+                rows[x][j] = rows[y][j];
+                rows[y][j] = temp;
+            }
+        }
+    }
+    rows
 }
 
 pub(super) fn expanded(job: &Job, rows: &[Row], trained: &Brain, p: &Plan) -> Result<Brain> {
@@ -106,7 +122,7 @@ pub(super) fn expanded(job: &Job, rows: &[Row], trained: &Brain, p: &Plan) -> Re
             false,
         )?;
     }
-    for (j, sources) in wiring(job.seed, p.bundle).iter().enumerate() {
+    for (j, sources) in wiring(job.seed, p.bundle, p.exchange).iter().enumerate() {
         for &s in sources {
             let (strength, delay) = if s < COPY {
                 (p.vision, p.context_delay)
@@ -176,7 +192,11 @@ mod tests {
     use super::*;
     #[test]
     fn same_scene_and_matched_relay_budget() {
-        for (i, (x, y)) in wiring(5, true).iter().zip(wiring(5, false)).enumerate() {
+        for (i, (x, y)) in wiring(5, true, 0)
+            .iter()
+            .zip(wiring(5, false, 0))
+            .enumerate()
+        {
             assert_eq!(x[..16], y[..16]);
             for row in [*x, y] {
                 assert_eq!(
@@ -192,6 +212,33 @@ mod tests {
                 x[16..].iter().all(|s| (s - COPY) / 8 == (x[16] - COPY) / 8),
                 "{i}"
             );
+        }
+    }
+
+    #[test]
+    fn mixing_keeps_all_input_and_output_counts() {
+        let census = |rows: &[[usize; 22]]| {
+            let mut degrees = [0; 16];
+            for row in rows {
+                for &i in &row[16..] {
+                    degrees[i - COPY] += 1;
+                }
+            }
+            degrees
+        };
+        for seed in 0..10 {
+            let base = wiring(seed, true, 0);
+            for n in 1..=3 {
+                let mixed = wiring(seed, true, n);
+                assert_eq!(census(&base), census(&mixed));
+                for (a, b) in base.iter().zip(mixed.iter()) {
+                    assert_eq!(a[..16], b[..16]);
+                    assert_eq!(a.iter().zip(b).filter(|(x, y)| x != y).count(), n);
+                    assert_eq!(b.iter().collect::<BTreeSet<_>>().len(), 22);
+                    let left = b[16..].iter().filter(|&&id| id < COPY + POOL).count();
+                    assert_eq!(left.min(6 - left), n);
+                }
+            }
         }
     }
 }
