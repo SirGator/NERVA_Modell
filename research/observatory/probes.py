@@ -11,7 +11,8 @@ import time
 
 from . import journal
 
-BINARY = Path(__file__).resolve().parents[1] / "target/release/examples/intervene"
+BINARY = Path(os.environ.get("NERVA_INTERVENE_BINARY",
+                             Path(__file__).resolve().parents[1] / "target/release/examples/intervene"))
 
 
 def contrasts(probe, field):

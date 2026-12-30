@@ -11,7 +11,7 @@ import time
 
 from PIL import Image
 
-from . import classroom, glyph_session, instruction, journal
+from . import classroom, glyph_session, instruction, journal, partitions
 from .monitor import Resources
 from .rig import DESKTOP_QMP_TIMEOUT, Device, Recorder, now, request, session, snapshot
 
@@ -27,6 +27,7 @@ def model_settings(args, motor_plasticity):
     return dict(seed=args.seed, cells=args.cells, resolution=args.resolution, coding=args.coding,
                 rgb=args.rgb, keyboard=args.keyboard, plastic=not args.frozen, feedback=not args.no_feedback,
                 fanout=args.fanout, architecture=args.architecture, verify=args.verify,
+                **partitions.construction(args, args.cells, args.fanout),
                 pair_stdp=args.pair_stdp, distributed=args.distributed, motor_scale=args.motor_scale,
                 **({"rate_correction": True} if args.rate_correction else {}),
                 **({"motor_plasticity": motor_plasticity} if motor_plasticity is not None else {}),
@@ -242,6 +243,7 @@ def run(args):
             load_model = journal.native_input(source, old, observer=args.carry_observer)
         if args.mode != old["mode"]:
             raise ValueError("continue using the same motor mode")
+        partitions.check_continuation(args, old["config"])
         if args.rate_correction and not old["config"].get("rate_correction"):
             raise ValueError("cannot add rate correction to an existing checkpoint")
         if motor_plasticity is not None and motor_plasticity != old["config"].get("motor_plasticity"):
@@ -424,6 +426,10 @@ def run(args):
             motor_homeostasis_metaplasticity=motor_homeostasis_metaplasticity,
             resume_motor_homeostasis=resume_motor_homeostasis,
         ))
+        partitions.check_header(config, header)
+        if "framework_revision" in header:
+            # The pinned build can differ from the neighboring working tree.
+            meta["framework_revision"] = header["framework_revision"]
         if load_model:
             executed = journal.native_feedback(old, header)
         else:
@@ -546,7 +552,7 @@ def run(args):
     journal.store(folder / "meta.json", meta)
 
 
-def main():
+def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("state", type=Path)
     parser.add_argument("output", type=Path)
@@ -554,6 +560,7 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--cells", type=int, default=256)
     parser.add_argument("--fanout", type=int, choices=range(4, 17), default=4)
+    partitions.add_arguments(parser)
     parser.add_argument("--resolution", type=int, choices=[8, 16, 64], default=16)
     parser.add_argument("--rgb", action="store_true")
     parser.add_argument("--frozen", action="store_true")
@@ -630,7 +637,11 @@ def main():
     parser.add_argument("--stop-marker", nargs=7, action="append", default=[],
                         metavar=("LABEL", "REFERENCE", "INDEX", "LEFT", "TOP", "RIGHT", "BOTTOM"),
                         help="archive the first matching camera frame and stop before sending an action")
-    run(parser.parse_args())
+    return parser
+
+
+def main():
+    run(argument_parser().parse_args())
 
 
 if __name__ == "__main__":

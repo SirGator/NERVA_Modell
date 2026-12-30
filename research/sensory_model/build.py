@@ -1,6 +1,7 @@
 """Build a sensory example or the regular VM against NERVA without switching its checkout."""
 
 import json
+import os
 import subprocess
 from argparse import ArgumentParser
 from io import BytesIO
@@ -50,7 +51,14 @@ def build(*, offline=False, test=False, placement=False, vm=False, observer=Fals
             elif observer:
                 # The default observer may be needed to resume a historical campaign.
                 args.extend(
-                    ["--example", "observe", "--target-dir", str(target / "desktop-observer")]
+                    [
+                        "--example",
+                        "observe",
+                        "--example",
+                        "intervene",
+                        "--target-dir",
+                        str(target / "desktop-observer"),
+                    ]
                 )
             else:
                 args.extend(
@@ -58,7 +66,8 @@ def build(*, offline=False, test=False, placement=False, vm=False, observer=Fals
                 )
             if offline:
                 args.append("--offline")
-            subprocess.run(args, cwd=RESEARCH, check=True)
+            env = os.environ | {"NERVA_OBSERVER_FRAMEWORK": REVISION} if observer else None
+            subprocess.run(args, cwd=RESEARCH, check=True, env=env)
 
 
 if __name__ == "__main__":
@@ -83,7 +92,7 @@ if __name__ == "__main__":
     programs.add_argument(
         "--observer",
         action="store_true",
-        help="Desktop-Beobachter separat in research/target/desktop-observer bauen",
+        help="Desktop-Beobachter und Gegenproben separat in research/target/desktop-observer bauen",
     )
     args = parser.parse_args()
     try:

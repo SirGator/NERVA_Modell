@@ -51,6 +51,10 @@ erste Versuchsreihe keine neuen Zellfunktionen ein.
    neu gebildeten Kontakten und ausstehenden Aktionskopien.
    Vergleiche zusätzlich einen echten Gast vor und nach der
    Wiederaufnahme. Melde die erste Abweichung und ihre Zeitebene.
+   Nutze die [Prüfung mit drei Prozessneustarts](observatory/PARTITIONS.md)
+   als technischen Einstieg. Sie deckt die neuronale Fortsetzung
+   bei festem Bild ab. Ein gemeinsamer Abgleich mit dem fortlaufenden
+   Debian-Gast steht noch aus.
 4. Überprüfe, dass die Beobachtung selbst die neuronalen Ergebnisse
    bei identischen Eingaben unverändert lässt. Miss separat ihren
    Einfluss auf den Takt des Gastes, die Bildfolge und die
@@ -130,6 +134,8 @@ Prüfe an jedem Messpunkt auch alle früheren Fragen erneut.
 Definiere eine zusätzliche Auswertung nach vergleichbarer
 Interaktionszahl und realer Laufzeit. Ein Modell kann bei gleichem
 neuronalen Alter deutlich weniger Handlungsgelegenheiten erlebt haben.
+Halte innerhalb jedes Architekturvergleichs die Sensorauflösung konstant.
+Untersuche eine andere Auflösung als eigene Versuchsbedingung.
 
 Der bisherige [Desktop-Treiber](observatory/live.py) sieht mit
 `--delay 0.4` einen Abstand von 400 ms auf dem Host für ein Fenster
@@ -244,6 +250,7 @@ Werte über die Zeit.
 
 Nutze [Hemisphären und Gewebe](sensory_model/visual_hemispheres.md),
 [Wachstum im VGA-Gast](sensory_model/visual_growth.md),
+[die Architekturwahl im Desktop-Beobachter](observatory/README.md#hemisphären-und-gewebe-im-desktop-beobachter),
 [Zeitkoordination](sensory_model/timing_pairs_confirmation.md)
 und [regionale Vorhersage](sensory_model/regulation.md) als
 begründete Kandidaten. Prüfe zuerst, welche Varianten im regulären

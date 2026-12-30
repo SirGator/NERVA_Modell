@@ -8,7 +8,7 @@ import json
 import math
 from pathlib import Path
 
-from . import instruction, journal
+from . import instruction, journal, partitions
 from .live import DESKTOP_BUTTONS, DESKTOP_MOVES, DESKTOP_POINTER, physical_channels
 
 
@@ -93,6 +93,9 @@ def audit(folder, through=None):
     with gzip.open(folder / "header.json.gz") as stream:
         header = json.load(stream)
         layout = header["keys"]
+    partitions.check_header(meta.get("config", {}), header)
+    if meta.get("framework_revision") != header.get("framework_revision"):
+        raise ValueError("observer framework revision differs from the session")
     motor_rate = meta.get("motor_homeostasis_input_rate")
     recorded_rate = header.get("motor_homeostasis_input_rate")
     current_limit = meta.get("motor_homeostasis_current_limit", 0.0)

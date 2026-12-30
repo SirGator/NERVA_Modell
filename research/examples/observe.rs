@@ -438,7 +438,7 @@ fn check_restored_settings(
         core_fanout: settings.fanout,
         neuromodulation: settings.neuromodulation,
         learning: settings.plastic,
-        development: settings.plastic,
+        development: settings.plastic && !settings.fixed_topology,
         homeostasis: settings.plastic,
         feedback: settings.feedback,
         keyboard,
@@ -469,6 +469,7 @@ fn check_restored_settings(
     let rule = model.diagnostic_learning_rule();
     let metaplasticity = settings.motor_metaplasticity || motor_trial.is_some_and(|p| p.metaplasticity);
     if model.config() != &expected
+        || model.initial_hemispheres() != settings.hemispheres.as_ref()
         || model.sensor_config() != sensor
         || model.desktop_direction_regulation_enabled() != settings.desktop_direction_regulation
         || model.desktop_button_regulation_enabled() != settings.desktop_button_regulation
@@ -604,6 +605,17 @@ fn main() -> Result<()> {
     if paths.load.is_some() && measurement.is_some() {
         header["offset"] = json!(offset);
         header["structure_at"] = json!(offset);
+    }
+    if measurement.is_some()
+        && let Some(revision) = option_env!("NERVA_OBSERVER_FRAMEWORK")
+    {
+        header["framework_revision"] = json!(revision);
+    }
+    if measurement.is_some()
+        && let Some(recipe) = model.initial_hemispheres()
+    {
+        let parts = recipe.members(model.processing_ids(), model.config().seed)?;
+        header["hemispheres"] = json!({"recipe":recipe,"parts":parts});
     }
     if let Some(profile) = paths.motor_trial() {
         header["motor_homeostasis_input_rate"] = json!(profile.input_rate);
@@ -767,6 +779,11 @@ mod tests {
             ("feedback", json!(false)),
             ("fanout", json!(8)),
             ("architecture", json!("hippocampal")),
+            ("fixed_topology", json!(true)),
+            (
+                "hemispheres",
+                json!({"sizes":[16,16],"bridges":0,"tissue":"Mixed"}),
+            ),
             ("distributed", json!(false)),
             ("motor_scale", json!(1.0)),
             ("rate_correction", json!(true)),
@@ -788,6 +805,44 @@ mod tests {
         alternative.pair_stdp = true;
         assert!(check_settings(&hippocampus, &alternative).is_err());
         check_settings(&alternative.build()?, &alternative)?;
+        Ok(())
+    }
+
+    #[test]
+    fn partition_recipe_survives_development_and_cannot_be_substituted() -> Result<()> {
+        let mut input = settings();
+        input["cells"] = json!(256);
+        input["hemispheres"] = json!({"sizes":[64,64,64,64],"bridges":1,"tissue":{"Layers":4}});
+        let mut params: Settings = serde_json::from_value(input)?;
+        let mut model = params.build()?;
+        check_settings(&model, &params)?;
+        let frame = Frame::new(8, 8, [120, 115, 128].repeat(64))?;
+        let mut grown = 0;
+        for _ in 0..10 {
+            grown += model.step(&frame)?.formed.len();
+        }
+        assert!(grown > 0);
+        let file = std::env::temp_dir().join(format!("observe-layout-{}.nvm", std::process::id()));
+        model.save_checkpoint(&file)?;
+        let (mut resumed, _, offset) = start(&params, Some(&file), false, None)?;
+        assert_eq!(offset, 10);
+        assert!(model.same_replay_state(&resumed));
+        assert_eq!(model.step(&frame)?, resumed.step(&frame)?);
+        params.fixed_topology = true;
+        assert!(start(&params, Some(&file), false, None).is_err());
+        let mut fixed = params.build()?;
+        assert!(fixed.config().learning && fixed.config().homeostasis);
+        assert!(!fixed.config().development);
+        for _ in 0..10 {
+            let step = fixed.step(&frame)?;
+            assert!(step.formed.is_empty() && step.pruned.is_empty());
+        }
+        params.fixed_topology = false;
+        params.hemispheres.as_mut().unwrap().bridges = 0;
+        assert!(start(&params, Some(&file), false, None).is_err());
+        params.hemispheres = None;
+        assert!(start(&params, Some(&file), false, None).is_err());
+        std::fs::remove_file(file)?;
         Ok(())
     }
 
@@ -1179,6 +1234,8 @@ mod tests {
                 feedback: true,
                 fanout: 4,
                 architecture: "cortical".into(),
+                hemispheres: None,
+                fixed_topology: false,
                 pair_stdp: false,
                 rate_correction: false,
                 motor_plasticity: None,

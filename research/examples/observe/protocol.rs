@@ -4,6 +4,7 @@ use nerva::{learning::PlasticityScale, math::Position3D};
 use nerva_qemu::{Result, keyboard::Key};
 use nerva_vm::model::{
     Architecture, KeyboardLayout, LearningRule, Model, ModelConfig, SensorConfig, SensorMode,
+    hemispheres::Hemispheres,
 };
 use serde::Deserialize;
 use std::path::PathBuf;
@@ -28,6 +29,10 @@ pub struct Settings {
     pub feedback: bool,
     pub fanout: usize,
     pub architecture: String,
+    #[serde(default)]
+    pub hemispheres: Option<Hemispheres>,
+    #[serde(default)]
+    pub fixed_topology: bool,
     #[serde(default)]
     pub pair_stdp: bool,
     /// Existing activity-driven local field, selected only at construction.
@@ -71,7 +76,7 @@ impl Settings {
             core_fanout: self.fanout,
             neuromodulation: self.neuromodulation,
             learning: self.plastic,
-            development: self.plastic,
+            development: self.plastic && !self.fixed_topology,
             homeostasis: self.plastic,
             feedback: self.feedback,
             keyboard: match self.keyboard.as_str() {
@@ -111,7 +116,10 @@ impl Settings {
             (false, None) if self.pair_stdp => LearningRule::PairStdp,
             (false, None) => LearningRule::Automatic,
         };
-        let mut model = Model::with_sensor_and_learning(config, sensor, learning)?;
+        let mut model = match &self.hemispheres {
+            Some(layout) => Model::with_hemispheres(config, sensor, learning, layout)?,
+            None => Model::with_sensor_and_learning(config, sensor, learning)?,
+        };
         if self.desktop_direction_regulation {
             if !self.split_desktop_motor {
                 return Err(

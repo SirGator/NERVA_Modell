@@ -18,13 +18,20 @@ def shuffled(seq, g):
     return v
 
 
-def expected(seed, layout, first_id=768):
-    ids = range(first_id, first_id + 256)
-    if layout is None:
-        return [list(ids)], None
-    sizes, bridges, tissue = layout
+def members(seed, sizes, first_id):
+    """Reconstruct the initial assignment independently of the current connectivity."""
+    ids = range(first_id, first_id + sum(sizes))
     ordered = iter(shuffled(ids, draws(seed ^ 0x972D4233C5B6B11E)))
-    parts = [[next(ordered) for _ in range(count)] for count in sizes]
+    return [[next(ordered) for _ in range(count)] for count in sizes]
+
+
+def expected(seed, layout, first_id=768):
+    if layout is None:
+        return [list(range(first_id, first_id + 256))], None
+    sizes, bridges, tissue = layout
+    if sum(sizes) != 256:
+        raise ValueError("the archived visual comparison uses 256 processing cells")
+    parts = members(seed, sizes, first_id)
     graph = {}
     for i, here in enumerate(parts):
         following = parts[(i + 1) % len(parts)]

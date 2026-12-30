@@ -82,6 +82,10 @@ Wochen. Protokolliere Hostzeit, Modellzeit, Gelegenheiten und Speicherbedarf
 getrennt. Der [Zeitplaner](observatory/README.md#zeitplan-und-fortschritt)
 prüft mehrere Fortsetzungen und zieht bei der Bilanz die Vorgeschichte
 des ersten geladenen Netzes ab.
+Im [Wiederaufnahmetest für 52 Konfigurationen](observatory/PARTITIONS.md)
+stimmten die Endstände nach drei Prozessneustarts bytegenau überein.
+Der Test verwendete ein aufgezeichnetes Bild. Die Prüfung einschließlich
+laufender Gastprogramme bleibt ein gesonderter Schritt.
 
 ## Aufgaben in echten Anwendungen
 

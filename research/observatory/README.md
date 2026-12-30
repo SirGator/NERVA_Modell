@@ -398,6 +398,57 @@ Die tatsächliche Wirkung ist erst im nächsten Kamerabild zu sehen.
 Extern gestartete Programme werden vom Modell nicht als eigene Taste
 zurückgelesen. `continue` setzt ohne externen Start fort.
 
+## Hemisphären und Gewebe im Desktop-Beobachter
+
+Für neue Netze lässt sich die Anfangsverschaltung des
+[regulären Modells](../../Modell/README.md#hemisphären-und-innere-verschaltung)
+direkt in `observatory.live` wählen. Ohne zusätzliche Optionen bleibt
+der räumliche Kern aktiv. Eine einzelne gemischte Hemisphäre ist eine
+eigene Vergleichsbedingung. Die räumlichen Regionen des Beobachters
+bleiben in beiden Fällen erhalten.
+
+| Option | Wirkung beim Aufbau |
+|---|---|
+| `--hemispheres 4` | Vier möglichst gleich große Teile der mit `--seed` gemischten Kernzellen |
+| `--hemisphere-sizes 96,64,48,48` | Eigene Teilgrößen, zusammen gleich `--cells` |
+| `--bridges 1` | Pro Zelle eine ausgehende Verbindung zum nächsten Teil. Voreinstellung bei mehreren Teilen, bei einem Teil null |
+| `--layers 4` oder `--clusters 4` | Pro Teil vier gleich große Schichten oder Gruppen. Ohne beide Optionen bleibt die lokale Verschaltung gemischt |
+| `--fixed-topology` | Unterbindet Neubildung und Abbau. Gewichtsanpassung und Homöostase bleiben im lernfähigen Modell aktiv |
+
+Der [Vergleich von 52 Konfigurationen](PARTITIONS.md) lässt sich
+[ohne laufenden Gast](partition_replay.py) prüfen. Er verwendet
+ein archiviertes Eingabebild und vergleicht die durchgehende
+Verarbeitung mit drei Wiederaufnahmen. Die
+[Bauanleitung](#zeitplan-und-fortschritt) setzt die Programmdatei
+für diesen Test.
+
+```bash
+python3 -B -m unittest observatory.test_partitions
+python3 -B -m observatory.partition_replay --jobs 4 --check
+```
+
+Für einen ersten echten Gastversuch braucht man die oben beschriebene
+isolierte Umgebung mit vorbereitetem Snapshot `desktop` und einen
+neuen Ausgabeordner. Der folgende Aufruf lässt das Modell tatsächlich
+im Testgast handeln. Verwende für jede Variante einen eigenen Gast.
+
+```bash
+python3 -B -m observatory.live "$STATE" "$OUT/h4-clusters" \
+  --independent-desktop --mode desktop --keyboard full --cells 256 \
+  --hemispheres 4 --clusters 4 --seed 32024 --resolution 16 \
+  --split-desktop-motor --desktop-direction-regulation --desktop-button-regulation \
+  --visual-exposure --verify --steps 20 --delay 0.4 --decision-frames-only --checkpoint
+python3 -B -m observatory.audit_task "$OUT/h4-clusters"
+```
+
+Die Einstellungen stehen in `meta.json` unter `config.hemispheres`,
+die Zellkennungen in `header.json.gz` unter `hemispheres.parts`.
+Bei einer Wiederaufnahme übernimmt der Beobachter die ursprüngliche
+Einteilung aus dem [Modellstand](../../Modell/README.md#neuronalen-zustand-direkt-fortsetzen).
+Das gewachsene Netz bleibt bestehen. Eine widersprüchliche Einteilung
+wird abgewiesen. Die Geräteprüfung berechnet die erwarteten Gruppen
+erneut aus dem Startwert und der verwendeten Sensorkodierung.
+
 ## Zeitplan und Fortschritt
 
 Der [Zeitplaner](longitudinal.py) benötigt für eine reine
@@ -430,8 +481,14 @@ unverändert und setzt lokal verfügbare Rust-Abhängigkeiten voraus.
 ```bash
 python3 -B -S -m sensory_model.build --offline --test --observer
 export NERVA_OBSERVER_BINARY="$PWD/target/desktop-observer/release/examples/observe"
+export NERVA_INTERVENE_BINARY="$PWD/target/desktop-observer/release/examples/intervene"
 python3 -B -m unittest observatory.test_native observatory.test_longitudinal
 ```
+
+Die zweite Programmdatei dient Gegenproben auf Kopien. Beim
+festgelegten Build vermerken Kopfdatei und Laufprotokoll unter
+`framework_revision` den tatsächlich eingebundenen NERVA-Stand.
+Der im benachbarten Verzeichnis ausgecheckte Stand kann abweichen.
 
 Gib die Ordner von `observatory.continuous` derselben Linie in
 zeitlicher Reihenfolge an. Der erste enthält die erste Stufe,
