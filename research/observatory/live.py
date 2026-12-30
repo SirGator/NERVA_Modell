@@ -70,6 +70,19 @@ def transmitted(mode, layout, result, index, period):
     return physical_channels(mode, layout, result)
 
 
+def rest_phases(args, independent, task):
+    """External motor isolation. Never skip sensing, neuronal time or learning."""
+    phases = getattr(args, "rest_phase", [])
+    if not phases:
+        return set()
+    if (independent or task or args.social or args.glyph_session
+            or args.mode not in ("desktop", "desktop-peak") or not args.checkpoint
+            or len(set(phases)) != len(phases)
+            or any(i < 0 or i >= len(args.apps) or args.apps[i] != "continue" for i in phases)):
+        raise ValueError("rest needs distinct continue phases in a checkpointed desktop schedule")
+    return set(phases)
+
+
 def apply(device, codes, origin, mode, delay):
     blocked = None
     if mode in ("desktop", "desktop-peak"):
@@ -289,6 +302,7 @@ def run(args):
         args.checkpoint = True
     task, args.apps = schedule(args, old if parent else None)
     independent = args.independent_desktop or bool(parent and old.get("protocol") == "independent-desktop")
+    rest = rest_phases(args, independent, task)
     if args.start_snapshot and (parent or args.start_current or not independent
                                 or not args.start_snapshot.isidentifier()):
         raise ValueError("select a named start snapshot for a new independent desktop session")
@@ -363,6 +377,8 @@ def run(args):
                 iso=iso, parent=str(parent) if parent else None,
                 parent_hash=journal.fingerprint(parent / "meta.json") if parent else None,
                 created=time.time(), name=args.name, snapshot="run" + sha256(str(folder).encode()).hexdigest()[:16])
+    if rest:
+        meta["rest_phases"] = sorted(rest)
     if parent and old.get("document"):
         meta["document"] = old["document"]
     elif task and not parent:
@@ -500,7 +516,13 @@ def run(args):
                                 result = query(journal.observation(camera, executed, blocked))
                                 decided = now()
                                 keys = transmitted(args.mode, header["keys"], result, index, args.act_every)
-                                blocked_motion = apply(device, keys, "neuronal", args.mode, args.delay)
+                                if phase in rest:
+                                    # The reported candidates remain visible in result["keys"].
+                                    # The next step only receives what was actually sent.
+                                    keys = []
+                                    blocked_motion = None
+                                else:
+                                    blocked_motion = apply(device, keys, "neuronal", args.mode, args.delay)
                                 image = journal.save_frame(folder, camera)
                                 row = dict(i=index, t=t, decided=decided, phase=phase, app=app,
                                            image=image, executed=executed, sent=keys, system=samples.read())
@@ -533,7 +555,7 @@ def run(args):
                         device.release()
                 meta["pointer"] = device.pointer
             if args.checkpoint and not args.glyph_session and "stop" not in meta:
-                if independent:
+                if independent or rest:
                     save_independent_snapshot(
                         stream, observer, folder, meta, save_model, header.get("offset", 0),
                         index, executed, blocked,
@@ -598,6 +620,8 @@ def argument_parser():
                         help="external tap clock for preopened trials, release every Nth decision")
     parser.add_argument("--delay", type=float, default=0.20, help="minimum seconds between camera requests")
     parser.add_argument("--apps", nargs="+")
+    parser.add_argument("--rest-phase", action="append", type=int, default=[],
+                        help="zero-based continue phase with motor delivery disconnected and learning on")
     parser.add_argument("--independent-desktop", action="store_true",
                         help="leave application choice to the model throughout the session")
     parser.add_argument("--split-desktop-motor", action="store_true",
