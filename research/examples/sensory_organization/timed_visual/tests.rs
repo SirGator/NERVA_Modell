@@ -464,6 +464,55 @@ fn periodic_limits_follow_the_saved_clock_and_skip_frozen_lessons() -> Result<()
 }
 
 #[test]
+fn code_limits_act_per_source_and_preserve_every_other_route() -> Result<()> {
+    let question: Vec<_> = (0..24).collect();
+    let image: Vec<_> = (24..48).collect();
+    let item = json!({"cue":question,"frames":[{"at":2400,"cue":image}],"effect":1});
+    let mut job = json!({"seed":31,"timed_visual":regulated(),"lessons":vec![item;16],
+        "probes":[{"cue":question,"frames":[{"at":2400,"cue":image}]}]});
+    for paired in [false, true] {
+        job["retrieval"] = if paired {
+            json!({"motor":0.08,"code":0.02})
+        } else {
+            json!({"code":0.02})
+        };
+        let result = run(serde_json::from_value(job.clone())?)?;
+        let projected = &result["retrieval"];
+        assert_eq!(
+            projected["boundary"]["cells"],
+            if paired { EYE + OUTPUT } else { EYE }
+        );
+        assert_eq!(
+            projected["boundary"]["limited"],
+            if paired { 32 } else { 24 }
+        );
+        for k in [0, 2] {
+            assert_eq!(result["weights"][k], projected["weights"][k]);
+        }
+        let w = projected["weights"][1].as_array().unwrap();
+        for i in 0..EYE {
+            let sum: f64 = w
+                .iter()
+                .skip(i)
+                .step_by(EYE)
+                .map(|v| v.as_f64().unwrap())
+                .sum();
+            if (24..48).contains(&i) {
+                assert!((sum - 0.02).abs() < 1e-7);
+            } else {
+                assert!((sum - 0.0032).abs() < 1e-7);
+            }
+        }
+        if paired {
+            for row in w.chunks_exact(EYE) {
+                assert!(row.iter().map(|v| v.as_f64().unwrap()).sum::<f64>() <= 0.0800001);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn refuse_invalid_local_budget_settings() -> Result<()> {
     let request = json!({"seed":1,"timed_visual":{},"lessons":[],"probes":[{"cue":[]}]});
     for caps in [
@@ -471,6 +520,8 @@ fn refuse_invalid_local_budget_settings() -> Result<()> {
         json!({"prediction":1.0}),
         json!({"gate":0.01}),
         json!({"motor":130.}),
+        json!({"code":0.003}),
+        json!({"code":33.}),
     ] {
         let mut job = request.clone();
         job["retrieval"] = caps;

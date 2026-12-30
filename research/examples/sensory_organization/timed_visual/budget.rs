@@ -1,7 +1,7 @@
-//! Explicit boundaries for the existing incoming contact budget.
-//! All 128 plastic inputs of a selected cell compete locally. Fixed
-//! transmission and the initial floor never participate in a reduction.
-use super::{Brain, CELLS, EYE, GATE, MOTOR, NeuronId, Result};
+//! Incoming and outgoing contact limits at settled boundaries. First
+//! project each selected destination, then the code cells' motor outputs.
+//! Both operations only decrease weights, so the first limits still hold.
+use super::{Brain, CELLS, CODE, EYE, GATE, MOTOR, NeuronId, OUTPUT, Result};
 use nerva::{
     framework::budget::{BudgetSide, ContactBudget},
     primitives::Weight,
@@ -17,6 +17,9 @@ pub(super) struct Caps {
     motor: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     prediction: Option<f64>,
+    /// Total available to the 32 motor contacts of each code cell.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    code: Option<f64>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
@@ -35,37 +38,52 @@ pub(super) struct Boundary {
     removed: f64,
 }
 
-pub(super) struct Pools(Vec<(NeuronId, ContactBudget)>);
+#[derive(Default)]
+pub(super) struct Pools {
+    incoming: Vec<(NeuronId, ContactBudget)>,
+    outgoing: Vec<(NeuronId, ContactBudget)>,
+}
 
 impl Caps {
     pub(super) fn prepare(self, sim: &Brain) -> Result<Pools> {
-        let mut pools = vec![];
+        let mut pools = Pools::default();
         let net = sim.network();
-        for (start, cap) in [
-            (GATE, self.gate),
-            (MOTOR, self.motor),
-            (CELLS, self.prediction),
+        for (start, count, cap) in [
+            (GATE, OUTPUT, self.gate),
+            (MOTOR, OUTPUT, self.motor),
+            (CELLS, OUTPUT, self.prediction),
+            (CODE, EYE, self.code),
         ] {
             let Some(cap) = cap else { continue };
-            if !(0.02..=128.).contains(&cap) || start + 32 > net.neuron_count() {
+            let (limits, degree, minimum) = if start == CODE {
+                (&mut pools.outgoing, OUTPUT, 0.0032)
+            } else {
+                (&mut pools.incoming, EYE, 0.02)
+            };
+            if !(minimum..=degree as f64).contains(&cap) || start + count > net.neuron_count() {
                 return Err("invalid or absent visual budget group".into());
             }
-            for i in start..start + 32 {
+            for i in start..start + count {
                 let owner = NeuronId(i as u64);
                 let mut fixed = 0.;
                 let mut plastic = 0;
-                for &id in net.incoming_synapse_ids(owner) {
-                    let edge = net.synapse(id).ok_or("missing visual input")?;
+                let edges = if start == CODE {
+                    net.outgoing_synapse_ids(owner)
+                } else {
+                    net.incoming_synapse_ids(owner)
+                };
+                for &id in edges {
+                    let edge = net.synapse(id).ok_or("missing visual contact")?;
                     if edge.is_plastic() && edge.is_enabled() {
                         plastic += 1;
                     } else {
                         fixed += f64::from(edge.weight().get());
                     }
                 }
-                if plastic != EYE {
-                    return Err("budget requires all plastic visual inputs".into());
+                if plastic != degree {
+                    return Err("budget requires all plastic visual contacts".into());
                 }
-                pools.push((
+                limits.push((
                     owner,
                     ContactBudget {
                         maximum: fixed + cap,
@@ -74,10 +92,10 @@ impl Caps {
                 ));
             }
         }
-        if pools.is_empty() {
+        if pools.incoming.is_empty() && pools.outgoing.is_empty() {
             return Err("empty visual budget".into());
         }
-        Ok(Pools(pools))
+        Ok(pools)
     }
 }
 
@@ -86,13 +104,15 @@ impl Pools {
         if sim.pending_event_count() != 0 || !sim.learning_enabled() {
             return Err("visual budget outside a settled learning boundary".into());
         }
-        let r = BudgetSide::Incoming.apply(sim, &self.0)?;
+        let r = BudgetSide::Incoming.apply(sim, &self.incoming)?;
+        let s = BudgetSide::Outgoing.apply(sim, &self.outgoing)?;
         Ok(Boundary {
             step,
-            cells: r.pools,
-            limited: r.limited,
-            changed: r.changed,
-            removed: r.removed,
+            cells: r.pools + s.pools,
+            limited: r.limited + s.limited,
+            // Count edits. The same contact may shrink in both passes.
+            changed: r.changed + s.changed,
+            removed: r.removed + s.removed,
         })
     }
 }

@@ -28,20 +28,25 @@ def potentiate(w, pre, post, rate, dt):
 def project(weights, caps, step, report):
     removed = 0.0
     limited = changed = 0
-    for name, w in zip(PATHS, weights, strict=True):
+    cells = 0
+    inputs = list(zip(PATHS, weights, strict=True))
+    # The outgoing projection operates on the already limited motor bank.
+    for name, w in [*inputs, ("code", weights[1].T)]:
         if name not in caps:
             continue
-        if not 0.02 <= caps[name] <= 128:
+        degree, size = w.shape
+        cells += size
+        if not (0.0032 if name == "code" else 0.02) <= caps[name] <= degree:
             raise ValueError("invalid capacity")
         sums = w.sum(axis=0, dtype=float)
         active = sums > caps[name]
         if not np.any(active):
             continue
         old = w[:, active].astype(float)
-        # All 128 inputs begin at the same floor. Fixed inputs are met
+        # All plastic contacts begin at the same floor. Fixed inputs are met
         # in full and cancel from the available and requested amounts.
         surplus = old - float(FLOOR)
-        exact = FLOOR + surplus * ((caps[name] - 128 * float(FLOOR)) / surplus.sum(axis=0))
+        exact = FLOOR + surplus * ((caps[name] - degree * float(FLOOR)) / surplus.sum(axis=0))
         new = exact.astype(np.float32)
         above = new > exact
         new[above] = np.nextafter(new[above], np.float32(0))
@@ -51,7 +56,7 @@ def project(weights, caps, step, report):
         removed += float((old - new).sum())
     if (
         report["step"] != step
-        or report["cells"] != 32 * len(caps)
+        or report["cells"] != cells
         or report["limited"] != limited
         or report["changed"] != changed
         or not np.isclose(removed, report["removed"], rtol=0, atol=2e-6)

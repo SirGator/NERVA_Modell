@@ -114,3 +114,16 @@ class Intervention(TestCase):
         self.assertEqual([x["frozen"] for x in frozen["lessons"]], [False] * 96 + [True] * 96)
         with self.assertRaises(ValueError):
             condition("SSQ")
+
+    def test_outgoing_limit_applies_to_the_same_source_across_all_destinations(self):
+        matrices = [np.full((128, 32), FLOOR, dtype=np.float32) for _ in range(3)]
+        matrices[1][0, 0:2] = [0.3, 0.2]
+        matrices[1][1, 0] = 0.1
+        published = [w.T.ravel().tolist() for w in matrices]
+        with self.assertRaises(ValueError):
+            verify_caps(published, {"code": 0.24})
+        report = {"step": 48, "cells": 128, "limited": 1, "changed": 2, "removed": 0.263}
+        project(matrices, {"code": 0.24}, 48, report)
+        self.assertAlmostEqual(matrices[1][0, :].sum(dtype=float), 0.24)
+        self.assertEqual(matrices[1][1, 0], np.float32(0.1))
+        verify_caps([w.T.ravel().tolist() for w in matrices], {"code": 0.24})

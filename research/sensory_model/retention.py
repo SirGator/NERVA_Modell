@@ -63,6 +63,8 @@ def job(seed, w, spec):
 
 
 def verify_caps(weights, caps):
+    if not caps or set(caps) - {*GROUPS, "code"}:
+        raise ValueError("invalid contact limit")
     if len(weights) != 3:
         raise ValueError("missing learned pathway")
     for group, values in zip(GROUPS, weights, strict=True):
@@ -72,12 +74,14 @@ def verify_caps(weights, caps):
             sum(values[i : i + 128]) > caps[group] + 1e-6 for i in range(0, 4096, 128)
         ):
             raise ValueError("unsatisfied local budget")
+    if "code" in caps and any(sum(weights[1][i::128]) > caps["code"] + 1e-6 for i in range(128)):
+        raise ValueError("unsatisfied motor output budget")
 
 
 def check_boundary(report, step, caps):
     if (
         report["step"] != step
-        or report["cells"] != 32 * len(caps)
+        or report["cells"] != 32 * len(caps) + 96 * ("code" in caps)
         or not 0 <= report["limited"] <= report["cells"]
         or not report["limited"] <= report["changed"] <= 128 * report["limited"]
         or not 0 <= report["removed"] <= report["changed"]
@@ -110,7 +114,11 @@ def verify_limits(request, data):
         verify_caps(extra["weights"], extra["caps"])
         check_boundary(extra["boundary"], count, extra["caps"])
         for group, orig, new in zip(GROUPS, data["weights"], extra["weights"], strict=True):
-            if group not in extra["caps"] and new != orig:
+            if (
+                group not in extra["caps"]
+                and not (group == "motor" and "code" in extra["caps"])
+                and new != orig
+            ):
                 raise ValueError("non-targeted projection changed")
             if any(y > x for x, y in zip(orig, new, strict=True)):
                 raise ValueError("a budget increased a weight")
