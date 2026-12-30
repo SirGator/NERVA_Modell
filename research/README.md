@@ -1,5 +1,9 @@
 # Research-Harness
 
+[Sensory lokal trainieren und anwenden](sensory_model/README.md) ·
+[Leere Zielpositionen](sensory_model/regulation.md) ·
+[Hemisphären und innere Verschaltung](sensory_organization/README.md)
+
 [Ursprünglicher Katalog H01–H74 und Bezüge zu späteren Versuchen](katalog/README.md)
 
 [LR-0086 · Handlungsauswahl und Baby-0](NDM-1.md) ·

@@ -35,7 +35,7 @@ python3 -B -m sensory_model sample gim --dx=1 --dy=-1 |
     python3 -B -m sensory_model predict results/mein-modell
 ~~~
 
-Für eine zusätzliche [Region zur Vorhersage](REGULATION_PLAN.md)
+Für eine zusätzliche [Region zur Vorhersage](regulation.md)
 gibt es bei `train` und `demo` die Option `--regulator`. In der
 Demonstration mit Start 30530 bleiben damit alle 16 Prüfungen mit
 leerer Zielposition still. Ohne die Option sind es 9 von 16. Bei
@@ -157,6 +157,13 @@ Netzstart mit wiederverwendeten Bildern. Die Zahl misst keine
 allgemeine Fähigkeit zum Lesen. In der [Prüfung mit 24 weiteren
 Starts](validation.md) gelingen 429 von 432 Paaren. Bei einer leeren
 Zielposition bleiben nur 795 von 1.152 Prüfungen still.
+
+Beim [Vergleich der Schaltungen auf 36 weiteren Starts](regulation.md)
+erreicht die zusätzliche Region 645 von 648 kombinierten Fällen.
+Die kleinere Schaltung erreicht nach erneuter Einstellung 559.
+Für diesen Vergleich beginnen die Messungen an den Elektroden.
+Jeder Fall verlangt sowohl die richtige Auswahl als auch Schweigen
+bei leerem Ziel.
 
 Die [Tests](test_model.py) laufen mit `python3 -B -m unittest
 sensory_model.test_model`. Für abweichende Build-Verzeichnisse

@@ -28,6 +28,7 @@ speichern, erneut prüfen und weitertrainieren.
 [Visuelle Auswahl nach Einzelübungen](temporal.md) ·
 [Wechsel von Fragebild, Cursor und Zeitpunkt](visual_limits.md) ·
 [Gegenseitige Hemmung bei neuen Fragebildern](competition.md) ·
+[Vorhersage bei leerer Zielposition](../sensory_model/regulation.md) ·
 [Sensorische Gewöhnung an die Cursorbewegung](foreground.md) ·
 [Von der Cursorbewegung zur Handlung](integrated.md) ·
 [Rückverbindungen beim Üben und Abrufen](spread.md) ·
