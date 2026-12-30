@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use std::ops::Range;
 
 pub(super) const N: usize = 384;
-const K: usize = 8;
+pub(super) const K: usize = 8;
 const FIRST: usize = clock::SIZE;
 pub(super) const SIZE: usize = FIRST + N;
 pub(super) const RELAY_SIZE: usize = SIZE + N / 2;

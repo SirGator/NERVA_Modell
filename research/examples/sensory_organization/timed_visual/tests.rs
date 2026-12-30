@@ -491,6 +491,79 @@ fn delayed_inhibition_prevents_premature_triggering_with_sixteen_leading_inputs(
 }
 
 #[test]
+fn timing_probe_preserves_the_original_and_matches_each_local_intervention() -> Result<()> {
+    let mut cfg = clocked();
+    cfg["clock"]["threshold"] = json!(22.25);
+    cfg["clock"]["onset"] = json!({"parts":4,"bridges":2,"shape":"mixed","drive":0.82,
+        "threshold":1.08,"recurrent":0.04,"integration":400.,"learn_input":true,"learn_inner":true,
+        "paired_relay":true, "suppression":{"strength":0.1,"delay":900}});
+    let exercise = json!({"cue":(0..10).collect::<Vec<_>>(),
+        "frames":[{"at":180,"cue":(10..20).collect::<Vec<_>>()}],"effect":null});
+    let mut study = json!({"seed":31560,"timed_visual":cfg,"lessons":[exercise],
+        "probes":[{"cue":(0..22).collect::<Vec<_>>()},{"cue":[]}]});
+    let reference = run(serde_json::from_value(study.clone())?)?;
+    for (mode, affected) in [
+        ("unchanged", [false, false]),
+        ("rotate_input", [true, false]),
+        ("rotate_inner", [false, true]),
+        ("rotate_both", [true, true]),
+        ("mean_input", [true, false]),
+        ("mean_inner", [false, true]),
+        ("mean_both", [true, true]),
+        ("global", [true, true]),
+        ("reset_input", [true, false]),
+        ("reset_inner", [false, true]),
+    ] {
+        study["timing_probe"] = json!(mode);
+        let out = run(serde_json::from_value(study.clone())?)?;
+        assert_eq!(out["weights"], reference["weights"]);
+        assert_eq!(out["training"], reference["training"]);
+        assert_eq!(out["tests"][1]["spikes"], json!([]));
+        if mode == "unchanged" {
+            assert_eq!(out["tests"], reference["tests"]);
+        }
+        let copy = &out["timing_probe"];
+        assert_eq!(copy["step"], 1);
+        assert_eq!(copy["plan"], mode);
+        for (i, &active) in affected.iter().enumerate() {
+            let old: Vec<f32> = serde_json::from_value(reference["weights"][i + 3].clone())?;
+            let new: Vec<f32> = serde_json::from_value(copy["weights"][i].clone())?;
+            assert_eq!(old != new, active);
+            assert_eq!(
+                copy["changed"][i],
+                old.iter().zip(&new).filter(|(a, b)| a != b).count()
+            );
+            if !active {
+                continue;
+            }
+            if mode == "global" {
+                assert!(new.iter().all(|&x| x == new[0]));
+                continue;
+            }
+            for (a, b) in old.chunks_exact(8).zip(new.chunks_exact(8)) {
+                if mode.starts_with("rotate") {
+                    let (mut aa, mut bb) = (a.to_vec(), b.to_vec());
+                    aa.sort_by(f32::total_cmp);
+                    bb.sort_by(f32::total_cmp);
+                    assert_eq!(aa, bb);
+                } else if mode.starts_with("mean") {
+                    assert!(b.iter().all(|&x| x == b[0]));
+                    assert!((a.iter().sum::<f32>() - b.iter().sum::<f32>()).abs() < 2e-6);
+                } else {
+                    assert!(b.iter().all(|&x| x == [0.82, 0.04][i]));
+                }
+            }
+        }
+    }
+    study["retrieval"] = json!({"motor":0.5});
+    assert!(run(serde_json::from_value(study.clone())?).is_err());
+    study["retrieval"] = json!(null);
+    study["timed_visual"] = clocked();
+    assert!(run(serde_json::from_value(study)?).is_err());
+    Ok(())
+}
+
+#[test]
 fn timing_pools_can_learn_recurrent_paths_through_excitation_then_inhibit_the_trigger() -> Result<()>
 {
     let mut cfg = clocked();

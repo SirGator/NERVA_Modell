@@ -10,6 +10,7 @@ mod regulator;
 #[cfg(test)]
 mod tests;
 mod thresholds;
+mod timing_probe;
 
 use crate::{
     Lesson, Probe, Result,
@@ -197,6 +198,8 @@ pub(super) struct Study {
     retrieval: Option<budget::Caps>,
     // Independent diagnostic copies. Only base firing thresholds can differ.
     threshold_probes: Option<Vec<thresholds::Shift>>,
+    // Redistribute learned timing weights on a separate probe copy.
+    timing_probe: Option<timing_probe::Plan>,
     // Diagnostic only. Donor and recipient share every visual stimulus.
     exchange: Option<exchange::Plan>,
     // Absolute completed lesson counts before the terminal measurement.
@@ -541,7 +544,12 @@ pub(super) fn evaluate(study: Study, files: &Files) -> Result<Value> {
         extra.insert("boundaries".to_string(), serde_json::to_value(boundaries)?);
     }
     let mut copy;
-    let test_state = if let Some(caps) = study.retrieval {
+    let test_state = if let Some(plan) = study.timing_probe {
+        let report;
+        (copy, report) = plan.test_copy(&study, &state.sim, state.step)?;
+        extra.insert("timing_probe".to_string(), report);
+        &copy
+    } else if let Some(caps) = study.retrieval {
         copy = state.sim.diagnostic_fork()?;
         // The budget is a transaction at rest. No input or teaching
         // event can occur before learning is frozen for the tests.
