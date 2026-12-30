@@ -7,6 +7,10 @@ Die Aufnahme des r in der Ansicht `zoom2` ist der einzige Erfolg
 im Stillstand. In den übrigen Bildern bleiben insgesamt 483
 zusätzliche Pixel aktiv.
 
+Mit einer [weiteren Kontrastschicht](field_contrast.md) gelingen
+bei dieser Störung inzwischen alle 63 ruhenden Bilder. In einer
+zweiten Bildsammlung treten an der oberen Kante weitere Fehler auf.
+
 [Versuch](field_debian.py) · [Archiv](results/field-debian.jsonl.xz) ·
 [Einzelwerte](results/field-debian-estimates.json.gz) · [Nachrechnung](audit_field_debian.py)
 

@@ -272,7 +272,7 @@ python3 -B -m sensory_model lessons --offset 2 |
 ## Helle Flecken bei ruhendem und bewegtem Cursor
 
 `--retina contrast` ergänzt die örtliche Hemmung um eine
-[Kontrastschicht](CONTRAST_PLAN.md) für ruhende Bilder.
+[Kontrastschicht](field_contrast.md) für ruhende Bilder.
 `--retina dual-contrast` verwendet dieselbe Schicht vor beiden
 Bildmessungen. Die Schaltung hemmt helle oder dunkle Flecken
 mit vielen starken Nachbarn und wenigen starken Impulsen im
