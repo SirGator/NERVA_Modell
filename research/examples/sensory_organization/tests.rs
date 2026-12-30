@@ -65,6 +65,7 @@ fn variable_part_sizes_preserve_the_complete_exchange_and_sign_budgets() -> Resu
         Stimulus {
             cue: &sensors,
             second: &[],
+            frames: &[],
             after: 0,
             stagger: 0,
         },
@@ -642,6 +643,7 @@ fn timing_changes_only_the_requested_electrode_times() -> Result<()> {
     let mut image = Stimulus {
         cue: &[0, 4],
         second: &[1, 2],
+        frames: &[],
         after: 700,
         stagger: 0,
     };
@@ -677,6 +679,7 @@ fn repeated_sensory_contacts_must_fire_at_both_scheduled_times() -> Result<()> {
     let frame = |after| Stimulus {
         cue: &[3, 5, 6],
         second: &[1, 3, 5],
+        frames: &[],
         after,
         stagger: 0,
     };
@@ -732,6 +735,72 @@ fn recording_activations_does_not_change_the_circuit() -> Result<()> {
         }
     }
     assert_eq!(regular, observed);
+    Ok(())
+}
+
+#[test]
+fn two_delay_scales_are_balanced_at_every_receptor() -> Result<()> {
+    for ports in [Ports::Distributed, Ports::Relay] {
+        let wires = eyes(9021, ports);
+        for mode in [AfferentTiming::PerCell, AfferentTiming::PerContact] {
+            let layout = Layout {
+                ports,
+                afferent_timing: mode,
+                spread_us: 1200,
+                second_spread_us: 2400,
+                ..plan(4, 6)
+            };
+            layout.width()?;
+            let mut histogram = [[0; 3]; EYE];
+            let times = layout.sensory_delays(&wires);
+            assert_eq!(times.len(), INNER);
+            for (row, delays) in wires.iter().zip(times) {
+                assert_eq!(row.len(), delays.len());
+                if mode == AfferentTiming::PerContact {
+                    assert_eq!(delays.iter().filter(|&&d| d == 350).count(), row.len() / 2);
+                } else {
+                    assert!(delays.windows(2).all(|p| p[0] == p[1]));
+                }
+                for (&i, t) in row.iter().zip(delays) {
+                    histogram[i][match t {
+                        350 => 0,
+                        1550 => 1,
+                        2750 => 2,
+                        _ => panic!("invalid delay"),
+                    }] += 1;
+                }
+            }
+            assert_eq!(histogram, [[15, 7, 8]; EYE]);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn arbitrary_frame_roles_are_absent_from_the_sensory_schedule() -> Result<()> {
+    assert!(serde_json::from_str::<Frame>(r#"{"cue":[1],"at":100,"label":2}"#).is_err());
+    let response = |times: &[u64]| -> Result<Value> {
+        let frames = times
+            .iter()
+            .map(|&at| json!({"at":at,"cue":[0,3,7]}))
+            .collect::<Vec<_>>();
+        let panel = json!({"cue":[0,3,4],"frames":frames});
+        run(serde_json::from_value(
+            json!({"seed":17,"layout":{"parts":1,"bridges":0},
+            "settings":{"eye_refractory":300},"probes":[panel],"lessons":[{"cue":[0,3,4],"frames":frames,"effect":2}],"at":[0,1]}),
+        )?)
+    };
+    response(&[600, 1200, 1800, 2400])?;
+    for times in [
+        [400, 470],
+        [400, 400],
+        [1000, 700],
+        [0, 900],
+        [800, 2600],
+        [400, 11000],
+    ] {
+        assert!(response(&times).is_err());
+    }
     Ok(())
 }
 

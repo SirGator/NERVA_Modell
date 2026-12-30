@@ -106,6 +106,9 @@ pub struct Layout {
     pub afferent_timing: AfferentTiming,
     #[serde(default)]
     pub spread_us: u64,
+    /// Optional spread for the final 16 of 30 complete receptor sweeps.
+    #[serde(default)]
+    pub second_spread_us: u64,
     /// Equal presynaptic sets for corresponding cells of the four output
     /// groups. Synapses, states and local updates remain independent.
     #[serde(default)]
@@ -135,6 +138,9 @@ impl Layout {
             return Err("unsupported two-hemisphere allocation".into());
         }
         if self.spread_us > 4800
+            || self.second_spread_us > 4800
+            || self.second_spread_us % 2 != 0
+            || (self.second_spread_us > 0 && self.spread_us == 0)
             || self.spread_us % 2 != 0
             || (self.spread_us == 0) != (self.afferent_timing == AfferentTiming::Direct)
         {
@@ -197,6 +203,16 @@ impl Layout {
     /// Match total delays at every input electrode. In the per-contact
     /// condition exactly half of each receiving cell's inputs are slow too.
     pub fn sensory_delays(&self, rows: &[Vec<usize>]) -> Vec<Vec<u64>> {
+        if self.second_spread_us > 0 {
+            // Both subgraphs have even degree at every electrode and every recipient.
+            let cut = 14 * EYE / rows[0].len();
+            let mut segment = self.clone();
+            segment.second_spread_us = 0;
+            let mut result = segment.sensory_delays(&rows[..cut]);
+            segment.spread_us = self.second_spread_us;
+            result.extend(segment.sensory_delays(&rows[cut..]));
+            return result;
+        }
         let mut delays = rows
             .iter()
             .map(|row| vec![350; row.len()])

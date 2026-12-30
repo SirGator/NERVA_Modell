@@ -78,6 +78,7 @@ fn observations(sim: &Brain, step: usize, job: &Job) -> Result<Vec<Response>> {
                 cue: &p.cue,
                 second: &p.second,
                 after: p.after,
+                frames: &p.frames,
                 stagger: p.stagger,
             },
             None,

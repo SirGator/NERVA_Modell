@@ -212,9 +212,19 @@ pub struct Response {
     pub trace: Vec<(u16, u16)>,
 }
 
+/// Additional visual onsets use the same sensory cells. Their timestamps are
+/// offsets from onset, without any information about the role of a frame.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Frame {
+    pub at: u64,
+    pub cue: Vec<usize>,
+}
+
 pub struct Stimulus<'a> {
     pub cue: &'a [usize],
     pub second: &'a [usize],
+    pub frames: &'a [Frame],
     pub after: u64,
     pub stagger: u64,
 }
@@ -225,11 +235,20 @@ impl Stimulus<'_> {
             || self.after > 10000
             || (!self.second.is_empty() && self.stagger != 0)
             || (self.second.is_empty() && self.after != 0)
+            || (!self.frames.is_empty() && self.stagger != 0)
+            || self
+                .frames
+                .iter()
+                .any(|f| f.cue.is_empty() || f.at <= self.after || f.at > 10000)
+            || self.frames.windows(2).any(|p| p[0].at >= p[1].at)
         {
             return Err("invalid visual timing".into());
         }
         let mut events = Vec::new();
-        for (frame, delay) in [(self.cue, 0), (self.second, self.after)] {
+        for (frame, delay) in [(self.cue, 0), (self.second, self.after)]
+            .into_iter()
+            .chain(self.frames.iter().map(|f| (f.cue.as_slice(), f.at)))
+        {
             if frame.windows(2).any(|p| p[0] >= p[1]) {
                 return Err("expected sorted electrodes".into());
             }
@@ -264,6 +283,7 @@ pub fn drive(
         Stimulus {
             cue: frame,
             second: &[],
+            frames: &[],
             after: 0,
             stagger,
         },
@@ -285,9 +305,10 @@ pub fn present(
     let parts = layout.parts;
     let events = stimulus.events()?;
     // Reject invalid schedules before enqueuing even the common primer.
-    for &i in stimulus.second {
-        if stimulus.cue.binary_search(&i).is_ok()
-            && stimulus.after
+    let mut previous = [None; EYE];
+    for &(when, i) in &events {
+        if let Some(last) = previous[i]
+            && when - last
                 < sim
                     .network()
                     .neuron(NeuronId(i as u64))
@@ -295,8 +316,9 @@ pub fn present(
                     .params()
                     .refractory_period_us
         {
-            return Err("second frame precedes sensory recovery".into());
+            return Err("another frame precedes sensory recovery".into());
         }
+        previous[i] = Some(when);
     }
     let (prime, gap) = teaching.map_or((0, 0), |(_, cfg)| (cfg.prime, cfg.interval));
     if sim.pending_event_count() != 0

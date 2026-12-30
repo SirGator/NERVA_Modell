@@ -7,7 +7,7 @@ mod split;
 #[cfg(test)]
 mod tests;
 
-use engine::{Settings, Stimulus, build, present, weights};
+use engine::{Frame, Settings, Stimulus, build, present, weights};
 use layout::*;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -23,6 +23,8 @@ struct Lesson {
     second: Vec<usize>,
     #[serde(default)]
     after: u64,
+    #[serde(default)]
+    frames: Vec<Frame>,
     effect: usize,
     #[serde(default)]
     frozen: bool,
@@ -36,6 +38,8 @@ struct Probe {
     second: Vec<usize>,
     #[serde(default)]
     after: u64,
+    #[serde(default)]
+    frames: Vec<Frame>,
     #[serde(default)]
     stagger: u64,
 }
@@ -119,6 +123,7 @@ fn run(job: Job) -> Result<Value> {
                     cue: &item.cue,
                     second: &item.second,
                     after: item.after,
+                    frames: &item.frames,
                     stagger: 0,
                 },
                 Some((item.effect, &job.settings)),

@@ -197,6 +197,7 @@ def validate_responses(job, responses):
             )
             or not q["cue"]
             and not q.get("second")
+            and not q.get("frames")
             and (any(r["spikes"]) or any(r["motor"]))
         ):
             raise ValueError("invalid response or non-silent blank")
