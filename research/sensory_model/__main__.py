@@ -9,6 +9,7 @@ from sensory_organization.foreground import VIEWS
 from sensory_organization.trials import NOVEL, targets
 
 from .fragments import CHALLENGES, INTERRUPTED
+from .hemisphere_demo import evaluate as hemispheres
 from .memory_demo import evaluate
 from .model import Model, executable
 from .placement_demo import evaluate as placement
@@ -50,6 +51,24 @@ def setup():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--binary", type=Path, default=executable(), help="Pfad zu sensory_organization")
     commands = p.add_subparsers(dest="action", required=True)
+    graph = commands.add_parser(
+        "hemispheres", help="Erhalt zweier Bildfolgen im regulären Sehmodell prüfen"
+    )
+    graph.add_argument("--seed", type=int, default=31720)
+    graph.add_argument("--architecture", choices=("cortical", "hippocampal"), default="cortical")
+    division = graph.add_mutually_exclusive_group()
+    division.add_argument("--native", action="store_true", help="Räumliche Referenz verwenden")
+    division.add_argument("--hemispheres", type=int, help="Anzahl der Teile (Standard 4)")
+    division.add_argument(
+        "--hemisphere-sizes",
+        type=lambda s: [int(v) for v in s.split(",")],
+        help="Größen mit Komma getrennt, in Summe 256",
+    )
+    graph.add_argument("--bridges", type=int, help="Ausgehende Brücken je Zelle (0 bis 4)")
+    wiring = graph.add_mutually_exclusive_group()
+    wiring.add_argument("--layers", type=int, help="Schichten pro Teil")
+    wiring.add_argument("--clusters", type=int, help="Zellgruppen pro Teil")
+    graph.add_argument("--vm-binary", type=Path, help="Pfad zum Programm visual_placement")
     learning = commands.add_parser(
         "rules", help="Lernregel und Gewichtsänderungen in einer Bildpause prüfen"
     )
@@ -360,6 +379,18 @@ def tissue(args):
 
 
 def execute(args):
+    if args.action == "hemispheres":
+        return hemispheres(
+            args.vm_binary or args.binary.with_name("visual_placement"),
+            args.seed,
+            architecture=args.architecture,
+            native=args.native,
+            hemispheres=args.hemispheres,
+            sizes=args.hemisphere_sizes,
+            bridges=args.bridges,
+            layers=args.layers,
+            clusters=args.clusters,
+        )
     if args.action == "rules":
         return rules(
             args.vm_binary or args.binary.with_name("visual_placement"),
