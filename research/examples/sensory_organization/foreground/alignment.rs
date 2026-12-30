@@ -28,7 +28,7 @@ impl Focus {
         last: usize,
     ) -> Result<()> {
         let n = field.pixels.len();
-        let relay = sensor(field, n, 0) + DIRECTIONS;
+        let relay = relays(field).start;
         let blocks = relay + DIRECTIONS + 1;
         if guards != blocks + n * DIRECTIONS * 2 * COPIES {
             return Err("focus requires the aligned prediction field".into());
@@ -76,6 +76,11 @@ pub(super) struct Settings {
 
 pub(super) fn sensor(field: &Field, i: usize, sign: usize) -> usize {
     field.signed_inputs() + 2 + 2 * i + sign
+}
+
+pub(super) fn relays(field: &Field) -> std::ops::Range<usize> {
+    let start = sensor(field, field.pixels.len(), 0) + DIRECTIONS;
+    start..start + DIRECTIONS
 }
 
 fn shifted(field: &Field, p: usize, k: usize) -> Option<usize> {

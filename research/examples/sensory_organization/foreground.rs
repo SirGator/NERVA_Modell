@@ -1,6 +1,7 @@
 //! Learning a repeated contrast field before compressing the visual electrodes.
 //! Only signed RGB changes, physical dimensions and exposure order enter here.
 mod alignment;
+mod contrast;
 #[path = "../generalization/electrodes.rs"]
 mod electrodes;
 mod graph;
@@ -316,6 +317,15 @@ fn present(
         }
         for j in 0..2 {
             let value = raw as f32 / 765. * if j == 0 { 1. } else { -1. };
+            if cfg.support.is_some_and(|s| s.contrast.is_some()) {
+                contrast::stimulate(
+                    sim,
+                    field.pixels.len(),
+                    2 * ((start - FIRST) / BANK) + j,
+                    t,
+                    value,
+                )?;
+            }
             sim.schedule_external_input(
                 SimTime(t + IMAGE),
                 NeuronId((start + RESIDUAL + j) as u64),

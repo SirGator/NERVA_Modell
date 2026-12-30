@@ -3,7 +3,8 @@
 //! a weak edge from nearby concurrent activity, but still needs its own residual.
 
 use super::{
-    BANK, FIRST, Field, IMAGE, RESIDUAL, Result, alignment, connect, graph::cell, neighbors,
+    BANK, FIRST, Field, IMAGE, RESIDUAL, Result, alignment, connect, contrast, graph::cell,
+    neighbors,
 };
 use nerva::core::Network;
 use serde::{Deserialize, Serialize};
@@ -56,6 +57,8 @@ pub(super) struct Settings {
     /// Constrain supported impulses using the first successful alignment.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) focus: Option<alignment::Focus>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) contrast: Option<contrast::Settings>,
 }
 
 impl Settings {
@@ -63,6 +66,9 @@ impl Settings {
         (super::INITIAL..=1.0).contains(&self.center)
             && (0.0..=0.1).contains(&self.lateral)
             && self.span.is_none_or(|s| s.valid(self.lateral))
+            && self
+                .contrast
+                .is_none_or(|c| self.focus.is_some() && c.valid())
     }
 
     pub(super) fn wire(&self, net: &mut Network, field: &Field, plastic: bool) -> Result<()> {
@@ -73,6 +79,10 @@ impl Settings {
                     cell(net, field, p, 1., true)?;
                 }
             }
+        }
+        let contrast = net.neuron_count();
+        if let Some(c) = self.contrast {
+            c.add(net, field)?;
         }
         let start = net.neuron_count();
         let size = field.pixels.len();
@@ -91,6 +101,9 @@ impl Settings {
         }
         if let Some(focus) = self.focus {
             focus.wire(net, field, guards, last)?;
+        }
+        if let Some(c) = self.contrast {
+            c.wire(net, field, contrast, last)?;
         }
         for (i, (&p, &base)) in field.offsets.iter().enumerate() {
             for sign in 0..2 {

@@ -6,6 +6,7 @@ import numpy as np
 
 from sensory_organization.audit_alignment import Spatial
 
+from .contrast_replay import Contrast
 from .spatial import measure
 
 
@@ -33,6 +34,10 @@ class Supported:
         radius = support.get("span", {"radius": 1, "inner": 1, "outer": 1})
         edge = radius["radius"]
         lookup = {divmod(p, 1280): j for j, p in enumerate(result["pixels"])}
+        self.contrast = None
+        if "contrast" in support:
+            self.contrast = Contrast(lookup, support["contrast"])
+            self.base -= self.contrast.cells
         counts = 0
         sources = []
         factors = []
@@ -54,6 +59,7 @@ class Supported:
             "contacts": result["contacts"]
             - (44 if self.focus else 6) * n
             - result["recurrent_contacts"]
+            - (self.contrast.contacts if self.contrast else 0)
             - 2 * counts,
             "settings": cfg,
         }
@@ -89,7 +95,7 @@ class Supported:
         sources = np.vstack([pulse, [[False, False]]])[self.neighbors]
         core = (self.scale * sources).sum(axis=0) + pulse * self.center >= 1
         gain = 0.08 if cfg["restore"] else 0.0
-        passed = pulse * 0.94 + project.drive(core, 0.08, gain) >= 1
+        final = pulse * 0.94 + project.drive(core, 0.08, gain)
         expected = {}
         stages = []
         if self.focus:
@@ -99,15 +105,22 @@ class Supported:
             elif self.focus == "same":
                 guard &= ~project.aligned
             stages.append((301, guard))
-            passed &= ~guard
+            final -= guard * 1.2
             self.counts["guards"] += int(guard.sum())
+        if self.contrast:
+            layers, inhibition = self.contrast.frame(project, raw)
+            final -= inhibition
+            stages.extend(layers)
+        passed = final >= 1
         stages.extend(((321, core), (341, passed)))
-        for j, (time, active) in enumerate(stages):
-            ids = np.flatnonzero(active)
-            if len(ids):
-                expected[time] = sum(1 << int(i) for i in ids) << (j * 2 * project.n)
-                self.counts["spikes"] += len(ids)
-                self.counts["support_spikes"] += len(ids)
+        offset = 0
+        for time, active in stages:
+            bits = int.from_bytes(np.packbits(active, bitorder="little").tobytes(), "little")
+            if bits:
+                expected[time] = expected.get(time, 0) | (bits << offset)
+                self.counts["spikes"] += bits.bit_count()
+                self.counts["support_spikes"] += bits.bit_count()
+            offset += active.size
         if {t: bits >> self.base for t, bits in events.items() if bits >> self.base} != expected:
             raise ValueError("different lateral spikes")
         output = [

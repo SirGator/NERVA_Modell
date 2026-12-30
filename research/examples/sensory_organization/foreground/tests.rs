@@ -455,6 +455,72 @@ fn aligned_prediction_releases_only_the_expected_retinal_polarity() -> Result<()
 }
 
 #[test]
+fn contrast_pools_require_a_strong_center_and_respect_the_signed_outer_ring() -> Result<()> {
+    let study = |surround: f32, veto: f32, motion: bool| {
+        let patch = |intensity: i16| -> Vec<_> {
+            [48, 49, 50, 59, 60, 61, 70, 71]
+                .into_iter()
+                .map(|p| json!([p, [intensity, intensity, intensity]]))
+                .collect()
+        };
+        let mut extended = patch(180);
+        extended.extend([json!([58, [180, 180, 180]]), json!([62, [180, 180, 180]])]);
+        let mut moving = patch(180);
+        moving.push(json!([12, [-180, -180, -180]]));
+        let mut hole = patch(255);
+        hole.remove(4);
+        hole.push(json!([72, [255, 255, 255]]));
+        json!({"width":11,"height":11,"exposure":[],"settings":{
+            "rate":0.3,"threshold":48,"onset":{"minimum":1,"both":true},
+            "spread":{"strength":0.049,"probe":0.049,"delay":30},
+            "alignment":{"veto":0.0,"reverse":false,"center_only":true},
+            "support":{"center":1.0,"lateral":0.0,"restore":false,"learn":false,"focus":"disconnected",
+              "contrast":{"level":180,"minimum":7,"surround":surround,"motion":motion,"veto":veto}},
+            "direct":0.7,"neighbor":0.0,"feedback":"subtract"},
+            "tests":[patch(180),patch(-180),patch(179),extended,hole,moving,[],patch(180)]})
+    };
+    let response = |s, v, m| run(serde_json::from_value(study(s, v, m))?);
+    let observed = response(1., 1.2, true)?;
+    let control = response(1., 0., true)?;
+    let center = response(0., 1.2, true)?;
+    let always = response(1., 1.2, false)?;
+    for k in ["weights", "centers", "contacts", "cells", "pixels"] {
+        for item in [&control, &center, &always] {
+            assert_eq!(observed[k], item[k]);
+        }
+    }
+    for k in [0, 1] {
+        assert_eq!(observed["tests"][k]["supported"], json!([]));
+        assert_eq!(
+            control["tests"][k]["supported"].as_array().unwrap().len(),
+            8
+        );
+    }
+    for k in [2, 3, 4, 5] {
+        let test = &observed["tests"][k];
+        assert!(!test["signal"].as_array().unwrap().is_empty());
+        assert_eq!(test["supported"], test["signal"]);
+    }
+    // The full left column has seven active sites in its window when
+    // extended. The missing lower-right corner leaves only six on the right.
+    assert_eq!(center["tests"][3]["supported"], json!([63]));
+    assert_eq!(always["tests"][5]["supported"], json!([-13]));
+    assert_eq!(observed["tests"][6]["spikes"], json!([]));
+    assert_eq!(observed["tests"][0], observed["tests"][7]);
+    for (name, value) in [
+        ("level", json!(256)),
+        ("minimum", json!(10)),
+        ("surround", json!(-0.1)),
+        ("veto", json!(1.7)),
+    ] {
+        let mut job = study(1., 1.2, true);
+        job["settings"]["support"]["contrast"][name] = value;
+        assert!(run(serde_json::from_value(job)?).is_err());
+    }
+    Ok(())
+}
+
+#[test]
 fn distant_support_changes_only_the_first_arbor_and_never_excites_an_empty_pixel() -> Result<()> {
     let dot = |p: usize| json!([p, [255, 255, 255]]);
     let mut study = sample(false);
