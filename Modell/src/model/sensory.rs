@@ -15,6 +15,7 @@ use nerva_qemu::{
 };
 
 mod exposure;
+pub mod placement;
 mod release;
 pub(super) use exposure::VisualExposure;
 
@@ -266,7 +267,10 @@ fn rgb_planes(frame: &Frame, n: usize) -> Result<Vec<f32>> {
             let mut sum = [0u64; 3];
             for v in y0..y1 {
                 let row = v * frame.width();
-                for pixel in frame.rgb()[3 * (row + x0)..3 * (row + x1)].chunks_exact(3) {
+                for pixel in frame.rgb()[3 * (row + x0)..3 * (row + x1)]
+                    .as_chunks::<3>()
+                    .0
+                {
                     for channel in 0..3 {
                         sum[channel] += u64::from(pixel[channel]);
                     }

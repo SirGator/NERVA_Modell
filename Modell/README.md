@@ -8,6 +8,18 @@ Verarbeitung, lokales Lernen und Aktionen über die vollständige virtuelle Tast
 Kontrollierte Forschungsversuche und externe Auswertungen liegen ausschließlich
 im [Research-Harness](../research/README.md).
 
+Das laufende Modell kann die [Zuordnung gelernter Gewichte](../research/sensory_model/timing_weights.md)
+auf einer eingefrorenen Kopie prüfen. Die Methode
+[`diagnostic_placement_fork`](src/model/sensory/placement.rs) trennt
+visuelle Eingänge und rückläufige Verbindungen im Verarbeitungskern.
+Bei einer Verschiebung bleiben die Gewichtswerte je Ziel und je
+erregender oder hemmender Quellgruppe erhalten. Motorverbindungen,
+Aktionskopien, Leitungslaufzeiten und bereits unterwegs befindliche
+Impulse bleiben unverändert. Die [Tests](tests/visual_placement.rs)
+vergleichen jeden Kontakt und den Zustand des Ausgangsmodells.
+Die normale Sitzung ruft diesen Diagnoseweg nur auf ausdrückliche
+Anforderung über die Rust-Methode auf.
+
 ```text
 VM-Bild → Sensorik → räumlicher rekurrenter Core → Motorik → Tastatur
                        ↕ Wachstum / Pruning          │
