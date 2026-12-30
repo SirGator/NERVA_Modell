@@ -6,6 +6,10 @@ wenn das Netz vier Blöcke von je 96 abwechselnd erhält.
 Beim einzelnen Wechsel in der zweiten Hälfte sind es 78.
 Ohne Wiederholung der alten Frage gelingen 36.
 
+Bei [28 neuen Starts mit sieben weiteren Fragepaaren](question_practice.md)
+ist die Reihenfolge anders. Dort gelingen mit dem Einzelwechsel
+615 von 1.008 Fällen und mit großen Blöcken 552.
+
 [Versuch](question_spacing.py) · [Archiv](results/question-spacing.jsonl.xz) ·
 [Fallmasken](results/question-spacing-estimates.json.gz) · [Nachrechnung](audit_question_spacing.py)
 

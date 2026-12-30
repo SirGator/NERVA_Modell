@@ -130,6 +130,24 @@ class FrozenBatches(TestCase):
 
 @skipUnless(executable().is_file(), "build sensory_organization first")
 class Reproduction(TestCase):
+    def test_block_practice_and_full_cue_on_moving_images(self):
+        x = read(Path(__file__).parent / "results/question-practice-estimates.json.gz")
+        masks = x["starts"]["31400"]["novel-original-old96"]["masks"]
+        actual = evaluate(
+            executable(),
+            seed=31400,
+            questions="ab",
+            practice="old96",
+            motion="111",
+            regional=True,
+            full_cue=True,
+            timing_test="lead22",
+        )
+        self.assertTrue(actual["full_cue"])
+        self.assertEqual(set(actual["steps"]), {"96", "192", "288", "384"})
+        self.assertEqual(actual["steps"]["288"]["joint"]["correct"], 18)
+        self.compare_masks(actual, masks)
+
     def test_full_rgb_workflow_matches_the_registered_electrode_results(self):
         expected = read(Path(__file__).parent / "results/question-confirmation-estimates.json.gz")
         masks = expected["starts"]["31310"]["physical-source"]["masks"]
@@ -139,7 +157,11 @@ class Reproduction(TestCase):
         self.assertEqual(observation["untrained_cases"], 9)
         self.assertEqual(observation["decisions_per_step"], 624)
         self.assertEqual(set(observation["steps"]), set(masks))
-        for t, result in observation["steps"].items():
+        self.compare_masks(observation, masks)
+
+    def compare_masks(self, observation, masks):
+        for t in masks:
+            result = observation["steps"][t]
             for field in METRICS:
                 old = masks["96"]["first"][field]
                 first = masks[t]["first"][field]

@@ -138,7 +138,7 @@ Ergebnisse stimmen in allen drei Ansichten überein, auch bei
 Übertragung und innerer Auswahl. Im dritten Aufruf werden
 dieselben Beispiele einzeln abgewechselt. Dann gelingen nach
 384 Übungen zwölf Fälle. Dieser Start gehört zu einer
-[Reihe mit wechselnden Fragepaaren](PRACTICE_PLAN.md).
+[Reihe mit wechselnden Fragepaaren](question_practice.md).
 
 Für einen dauerhaft gespeicherten Stand kann `lessons`
 jeden Abschnitt des Plans ausgeben. Mit `--practice` bezeichnet

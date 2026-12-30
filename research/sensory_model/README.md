@@ -30,6 +30,10 @@ Beispiele in anderer Reihenfolge zeigen.
 Im [ersten Versuch mit u und f](question_spacing.md) bleiben
 bei großen Blöcken 102 von 108 Fällen für beide Regeln erhalten.
 Beim einzelnen Wechsel in der zweiten Hälfte sind es 78.
+Auf [sieben weiteren Fragepaaren](question_practice.md) liegt
+der Einzelwechsel mit 615 von 1.008 Fällen vor den großen
+Blöcken mit 552. Reines Weiterlernen mit neuen Fragen erreicht
+bei gleicher Übungsdauer 444.
 Wenn [beide Sehfelder auch die Fragewege versorgen](question_dual.md),
 gelingen bei abwechselnden Eingängen zunächst alle 108 Fälle.
 Nach 96 weiteren Übungen bleiben 36.
