@@ -73,6 +73,7 @@ fn run(job: Job) -> Result<Value> {
     let mut sim = build(job.seed, &rows, &job.settings)?;
     let initial = weights(&sim);
     let mut records = Vec::new();
+    let mut practice = Vec::new();
     for step in 0..=job.lessons.len() {
         if job.at.contains(&step) {
             let mut tests = Vec::new();
@@ -84,7 +85,6 @@ fn run(job: Job) -> Result<Value> {
                     step,
                     &probe.cue,
                     None,
-                    0,
                     job.layout.parts,
                     probe.stagger,
                 )?);
@@ -93,18 +93,31 @@ fn run(job: Job) -> Result<Value> {
         }
         if let Some(item) = job.lessons.get(step) {
             sim.set_learning_enabled(!item.frozen);
-            drive(
+            let response = drive(
                 &mut sim,
                 step,
                 &item.cue,
-                Some(item.effect),
-                job.settings.interval,
+                Some((item.effect, &job.settings)),
                 job.layout.parts,
                 0,
             )?;
+            // Report early and off-target activity without feeding it back into training.
+            let mut off = 0;
+            let mut early = 0;
+            let mut on_time = 0;
+            for (i, &time) in response.motor.iter().enumerate() {
+                if time != 0 {
+                    let intended = i / POOL == item.effect;
+                    off += usize::from(!intended);
+                    early += usize::from(time as u64 <= job.settings.interval);
+                    on_time += usize::from(intended && time as u64 == 1 + job.settings.interval);
+                }
+            }
+            practice.push(json!([off, early, on_time]));
         }
     }
     result["series"] = json!(records);
+    result["practice"] = json!(practice);
     Ok(result)
 }
 

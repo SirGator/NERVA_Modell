@@ -25,6 +25,9 @@ pub struct Settings {
     pub tau: f32,
     pub tau_motor: f32,
     pub interval: u64,
+    /// Common pulse to all motor cells this many microseconds before a teaching cue.
+    pub prime: u64,
+    pub motor_refractory: u64,
     pub eye_plastic: bool,
     pub inner_plastic: bool,
     pub motor_plastic: bool,
@@ -41,6 +44,8 @@ impl Default for Settings {
             tau: 1700.,
             tau_motor: 4000.,
             interval: 2600,
+            prime: 0,
+            motor_refractory: 32000,
             eye_plastic: true,
             inner_plastic: true,
             motor_plastic: true,
@@ -70,6 +75,9 @@ fn connect(
 pub fn build(seed: u64, rows: &[Row], cfg: &Settings) -> Result<Brain> {
     if rows.len() != INNER
         || cfg.interval > 12000
+        || cfg.prime > 12000
+        || !(1000..=32000).contains(&cfg.motor_refractory)
+        || (cfg.prime > 0 && cfg.motor_refractory >= cfg.prime + cfg.interval)
         || [cfg.eye, cfg.horizontal, cfg.motor]
             .iter()
             .any(|&v| !(0.0..=1.0).contains(&v))
@@ -102,7 +110,11 @@ pub fn build(seed: u64, rows: &[Row], cfg: &Settings) -> Result<Brain> {
                 reset_potential: 0.,
                 resting_potential: 0.,
                 membrane_tau_us: tau,
-                refractory_period_us: 32000,
+                refractory_period_us: if i >= EYE + INNER {
+                    cfg.motor_refractory
+                } else {
+                    32000
+                },
                 ..Default::default()
             },
             SimTime::ZERO,
@@ -172,15 +184,15 @@ pub fn drive(
     sim: &mut Brain,
     step: usize,
     frame: &[usize],
-    target: Option<usize>,
-    gap: u64,
+    teaching: Option<(usize, &Settings)>,
     parts: usize,
     stagger: u64,
 ) -> Result<Response> {
+    let (prime, gap) = teaching.map_or((0, 0), |(_, cfg)| (cfg.prime, cfg.interval));
     if sim.pending_event_count() != 0
         || gap > 12000
         || stagger > 2400
-        || target.is_some_and(|k| k >= ACTIONS)
+        || teaching.is_some_and(|(k, _)| k >= ACTIONS)
         || frame.iter().any(|&x| x >= EYE)
         || frame.windows(2).any(|p| p[0] >= p[1])
     {
@@ -191,14 +203,21 @@ pub fn drive(
     if sim.current_time().0 > origin {
         return Err("trial overlaps previous input".into());
     }
+    // At test time no teaching object exists. A primer cannot reach a probe.
+    if prime != 0 {
+        for i in EYE + INNER..CELLS {
+            sim.schedule_external_input(SimTime(origin + 1), NeuronId(i as u64), 3.0)?;
+        }
+    }
+    let onset = origin + prime;
     for &i in frame {
         let lag = stagger * (i as u64 % 4);
-        sim.schedule_external_input(SimTime(origin + 1 + lag), NeuronId(i as u64), 1.6)?;
+        sim.schedule_external_input(SimTime(onset + 1 + lag), NeuronId(i as u64), 1.6)?;
     }
-    if let Some(k) = target {
+    if let Some((k, _)) = teaching {
         for j in 0..POOL {
             sim.schedule_external_input(
-                SimTime(origin + 1 + gap),
+                SimTime(onset + 1 + gap),
                 NeuronId((EYE + INNER + k * POOL + j) as u64),
                 3.0,
             )?;
@@ -216,10 +235,21 @@ pub fn drive(
         extra: 0,
     };
     let mut seen = [false; CELLS];
+    let mut primed = [false; OUTPUT];
     for event in sim.drain_event_log().into_events() {
         if let ObservationEvent::SpikeEmitted(spike) = event {
-            let when = spike.time.0 - origin;
             let i = spike.neuron_id.0 as usize;
+            if spike.time.0 <= onset {
+                if prime == 0
+                    || spike.time.0 != origin + 1
+                    || i < EYE + INNER
+                    || std::mem::replace(&mut primed[i - EYE - INNER], true)
+                {
+                    return Err("unexpected activity before teaching cue".into());
+                }
+                continue;
+            }
+            let when = spike.time.0 - onset;
             if seen[i] {
                 out.extra += 1;
                 continue;
@@ -235,6 +265,9 @@ pub fn drive(
                 out.inhibitory[group] += usize::from(inhibitory(s));
             }
         }
+    }
+    if prime != 0 && !primed.iter().all(|&p| p) {
+        return Err("motor priming failed".into());
     }
     if out.extra != 0 || seen[..EYE].iter().filter(|&&v| v).count() != frame.len() {
         return Err(format!(

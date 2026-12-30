@@ -133,26 +133,84 @@ fn each_probe_is_a_frozen_fork_and_each_trial_has_a_real_pause() -> Result<()> {
     let before = weights(&sim);
     let mut frozen = sim.diagnostic_fork()?;
     frozen.freeze_learning();
-    let first = drive(&mut frozen, 0, &cue, None, 0, 2, 0)?;
+    let first = drive(&mut frozen, 0, &cue, None, 2, 0)?;
     let mut again = sim.diagnostic_fork()?;
     again.freeze_learning();
-    assert_eq!(first, drive(&mut again, 0, &cue, None, 0, 2, 0)?);
+    assert_eq!(first, drive(&mut again, 0, &cue, None, 2, 0)?);
     assert_eq!(before, weights(&frozen));
     assert_eq!(sim.current_time().0, 0);
-    drive(&mut sim, 0, &cue, Some(0), 2600, 2, 0)?;
+    drive(&mut sim, 0, &cue, Some((0, &Settings::default())), 2, 0)?;
     assert!(sim.current_time().0 < engine::WINDOW);
-    assert!(drive(&mut sim, 0, &cue, Some(0), 2600, 2, 0).is_err());
-    drive(&mut sim, 1, &cue, Some(0), 2600, 2, 0)?;
+    assert!(drive(&mut sim, 0, &cue, Some((0, &Settings::default())), 2, 0).is_err());
+    drive(&mut sim, 1, &cue, Some((0, &Settings::default())), 2, 0)?;
     assert_ne!(before, weights(&sim));
-    let blank = drive(&mut sim, 2, &[], None, 0, 2, 0)?;
+    let blank = drive(&mut sim, 2, &[], None, 2, 0)?;
     assert_eq!(blank.motor, [0; OUTPUT]);
     assert_eq!(blank.spikes, [0, 0]);
-    assert!(drive(&mut sim, 3, &[1, 1], None, 0, 2, 0).is_err());
-    assert!(drive(&mut sim, 3, &[EYE], None, 0, 2, 0).is_err());
+    assert!(drive(&mut sim, 3, &[1, 1], None, 2, 0).is_err());
+    assert!(drive(&mut sim, 3, &[EYE], None, 2, 0).is_err());
     Ok(())
 }
 
 #[test]
 fn probes_do_not_accept_a_motor_label() {
     assert!(serde_json::from_str::<Probe>(r#"{"cue":[1,2],"effect":1}"#).is_err());
+}
+
+#[test]
+fn common_prime_is_confined_to_lessons_and_uses_native_pair_timing() -> Result<()> {
+    let rows = recurrent(813, &plan(2, 3))?;
+    let cfg = Settings {
+        prime: 2400,
+        motor_refractory: 4900,
+        eye: 0.42,
+        horizontal: 0.10,
+        motor: 0.06,
+        rate: 0.024,
+        eye_plastic: false,
+        ..Settings::default()
+    };
+    let cue = (0..24).collect::<Vec<_>>();
+    let mut primed = build(813, &rows, &cfg)?;
+    let mut plain = build(813, &rows, &Settings { prime: 0, ..cfg })?;
+    let initial = weights(&primed);
+    for sim in [&mut primed, &mut plain] {
+        sim.freeze_learning();
+    }
+    let probe = drive(&mut primed, 0, &cue, None, 2, 0)?;
+    assert_eq!(probe, drive(&mut plain, 0, &cue, None, 2, 0)?);
+    assert_eq!(initial, weights(&primed));
+    primed.set_learning_enabled(true);
+    let practice = drive(&mut primed, 1, &cue, Some((1, &cfg)), 2, 0)?;
+    assert_eq!(practice.spikes, probe.spikes);
+    assert_eq!(practice.late, probe.late);
+    assert_eq!(practice.motor[POOL..2 * POOL], [2601; POOL]);
+    assert!(practice.motor[2 * POOL..].iter().all(|&t| t == 0));
+    // At active contacts, the non-target pulse precedes the arrival. For
+    // the target there is also a subsequent postsynaptic spike.
+    let learned = weights(&primed);
+    let motors = (K + AFFERENTS) * INNER;
+    let block = INNER;
+    assert!(
+        learned[motors..motors + block]
+            .iter()
+            .any(|&v| v < cfg.motor)
+    );
+    assert!(
+        learned[motors + block..motors + 2 * block]
+            .iter()
+            .any(|&v| v > cfg.motor)
+    );
+    assert!(
+        build(
+            813,
+            &rows,
+            &Settings {
+                motor_refractory: 5001,
+                ..cfg
+            }
+        )
+        .is_err()
+    );
+    Ok(())
 }
