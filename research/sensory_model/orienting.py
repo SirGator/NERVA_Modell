@@ -55,12 +55,7 @@ def designs():
 def modify(probe, seed, index, mode):
     if mode == "nominal":
         return probe
-    if mode in ("abort1", "abort2"):
-        # Identical until interrupted. The remaining fragments and both
-        # sign images are absent. No end marker reaches the simulation.
-        partial = fragments.perturb(probe, seed, index, "lead22")
-        return partial | {"frames": partial["frames"][: int(mode[-1])]}
-    if mode in fragments.CHALLENGES:
+    if mode in fragments.CHALLENGES + fragments.INTERRUPTED:
         return fragments.perturb(probe, seed, index, mode)
     cue = list(probe["cue"])
     random.Random(f"fragment/{seed}/{index}").shuffle(cue)

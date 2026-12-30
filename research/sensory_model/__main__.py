@@ -8,7 +8,7 @@ from pathlib import Path
 from sensory_organization.foreground import VIEWS
 from sensory_organization.trials import NOVEL, targets
 
-from .fragments import MODES
+from .fragments import CHALLENGES, INTERRUPTED
 from .memory_demo import evaluate
 from .model import Model, executable
 from .practice_order import SCHEDULES
@@ -130,6 +130,11 @@ def setup():
             action="store_true",
             help="Zeitregion für verteilte Fragebilder und bis zu zwölf frühe Eingänge verwenden, enthält --buffered",
         )
+        cmd.add_argument(
+            "--full-cue",
+            action="store_true",
+            help="Zeitregion mit verzögerter Hemmung und längerer Leitung zum Bildspeicher einsetzen. Enthält --fragmented.",
+        )
         circuit = cmd
         if cmd is not memory:
             circuit = cmd.add_mutually_exclusive_group()
@@ -152,9 +157,14 @@ def setup():
     for cmd in (demo, predict, memory):
         cmd.add_argument(
             "--timing-test",
-            choices=MODES[1:],
-            help="Nach der RGB-Vorstufe die Elektrodenzeiten streuen und vorab 1 bis 12 (varied), 12 (edge) oder 13 (overload) Eingänge auslösen",
+            choices=CHALLENGES + (INTERRUPTED if cmd is predict else ()),
+            help="Nach der RGB-Vorstufe die Elektrodenzeiten streuen und frühe Eingänge auslösen. lead22 verwendet 22 gleichzeitig, split22 zweimal elf.",
         )
+    predict.add_argument(
+        "--show-timing",
+        action="store_true",
+        help="Zeige Eingänge, Auslösezeit und Freigabe des ersten Bildfeldes in µs.",
+    )
     for cmd in (predict, resume):
         cmd.add_argument("model", type=Path)
         cmd.add_argument(
@@ -245,6 +255,7 @@ def execute(args):
             selective=args.selective,
             buffered=args.buffered,
             fragmented=args.fragmented,
+            full_cue=args.full_cue,
             pixels=args.pixels,
             near=args.near,
             delays=(args.offset_first, args.offset_second),
@@ -259,6 +270,7 @@ def execute(args):
             args.selective,
             args.buffered,
             fragmented=args.fragmented,
+            full_cue=args.full_cue,
             timing_test=args.timing_test,
             delays=(args.offset_first, args.offset_second),
             pixels=args.pixels,
@@ -284,7 +296,8 @@ def execute(args):
                 continuous=args.continuous or None,
                 selective=args.selective,
                 buffered=args.buffered or None,
-                fragmented=args.fragmented,
+                fragmented=args.fragmented or args.full_cue,
+                full_cue=args.full_cue,
                 retina=args.retina,
                 question_memory=args.question_memory,
                 regional=args.regional,
@@ -306,6 +319,7 @@ def execute(args):
             args.buffered,
             args.fragmented,
             args.retina,
+            full_cue=args.full_cue,
             questions=args.questions,
             question_memory=args.question_memory,
             regional=args.regional,
@@ -324,7 +338,7 @@ def execute(args):
     model = Model.load(args.model, args.binary)
     items = read(args.input)
     if args.action == "predict":
-        return model.predict(items, timing_test=args.timing_test)
+        return model.predict(items, timing_test=args.timing_test, show_timing=args.show_timing)
     updated = Model.fit(args.binary, args.output, model.seed, items, [], parent=model)
     return {
         "model": str(updated.folder),

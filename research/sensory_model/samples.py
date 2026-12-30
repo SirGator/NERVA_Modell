@@ -139,8 +139,10 @@ def fit_example(
     question_memory=None,
     regional=False,
     extra_views=(),
+    full_cue=False,
 ):
     images = [raw("stimuli")[v, "h"] for v in (view, *extra_views)]
+    fragmented = fragmented or full_cue
     buffered = buffered or fragmented
     continuous = continuous or retina is not None or question_memory is not None
     return Model.fit(
@@ -154,6 +156,7 @@ def fit_example(
         selective=selective,
         buffered=buffered,
         fragmented=fragmented,
+        full_cue=full_cue,
         retina=retina,
         question_memory=question_memory,
         regional=regional,
@@ -218,6 +221,7 @@ def demonstrate(
     buffered=False,
     *,
     fragmented=False,
+    full_cue=False,
     timing_test=None,
     delays=(0, 0),
     retina=None,
@@ -230,6 +234,7 @@ def demonstrate(
         raise ValueError(
             "Der Zeittest erzeugt seine eigenen Abweichungen. Die Bildzeiten müssen unverändert bleiben."
         )
+    fragmented = fragmented or full_cue
     buffered = buffered or fragmented
     continuous = (
         continuous or selective or buffered or retina is not None or question_memory is not None
@@ -254,6 +259,7 @@ def demonstrate(
                 buffered,
                 fragmented,
                 retina,
+                full_cue=full_cue,
                 question_memory=question_memory,
                 regional=regional,
             )
@@ -294,6 +300,7 @@ def demonstrate(
         "selective": selective,
         "buffered": buffered,
         "fragmented": fragmented,
+        **({"full_cue": True} if full_cue else {}),
         "timing_test": timing_test,
         **({"retina": retina} if retina is not None else {}),
         **({"question_memory": question_memory} if question_memory is not None else {}),

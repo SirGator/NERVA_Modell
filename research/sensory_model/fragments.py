@@ -23,11 +23,12 @@ EXTENDED = (
     "sweep22",
 )
 CHALLENGES = MODES[1:] + EXTENDED
+INTERRUPTED = ("abort1", "abort2")
 
 
 def challenge(probes, seed, mode):
     """Stress only the link from the sensor to the graph, after RGB transduction."""
-    if mode not in CHALLENGES:
+    if mode not in CHALLENGES + INTERRUPTED:
         raise ValueError("Unbekannte zeitliche Störung.")
     disturbed = []
     for i, probe in enumerate(probes):
@@ -45,6 +46,11 @@ def challenge(probes, seed, mode):
 
 
 def perturb(probe, seed, index, mode):
+    if mode in INTERRUPTED:
+        # Stop sending signals after the first or second fragment. The
+        # preceding portion must be identical to its completed counterpart.
+        partial = perturb(probe, seed, index, "lead22")
+        return partial | {"frames": partial["frames"][: int(mode[-1])]}
     if mode not in CHALLENGES:
         raise ValueError("unrecognized fragment condition")
     rng = random.Random(f"timing/{seed}/{index}")

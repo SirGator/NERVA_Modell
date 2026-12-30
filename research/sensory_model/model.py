@@ -31,6 +31,8 @@ FRAGMENTED_SELECTIVE_FORMAT = 8
 RETINAL_FORMAT = 9
 QUESTION_FORMAT = 10
 REGIONAL_FORMAT = 11
+FULL_CUE_FORMAT = 12
+FULL_CUE_SELECTIVE_FORMAT = 13
 FEATURES = {
     FORMAT: (),
     REGULATED_FORMAT: ("regulator",),
@@ -40,6 +42,15 @@ FEATURES = {
     BUFFERED_SELECTIVE_FORMAT: ("regulator", "continuous", "selective", "buffered"),
     FRAGMENTED_FORMAT: ("regulator", "continuous", "buffered", "fragmented"),
     FRAGMENTED_SELECTIVE_FORMAT: ("regulator", "continuous", "selective", "buffered", "fragmented"),
+    FULL_CUE_FORMAT: ("regulator", "continuous", "buffered", "fragmented", "full_cue"),
+    FULL_CUE_SELECTIVE_FORMAT: (
+        "regulator",
+        "continuous",
+        "selective",
+        "buffered",
+        "fragmented",
+        "full_cue",
+    ),
 }
 FORMATS = {frozenset(flags): tag for tag, flags in FEATURES.items()}
 BUFFER = {"threshold": 12.0, "drive": 0.4, "pulse": 0.87, "cancel": 0.87, "integration": 800.0}
@@ -119,8 +130,10 @@ def selection(
     fragmented=False,
     retina=None,
     question_memory=None,
+    full_cue=False,
 ):
     settings = gated(threshold=1.08, span=0.08, inhibition=0.75)["config"]
+    fragmented = fragmented or full_cue
     buffered = buffered or fragmented
     continuous = (
         continuous or selective or buffered or retina is not None or question_memory is not None
@@ -139,6 +152,13 @@ def selection(
         configure_questions(settings, question_memory)
     if buffered:
         settings["clock"] = (FRAGMENT_BUFFER if fragmented else BUFFER).copy()
+        if full_cue:
+            settings["clock"].update(
+                threshold=22.25,
+                trigger_tau=5000.0,
+                hold_delay=330,
+                inhibitory_copy={"strength": 0.84, "delay": 900},
+            )
     request = {"seed": seed, "timed_visual": settings, "lessons": lessons, "probes": tests}
     if selective:
         settings.update(low=0.042, high=0.09)
@@ -263,6 +283,22 @@ def fingerprint(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
+def timing(trial):
+    """Report primary-field spikes in the native episode time base."""
+    at = None
+    inputs = []
+    released = []
+    for t, code in trial["events"]:
+        bits = int(code, 16)
+        if (bits >> 931) & 63:
+            at = t
+        if raw := (bits >> 675) & ((1 << 128) - 1):
+            inputs.append([t, raw.bit_count()])
+        if eye := bits & ((1 << 128) - 1):
+            released.append([t, eye.bit_count()])
+    return {"trigger_us": at, "input": inputs, "released": released}
+
+
 @dataclass(frozen=True)
 class Model:
     folder: Path
@@ -276,6 +312,7 @@ class Model:
     retina: str | None = None
     question_memory: str | None = None
     regional: bool = False
+    full_cue: bool = False
 
     def circuit(self):
         return {
@@ -284,6 +321,7 @@ class Model:
             "selective": self.selective,
             "buffered": self.buffered,
             "fragmented": self.fragmented,
+            **({"full_cue": True} if self.full_cue else {}),
             **({"regional": True} if self.regional else {}),
             **({"retina": self.retina} if self.retina is not None else {}),
             **(
@@ -363,6 +401,7 @@ class Model:
         retina=None,
         question_memory=None,
         regional=None,
+        full_cue=None,
     ):
         """Fit both parts or resume only selection, carrying over the learned sensor."""
         validate(items, True)
@@ -370,8 +409,10 @@ class Model:
             raise ValueError("Der Netzstart muss eine vorzeichenlose 64-Bit-Ganzzahl sein.")
         if selective is None:
             selective = parent.selective if parent else False
+        if full_cue is None:
+            full_cue = parent.full_cue if parent else False
         if fragmented is None:
-            fragmented = parent.fragmented if parent else False
+            fragmented = parent.fragmented if parent else full_cue
         if buffered is None:
             buffered = parent.buffered if parent else fragmented
         if retina is None and parent:
@@ -394,6 +435,7 @@ class Model:
             "selective": selective,
             "buffered": buffered,
             "fragmented": fragmented,
+            "full_cue": full_cue,
         }
         flags = frozenset(k for k, enabled in options.items() if enabled)
         if (
@@ -476,7 +518,9 @@ class Model:
                 (work / f).rename(folder / f)
         return cls.load(folder, binary)
 
-    def predict(self, items, *, timing_test=None):
+    def predict(self, items, *, timing_test=None, show_timing=False):
+        if show_timing and not self.buffered:
+            raise ValueError("Für die Zeitmessung ist ein Modell mit Zeitregion erforderlich.")
         probes = transduce(
             self.binary, self.folder / FIELD, items, retina=self.retina, regional=self.regional
         )
@@ -486,5 +530,10 @@ class Model:
         settings.pop("regional", None)
         request = selection(self.seed, [], probes + [{"cue": []}], **settings)
         result = compute(self.binary, "--timed-visual", request, load=self.folder / VISUAL)
-        patterns = inspect(request, pack(result))
-        return [decode(cells, request["timed_visual"]) for cells in patterns[:-1]]
+        record = pack(result)
+        patterns = inspect(request, record)
+        outputs = [decode(cells, request["timed_visual"]) for cells in patterns[:-1]]
+        if show_timing:
+            for output, trial in zip(outputs, record["tests"][:-1], strict=True):
+                output["timing"] = timing(trial)
+        return outputs

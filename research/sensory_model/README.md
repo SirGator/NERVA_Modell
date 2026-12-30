@@ -86,6 +86,13 @@ Mit `--fragmented` bleiben in der [anschließenden Prüfung](window.md)
 alle 423 zuvor gelösten Fälle bei bis zu zwölf frühen Eingängen
 erhalten. Bei 13 Eingängen löst der Takt zu früh aus.
 
+Mit [`--full-cue` und `--show-timing`](full_cue.md) lässt sich
+am gespeicherten Modell verfolgen, wann die verzögerte Hemmung
+die frühe Störung ausgleicht. Im Beispiel kommen bei 22 frühen
+Eingängen alle drei Bilder an. Bei einer abgebrochenen Frage
+bleibt die Freigabe aus. Bei 23 Eingängen wird das falsche
+Zeichen gewählt.
+
 Für räumliche Bildmuster untersuchen wir in der Vorstufe die
 [Wirkung einzelner Störpixel](retinal_field.md).
 [Zwei zusätzliche Schichten](retinal_support.md) erhalten
