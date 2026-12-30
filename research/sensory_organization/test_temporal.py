@@ -1,0 +1,109 @@
+from copy import deepcopy
+from unittest import TestCase
+
+from .audit_temporal import input_bits, panel
+from .temporal import BITS, DEFAULTS, assess, build, choose, designs, mask, pack, trace
+from .temporal_confirmation import comparison, singles
+from .temporal_replay import replay, wiring
+from .trials import targets
+from .visual_limits import conditions, trials
+
+
+class VisualSelection(TestCase):
+    def test_presentations_match_without_question_labels(self):
+        for name in ("paired", "variable", "variable_low", "SN", "NS", "no_motor"):
+            spec = designs()[name]
+            a, b = (build(14, w, spec) for w in BITS)
+            self.assertEqual(len(a["lessons"]), 96)
+            self.assertEqual(a["probes"], b["probes"])
+            for left, right in zip(a["lessons"], b["lessons"], strict=True):
+                self.assertEqual(set(left), {"cue", "frames", "effect", "frozen"})
+                self.assertEqual(len(left["frames"]), 1)
+                self.assertEqual(left | {"effect": right["effect"]}, right)
+                self.assertNotEqual(left["effect"] is None, right["effect"] is None)
+            for x, (expected, _, _) in zip(a["probes"][:-1], panel(14, spec["vary"]), strict=True):
+                self.assertEqual(set(x), {"cue", "frames"})
+                t = {1: mask(x["cue"])}
+                for f in x["frames"]:
+                    t[1 + f["at"]] = mask(f["cue"])
+                self.assertEqual(input_bits(t), expected)
+
+    def test_routing_is_distinct_from_motor_answers(self):
+        n = 47
+        addresses = dict(zip("imcx", targets(n, 0), strict=True))
+        probes = build(n, 0, designs()["paired"])["probes"]
+        signals = [[], []]
+        for (q, a, b), labels, query in panel(n, False):
+            for w in BITS:
+                slot = int(query == "g") ^ w
+                y = (b if slot else a) << 480
+                if labels and (letter := labels[slot]):
+                    y |= 1 << (608 + addresses[letter] * 8)
+                signals[w].append(y)
+        totals = assess(n, signals, probes)
+        self.assertEqual(totals["new"]["full"], 1)
+        self.assertEqual(totals["unfamiliar"]["exact"], 1)
+        self.assertEqual(singles(n, signals)["single_new"]["complete"], 1)
+        signals[1][72] &= (1 << 608) - 1
+        signals[0][240] ^= 1 << 480
+        scores = assess(n, signals, probes)
+        self.assertAlmostEqual(scores["new"]["full"], 17 / 18)
+        self.assertEqual(scores["new"]["exact"], 1)
+        self.assertAlmostEqual(scores["unfamiliar"]["exact"], 8 / 9)
+        self.assertEqual(choose((1 << 608) | (1 << 616)), -1)
+        self.assertEqual(choose(0), -2)
+
+    def test_native_time_encoding_and_replay_reject_spurious_motor(self):
+        _, diffusion = wiring(25)
+        spikes = [(2, 1)] + [(160 + j, 151) for j in diffusion[2].nonzero()[0].tolist()]
+        r = pack(
+            {
+                "training": [],
+                "tests": [{"spikes": spikes, "changes": [0, 0]}],
+                "timed_visual": DEFAULTS,
+                "seed": 25,
+                "weights": [[0.0001] * 4096] * 2,
+            }
+        )
+        self.assertEqual(replay(r)["spikes"], 9)
+        self.assertEqual(trace(r["tests"][0])[1], {1: 4})
+        wrong = deepcopy(r)
+        wrong["tests"][0]["events"].append([8101, format(1 << 612, "x")])
+        with self.assertRaises(ValueError):
+            replay(wrong)
+        r["weights"][0][24] = 0.01
+        with self.assertRaises(ValueError):
+            replay(r)
+        for t in (0, -1, 64001):
+            with self.assertRaises(ValueError):
+                trace({"events": [[t, "1"]]})
+        with self.assertRaises(ValueError):
+            pack({"training": [], "tests": [{"spikes": [(7, 2401), (7, 2401)]}]})
+
+    def test_no_counterfactual_wins_from_tied_starts(self):
+        def row(v):
+            return {"new": {"full": v}}
+
+        v = comparison(
+            {i: {"paired": row(0.75), "other": row(0.75 if i == 0 else 0.5)} for i in range(3)},
+            "new",
+            "full",
+            ["other"],
+        )
+        self.assertEqual(v["above_minimum"], 2)
+        self.assertEqual(v["binomial_tail"], 0.5)
+
+    def test_stress_tests_only_modify_designated_stimulus(self):
+        cases = trials()
+        self.assertEqual(cases[-1], {"cue": ()})
+        self.assertEqual(len(cases) - 1, len(conditions()) * 72)
+        for j, (view, q, s, early, late) in enumerate(conditions().values()):
+            for x, y in zip(cases[:72], cases[j * 72 : (j + 1) * 72], strict=True):
+                if q == "still" and view == "base":
+                    self.assertEqual(x["cue"], y["cue"])
+                elif q is None:
+                    self.assertFalse(y["cue"])
+                for a, b, dt in zip(x["frames"], y["frames"], (early, late), strict=True):
+                    self.assertEqual(a["at"] + dt, b["at"])
+                    if s == "still":
+                        self.assertEqual(a["cue"], b["cue"])
