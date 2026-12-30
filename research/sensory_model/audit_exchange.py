@@ -17,6 +17,7 @@ from sensory_organization.trials import read
 
 from .audit_reacquisition import score
 from .budget_replay import verify
+from .cohort import batches, records
 
 HISTORIES = {"rule": "SSNNNN", "opposite": "NNNNNN", "motor": "SSMMMM", "alternate": "MMMMMM"}
 SOURCE = {"rule": "opposite", "opposite": "rule", "motor": "alternate", "alternate": "motor"}
@@ -116,23 +117,25 @@ def audit(rows, x, seeds):
     names = set(HISTORIES)
     names.update(k + "-" + v for k in ("opposite", "rule") for v in ("gate", "prediction"))
     names.update(k + "-" + v for k in HISTORIES for v in ("both", "motor"))
-    family = {}
-    for row in rows:
-        meta = row["description"]
-        key = meta["seed"], meta["name"]
-        if key in family or len(row["records"]) != 2:
-            raise ValueError("nonunique trial")
-        family[key] = [r["response"] for r in row["records"]]
-    if (
-        set(family) != {(n, k) for n in seeds for k in names}
-        or set(x["means"]) != names
-        or any(set(t) != {str(j - 288) for j in MOMENTS} for t in x["means"].values())
+    if set(x["means"]) != names or any(
+        set(t) != {str(j - 288) for j in MOMENTS} for t in x["means"].values()
     ):
         raise ValueError("different coverage")
     counts = Counter()
     starts = {}
-    for n, name in family:
-        starts.setdefault(str(n), {})[name] = evidence(n, name, family, counts)
+    for n, block in batches(rows):
+        family = {}
+        for row in block:
+            meta = row["description"]
+            key = meta["seed"], meta["name"]
+            if key in family or len(row["records"]) != 2:
+                raise ValueError("nonunique trial")
+            family[key] = [r["response"] for r in row["records"]]
+        if set(family) != {(n, k) for k in names} or str(n) in starts:
+            raise ValueError("wrong intervention set")
+        starts[str(n)] = {name: evidence(n, name, family, counts) for name in names}
+    if set(starts) != set(map(str, seeds)):
+        raise ValueError("unexpected starts")
     if starts != x["starts"]:
         raise ValueError("different mask of successful cases")
     for k in names:
@@ -150,4 +153,4 @@ if __name__ == "__main__":
     p.add_argument("archive", type=Path)
     p.add_argument("estimates", type=Path)
     a = p.parse_args()
-    print(audit(read(a.archive), read(a.estimates), range(31000, 31004)))
+    print(audit(records(a.archive), read(a.estimates), range(31000, 31004)))

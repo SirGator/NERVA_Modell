@@ -9,6 +9,7 @@ import numpy as np
 from sensory_organization.trials import read
 
 from .audit_exchange import audit as validate
+from .cohort import records
 
 
 def paired(x):
@@ -62,4 +63,4 @@ if __name__ == "__main__":
     p.add_argument("archive", type=Path)
     p.add_argument("estimates", type=Path)
     a = p.parse_args()
-    print(audit(read(a.archive), read(a.estimates)))
+    print(audit(records(a.archive), read(a.estimates)))

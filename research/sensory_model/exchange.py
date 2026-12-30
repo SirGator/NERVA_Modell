@@ -1,12 +1,11 @@
 """Identify the projections that carry a training advantage after interference."""
 
-from collections import defaultdict
 from statistics import mean
 
-from sensory_organization.forecast_search import run
 from sensory_organization.temporal import inspect, simulate
 from sensory_organization.trials import digest
 
+from .cohort import batches, run
 from .reacquisition import PANEL, measures, prefix
 from .retention import GROUPS, job, verify_limits
 from .reversal import practice
@@ -146,13 +145,12 @@ def summarize(items):
 
 
 def describe(rows):
-    groups = defaultdict(dict)
-    for row in rows:
-        meta = row["description"]
-        if meta["name"] in groups[meta["seed"]]:
+    starts = {}
+    for seed, block in batches(rows):
+        group = {row["description"]["name"]: row for row in block}
+        if str(seed) in starts or len(group) != len(block):
             raise ValueError("duplicate transfer condition")
-        groups[meta["seed"]][meta["name"]] = row
-    starts = {str(n): summarize(group) for n, group in groups.items()}
+        starts[str(seed)] = summarize(group)
     keys = next(iter(starts.values()))["rule"]["0"]
     means = {
         k: {

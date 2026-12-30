@@ -3,8 +3,8 @@
 from math import comb
 
 from sensory_organization.estimates import estimate
-from sensory_organization.forecast_search import run
 
+from .cohort import run
 from .exchange import PAIRS, REVISION, capture, check, describe, designs
 
 SEEDS = list(range(31010, 31034))
