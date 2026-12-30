@@ -22,6 +22,12 @@ still bleiben. In der [Prüfung auf 24 Starts](selectivity.md)
 gelingt das für acht von neun Kombinationen aus Zeichen und Ansicht.
 Bei y in der Ansicht `joint` reagiert das Netz weiterhin.
 
+Mit `--buffered` erhält die Schaltung zum Weiterlernen eine
+[zusätzliche Zeitregion](pacing.md). Auf 24 neuen Starts
+bleiben bei Verschiebungen um bis zu 400 µs alle 426 vorher
+gelösten Fälle erhalten. Die Zeitregion kann gemeinsam mit
+`--selective` verwendet werden.
+
 ## Direkt ausprobieren
 
 Neben `NERVA_Modell` muss der Ordner `NERVA` mit dem Framework liegen.
@@ -36,6 +42,7 @@ python3 -B -m sensory_model demo
 python3 -B -m sensory_model demo --regulator
 python3 -B -m sensory_model demo --continuous
 python3 -B -m sensory_model demo --selective
+python3 -B -m sensory_model demo --buffered --offset-first=400 --offset-second=-400
 ~~~
 
 `demo` trainiert zwei Netze mit gegensätzlichen Bedeutungen, lädt
@@ -73,6 +80,44 @@ die gespeicherte Schaltung. Die neue Variante verwendet Format 2
 mit der Kennzeichnung `regulator`. Bisherige Stände bleiben in
 Format 1 nutzbar. Format 3 speichert die Schaltung zum Umlernen,
 Format 4 deren Variante mit zusätzlicher Ausgangsbegrenzung.
+Format 5 enthält die Zeitregion und Format 6 zusätzlich die
+Ausgangsbegrenzung. Alle Schalter gehören zum erlernten Stand.
+`learn` übernimmt sie beim Laden.
+
+## Wenn zwei Bilder zeitlich näher zusammenrücken
+
+Im folgenden Beispiel erscheint das erste Zeichen 400 µs später
+als üblich und das zweite 400 µs früher. Der Abstand sinkt
+von 1.200 auf 400 µs. Die beiden Schalter verändern nur die
+Zeitpunkte in den Testbildern. Die Übung bleibt unverändert.
+
+~~~sh
+python3 -B -m sensory_model demo --continuous --offset-first=400 --offset-second=-400
+python3 -B -m sensory_model demo --buffered --offset-first=400 --offset-second=-400
+python3 -B -m sensory_model demo --buffered --selective --offset-first=400 --offset-second=-400
+~~~
+
+Mit Start 30530 in der Ansicht bold liefert der erste Lauf 0 von
+384 richtigen Bewegungen. Die beiden anderen erreichen 384 von
+384 und bleiben 16 von 16 Mal bei leerem Ziel still. Bei den
+ungeübten Zeichen r und y erzielt die Kombination mit der
+Ausgangsbegrenzung acht von acht Ruheentscheidungen. Die reine
+Zeitregion erzeugt vier eindeutige Bewegungen und vier Gleichstände.
+Diese Demonstration verwendet RGB-Bildfolgen eines einzelnen Starts.
+Die [größere Prüfung](pacing.md) beginnt an den Elektroden.
+
+~~~sh
+d=$(mktemp -d)
+python3 -B -m sensory_model train "$d/zeit" --buffered --selective
+python3 -B -m sensory_model sample wim --offset-first=400 --offset-second=-400 |
+    python3 -B -m sensory_model predict "$d/zeit"
+~~~
+
+`--buffered` schließt `--continuous` ein. Die Zeitregion sammelt
+ankommende Impulse in 128 Zellen und liest sie gemeinsam aus.
+Der Beginn der Frage und die beiden erwarteten Zeitabstände sind
+in diesem Versuch verlässlich. Die Schaltung kennt die spätere
+Zeichenfolge beim Auslösen des ersten Impulses noch nicht.
 
 ## Ein ungeübtes Zeichen verarbeiten
 

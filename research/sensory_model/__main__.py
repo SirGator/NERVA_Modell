@@ -52,8 +52,26 @@ def setup():
     )
     for cmd in (demo, train, sample):
         cmd.add_argument("--view", default="bold", choices=VIEWS)
+    for cmd in (demo, sample):
+        cmd.add_argument(
+            "--offset-first",
+            type=int,
+            default=0,
+            help="Erstes Zeichen um ganze µs gegenüber 2.400 µs verschieben",
+        )
+        cmd.add_argument(
+            "--offset-second",
+            type=int,
+            default=0,
+            help="Zweites Zeichen um ganze µs gegenüber 3.600 µs verschieben",
+        )
     for cmd in (demo, train):
         cmd.add_argument("--seed", type=int, default=DEFAULT_SEED)
+        cmd.add_argument(
+            "--buffered",
+            action="store_true",
+            help="Zeitliche Bündelung vor der Auswahl einschalten, enthält --continuous und ist mit --selective kombinierbar",
+        )
         circuit = cmd.add_mutually_exclusive_group()
         circuit.add_argument(
             "--regulator",
@@ -98,10 +116,25 @@ def execute(args):
             args.seed, args.world, offset=args.offset, blocks=args.blocks, alternate=args.alternate
         )
     if args.action == "sample":
-        return [stimulation(args.view, args.sequence, args.motion, [(args.dx, args.dy)] * 3)]
+        return [
+            stimulation(
+                args.view,
+                args.sequence,
+                args.motion,
+                [(args.dx, args.dy)] * 3,
+                delays=(args.offset_first, args.offset_second),
+            )
+        ]
     if args.action == "demo":
         return demonstrate(
-            args.binary, args.view, args.seed, args.regulator, args.continuous, args.selective
+            args.binary,
+            args.view,
+            args.seed,
+            args.regulator,
+            args.continuous,
+            args.selective,
+            args.buffered,
+            delays=(args.offset_first, args.offset_second),
         )
     if args.action == "train":
         if args.input:
@@ -114,16 +147,15 @@ def execute(args):
                 args.seed,
                 study["lessons"],
                 study["exposure"],
-                regulator=args.regulator or args.continuous or args.selective,
-                continuous=args.continuous or args.selective,
+                regulator=args.regulator or args.continuous or args.selective or args.buffered,
+                continuous=args.continuous or args.selective or args.buffered,
                 selective=args.selective,
+                buffered=args.buffered,
             )
             return {
                 "model": str(model.folder),
                 "lessons": len(study["lessons"]),
-                "regulator": model.regulator,
-                "continuous": model.continuous,
-                "selective": model.selective,
+                **model.circuit(),
             }
         model = fit_example(
             args.binary,
@@ -134,15 +166,14 @@ def execute(args):
             args.regulator,
             args.continuous,
             args.selective,
+            args.buffered,
         )
         return {
             "model": str(model.folder),
             "view": args.view,
             "lessons": 96,
             "world": args.world,
-            "regulator": model.regulator,
-            "continuous": model.continuous,
-            "selective": model.selective,
+            **model.circuit(),
             "ports": dict(zip(SIGNS, targets(model.seed, 0), strict=True)),
         }
     model = Model.load(args.model, args.binary)
@@ -153,9 +184,7 @@ def execute(args):
     return {
         "model": str(updated.folder),
         "lessons": len(items),
-        "regulator": updated.regulator,
-        "continuous": updated.continuous,
-        "selective": updated.selective,
+        **updated.circuit(),
     }
 
 

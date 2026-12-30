@@ -17,12 +17,18 @@ FORMAT = 1
 REGULATED_FORMAT = 2
 CONTINUOUS_FORMAT = 3
 SELECTIVE_FORMAT = 4
+BUFFERED_FORMAT = 5
+BUFFERED_SELECTIVE_FORMAT = 6
 FEATURES = {
     FORMAT: (),
     REGULATED_FORMAT: ("regulator",),
     CONTINUOUS_FORMAT: ("regulator", "continuous"),
     SELECTIVE_FORMAT: ("regulator", "continuous", "selective"),
+    BUFFERED_FORMAT: ("regulator", "continuous", "buffered"),
+    BUFFERED_SELECTIVE_FORMAT: ("regulator", "continuous", "selective", "buffered"),
 }
+FORMATS = {frozenset(flags): tag for tag, flags in FEATURES.items()}
+BUFFER = {"threshold": 12.0, "drive": 0.4, "pulse": 0.87, "cancel": 0.87, "integration": 800.0}
 CODE_LIMIT = 0.05
 PLASTIC_INPUTS = {"gate": 1.075, "motor": 0.5, "prediction": 1.0}
 REGULATOR = {
@@ -77,15 +83,19 @@ def field(exposure, tests):
     }
 
 
-def selection(seed, lessons, tests, regulator=False, continuous=False, selective=False):
+def selection(
+    seed, lessons, tests, regulator=False, continuous=False, selective=False, buffered=False
+):
     settings = gated(threshold=1.08, span=0.08, inhibition=0.75)["config"]
-    continuous = continuous or selective
+    continuous = continuous or selective or buffered
     if regulator or continuous:
         settings["regulator"] = REGULATOR.copy()
     if continuous:
         settings["regulator"]["practice"] = {"strength": 0.44, "delay": 7400}
         settings["support"] = 0.92
         settings["maintenance"] = {"every": 1, "caps": PLASTIC_INPUTS.copy()}
+    if buffered:
+        settings["clock"] = BUFFER.copy()
     request = {"seed": seed, "timed_visual": settings, "lessons": lessons, "probes": tests}
     if selective:
         settings.update(low=0.042, high=0.09)
@@ -186,6 +196,15 @@ class Model:
     regulator: bool = False
     continuous: bool = False
     selective: bool = False
+    buffered: bool = False
+
+    def circuit(self):
+        return {
+            "regulator": self.regulator,
+            "continuous": self.continuous,
+            "selective": self.selective,
+            "buffered": self.buffered,
+        }
 
     @classmethod
     def load(cls, folder, binary):
@@ -220,6 +239,7 @@ class Model:
         regulator=None,
         continuous=None,
         selective=None,
+        buffered=None,
     ):
         """Fit both parts or resume only selection, carrying over the learned sensor."""
         validate(items, True)
@@ -227,21 +247,23 @@ class Model:
             raise ValueError("Der Netzstart muss eine vorzeichenlose 64-Bit-Ganzzahl sein.")
         if selective is None:
             selective = parent.selective if parent else False
+        if buffered is None:
+            buffered = parent.buffered if parent else False
         if continuous is None:
-            continuous = parent.continuous if parent else selective
+            continuous = parent.continuous if parent else selective or buffered
         if regulator is None:
             regulator = parent.regulator if parent else continuous
+        options = {
+            "regulator": regulator,
+            "continuous": continuous,
+            "selective": selective,
+            "buffered": buffered,
+        }
+        flags = frozenset(k for k, enabled in options.items() if enabled)
         if (
-            type(regulator) is not bool
-            or type(continuous) is not bool
-            or type(selective) is not bool
-            or (selective and not continuous)
-            or (continuous and not regulator)
-            or (
-                parent
-                and (parent.regulator, parent.continuous, parent.selective)
-                != (regulator, continuous, selective)
-            )
+            any(type(value) is not bool for value in options.values())
+            or flags not in FORMATS
+            or (parent and options != parent.circuit())
         ):
             raise ValueError("Beim Weiterlernen muss die Schaltung erhalten bleiben.")
         if folder.exists():
@@ -258,7 +280,7 @@ class Model:
             else:
                 compute(binary, "--foreground", field(exposure, []), save=work / FIELD)
             lessons = transduce(binary, work / FIELD, items, True)
-            request = selection(seed, lessons, [{"cue": []}], regulator, continuous, selective)
+            request = selection(seed, lessons, [{"cue": []}], **options)
             result = compute(
                 binary,
                 "--timed-visual",
@@ -268,18 +290,11 @@ class Model:
             )
             inspect(request, pack(result))
             tag = {
-                "format": REGULATED_FORMAT if regulator else FORMAT,
+                "format": FORMATS[flags],
+                **{k: True for k in flags},
                 "seed": seed,
                 "files": {f: fingerprint(work / f) for f in (FIELD, VISUAL)},
             }
-            if regulator:
-                tag["regulator"] = True
-            if continuous:
-                tag["continuous"] = True
-                tag["format"] = CONTINUOUS_FORMAT
-            if selective:
-                tag["selective"] = True
-                tag["format"] = SELECTIVE_FORMAT
             # Publish the manifest last. Never replace a previous run.
             (work / META).write_bytes(encode(tag) + b"\n")
             folder.mkdir(mode=0o700)
@@ -289,9 +304,7 @@ class Model:
 
     def predict(self, items):
         probes = transduce(self.binary, self.folder / FIELD, items)
-        request = selection(
-            self.seed, [], probes + [{"cue": []}], self.regulator, self.continuous, self.selective
-        )
+        request = selection(self.seed, [], probes + [{"cue": []}], **self.circuit())
         result = compute(self.binary, "--timed-visual", request, load=self.folder / VISUAL)
         patterns = inspect(request, pack(result))
         return [decode(cells) for cells in patterns[:-1]]

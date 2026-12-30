@@ -47,7 +47,7 @@ def teaching(seed, world, *, offset=0, blocks=2, alternate=False):
     return lessons
 
 
-def stimulation(view, sequence, motion, offsets):
+def stimulation(view, sequence, motion, offsets, *, delays=(0, 0)):
     if (
         len(sequence) != 3
         or len(motion) != 3
@@ -57,15 +57,31 @@ def stimulation(view, sequence, motion, offsets):
         raise ValueError(
             "Drei Zeichen aus imcxwghry- und drei Bits für die Cursorbewegung angeben."
         )
+    first, second = delays
+    if type(first) is not int or type(second) is not int:
+        raise ValueError("Die Verschiebungen müssen ganze Mikrosekunden sein.")
+    times = (0, 2400 + first, 3600 + second)
+    if times[1] < 300 or times[2] - times[1] < 300 or times[2] > 10000:
+        raise ValueError(
+            "Bildzeiten müssen mindestens 300 µs auseinanderliegen und spätestens bei 10.000 µs enden."
+        )
     frames = []
-    for k, t, b, (dx, dy) in zip(sequence, (0, 2400, 3600), motion, offsets, strict=True):
+    for k, t, b, (dx, dy) in zip(sequence, times, motion, offsets, strict=True):
         image = raw("stimuli" if b == "1" else "still")[view, k]
         frames.append({"at": t, "changes": shift(image, dx, dy)})
     return {"frames": frames}
 
 
 def fit_example(
-    binary, dest, view, seed, world, regulator=False, continuous=False, selective=False
+    binary,
+    dest,
+    view,
+    seed,
+    world,
+    regulator=False,
+    continuous=False,
+    selective=False,
+    buffered=False,
 ):
     one = [raw("stimuli")[view, "h"]]
     return Model.fit(
@@ -74,44 +90,59 @@ def fit_example(
         seed,
         teaching(seed, world),
         one,
-        regulator=regulator or continuous or selective,
-        continuous=continuous or selective,
+        regulator=regulator or continuous or selective or buffered,
+        continuous=continuous or selective or buffered,
         selective=selective,
+        buffered=buffered,
     )
 
 
-def panel(view):
+def panel(view, *, delays=(0, 0)):
     for (a, b), reverse, query, flags in product(
         combinations(SIGNS, 2), range(2), range(2), product("01", repeat=3)
     ):
         pair = b + a if reverse else a + b
         # The three displacements vary within the same query. There is no
         # shared host correction and no offset field in the input records.
-        trial = stimulation(view, QUESTIONS[query] + pair, flags, [(1, -1), (-1, 0), (0, 1)])
+        trial = stimulation(
+            view, QUESTIONS[query] + pair, flags, [(1, -1), (-1, 0), (0, 1)], delays=delays
+        )
         yield pair, query, trial
 
 
-def checks(view):
+def checks(view, *, delays=(0, 0)):
     pairs = [k + "-" for k in SIGNS] + ["-" + k for k in SIGNS] + ["ry", "yr"]
     for pair, query in product(pairs, (0, 1)):
         yield (
             pair,
             query,
-            stimulation(view, QUESTIONS[query] + pair, "111", [(1, -1), (-1, 0), (0, 1)]),
+            stimulation(
+                view, QUESTIONS[query] + pair, "111", [(1, -1), (-1, 0), (0, 1)], delays=delays
+            ),
         )
 
 
-def demonstrate(binary, view, seed, regulator=False, continuous=False, selective=False):
-    continuous = continuous or selective
-    cases = list(panel(view))
-    extras = list(checks(view))
+def demonstrate(
+    binary,
+    view,
+    seed,
+    regulator=False,
+    continuous=False,
+    selective=False,
+    buffered=False,
+    *,
+    delays=(0, 0),
+):
+    continuous = continuous or selective or buffered
+    cases = list(panel(view, delays=delays))
+    extras = list(checks(view, delays=delays))
     inputs = [t[-1] for t in cases + extras] + [{"frames": []}]
     ports = targets(seed, 0)
     rows = []
     with TemporaryDirectory() as tmp:
         for w in (0, 1):
             folder = Path(tmp) / str(w)
-            fit_example(binary, folder, view, seed, w, regulator, continuous, selective)
+            fit_example(binary, folder, view, seed, w, regulator, continuous, selective, buffered)
             samples = Model.load(folder, binary).predict(inputs)
             if samples[-1]["state"] != "silent" or samples[-1]["electrodes"]:
                 raise ValueError("Aktivität ohne Bildreiz.")
@@ -146,6 +177,8 @@ def demonstrate(binary, view, seed, regulator=False, continuous=False, selective
         "regulator": regulator or continuous,
         "continuous": continuous,
         "selective": selective,
+        "buffered": buffered,
+        "offsets_us": list(delays),
         "decisions": len(cases) * 2,
         "correct": correct,
         "routed": exact,
