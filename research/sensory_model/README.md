@@ -19,6 +19,12 @@ Beim [Zurücksetzen der kurzfristigen Freisetzung](visual_release.md)
 auf beiden Seiten ändern sich viele einzelne Antworten.
 Nach 100 ms bleiben 200 der 219 Unterschiede im Kern
 bestehen. Bei 20 anderen Bildern kommt einer hinzu.
+Beim [Übertragen kurzzeitiger Zellzustände](visual_cell.md)
+reichen Ströme und Schwellenanpassung im hippocampalen Profil
+aus, um bei 177 von 220 unterschiedlichen Bildern die gesamte
+Kernimpulsfolge des Spenders zu reproduzieren. Allein mit der
+Spannung sind es 37. Im kortikalen Profil genügt die Spannung
+für alle 16 Unterschiede.
 
 Mit `--continuous` lässt sich auch die gelernte Bedeutung der
 Fragebilder umkehren und anschließend zurücklernen. Die

@@ -70,6 +70,11 @@ def setup():
         action="store_true",
         help="Kurzfristige synaptische Freisetzung auf beiden Seiten zurücksetzen",
     )
+    vm.add_argument(
+        "--transfer-cells",
+        action="store_true",
+        help="Spannung und vorübergehende Zellzustände zwischen beiden Verläufen übertragen, einschließlich Freisetzungskontrolle",
+    )
     test = commands.add_parser(
         "recall", help="Alte Antworten nach zwei entgegengesetzten Vorgeschichten prüfen"
     )
@@ -350,6 +355,7 @@ def execute(args):
             view=args.view,
             letter=args.letter,
             reset_release=args.reset_release,
+            transfer_cells=args.transfer_cells,
         )
     if args.action == "recall":
         return recall(

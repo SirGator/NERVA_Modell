@@ -83,6 +83,10 @@ Kurzzeitige Freisetzung kann trotz ähnlicher Gesamtzahlen für
 einzelne Reaktionen entscheidend sein. Die 24 Starts sind dieselben
 wie bei der Entdeckung des Unterschieds.
 
+Im [nächsten Versuch](visual_cell.md) übertragen wir
+Spannungen, kurzzeitige Ströme und Schwellenanpassung
+zwischen den entsprechenden Zellen beider Verläufe.
+
 ## Wiederholen
 
 Im Verzeichnis `research` zeigt `--reset-release` zusätzlich
