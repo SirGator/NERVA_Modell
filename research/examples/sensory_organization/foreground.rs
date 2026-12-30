@@ -1,0 +1,255 @@
+//! Learning a repeated contrast field before compressing the visual electrodes.
+//! Only signed RGB changes, physical dimensions and exposure order enter here.
+#[path = "../generalization/electrodes.rs"]
+mod electrodes;
+mod graph;
+#[allow(dead_code)]
+#[path = "../generalization/retina.rs"]
+mod legacy;
+#[cfg(test)]
+mod tests;
+
+use crate::{
+    Result,
+    engine::{Brain, WINDOW, connect},
+};
+use nerva::{
+    core::{NeuronId, SimTime, SynapseId},
+    runtime::ObservationEvent,
+};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
+
+type Image = Vec<(usize, [i16; 3])>;
+const BANK: usize = 8;
+const FIRST: usize = 2;
+const RESIDUAL: usize = 6;
+const IMAGE: u64 = 301;
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Return {
+    Subtract,
+    Add,
+    Cut,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Settings {
+    /// Affinity for the prediction at the same position.
+    direct: f32,
+    /// Strength of each contact from the surrounding eight cells per polarity.
+    neighbor: f32,
+    /// Receptor threshold for recruiting a predictor in units of pixel contrast.
+    threshold: u16,
+    /// Initial coincidence potentiation. No learning at zero.
+    rate: f32,
+    feedback: Return,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Study {
+    width: usize,
+    height: usize,
+    settings: Settings,
+    exposure: Vec<Image>,
+    tests: Vec<Image>,
+}
+
+struct Field {
+    width: usize,
+    height: usize,
+    pixels: Vec<usize>,
+    offsets: BTreeMap<usize, usize>,
+}
+
+fn neighbors(a: usize, w: usize, h: usize) -> impl Iterator<Item = usize> {
+    let (x, y) = (a % w, a / w);
+    (y.saturating_sub(1)..=(y + 1).min(h - 1)).flat_map(move |b| {
+        (x.saturating_sub(1)..=(x + 1).min(w - 1)).filter_map(move |c| {
+            let k = b * w + c;
+            (k != a).then_some(k)
+        })
+    })
+}
+
+impl Field {
+    fn new(job: &Study) -> Result<Self> {
+        let (width, height) = (job.width, job.height);
+        let area = width.checked_mul(height).ok_or("oversized plane")?;
+        if area == 0
+            || area > 16_777_216
+            || job.tests.is_empty()
+            || !(0.0..=1.6).contains(&job.settings.direct)
+            || !(0.0..=1.0).contains(&job.settings.neighbor)
+            || !(0.0..=1.0).contains(&job.settings.rate)
+            || !(1..=255).contains(&job.settings.threshold)
+        {
+            return Err("invalid contrast study".into());
+        }
+        // Sparse allocation of the full plane. Predictions can travel one
+        // neighbor step only. Empty sites beyond that halo have zero output.
+        let mut active = BTreeSet::new();
+        for row in job.exposure.iter().chain(&job.tests) {
+            let mut ids = BTreeSet::new();
+            for &(p, delta) in row {
+                if p >= area
+                    || !ids.insert(p)
+                    || delta == [0; 3]
+                    || delta.iter().any(|d| !(-255..=255).contains(d))
+                {
+                    return Err("invalid or duplicate pixel change".into());
+                }
+                active.insert(p);
+            }
+        }
+        let mut field = active.clone();
+        for &p in &active {
+            field.extend(neighbors(p, width, height));
+        }
+        let pixels: Vec<_> = field.into_iter().collect();
+        let offsets = pixels
+            .iter()
+            .enumerate()
+            .map(|(i, &p)| (p, FIRST + i * BANK))
+            .collect();
+        Ok(Self {
+            width,
+            height,
+            pixels,
+            offsets,
+        })
+    }
+
+    fn contrast(&self, events: &[(usize, u64)]) -> Result<(Vec<i32>, Vec<usize>)> {
+        let mut plane = vec![0_i16; self.width * self.height];
+        let mut signal = Vec::new();
+        for &(cell, t) in events {
+            if cell < FIRST || (cell - FIRST) % BANK < RESIDUAL {
+                continue;
+            }
+            if t != IMAGE {
+                return Err("late residual after the common inhibitory pulse".into());
+            }
+            let p = self.pixels[(cell - FIRST) / BANK];
+            if plane[p] != 0 {
+                return Err("conflicting signs at a receptor".into());
+            }
+            let sign = if (cell - FIRST) % BANK == RESIDUAL {
+                1
+            } else {
+                -1
+            };
+            plane[p] = sign * 255;
+            // Store a one-based signed address to distinguish both signs at zero.
+            signal.push((p as i32 + 1) * i32::from(sign));
+        }
+        let changes = legacy::Change::from_contrast(self.width, self.height, plane)
+            .map_err(|e| e.to_string())?;
+        let mut cue: Vec<_> = electrodes::receptors(&changes.entire(false))
+            .into_iter()
+            .map(|i| i - 64)
+            .collect();
+        cue.sort_unstable();
+        Ok((signal, cue))
+    }
+}
+
+fn present(
+    sim: &mut Brain,
+    field: &Field,
+    frame: &Image,
+    step: usize,
+    cfg: &Settings,
+    training: bool,
+) -> Result<Value> {
+    let t = WINDOW * step as u64;
+    if sim.pending_event_count() != 0 || sim.current_time().0 > t {
+        return Err("previous pulse not settled".into());
+    }
+    if !frame.is_empty() {
+        for neuron in 0..2 {
+            sim.schedule_external_input(SimTime(t + 1), NeuronId(neuron), 1.6)?;
+        }
+    }
+    for &(p, rgb) in frame {
+        let start = field.offsets[&p];
+        let raw = i32::from(rgb[0]) + i32::from(rgb[1]) + i32::from(rgb[2]);
+        // Both training and testing receive exactly the same raw input paths.
+        if raw.unsigned_abs() >= u32::from(cfg.threshold) * 3 {
+            let cell = start + usize::from(raw < 0);
+            sim.schedule_external_input(SimTime(t + IMAGE), NeuronId(cell as u64), 1.6)?;
+        }
+        for j in 0..2 {
+            let value = raw as f32 / 765. * if j == 0 { 1. } else { -1. };
+            sim.schedule_external_input(
+                SimTime(t + IMAGE),
+                NeuronId((start + RESIDUAL + j) as u64),
+                value,
+            )?;
+        }
+    }
+    sim.run_until(SimTime(t + WINDOW))?;
+    if sim.pending_event_count() != 0 {
+        return Err("unsettled background response".into());
+    }
+    let mut spikes = Vec::new();
+    let mut changes = Vec::new();
+    for event in sim.drain_event_log().into_events() {
+        match event {
+            ObservationEvent::SpikeEmitted(s) => {
+                spikes.push((s.neuron_id.0 as usize, s.time.0 - t))
+            }
+            ObservationEvent::WeightChanged { synapse_id, .. } => {
+                if !training || cfg.rate == 0. || synapse_id.0 as usize >= 2 * field.pixels.len() {
+                    return Err("unexpected predictor update".into());
+                }
+                changes.push(synapse_id.0);
+            }
+            _ => (),
+        }
+    }
+    spikes.sort_unstable();
+    changes.sort_unstable();
+    let (signal, cue) = field.contrast(&spikes)?;
+    Ok(json!({"spikes":spikes,"changes":changes,"signal":signal,"cue":cue}))
+}
+
+pub(super) fn run(study: Study) -> Result<Value> {
+    let field = Field::new(&study)?;
+    let mut sim = graph::build(&field, &study.settings)?;
+    let mut exposure = Vec::new();
+    for (i, p) in study.exposure.iter().enumerate() {
+        exposure.push(present(&mut sim, &field, p, i, &study.settings, true)?);
+    }
+    sim.freeze_learning();
+    let mut weights = Vec::new();
+    for j in 0..2 * field.pixels.len() {
+        weights.push(
+            sim.network()
+                .synapse(SynapseId(j as u64))
+                .ok_or("missing predictor")?
+                .weight()
+                .get(),
+        );
+    }
+    let mut tests = Vec::new();
+    for p in &study.tests {
+        let mut copy = sim.diagnostic_fork()?;
+        tests.push(present(
+            &mut copy,
+            &field,
+            p,
+            study.exposure.len(),
+            &study.settings,
+            false,
+        )?);
+    }
+    Ok(
+        json!({"settings":study.settings,"pixels":field.pixels,"cells":sim.network().neuron_count(),
+        "contacts":sim.network().synapse_count(),"weights":weights,"exposure":exposure,"tests":tests}),
+    )
+}

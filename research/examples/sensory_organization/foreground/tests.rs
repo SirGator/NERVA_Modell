@@ -1,0 +1,122 @@
+use super::*;
+
+fn sample(negative: bool) -> Value {
+    let key = if negative { -255 } else { 255 };
+    let frame = json!([[0, [key, key, key]]]);
+    json!({"width":5,"height":3,
+           "settings":{"direct":1.1,"neighbor":0.0,"threshold":48,"rate":0.3,"feedback":"subtract"},
+           "exposure":[frame],"tests":[frame,[[0,[key/2,key/2,key/2]]],[],frame]})
+}
+
+#[test]
+fn single_polarity_cancels_and_recovers_opposite_contrast() -> Result<()> {
+    for negative in [false, true] {
+        let study: Study = serde_json::from_value(sample(negative))?;
+        let out = run(study)?;
+        assert_eq!(
+            out["exposure"][0]["signal"],
+            json!([if negative { -1 } else { 1 }])
+        );
+        assert_eq!(out["tests"][0]["signal"], json!([]));
+        assert_eq!(
+            out["tests"][1]["signal"],
+            json!([if negative { 1 } else { -1 }])
+        );
+        assert_eq!(out["tests"][2]["spikes"], json!([]));
+        assert_eq!(out["tests"][0], out["tests"][3]);
+    }
+    Ok(())
+}
+
+#[test]
+fn removing_plasticity_or_return_preserves_the_original_field() -> Result<()> {
+    for mode in ["rate", "feedback"] {
+        let mut job = sample(false);
+        job["settings"][mode] = if mode == "rate" {
+            json!(0.0)
+        } else {
+            json!("cut")
+        };
+        let out = run(serde_json::from_value(job)?)?;
+        assert_eq!(out["tests"][0]["signal"], json!([1]));
+        assert_eq!(out["tests"][0]["cue"], out["exposure"][0]["cue"]);
+    }
+    Ok(())
+}
+
+#[test]
+fn changing_unused_probes_cannot_change_training_or_other_responses() -> Result<()> {
+    let mut job = sample(false);
+    let first = run(serde_json::from_value(job.clone())?)?;
+    job["tests"][3] = json!([[14, [-200, -200, -200]]]);
+    let second = run(serde_json::from_value(job)?)?;
+    assert!(first["cells"].as_u64() < second["cells"].as_u64());
+    for i in 0..3 {
+        for key in ["signal", "cue"] {
+            assert_eq!(first["tests"][i][key], second["tests"][i][key]);
+        }
+    }
+    assert_eq!(
+        first["exposure"][0]["signal"],
+        second["exposure"][0]["signal"]
+    );
+    Ok(())
+}
+
+#[test]
+fn six_nearby_predictions_fill_a_hole_without_recruiting_its_input() -> Result<()> {
+    let mut job = sample(false);
+    job["settings"]["neighbor"] = json!(0.17);
+    let point = |i: usize| json!([i, [255, 255, 255]]);
+    for (count, expected) in [(5, json!([7])), (6, json!([]))] {
+        let surround: Vec<_> = [0, 1, 2, 5, 7, 10]
+            .into_iter()
+            .take(count)
+            .map(point)
+            .collect();
+        let mut full = surround.clone();
+        full.push(point(6));
+        job["exposure"] = json!([surround]);
+        job["tests"] = json!([full]);
+        let out = run(serde_json::from_value(job.clone())?)?;
+        assert_eq!(out["tests"][0]["signal"], expected);
+        let center = out["pixels"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|v| v == 6)
+            .unwrap();
+        assert!(out["weights"][center * 2].as_f64().unwrap() < 0.00011);
+    }
+    Ok(())
+}
+
+#[test]
+fn direct_receptors_keep_the_48_level_boundary_and_signed_zero_address() -> Result<()> {
+    let mut job = sample(false);
+    job["exposure"] = json!([]);
+    job["tests"] = json!([[
+        [0, [-48, -48, -48]],
+        [1, [47, 47, 47]],
+        [2, [48, 48, 48]],
+        [3, [-47, -47, -47]]
+    ]]);
+    let out = run(serde_json::from_value(job)?)?;
+    assert_eq!(out["tests"][0]["signal"], json!([-1, 3]));
+    Ok(())
+}
+
+#[test]
+fn reject_invalid_signed_pixel_data() -> Result<()> {
+    for image in [
+        json!([[15, [9, 8, 7]]]),
+        json!([[0, [0, 0, 0]]]),
+        json!([[1, [1, 1, 1]], [1, [2, 2, 2]]]),
+        json!([[2, [256, 255, 255]]]),
+    ] {
+        let mut job = sample(false);
+        job["exposure"][0] = image;
+        assert!(run(serde_json::from_value(job)?).is_err());
+    }
+    Ok(())
+}

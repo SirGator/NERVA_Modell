@@ -3,6 +3,7 @@ mod calibration;
 mod development;
 mod engine;
 mod forecast;
+mod foreground;
 mod intervention;
 mod layout;
 mod partition;
@@ -230,16 +231,14 @@ fn run(mut job: Job) -> Result<Value> {
 }
 
 fn main() -> Result<()> {
-    let timed_visual = std::env::args_os()
-        .nth(1)
-        .is_some_and(|s| s == "--timed-visual");
+    let mode = std::env::args_os().nth(1);
     let mut stdout = io::BufWriter::new(io::stdout().lock());
     for line in io::stdin().lock().lines() {
         let line = line?;
-        let value = if timed_visual {
-            timed_visual::run(serde_json::from_str(&line)?)?
-        } else {
-            run(serde_json::from_str(&line)?)?
+        let value = match mode.as_deref().and_then(|v| v.to_str()) {
+            Some("--timed-visual") => timed_visual::run(serde_json::from_str(&line)?)?,
+            Some("--foreground") => foreground::run(serde_json::from_str(&line)?)?,
+            _ => run(serde_json::from_str(&line)?)?,
         };
         serde_json::to_writer(&mut stdout, &value)?;
         writeln!(stdout)?;

@@ -31,17 +31,28 @@ impl Change {
             return Err("display changed dimensions".into());
         }
         let mut contrast = Vec::with_capacity(width * height);
-        let mut events = Vec::new();
-        for (i, (a, b)) in before
-            .rgb()
-            .chunks_exact(3)
-            .zip(after.rgb().chunks_exact(3))
-            .enumerate()
-        {
+        let (left, _) = before.rgb().as_chunks::<3>();
+        let (right, _) = after.rgb().as_chunks::<3>();
+        for (a, b) in left.iter().zip(right) {
             let mean = |p: &[u8]| (i16::from(p[0]) + i16::from(p[1]) + i16::from(p[2])) / 3;
             let delta = mean(b) - mean(a);
             contrast.push(delta);
-            if delta.abs() >= 48 {
+        }
+        Self::from_contrast(width, height, contrast)
+    }
+
+    /// Also used to project signed receptor spikes with exactly the same
+    /// receptive fields and threshold as archived desktop recordings.
+    pub(super) fn from_contrast(width: usize, height: usize, contrast: Vec<i16>) -> Result<Self> {
+        if width == 0 || height == 0 || width.checked_mul(height) != Some(contrast.len()) {
+            return Err("invalid contrast plane".into());
+        }
+        let mut events = Vec::new();
+        for (i, &delta) in contrast.iter().enumerate() {
+            if delta.unsigned_abs() > 255 {
+                return Err("contrast outside one color channel".into());
+            }
+            if delta.unsigned_abs() >= 48 {
                 events.push(Event {
                     x: i % width,
                     y: i / width,
