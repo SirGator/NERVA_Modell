@@ -207,6 +207,9 @@ pub struct Response {
     pub late: Vec<usize>,
     pub inhibitory: Vec<usize>,
     pub extra: usize,
+    /// Inner index and first firing time since visual onset, in microseconds.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub trace: Vec<(u16, u16)>,
 }
 
 pub struct Stimulus<'a> {
@@ -333,6 +336,7 @@ pub fn present(
         late: vec![0; parts],
         inhibitory: vec![0; parts],
         extra: 0,
+        trace: Vec::new(),
     };
     let mut seen = [false; CELLS];
     let mut observed = Vec::with_capacity(events.len());
@@ -364,6 +368,7 @@ pub fn present(
                 out.motor[i - EYE - INNER] = when as u32;
             } else {
                 let s = i - EYE;
+                out.trace.push((s as u16, when.try_into()?));
                 let group = s / (INNER / parts);
                 out.spikes[group] += 1;
                 out.late[group] += usize::from(when > 351);
@@ -375,6 +380,7 @@ pub fn present(
         return Err("motor priming failed".into());
     }
     observed.sort_unstable();
+    out.trace.sort_unstable();
     if out.extra != 0 || observed != events {
         return Err(format!(
             "{} repeated spikes, eye {}/{} at {}, inner {:?}",

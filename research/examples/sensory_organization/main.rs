@@ -53,6 +53,9 @@ struct Job {
     at: Vec<usize>,
     #[serde(default)]
     inspect: bool,
+    /// Record activity passively on this run. Off by default for large panels.
+    #[serde(default)]
+    trace: bool,
     #[serde(default)]
     intervention: Option<intervention::Intervention>,
 }
@@ -94,6 +97,7 @@ fn run(job: Job) -> Result<Value> {
     intervention::prepare(&mut sim, &job)?;
     let mut records = Vec::new();
     let mut practice = Vec::new();
+    let mut practice_trace = Vec::new();
     for step in 0..=job.lessons.len() {
         if job.at.contains(&step) {
             records.push(intervention::measure(&sim, step, &job, &initial)?);
@@ -125,10 +129,16 @@ fn run(job: Job) -> Result<Value> {
                 }
             }
             practice.push(json!([off, early, on_time]));
+            if job.trace {
+                practice_trace.push(response.trace);
+            }
         }
     }
     result["series"] = json!(records);
     result["practice"] = json!(practice);
+    if job.trace {
+        result["practice_trace"] = json!(practice_trace);
+    }
     Ok(result)
 }
 

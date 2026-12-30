@@ -66,7 +66,7 @@ fn observations(sim: &Brain, step: usize, job: &Job) -> Result<Vec<Response>> {
     for p in &job.probes {
         let mut copy = sim.diagnostic_fork()?;
         copy.freeze_learning();
-        tests.push(present(
+        let mut response = present(
             &mut copy,
             step,
             Stimulus {
@@ -77,7 +77,11 @@ fn observations(sim: &Brain, step: usize, job: &Job) -> Result<Vec<Response>> {
             },
             None,
             job.layout.parts,
-        )?);
+        )?;
+        if !job.trace {
+            response.trace.clear();
+        }
+        tests.push(response);
     }
     Ok(tests)
 }

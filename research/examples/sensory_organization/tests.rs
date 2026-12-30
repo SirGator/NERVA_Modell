@@ -521,6 +521,31 @@ fn repeated_sensory_contacts_must_fire_at_both_scheduled_times() -> Result<()> {
 }
 
 #[test]
+fn recording_activations_does_not_change_the_circuit() -> Result<()> {
+    let cue = (0..24).collect::<Vec<_>>();
+    let mut job = json!({"seed":4,"layout":{"parts":2,"bridges":3},
+                         "at":[0,1],"probes":[{"cue":cue},{"cue":[]}],
+                         "settings":{"eye":0.44},"lessons":[{"cue":cue,"effect":2}]});
+    let regular = run(serde_json::from_value(job.clone())?)?;
+    job["trace"] = json!(true);
+    let mut observed = run(serde_json::from_value(job)?)?;
+    let trace = observed
+        .as_object_mut()
+        .unwrap()
+        .remove("practice_trace")
+        .unwrap();
+    assert_eq!(trace[0], observed["series"][0]["responses"][0]["trace"]);
+    assert!(!trace[0].as_array().unwrap().is_empty());
+    for step in observed["series"].as_array_mut().unwrap() {
+        for r in step["responses"].as_array_mut().unwrap() {
+            r.as_object_mut().unwrap().remove("trace");
+        }
+    }
+    assert_eq!(regular, observed);
+    Ok(())
+}
+
+#[test]
 fn probes_do_not_accept_a_motor_label() {
     assert!(serde_json::from_str::<Probe>(r#"{"cue":[1,2],"effect":1}"#).is_err());
 }

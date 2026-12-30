@@ -92,6 +92,7 @@ def build(seed, world, spec):
         "probes": questions(source, symbols),
         "at": [0, 6 * turns, 12 * turns],
         **({"intervention": spec["intervention"]} if "intervention" in spec else {}),
+        **({"trace": True} if spec.get("trace") else {}),
     }
 
 
@@ -105,6 +106,11 @@ def validate(job, result):
         or [m["step"] for m in result["series"]] != job["at"]
     ):
         raise ValueError("inconsistent experiment")
+    if job.get("trace"):
+        for _, observed in zip(job["lessons"], result["practice_trace"], strict=True):
+            validate_trace(observed, job["layout"])
+    elif "practice_trace" in result:
+        raise ValueError("unexpected recording of learning")
     if "prime" in result["settings"]:
         for lesson, (off, early, on_time) in zip(job["lessons"], result["practice"], strict=True):
             if not (
@@ -130,10 +136,32 @@ def validate(job, result):
         validate_responses(job, record["responses"])
 
 
+def validate_trace(observed, layout):
+    """Reconstruct every population total independently from unique first-spike times."""
+    h = layout["parts"]
+    totals = {k: [0] * h for k in ("spikes", "late", "inhibitory")}
+    previous = -1
+    for cell, t in observed:
+        if not (type(cell) is int and previous < cell < 480 and type(t) is int and 0 < t <= 64000):
+            raise ValueError("invalid or duplicate inner spike")
+        previous = cell
+        group = cell // (480 // h)
+        totals["spikes"][group] += 1
+        totals["late"][group] += int(t > 351)
+        totals["inhibitory"][group] += int(cell % 5 == 4)
+    return totals
+
+
 def validate_responses(job, responses):
     if len(responses) != len(job["probes"]):
         raise ValueError("different panel size")
     for r, q in zip(responses, job["probes"], strict=True):
+        if job.get("trace"):
+            totals = validate_trace(r.get("trace", []), job["layout"])
+            if any(r[k] != v for k, v in totals.items()):
+                raise ValueError("spike trace does not match regional counts")
+        elif "trace" in r:
+            raise ValueError("unexpected recording of test")
         if (
             r["extra"]
             or len(r["motor"]) != 32

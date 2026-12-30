@@ -1,10 +1,19 @@
 from unittest import TestCase
 
 from .scores import choice, summarize, transition
-from .trials import WORLDS, build, targets
+from .trials import WORLDS, build, targets, validate_trace
 
 
 class LearningTrials(TestCase):
+    def test_trace_conservation(self):
+        self.assertEqual(
+            validate_trace([[0, 351], [4, 352], [479, 1300]], {"parts": 2}),
+            {"spikes": [2, 1], "late": [1, 1], "inhibitory": [1, 1]},
+        )
+        for r in ([[1, 2], [1, 3]], [[-1, 500]], [[480, 400]], [[3, 0]], [[1, 64001]]):
+            with self.assertRaises(ValueError):
+                validate_trace(r, {"parts": 1})
+
     def test_reverse_preserves_assignments_and_within_block_order(self):
         for world in WORLDS:
             x = build(29011, world, {"settings": {}})
