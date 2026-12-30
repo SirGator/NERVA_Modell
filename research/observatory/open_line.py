@@ -15,7 +15,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import journal, live
+from . import journal, live, open_dynamics, open_sync
 from .rig import request, session
 
 GIB = 1024**3
@@ -228,6 +228,10 @@ def run(args):
                 journal.store(root / f"{folder.name}-command.json", argv)
                 live.run(live.argument_parser().parse_args(argv))
                 meta, counts = verify_child(parent, meta, folder, steps * len(APPS))
+                with (folder / "timeline.jsonl").open("x") as stream:
+                    sync = open_sync.sync(folder, stream)
+                journal.store(folder / "sync.json", sync)
+                journal.store(folder / "dynamics.json", open_dynamics.report([folder]))
                 journal.store(
                     root / f"{folder.name}-summary.json",
                     {

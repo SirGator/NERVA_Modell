@@ -58,3 +58,22 @@ class TestSchedule(TestCase):
         )
         with self.assertRaises(ValueError):
             open_growth.compare({"paired": a, "other": {"initial": 2784}})
+
+    def test_device_timing_accounts_for_pointer_only_key_state(self):
+        from .open_sync import expected
+
+        events, pointer, blocked = expected(["kp_6", "kp_7"], [32767, 1])
+        self.assertEqual(pointer, [32767, 1])
+        self.assertEqual(blocked, "kp_6")
+        self.assertEqual(
+            events,
+            [
+                ("keys", []),
+                ("abs", pointer),
+                ("button", ["wheel-up", True]),
+                ("button", ["wheel-up", False]),
+            ],
+        )
+        events, pointer, blocked = expected(["q", "kp_4"], pointer)
+        self.assertEqual(events, [("keys", ["q"]), ("abs", [31743, 1]), ("keys", [])])
+        self.assertIsNone(blocked)

@@ -188,6 +188,7 @@ def save_independent_snapshot(stream, observer, folder, meta, save_model, offset
     # Persist the native boundary before QEMU starts writing its snapshot.
     observer.close()
     record_observation_boundary(folder, meta, save_model, offset, index, executed, blocked)
+    meta["snapshot_started"] = time.time()
     meta["guest_snapshot_pending"] = True
     journal.store(folder / "meta.json", meta)
     snapshot(stream, True, meta["snapshot"])
