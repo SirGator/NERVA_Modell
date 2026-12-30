@@ -65,6 +65,16 @@ pub enum Timing {
     Interleaved,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AfferentTiming {
+    #[default]
+    Direct,
+    Midpoint,
+    PerCell,
+    PerContact,
+}
+
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Layout {
@@ -87,10 +97,24 @@ pub struct Layout {
     /// An empty matrix allows learning at every recurrent contact.
     #[serde(default)]
     pub learning: Vec<Vec<bool>>,
+    #[serde(default)]
+    pub afferent_timing: AfferentTiming,
+    #[serde(default)]
+    pub spread_us: u64,
+    /// Equal presynaptic sets for corresponding cells of the four output
+    /// groups. Synapses, states and local updates remain independent.
+    #[serde(default)]
+    pub matched_outputs: bool,
 }
 
 impl Layout {
     pub fn width(&self) -> Result<usize> {
+        if self.spread_us > 4800
+            || self.spread_us % 2 != 0
+            || (self.spread_us == 0) != (self.afferent_timing == AfferentTiming::Direct)
+        {
+            return Err("invalid visual delay distribution".into());
+        }
         if !self.learning.is_empty()
             && (self.labels_only
                 || self.learning.len() != self.parts
@@ -134,6 +158,71 @@ impl Layout {
     pub fn plastic(&self, s: usize, t: usize) -> bool {
         let width = INNER / self.parts;
         self.learning.is_empty() || self.learning[s / width][t / width]
+    }
+
+    pub fn motor_inputs(&self, seed: u64) -> Vec<[usize; MOTOR_IN]> {
+        let mut rows = motors(seed, self.ports);
+        if self.matched_outputs {
+            for i in POOL..OUTPUT {
+                rows[i] = rows[i % POOL];
+            }
+        }
+        rows
+    }
+
+    /// Match total delays at every input electrode. In the per-contact
+    /// condition exactly half of each receiving cell's inputs are slow too.
+    pub fn sensory_delays(&self, rows: &[Vec<usize>]) -> Vec<Vec<u64>> {
+        let mut delays = rows
+            .iter()
+            .map(|row| vec![350; row.len()])
+            .collect::<Vec<_>>();
+        match self.afferent_timing {
+            AfferentTiming::Direct => {}
+            AfferentTiming::Midpoint => {
+                for row in &mut delays {
+                    row.fill(350 + self.spread_us / 2);
+                }
+            }
+            AfferentTiming::PerCell => {
+                // Every sweep of 128 contacts contains all receptors once.
+                let mut count = 0;
+                for row in &mut delays {
+                    if (count / EYE) % 2 == 1 {
+                        row.fill(350 + self.spread_us);
+                    }
+                    count += row.len();
+                }
+            }
+            AfferentTiming::PerContact => {
+                // Both degrees are even. Alternate fast and slow along
+                // closed walks of the bipartite electrode/recipient graph.
+                let mut incidence = vec![Vec::<(usize, usize, usize)>::new(); EYE + INNER];
+                for (i, r) in rows.iter().enumerate() {
+                    for (j, &e) in r.iter().enumerate() {
+                        incidence[e].push((EYE + i, i, j));
+                        incidence[EYE + i].push((e, i, j));
+                    }
+                }
+                let mut used = rows
+                    .iter()
+                    .map(|r| vec![false; r.len()])
+                    .collect::<Vec<_>>();
+                for start in 0..EYE {
+                    let mut current = start;
+                    while let Some((next, i, j)) = incidence[current].pop() {
+                        if !std::mem::replace(&mut used[i][j], true) {
+                            if current < EYE {
+                                delays[i][j] += self.spread_us;
+                            }
+                            current = next;
+                        }
+                    }
+                    debug_assert_eq!(current, start);
+                }
+            }
+        }
+        delays
     }
 
     fn from_part(&self, p: usize, offset: usize) -> usize {

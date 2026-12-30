@@ -338,6 +338,49 @@ fn each_probe_is_a_frozen_fork_and_each_trial_has_a_real_pause() -> Result<()> {
 }
 
 #[test]
+fn afferent_delay_controls_match_every_input_and_total_time() -> Result<()> {
+    for ports in [Ports::Distributed, Ports::Relay, Ports::Core] {
+        for seed in 0..5 {
+            let rows = eyes(seed, ports);
+            for timing in [
+                AfferentTiming::Midpoint,
+                AfferentTiming::PerCell,
+                AfferentTiming::PerContact,
+            ] {
+                let layout = Layout {
+                    ports,
+                    afferent_timing: timing,
+                    spread_us: 1200,
+                    matched_outputs: true,
+                    ..plan(4, 6)
+                };
+                layout.width()?;
+                let mut lengths = [0; EYE];
+                let delay = layout.sensory_delays(&rows);
+                for (r, ds) in rows.iter().zip(delay) {
+                    assert_eq!(r.len(), ds.len());
+                    let slow = ds.iter().filter(|&&d| d == 1550).count();
+                    match timing {
+                        AfferentTiming::PerCell => assert!(slow == 0 || slow == r.len()),
+                        AfferentTiming::PerContact => assert_eq!(2 * slow, r.len()),
+                        _ => assert!(ds.iter().all(|&d| d == 950)),
+                    }
+                    for (&e, d) in r.iter().zip(ds) {
+                        lengths[e] += d;
+                    }
+                }
+                assert_eq!(lengths, [950 * 30; EYE]);
+                let output = layout.motor_inputs(seed);
+                for pool in output.chunks_exact(POOL) {
+                    assert_eq!(pool, &output[..POOL]);
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn timing_changes_only_the_requested_electrode_times() -> Result<()> {
     let mut image = Stimulus {
         cue: &[0, 4],

@@ -60,14 +60,17 @@ fn run(job: Job) -> Result<Value> {
                           "cells":CELLS,"contacts":CONTACTS, "trades":trades});
     if job.inspect {
         result["internal"] = json!(rows);
-        result["afferents"] = json!(eyes(job.seed, job.layout.ports));
+        let afferents = eyes(job.seed, job.layout.ports);
+        result["afferent_delays"] = json!(job.layout.sensory_delays(&afferents));
+        result["afferents"] = json!(afferents);
         result["delays"] = json!(
             (0..INNER)
                 .map(|t| std::array::from_fn::<_, K, _>(|j| job.layout.delay(t, j)))
                 .collect::<Vec<_>>()
         );
         result["motor_inputs"] = json!(
-            motors(job.seed, job.layout.ports)
+            job.layout
+                .motor_inputs(job.seed)
                 .iter()
                 .map(|r| r.to_vec())
                 .collect::<Vec<_>>()

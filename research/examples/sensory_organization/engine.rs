@@ -151,12 +151,14 @@ pub fn build(seed: u64, rows: &[Row], cfg: &Settings, layout: &Layout) -> Result
             )?;
         }
     }
-    for (t, row) in eyes(seed, layout.ports).iter().enumerate() {
-        for &s in row {
-            connect(&mut net, s, EYE + t, cfg.eye, 350, cfg.eye_plastic)?;
+    let visual = eyes(seed, layout.ports);
+    let delays = layout.sensory_delays(&visual);
+    for (t, row) in visual.iter().enumerate() {
+        for (j, &s) in row.iter().enumerate() {
+            connect(&mut net, s, EYE + t, cfg.eye, delays[t][j], cfg.eye_plastic)?;
         }
     }
-    for (t, row) in motors(seed, layout.ports).iter().enumerate() {
+    for (t, row) in layout.motor_inputs(seed).iter().enumerate() {
         for &s in row {
             connect(
                 &mut net,
