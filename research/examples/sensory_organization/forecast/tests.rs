@@ -91,6 +91,54 @@ fn feedback_follows_native_action_and_cannot_change_earlier_predictions() -> Res
 }
 
 #[test]
+fn trained_return_uses_only_the_two_other_native_pools() -> Result<()> {
+    let mut x = study();
+    let mut missing = x["forecast"]["probes"][0].clone();
+    missing["feedback"] = Value::Null;
+    let mut late = missing.clone();
+    late["feedback"] = json!(5200);
+    let mut flip = late.clone();
+    flip["reverse"] = json!(true);
+    x["forecast"]["probes"] = json!([missing, late, flip]);
+    x["forecast"]["test_delays"] = json!([400]);
+    x["forecast"]["reply"] = json!({"outputs":[0,1],"practice":[[0,0],[1,1],[0,0],[1,1],[0,0],[1,1],[0,0],[1,1]],"delay":1300});
+    let a = crate::run(serde_json::from_value(x.clone())?)?;
+    let f = &a["forecast"];
+    assert_eq!(f["contacts"], 18992);
+    assert_eq!(f["reply"]["weights"].as_array().unwrap().len(), 512);
+    let prefix = |r: &Value| {
+        r["after"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|v| v[1].as_u64().unwrap() < 5200)
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    let batch = &f["batches"][0]["tests"];
+    for i in [1, 2] {
+        assert_eq!(batch[0]["before"], batch[i]["before"]);
+        assert_eq!(prefix(&batch[0]), prefix(&batch[i]));
+        assert_eq!(batch[i]["action"], 0);
+    }
+    x["forecast"]["reply"]["cut"] = json!(true);
+    let cut = crate::run(serde_json::from_value(x.clone())?)?;
+    assert_eq!(f["exposure"], cut["forecast"]["exposure"]);
+    assert_eq!(f["reply"], cut["forecast"]["reply"]);
+    assert_eq!(
+        batch[0]["before"],
+        cut["forecast"]["batches"][0]["tests"][0]["before"]
+    );
+    assert_ne!(
+        batch[2]["after"],
+        cut["forecast"]["batches"][0]["tests"][2]["after"]
+    );
+    x["forecast"]["reply"]["outputs"] = json!([0, 2]);
+    assert!(crate::run(serde_json::from_value(x)?).is_err());
+    Ok(())
+}
+
+#[test]
 fn motor_conflicts_cannot_emit_a_lamp() {
     assert_eq!(command(&[], [1, 2]), None);
     assert_eq!(command(&[(TRIGGER, 400)], [1, 2]), None);

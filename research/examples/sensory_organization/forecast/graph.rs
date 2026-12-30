@@ -140,6 +140,12 @@ pub(super) fn expanded(job: &Job, rows: &[Row], trained: &Brain, p: &Plan) -> Re
     if net.synapse_count() != EDGES {
         return Err("unexpected forecast contact budget".into());
     }
+    if let Some(reply) = &p.reply {
+        reply.wire(&mut net)?;
+        if net.synapse_count() != EDGES + return_path::N {
+            return Err("unexpected motor return budget".into());
+        }
+    }
     let learning = LearningConfig {
         enabled: true,
         a_plus: p.rate,

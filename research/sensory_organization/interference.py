@@ -71,7 +71,10 @@ def check_family(seed, spec, records, *, factory=build):
                 raise ValueError("update on a fixed contact")
             if "cross" in point:
                 cross = point["cross"]
-                if set(cross) != set(CROSSES) or cross["release"] != point["responses"]:
+                expected = set(CROSSES)
+                if job["partition"].get("by_change"):
+                    expected.update(("old_increased", "old_decreased"))
+                if set(cross) != expected or cross["release"] != point["responses"]:
                     raise ValueError("not a reversible weight substitution")
                 for replies in cross.values():
                     validate_responses(job, replies)

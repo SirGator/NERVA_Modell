@@ -2,6 +2,7 @@
 //! Requests provide stimuli and physical couplings only. The outcome is evaluated after
 //! the pre-feedback event log was drained. No host-decoded answer is sent into the net.
 mod graph;
+mod return_path;
 #[cfg(test)]
 mod tests;
 
@@ -64,6 +65,8 @@ pub struct Plan {
     exposure: Vec<Scene>,
     probes: Vec<Scene>,
     test_delays: Vec<u64>,
+    #[serde(default)]
+    reply: Option<return_path::Return>,
 }
 
 impl Plan {
@@ -109,6 +112,9 @@ impl Plan {
             })
         {
             return Err("invalid forecast plan, overlapping ports, or premature feedback".into());
+        }
+        if let Some(reply) = &self.reply {
+            reply.validate(self)?;
         }
         Ok(())
     }
@@ -204,6 +210,11 @@ pub(super) fn experiment(job: &Job, rows: &[Row], trained: &Brain, p: &Plan) -> 
     for (i, q) in p.exposure.iter().enumerate() {
         train.push(episode(&mut sim, i, p, q, true)?);
     }
+    let (extra, ret) = if let Some(reply) = &p.reply {
+        reply.train(&mut sim, p)?
+    } else {
+        (0, Value::Null)
+    };
     if weights(&sim) != weights(trained) {
         return Err("forecast altered the learned sensory policy".into());
     }
@@ -217,7 +228,7 @@ pub(super) fn experiment(job: &Job, rows: &[Row], trained: &Brain, p: &Plan) -> 
         let mut tests = Vec::new();
         for q in &p.probes {
             let mut probe = base.diagnostic_fork()?;
-            let result = episode(&mut probe, p.exposure.len(), p, q, false)?;
+            let result = episode(&mut probe, p.exposure.len() + extra, p, q, false)?;
             if result["changes"] != json!([[0, 0], [0, 0]]) {
                 return Err("learning on a test copy".into());
             }
@@ -225,8 +236,10 @@ pub(super) fn experiment(job: &Job, rows: &[Row], trained: &Brain, p: &Plan) -> 
         }
         batches.push(json!({"delay":d,"tests":tests}));
     }
-    Ok(
-        json!({"cells":TOTAL,"contacts":EDGES,"before":BEFORE,"first_copy":COPY,
-        "first_relay":RELAY,"first_sense":SENSE,"exposure":train,"batches":batches}),
-    )
+    let mut result = json!({"cells":TOTAL,"contacts":sim.network().synapse_count(),"before":BEFORE,"first_copy":COPY,
+        "first_relay":RELAY,"first_sense":SENSE,"exposure":train,"batches":batches});
+    if extra > 0 {
+        result["reply"] = ret;
+    }
+    Ok(result)
 }
