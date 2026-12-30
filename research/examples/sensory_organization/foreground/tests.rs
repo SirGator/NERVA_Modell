@@ -521,6 +521,61 @@ fn contrast_pools_require_a_strong_center_and_respect_the_signed_outer_ring() ->
 }
 
 #[test]
+fn directional_pools_keep_weak_and_solid_strokes_and_allow_one_continuation() -> Result<()> {
+    let scene = |open: bool, weak: bool, solid: bool| {
+        let patch = |value: i16, ids: &[usize], other: &[(usize, i16)]| -> Vec<_> {
+            ids.iter()
+                .map(|&p| (p, value))
+                .chain(other.iter().copied())
+                .map(|(p, v)| json!([p, [v, v, v]]))
+                .collect()
+        };
+        let ids = [48, 49, 50, 59, 60, 61, 70, 71];
+        json!({"width":11,"height":11,"exposure":[],"settings":{
+            "rate":0.3,"threshold":48,"onset":{"minimum":1,"both":true},
+            "spread":{"strength":0.049,"probe":0.049,"delay":30},
+            "alignment":{"veto":0.0,"reverse":false,"center_only":true},
+            "support":{"center":1.0,"lateral":0.0,"restore":false,"learn":false,"focus":"disconnected",
+              "contrast":{"level":160,"minimum":7,"surround":1.,"motion":true,"veto":1.2,
+                "edges":{"faint":24,"open":open,"weak":weak,"solid":solid}}},
+            "direct":0.7,"neighbor":0.0,"feedback":"subtract"},
+            "tests":[patch(160,&ids,&[]),patch(-160,&ids[1..],&[]),
+                patch(160,&ids,&[(36,50)]),patch(160,&ids,&[(36,50),(84,50)]),
+                patch(160,&ids,&[(72,80)]),patch(160,&ids,&[(72,160)]),
+                patch(159,&ids,&[]),[],patch(160,&ids,&[])]})
+    };
+    let evaluate = |a, b, c| run(serde_json::from_value(scene(a, b, c))?);
+    let z = evaluate(true, true, true)?;
+    let closed = evaluate(false, true, true)?;
+    let mixed = evaluate(true, false, true)?;
+    let filled = evaluate(true, true, false)?;
+    for k in ["weights", "centers", "contacts", "cells", "pixels"] {
+        for r in [&closed, &mixed, &filled] {
+            assert_eq!(r[k], z[k]);
+        }
+    }
+    let tests = &z["tests"];
+    assert_eq!(tests[0]["supported"], json!([]));
+    assert_eq!(tests[1]["supported"], json!([]));
+    assert_eq!(tests[2]["supported"], json!([37]));
+    assert_eq!(closed["tests"][2]["supported"], tests[2]["signal"]);
+    for i in [3, 4, 5, 6] {
+        assert_eq!(tests[i]["supported"], tests[i]["signal"]);
+        assert!(!tests[i]["signal"].as_array().unwrap().is_empty());
+    }
+    assert_eq!(mixed["tests"][4]["supported"], json!([73]));
+    assert_eq!(filled["tests"][5]["supported"], json!([]));
+    assert_eq!(tests[7]["spikes"], json!([]));
+    assert_eq!(tests[0], tests[8]);
+    for level in [0, 160, 161] {
+        let mut job = scene(true, true, true);
+        job["settings"]["support"]["contrast"]["edges"]["faint"] = json!(level);
+        assert!(run(serde_json::from_value(job)?).is_err());
+    }
+    Ok(())
+}
+
+#[test]
 fn distant_support_changes_only_the_first_arbor_and_never_excites_an_empty_pixel() -> Result<()> {
     let dot = |p: usize| json!([p, [255, 255, 255]]);
     let mut study = sample(false);
