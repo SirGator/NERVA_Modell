@@ -49,10 +49,11 @@ def pair_metrics(row):
     first = spec["first"]
     left, right = ("b_both", "a_both") if first else ("a_both", "b_both")
     worlds = check_family(d["seed"], spec, row["records"])
+    probe = "initial" if spec["intervention"].get("baseline") else "muted"
     result = {}
     for silent in (0, 1):
         times = [
-            [s[0]] + [{"responses": m["intervention"]["muted"]} if silent else m for m in s[1:]]
+            [s[0]] + [{"responses": m["intervention"][probe]} if silent else m for m in s[1:]]
             for s in worlds
         ]
         scores = summarize(times, d["seed"], first=first)

@@ -448,6 +448,56 @@ fn temporary_and_practice_interventions_use_independent_copies() -> Result<()> {
 }
 
 #[test]
+fn locking_contact_weights_keeps_signal_transmission_unchanged() -> Result<()> {
+    let panel: Vec<_> = (0..4)
+        .map(|k| json!({"cue":(8*k..8*k+24).collect::<Vec<_>>()}))
+        .collect();
+    let lessons: Vec<_> = (0..8)
+        .map(|k| json!({"cue":panel[k%4]["cue"],"effect":k%4}))
+        .collect();
+    let mut request = json!({"seed":29001, "layout":{"parts":2,"bridges":3},
+        "settings":{"eye":0.45,"horizontal":0.17,"motor":0.14,"rate":0.08,"eye_plastic":false},
+        "at":[0,8],"lessons":lessons,"probes":panel});
+    let intact = run(serde_json::from_value(request.clone())?)?;
+    assert!(
+        intact["series"][1]["change"][0]["absolute"]
+            .as_f64()
+            .unwrap()
+            > 0.
+    );
+    request["intervention"] = json!({"contacts":(0..K*INNER).collect::<Vec<_>>(),
+            "practice":false,"baseline":true,"at":[0,8]});
+    let acute = run(serde_json::from_value(request.clone())?)?;
+    assert_eq!(
+        acute["series"][1]["intervention"]["release"],
+        intact["series"][1]["responses"]
+    );
+    assert_ne!(
+        acute["series"][1]["intervention"]["initial"],
+        intact["series"][1]["responses"]
+    );
+    request["intervention"]["practice"] = json!(true);
+    let fixed = run(serde_json::from_value(request.clone())?)?;
+    assert_eq!(fixed["series"][1]["change"][0]["absolute"], 0.);
+    assert_eq!(
+        fixed["series"][1]["intervention"]["initial"],
+        fixed["series"][1]["responses"]
+    );
+    assert_eq!(
+        fixed["series"][0]["responses"],
+        intact["series"][0]["responses"]
+    );
+    request["settings"]["inner_plastic"] = json!(false);
+    request.as_object_mut().unwrap().remove("intervention");
+    let reference = run(serde_json::from_value(request)?)?;
+    assert_eq!(
+        fixed["series"][1]["responses"],
+        reference["series"][1]["responses"]
+    );
+    Ok(())
+}
+
+#[test]
 fn timing_changes_only_the_requested_electrode_times() -> Result<()> {
     let mut image = Stimulus {
         cue: &[0, 4],

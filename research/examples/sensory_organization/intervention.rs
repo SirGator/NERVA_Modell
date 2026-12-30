@@ -13,8 +13,11 @@ use serde_json::{Value, json};
 pub struct Intervention {
     /// Sorted contact indices in the recurrent part of the graph.
     pub contacts: Vec<usize>,
-    /// Silence those connections and prevent them from learning during lessons.
+    /// Prevent selected connections from learning during lessons.
     pub practice: bool,
+    /// Keep the original weight in the intervention instead of setting it to zero.
+    #[serde(default)]
+    pub baseline: bool,
     /// Reversibly silence the same set on a copy at these measurements.
     pub at: Vec<usize>,
 }
@@ -56,7 +59,9 @@ pub fn prepare(sim: &mut Brain, job: &Job) -> Result<()> {
             .map(|&i| SynapseId(i as u64))
             .collect::<Vec<_>>();
         sim.set_synapses_plastic(&ids, false)?;
-        change(sim, &cut.contacts, None)?;
+        if !cut.baseline {
+            change(sim, &cut.contacts, None)?;
+        }
     }
     Ok(())
 }
@@ -92,8 +97,12 @@ pub fn measure(sim: &Brain, step: usize, job: &Job, initial: &[f32]) -> Result<V
         restored = sim.diagnostic_fork()?;
         restored.freeze_learning();
         let current = weights(&restored);
-        if cut.contacts.iter().any(|&i| current[i] != 0.0) {
-            return Err("a silenced contact learned".into());
+        if cut
+            .contacts
+            .iter()
+            .any(|&i| current[i] != if cut.baseline { initial[i] } else { 0.0 })
+        {
+            return Err("a fixed contact changed".into());
         }
         // Contacts deprived of experience regain only their own original weights.
         change(&mut restored, &cut.contacts, Some(initial))?;
@@ -108,25 +117,26 @@ pub fn measure(sim: &Brain, step: usize, job: &Job, initial: &[f32]) -> Result<V
         fork.freeze_learning();
         let before = weights(&fork);
         let sum: f64 = cut.contacts.iter().map(|&i| f64::from(before[i])).sum();
-        change(&mut fork, &cut.contacts, None)?;
+        change(&mut fork, &cut.contacts, cut.baseline.then_some(initial))?;
         let current = weights(&fork);
         if current.iter().enumerate().any(|(i, &w)| {
             w != if cut.contacts.binary_search(&i).is_ok() {
-                0.0
+                if cut.baseline { initial[i] } else { 0.0 }
             } else {
                 before[i]
             }
         }) {
             return Err("contact isolation failed".into());
         }
-        let muted = observations(&fork, step, job)?;
+        let adjusted = observations(&fork, step, job)?;
         change(&mut fork, &cut.contacts, Some(&before))?;
         let release = observations(&fork, step, job)?;
         if release != tests || weights(&fork) != before {
             return Err("reversal did not restore the full response".into());
         }
+        let key = if cut.baseline { "initial" } else { "muted" };
         out["intervention"] =
-            json!({"n":cut.contacts.len(),"magnitude":sum,"muted":muted,"release":release});
+            json!({"n":cut.contacts.len(),"magnitude":sum,(key):adjusted,"release":release});
     }
     Ok(out)
 }

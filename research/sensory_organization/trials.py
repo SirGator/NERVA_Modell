@@ -130,7 +130,12 @@ def validate(job, result):
                 or not 0 <= cut["magnitude"] <= cut["n"]
             ):
                 raise ValueError("invalid intervention or incomplete release")
-            validate_responses(job, cut["muted"])
+            key = "initial" if treatment.get("baseline") else "muted"
+            if ({"initial", "muted"} & set(cut)) != {key}:
+                raise ValueError("unexpected treatment mode")
+            validate_responses(job, cut[key])
+            if key == "initial" and treatment["practice"] and cut[key] != record["responses"]:
+                raise ValueError("a fixed contact changed the response on restoration")
         elif "intervention" in record:
             raise ValueError("unexpected treatment")
         validate_responses(job, record["responses"])
