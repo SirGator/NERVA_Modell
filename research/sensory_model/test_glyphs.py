@@ -3,15 +3,35 @@ from pathlib import Path
 from unittest import TestCase
 
 from sensory_organization.temporal import mask
+from sensory_organization.trials import read
 
 from .audit_glyph_roles import THRESHOLDS, banks
 from .cohort import records
+from .glyph_errors import report, signs
 from .glyph_inputs import ALL, ALPHABETS, QUESTIONS, VIEWS, inputs
 from .glyph_roles import SEEDS, STARTS, designs, eye, lesson, winner
 from .selectivity import SIGNS, letters, request
 
 
 class IndependentLetters(TestCase):
+    def test_only_one_target_is_a_repeat_in_the_primary_comparison(self):
+        data = Path(__file__).parent / "results"
+        x = read(data / "glyph-roles-estimates.json.gz")
+        result = report(x, read(data / "glyph-field-estimates.json.gz"))
+        first = result["adklotv"]
+        self.assertEqual(first["repeated"], ["zoom2-o"])
+        self.assertEqual(result["benpqsz"]["repeated"], [])
+        self.assertEqual(first["new"]["paired"]["targets"], 20)
+        self.assertEqual(first["by_sign"]["paired"]["bold-k"]["action"], 0)
+        self.assertEqual(first["by_sign"]["legacy"]["bold-k"]["action"], 560)
+
+    def test_sign_scores_require_all_rotations(self):
+        src = Path(__file__).parent / "results/glyph-roles-estimates.json.gz"
+        r = read(src)["groups"]["adklotv"]
+        r["assignments"].pop("31200")
+        with self.assertRaises(ValueError):
+            signs(r, "adklotv", "paired")
+
     def test_disjoint_new_images_and_anchor_inputs(self):
         self.assertEqual(len(set(ALL)), 16)
         self.assertFalse(set(ALL).intersection("imcxhrywg"))

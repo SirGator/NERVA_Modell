@@ -12,13 +12,13 @@ from .cohort import records
 from .retinal_thresholds import choices, stimulus
 
 
-def verify(rows, reference, counts):
+def verify(rows, reference, counts, *, thresholds=THRESHOLDS, previous_name=None):
     for row, previous in zip(rows, reference, strict=True):
         info = row["description"]
         name = info["name"]
-        low, high = THRESHOLDS[name]
+        low, high = thresholds[name]
         old = previous["description"]
-        if (info["seed"], name) != (old["seed"], old["name"]):
+        if (info["seed"], previous_name or name) != (old["seed"], old["name"]):
             raise ValueError("incorrect calibration start")
         cfg = info["spec"]["config"]
         if cfg != old["spec"]["config"] | {"low": low, "high": high}:

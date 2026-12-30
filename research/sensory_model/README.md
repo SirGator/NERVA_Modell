@@ -61,6 +61,14 @@ Plastizität die Störanfälligkeit erhöhen. Mit
 Bewegungskorrektur bleiben auf denselben Vorlagen auch bei
 acht entfernten Zusatzpixeln alle 63 Muster erhalten.
 
+Mit `--retina paired` gelten die [kalibrierten Schwellen](retinal_calibrated.md)
+für eine breite und eine schmale Karte. Bei [14 neuen Buchstaben](glyph_roles.md)
+steigt das Mittel aus richtigen Bewegungen und Stille gegenüber
+der lokalen Messung um 9,84 und 21,31 Prozentpunkte. Im
+[Fettschnitt des k](glyph_release.md) liegt die richtige Bewegung
+unter der Auslöseschwelle. Die Senkung der Schwelle hilft beim k
+und löst häufiger Bewegungen für ungeübte Zeichen aus.
+
 ## Direkt ausprobieren
 
 Neben `NERVA_Modell` muss der Ordner `NERVA` mit dem Framework liegen.
