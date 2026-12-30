@@ -15,6 +15,10 @@ Kernimpulsfolgen, keine andere Motorimpulsfolge und keine andere
 Tastenauswahl. Eine Messung allein an der Tastatur hätte das
 Weiterlernen in der Pause vollständig übersehen.
 
+Der [Versuch mit Hemisphären](visual_hemispheres.md) prüft
+getrennt, wie eine zweite Bildfolge den Erhalt der ersten
+beeinflusst.
+
 [Versuchsplan](VISUAL_RULES_PLAN.md) · [Modell](../../Modell/README.md) ·
 [Ablauf](../examples/visual_placement/rules.rs) ·
 [Messdaten](results/visual-rules.jsonl.xz) · [Werte je Start](results/visual-rules-estimates.json.gz) ·

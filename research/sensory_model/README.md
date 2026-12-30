@@ -33,6 +33,14 @@ beiden Profilen Gewichte. Nach Entfernen der Lernspuren bleibt jedes
 Gewicht unverändert. Bei den anschließenden 2.304 Bildprüfungen weichen
 drei Kernimpulsfolgen und keine Tasten voneinander ab.
 
+Mit [`hemispheres`](visual_hemispheres.md) lassen sich die
+ursprüngliche Schaltung und 13 Varianten im regulären Sehmodell
+vergleichen. Bei vier Teilen bleiben im kortikalen Profil 17 von
+288 Bildreaktionen eindeutig der ersten Übung zuordenbar, bei
+einem Teil elf. Im hippocampalen Profil sind es 18 und 15.
+Keiner der vier geplanten Vergleiche erreicht die vorab
+geforderte Verbesserung.
+
 Mit `--continuous` lässt sich auch die gelernte Bedeutung der
 Fragebilder umkehren und anschließend zurücklernen. Die
 [Anleitung mit drei Modellständen](continuous.md) zeigt den
