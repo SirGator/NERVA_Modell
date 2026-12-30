@@ -16,7 +16,20 @@ pub(super) struct Trial {
     pub probes: Vec<usize>,
     #[serde(default)]
     pub swap_motor: bool,
+    #[serde(default)]
+    pub swap_paths: bool,
 }
+
+// Keep the motor-only comparison as the first subset for the earlier protocol.
+const PATHS: [&[&str]; 7] = [
+    &["motor"],
+    &["visual"],
+    &["inner"],
+    &["visual", "inner"],
+    &["visual", "motor"],
+    &["inner", "motor"],
+    &["visual", "inner", "motor"],
+];
 
 fn block(m: &mut Model, pictures: &[Frame], lessons: &[usize], learn: bool) -> Result<Value> {
     let mut settings = m.plasticity();
@@ -63,15 +76,21 @@ fn readout(model: &mut Model, dark: &Frame, tests: &[Frame]) -> Result<Value> {
     Ok(json!({"weights":learned,"trials":panel(model,tests)?}))
 }
 
-/// Change only the motor projection of an independently frozen recipient.
-/// There is no path back to the core in this visual experiment.
-fn cross_motor(
+/// Copy the specified weight groups and preserve the recipient's other state.
+fn cross_paths(
     recipient: &Model,
     donor: &Model,
     tests: &[Frame],
     original: &Value,
+    paths: &[&str],
 ) -> Result<Value> {
-    let (mut probe, changed) = super::restore(donor, recipient, "motor")?;
+    let mut probe = recipient.diagnostic_fork()?;
+    let mut changed = 0;
+    for path in paths {
+        let (next, count) = super::restore(donor, &probe, path)?;
+        changed += count;
+        probe = next;
+    }
     let mut sham = recipient.diagnostic_fork()?;
     let mut count = 0;
     for before in recipient.network().synapses() {
@@ -79,7 +98,14 @@ fn cross_motor(
             .network()
             .neuron(before.post())
             .ok_or("missing target")?;
-        let expected = if target.role() == Some(nerva::core::NeuronRole::Motor) {
+        let group = if target.role() == Some(nerva::core::NeuronRole::Motor) {
+            "motor"
+        } else if before.pre().0 < recipient.sensor_config().channels() as u64 {
+            "visual"
+        } else {
+            "inner"
+        };
+        let expected = if paths.contains(&group) {
             sham.diagnostic_synapse_weight(before.id(), before.weight().get())?;
             donor
                 .network()
@@ -90,19 +116,25 @@ fn cross_motor(
         };
         let observed = probe.network().synapse(before.id()).ok_or("lost weight")?;
         if expected.weight() != observed.weight() {
-            return Err("unmatched intervention on motor projection".into());
+            return Err("unmatched intervention on visual pathways".into());
         }
         count += usize::from(before.weight() != observed.weight());
     }
     if count != changed || !recipient.same_replay_state(&sham) {
-        return Err("motor sham or count differs".into());
+        return Err("projection sham or count differs".into());
     }
     let trials = panel(&probe, tests)?;
     for (i, trial) in trials.iter().enumerate() {
-        for field in ["input", "core", "start", "end"] {
-            if trial[field] != original["trials"][i][field] {
-                return Err("motor intervention changed the upstream trial".into());
-            }
+        let previous = &original["trials"][i];
+        if ["input", "start", "end"]
+            .iter()
+            .any(|&field| trial[field] != previous[field])
+        {
+            return Err("projection intervention changed stimulus or timing".into());
+        }
+        // There is no path from the motor cells back to the core in this experiment.
+        if paths == ["motor"] && trial["core"] != previous["core"] {
+            return Err("motor intervention changed the upstream trial".into());
         }
     }
     let out = json!({"changed":changed,"weights":weights(&probe),"trials":trials});
@@ -177,14 +209,25 @@ impl Trial {
                     };
                     test["history"] = json!([initial, next]);
                     measures[name] = test;
-                    if self.swap_motor && !first && !second {
+                    if !self.swap_motor && !self.swap_paths {
+                        continue;
+                    }
+                    if !first && !second {
                         reference = Some(branch);
-                    } else if self.swap_motor && first && second {
+                    } else if first && second {
                         let control = reference.as_ref().ok_or("missing frozen control")?;
-                        measures["motor_to_control"] =
-                            cross_motor(control, &branch, &tests, &measures["none"])?;
-                        measures["motor_to_trained"] =
-                            cross_motor(&branch, control, &tests, &measures["both"])?;
+                        let subsets = if self.swap_paths {
+                            &PATHS[..]
+                        } else {
+                            &PATHS[..1]
+                        };
+                        for paths in subsets {
+                            let key = paths.join("_");
+                            measures[format!("{key}_to_control")] =
+                                cross_paths(control, &branch, &tests, &measures["none"], paths)?;
+                            measures[format!("{key}_to_trained")] =
+                                cross_paths(&branch, control, &tests, &measures["both"], paths)?;
+                        }
                     }
                 }
             }
@@ -211,6 +254,7 @@ mod tests {
             layout: Some(Hemispheres::balanced(256, 4, 1)?),
             probes: vec![0, 1],
             swap_motor: false,
+            swap_paths: false,
         });
         let value = observe(job)?;
         let settings = &value["interference"];
@@ -227,6 +271,59 @@ mod tests {
     }
 
     #[test]
+    fn all_weight_combinations_preserve_the_other_projections() -> Result<()> {
+        let job = Job {
+            rule: Rule::Pair,
+            neuromodulation: true,
+            lessons: vec![0, 0, 1, 1, 0, 1, 1, 1],
+            interference: Some(Trial {
+                layout: None,
+                probes: vec![0, 1],
+                swap_motor: false,
+                swap_paths: true,
+            }),
+            ..sample()
+        };
+        let result = observe(job)?;
+        for order in ["ab", "ba"] {
+            let d = &result["interference"][order];
+            assert_eq!(d.as_object().unwrap().len(), 18);
+            for (target, recipient, donor) in
+                [("control", "none", "both"), ("trained", "both", "none")]
+            {
+                for paths in PATHS {
+                    let a = &d[format!("{}_to_{target}", paths.join("_"))];
+                    let mut changed = 0;
+                    for (i, e) in result["graph"]["edges"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .enumerate()
+                    {
+                        let group = if e[1].as_u64().unwrap() < 768 {
+                            "visual"
+                        } else if e[2].as_u64().unwrap() < 1024 {
+                            "inner"
+                        } else {
+                            "motor"
+                        };
+                        let owner = if paths.contains(&group) {
+                            donor
+                        } else {
+                            recipient
+                        };
+                        assert_eq!(a["weights"][i], d[owner]["weights"][i]);
+                        changed += usize::from(a["weights"][i] != d[recipient]["weights"][i]);
+                    }
+                    assert_eq!(a["changed"], changed);
+                    assert_eq!(a["trials"][1]["keys"], json!([]));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
     fn accumulated_and_direct_runs_share_inputs_and_the_frozen_control() -> Result<()> {
         let run = |rule| {
             observe(Job {
@@ -237,6 +334,7 @@ mod tests {
                     layout: None,
                     probes: vec![0, 1],
                     swap_motor: false,
+                    swap_paths: false,
                 }),
                 ..sample()
             })
@@ -270,6 +368,7 @@ mod tests {
                     layout: None,
                     probes: vec![0, 1],
                     swap_motor,
+                    swap_paths: false,
                 }),
                 ..sample()
             })
@@ -322,6 +421,7 @@ mod tests {
                         layout: None,
                         probes,
                         swap_motor: false,
+                        swap_paths: false,
                     }),
                     reset_release,
                     ..sample()
