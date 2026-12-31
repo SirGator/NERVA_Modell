@@ -187,15 +187,22 @@ def extract(folder, meta, log, offset, parts, preview=False):
     }
 
 
-def report(root):
+def report(root, *, through=None):
+    """Default to the fixed preview. A later horizon requires all corresponding seals."""
+    if through is not None and through < 4:
+        raise ValueError("use a sealed continuation from segment 4 onwards")
     root = root.resolve()
     guarded = root / "guarded"
     previous = None
     offset = 0
     out = {"sealed": {}, "window_us": WINDOW_US}
-    for path in ("start", "round1", "long/segment-0001", "carried", 1, 2, 3, 4):
+    for path in ("start", "round1", "long/segment-0001", "carried", *range(1, (through or 4) + 1)):
         folder = guarded / f"segment-{path:04d}" if isinstance(path, int) else root / path
-        preview = path == 4
+        preview = path == 4 and through is None
+        if through is not None and isinstance(path, int):
+            seal = read(guarded / f"{folder.name}-summary.json")
+            if seal["offset"] != read(folder / "meta.json")["native"]["offset"]:
+                raise ValueError("unmatched seal")
         meta = read(folder / "meta.json") if preview else journal.validated(folder)
         if previous is None:
             conf = meta["config"]
@@ -229,7 +236,7 @@ def report(root):
             if path == 1:
                 journal.validate_transfer(meta, read(previous / "meta.json"))
         result = extract(folder, meta, log, offset, parts, preview)
-        if path in (2, 3):
+        if isinstance(path, int) and path >= 2 and not preview:
             out["sealed"][str(path)] = result
         elif preview:
             out["preview_segment_4"] = result

@@ -5,7 +5,7 @@ import json
 from argparse import ArgumentParser
 from pathlib import Path
 
-from .line_information import ARMS, LAGS, OFFSETS, SIZE, stats
+from .line_information import ARMS, LAGS, OFFSETS, PARTS, SIZE, stats
 
 ARCHIVE = Path(__file__).with_name("line-results.json.gz")
 ROOT = Path("target")
@@ -54,6 +54,23 @@ def verify_routes(stage, previous):
     return matrix["end"]
 
 
+def verify_age(a, *, transfer=False):
+    check(set(a["arms"]) == set(ARMS if transfer else ARMS[:2]), "missing probe")
+    expected = {f"{g}_{feature}" for g in PARTS for feature in ("pattern", "count", "centered")}
+    for arm in a["arms"].values():
+        check(len(arm["lag"]) == LAGS, "missing lag")
+        for row in arm["lag"]:
+            check(
+                set(row["scores"]) == expected
+                and set(row["fixed_readout"]) == {"core_pattern", "motor_pattern"},
+                "incomplete readouts",
+            )
+            for s0 in (*row["scores"].values(), *row["fixed_readout"].values()):
+                verify_score(s0, SIZE)
+            if "no_residual" in row:
+                verify_score(row["no_residual"], SIZE - a["residual_pairs"][1])
+
+
 def verify(data):
     history = data["history"]
     stages = history["segments"]
@@ -96,14 +113,7 @@ def verify(data):
                 and pairs["core_contacts"] + 1759 == s["synapses_at_end"],
                 "pair accounting",
             )
-        check(set(a["arms"]) == set(ARMS if i == 2 else ARMS[:2]), "missing probe")
-        for arm in a["arms"].values():
-            check(len(arm["lag"]) == LAGS, "missing lag")
-            for row in arm["lag"]:
-                for s0 in (*row["scores"].values(), *row["fixed_readout"].values()):
-                    verify_score(s0, SIZE)
-                if "no_residual" in row:
-                    verify_score(row["no_residual"], SIZE - a["residual_pairs"][1])
+        verify_age(a, transfer=i == 2)
     preview = data["pairs"]["preview_segment_4"]
     verify_routes(preview, last_routes)
     check(

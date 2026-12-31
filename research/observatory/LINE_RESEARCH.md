@@ -2,6 +2,7 @@
 
 **Debian-Linie `free01` · 31. Dezember 2026**
 
+[Vierter gesicherter Stand](#vierter-gesicherter-stand-bei-194265-s) ·
 [Erste Beobachtung](OPEN_LINE.md) · [Vorab festgelegter Vergleich](LINE_INFORMATION_PLAN.md) ·
 [Messwerte](line-results.json.gz) · [Prüfung der Tabellen](line_evidence.py) ·
 [Formale Aussagen in NERVA_Math](https://github.com/SirGator/NERVA_Math/blob/ad470a8/research/validation/SensoryInformation.md)
@@ -338,6 +339,71 @@ verschlechtert sich und 18 bleiben gleich. Die zweiseitige
 Tauschreferenz ergibt 0,21875. Ein belastbarer Vorteil der alten
 Kerngewichte oder eine besondere Rolle der Brücken ist damit offen.
 
+## Vierter gesicherter Stand bei 1.942,65 s
+
+Der [vollständige vierte Abschnitt](line-04.json.gz) umfasst 12.000
+Fenster. Die [Anschlussprüfung](line_series.py) bestätigt die
+Prüfsumme der zuvor veröffentlichten ersten 10.000 Fenster. Beide
+Auswertungen überlappen sich. Die folgenden Werte ersetzen für
+den Vergleich mit Abschnitt 3 den kürzeren Ausschnitt.
+
+| Messung über den ganzen Abschnitt | Abschnitt 3 | Abschnitt 4 |
+|---|---:|---:|
+| Kamera in s | 1.548,90 | 1.547,30 |
+| Host einschließlich Sicherung in s | 2.015,68 | 2.025,80 |
+| Neue / abgebaute Kontakte | 984 / 1.729 | 2.887 / 2.845 |
+| Bestand im Kern / davon Brücken | 741 / 414 | 783 / 478 |
+| Früher abgebaute Paare unter den neuen IDs | 57,1 % | 76,6 % |
+| Median bis zur erneuten Verbindung | 50,00 s | 40,75 s |
+| Sensorimpulse je 50 ms mit freier Motorik | 830,83 | 795,74 |
+| Kernimpulse je 50 ms mit freier Motorik | 239,37 | 105,31 |
+| Motorimpulse je 50 ms mit freier Motorik | 33,92 | 7,30 |
+| Entropie der Ausgaben in Bit | 5,964 | 5,252 |
+| Direkte Wiederholungen in 2,5-s-Blöcken / Erwartungswert | 471 / 550,92 | 1.198 / 1.331,36 |
+
+**Der Kern gewinnt 42 Kontakte und verliert gleichzeitig weiter an
+Aktivität.** Im vierten Abschnitt entfallen 2.210 Neubildungen auf
+zuvor entfernte Paare, 2.201 führen über eine Hemisphärengrenze.
+Die Kategorien überlappen sich in 1.675 Fällen. Die Gewichtssumme
+der visuellen Eingänge ist bei Fenster 38.840 auf 144,49 gesunken.
+Ob diese Abschwächung den Aktivitätsrückgang erklärt, lässt sich
+auf Kopien des vierten Standes mit den früheren Gewichten überprüfen.
+
+**260 von 10.000 freigegebenen Fenstern bleiben ohne Aktion.** In
+203 schweigen die Motorzellen, in 30 erzeugt die Motorauslese trotz
+Impulsen keinen Vorschlag und in 27 entfernt der Desktopfilter die
+vorgeschlagenen Modifikatortasten. Die 2.000 extern gesperrten Fenster
+sind von der Zählung ausgeschlossen. Von 230 zusammenhängenden Ausgabepausen dauern
+206 nur ein Fenster, die längste vier Fenster oder 200 ms. In der
+letzten freien Phase bleiben 190 der 2.000 Fenster ohne Ausgabe,
+davon 180 ohne Motorimpulse. In allen 10.000 freigegebenen Fenstern
+sind visuelle Impulse vorhanden.
+
+Auf Kopien desselben Standes erkennt die feste Versuchsmethode
+35 von 48 helleren Seiten im Sensormuster, 26 im Kern und 22 in
+der Motorik. Ohne weiteres Gewichtslernen auf der Hintergrundfolge
+sind es im Kern 28. Das Kernbit liefert 0,00565 Bit gegenüber
+0,00566 Bit in der Tauschreferenz. Acht der 24 Seitenwechsel
+verändern den Vorschlag. Die zusätzliche Messung stützt weiterhin
+keinen verlässlichen Vorteil für das geprüfte Merkmal.
+
+Die beiden neuen Dunkelversuche erfüllen die Vorhersage zum Abbau
+erneut nicht. Damit traf sie in einem von acht Vergleichen zu.
+Bei der Bildfolge aus Phase 1 kommt die erste Ausgabe nach fünf
+wie nach sechs dunklen Fenstern erst mit dem zweiten hellen Bild
+zurück. Bei der Folge aus Phase 3 gelingt sie mit dem ersten.
+Dies ist die erste Verzögerung in dieser Anschlussreihe.
+
+Der zeitgleiche Kontrollverlauf ohne Dunkelheit grenzt die Wirkung
+weiter ein. In Phase 1 schweigen nach fünf dunklen Bildern beim
+ersten wieder hellen Bild **beide** Kopien. Nach sechs dunklen
+Bildern erzeugt die durchgehend beleuchtete Kontrolle im gleichen
+Fenster zwei Motorimpulse und eine Aktion. Die zuvor abgedunkelte
+Kopie bleibt bei null Impulsen. In Phase 3 gibt es bei beiden
+Dauern zunächst eine Aktion, die abgedunkelte Kopie schweigt jeweils
+erst im zweiten hellen Fenster. Das spricht dafür, mehrere aufeinander
+folgende Fenster zu vergleichen, auch wenn die erste Reaktion gelingt.
+
 ## Nächste Fragen an dieselbe Linie
 
 1. **Wachstum und Abbau.** Wo ein Paar wiederkehrt, die Wirkung
@@ -387,6 +453,7 @@ den veröffentlichten Häufigkeiten neu.
 
 ```bash
 python3 -B -m observatory.line_evidence
+python3 -B -m observatory.line_series observatory/line-04.json.gz
 python3 -B -m unittest discover -s observatory -t .
 ```
 
@@ -413,7 +480,14 @@ python3 -B -m observatory.line_inputs "$OUT" target/line-replica
 python3 -B -m observatory.line_information target/line-replica target/line-replica/analysis.json
 python3 -B -m observatory.line_evidence --assemble target/line-replica/analysis.json \
   --archive target/line-replica/report.json.gz
+python3 -B -m observatory.line_series target/line-replica/line-04.json.gz \
+  --assemble "$OUT" --through 4
 ```
+
+Der letzte Befehl setzt die beiden lokalen Auswertungen unter
+`probes/` und `information-next/` mit den archivierten Programmen voraus.
+Für spätere Zusammenführungen eine neue Datei und die Nummer des
+letzten beidseitig ausgewerteten Abschnitts angeben.
 
 Für eine zusätzliche lokale Auswertung späterer gesicherter Stände
 genügt `python3 -B -m observatory.line_extend "$OUT" target/line-later`.
