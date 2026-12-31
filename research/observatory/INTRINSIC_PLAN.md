@@ -146,3 +146,39 @@ einem funktionalen Vergleich erkennbar sein. Der Faktor ist nachträglich
 aus früheren Verläufen gerundet. Änderungen der späteren Aktivität und
 eine unterschiedliche Gewichtung der Zielzellen nach ihrer Kontaktzahl
 können die effektiven Schrittweiten unterscheiden.
+
+## Zusatzversuch zur zeitlichen Auflösung
+
+**Vor der ersten Auslese.** An den beiden frischen Starts 33025 und
+33026 verwenden wir erneut die ersten 1.000 Fenster des zweiten
+Debian-Abschnitts. Die Nummern der Initialisierungen kennen wir bereits
+aus den vorangegangenen Versuchen. Es gibt keine vorgeschaltete
+STDP-Lernphase. Bilder, Kameradynamik, ausgeführte Handlungen, deren
+Rückmeldungen und die Motorauslese verbleiben im 50-ms-Raster. Alle
+geänderten Lernregeln haben feste Topologie. Zelluläre Homöostase,
+Kurzzeitfreisetzung und Nutzenmessung bleiben aktiv.
+
+* Cfine hält wie C alle Gewichte fest. Zusätzliche Simulationsgrenzen
+  müssen am Ende dasselbe Modell wie C ergeben, einschließlich
+  ausstehender Impulse. A, C, E und die Archivkontrolle müssen die
+  bereits veröffentlichten Ergebnisse reproduzieren.
+* Efine verwendet die Gleichungen von E alle 5 ms mit denselben
+  physikalischen Zeitkonstanten und Schrittweite 0,001 statt 0,01.
+  Die Eingangsgröße bleibt `s/(1+s)` für die Summe der absoluten
+  Ankunftsamplituden im jeweiligen Intervall. Erate ersetzt vor dieser
+  Sättigung `s` durch `10s`, um die unterschiedliche Dauer bei
+  konstanter Rate zu berücksichtigen. Beide verändern neben der
+  zeitlichen Auflösung auch die Verteilung der Eingangsstärken.
+* Elag glättet den gesättigten Eingang von Efine lokal mit 10 ms
+  Zeitkonstante. Die Spur beginnt bei null, enthält den aktuellen
+  Messwert und läuft über Bildgrenzen hinweg. Der Vergleich mit Efine
+  prüft, ob die Spur eine spätere Zuordnung erleichtert.
+
+Primär prüfen wir auf den bislang ungesehenen 24 Bildpaaren aus
+Abschnitt 4 die Erkennung von Wiederholung oder Wechsel auf eingefrorenen
+Kopien. Eine Verfeinerung sollte E an beiden Starts übertreffen und
+außerdem gegenüber C einen Vorteil zeigen. Die Helligkeitsauslese
+prüft parallel den Erhalt der Seiteninformation. Eine Veränderung der
+Impulsmenge oder des Gewichtsbetrags allein reicht nicht aus. Die
+Kamerakontrolle ist für die Interpretation eines möglichen Vorteils
+erforderlich. Die kurze Laufzeit prüft keine langfristige Stabilität.
