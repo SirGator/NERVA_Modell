@@ -18,3 +18,7 @@ intrinsic-research = ["nerva-vm/intrinsic-research"]
 [[example]]
 name = "intrinsic_line"
 required-features = ["intrinsic-research"]
+
+[[example]]
+name = "intrinsic_alignment"
+required-features = ["intrinsic-research"]

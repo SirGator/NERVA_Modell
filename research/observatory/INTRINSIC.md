@@ -310,6 +310,14 @@ der 48 Kernantworten, bei neu kalibrierter Auslese gehen ein bzw. zwei
 Treffer verloren. Ein verlässlicher funktionaler Nutzen ist damit offen.
 Die beiden Modellstände stammen aus derselben STDP-Vorgeschichte.
 
+Auch bei [allen 999 zyklischen Verschiebungen](INTRINSIC_ALIGNMENT.md)
+der bereits zentrierten Zielspannung bleibt am Ende jeder untersuchte
+Betrag positiv. Die tatsächliche zeitliche Zuordnung ergibt in beiden
+Verläufen die höchste Gewichtssumme. Ersetzt man die Gewichte akut
+durch den Mittelwert je Kontakt aus den Verschiebungen und gleicht die
+Gesamtsumme an, ändern sich acht bzw. vier der 48 Kernmuster. Die
+Bildauslese weicht um höchstens einen Treffer ab.
+
 ## Welche Mechanismen tragen bei?
 
 **Spuren und Modulation.** Nach zehn Minuten betrug die aufsummierte

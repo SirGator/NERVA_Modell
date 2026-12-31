@@ -29,6 +29,8 @@ struct Panel {
     threshold_pair: Option<usize>,
     // Sorted (ID, current weight, recovered donor weight). Frozen visual probes only.
     revival: Option<Vec<(u64, f32, f32)>>,
+    // Means of the same contact IDs over the 999 nonzero timing displacements.
+    displaced: Option<Vec<(u64, f64)>>,
 }
 
 fn key(name: &str) -> Result<Key> {
@@ -233,7 +235,44 @@ fn check_cohort(rows: &[(u64, f32, f32)]) -> Result<()> {
     Ok(())
 }
 
-fn set_cohort(m: &mut Model, rows: &[(u64, f32, f32)], arm: &str) -> Result<([usize; 4], usize)> {
+fn alignment_profiles(rows: &[(u64, f32, f32)], displaced: &[(u64, f64)]) -> Result<[Vec<f32>; 3]> {
+    check_cohort(rows)?;
+    if rows.len() != displaced.len()
+        || rows
+            .iter()
+            .zip(displaced)
+            .any(|(&(id, w, recovered), &(other, mean))| {
+                id != other || w != recovered || w <= 0. || !(0.0..=2.0).contains(&mean)
+            })
+    {
+        return Err("unmatched shifted weights".into());
+    }
+    let mass = rows.iter().map(|r| f64::from(r.1)).sum::<f64>();
+    let other = displaced.iter().map(|r| r.1).sum::<f64>();
+    if other <= 0. {
+        return Err("zero displaced mass".into());
+    }
+    let raw = displaced.iter().map(|r| r.1 as f32).collect();
+    let scaled: Vec<_> = displaced
+        .iter()
+        .map(|r| (r.1 * mass / other) as f32)
+        .collect();
+    let flat = vec![(mass / rows.len() as f64) as f32; rows.len()];
+    for weights in [&scaled, &flat] {
+        let total = weights.iter().map(|&v| f64::from(v)).sum::<f64>();
+        if (total - mass).abs() > 1e-6 * mass || weights.iter().any(|&v| v > 2.) {
+            return Err("unmatched activation budget".into());
+        }
+    }
+    Ok([raw, scaled, flat])
+}
+
+fn set_cohort(
+    m: &mut Model,
+    rows: &[(u64, f32, f32)],
+    arm: &str,
+    profiles: Option<&[Vec<f32>; 3]>,
+) -> Result<([usize; 4], usize)> {
     let mut changed = 0;
     for (i, &(id, current, recovered)) in rows.iter().enumerate() {
         let id = nerva::core::SynapseId(id);
@@ -250,6 +289,9 @@ fn set_cohort(m: &mut Model, rows: &[(u64, f32, f32)], arm: &str) -> Result<([us
             "mute" => 0.,
             "restore" => recovered,
             "permute" => rows[rows.len() - 1 - i].2,
+            "displaced" => profiles.ok_or("no shift profile")?[0][i],
+            "scaled" => profiles.ok_or("no shift profile")?[1][i],
+            "flat" => profiles.ok_or("no shift profile")?[2][i],
             _ => return Err("unknown intervention".into()),
         };
         if current != w {
@@ -382,6 +424,11 @@ fn main() -> Result<()> {
         }
         check_cohort(rows)?;
     }
+    let profiles = plan
+        .displaced
+        .as_ref()
+        .map(|d| alignment_profiles(plan.revival.as_deref().ok_or("no contact group")?, d))
+        .transpose()?;
     if let Some(i) = plan.threshold_pair
         && (!plan.visual_controls || i >= plan.images.len())
     {
@@ -433,7 +480,7 @@ fn main() -> Result<()> {
         .map(|k| k.qcode())
         .collect();
     let mut output = Vec::new();
-    for (i, pair) in plan.background.chunks_exact(2).enumerate() {
+    for (i, pair) in plan.background.as_chunks::<2>().0.iter().enumerate() {
         let mut history = Vec::new();
         for (j, path) in pair.iter().enumerate() {
             let frame = Frame::read_ppm(path)?;
@@ -469,7 +516,9 @@ fn main() -> Result<()> {
         for cue in [image.clone(), exchanged(&image)?] {
             let mut reference: [Option<Arrivals>; 5] = Default::default();
             let mut answers = json!({});
-            let conditions: &[&str] = if plan.revival.is_some() {
+            let conditions: &[&str] = if profiles.is_some() {
+                &["active", "restore", "displaced", "scaled", "flat"]
+            } else if plan.revival.is_some() {
                 &["active", "mute", "restore", "permute"]
             } else if plan.threshold_pair.is_some() {
                 &["visual", "per_target", "global"]
@@ -497,7 +546,7 @@ fn main() -> Result<()> {
                 m.freeze()?;
                 let (edits, reassigned) = if transfer {
                     if let Some(rows) = &plan.revival {
-                        set_cohort(&mut m, rows, condition)?
+                        set_cohort(&mut m, rows, condition, profiles.as_ref())?
                     } else {
                         transplant(&mut m, donor.as_ref().unwrap(), condition)?
                     }
@@ -568,6 +617,18 @@ mod tests {
         assert!(check_cohort(&[(9, 0.2, 0.1)]).is_err());
         assert!(check_cohort(&[(9, 0., f32::NAN)]).is_err());
         assert!(check_cohort(&[]).is_err());
+    }
+
+    #[test]
+    fn displaced_profiles_keep_ids_and_scale_only_the_total() -> Result<()> {
+        let rows = [(0, 0.5, 0.5), (1, 1.5, 1.5)];
+        let [raw, scaled, flat] = alignment_profiles(&rows, &[(0, 0.75), (1, 0.25)])?;
+        assert_eq!(raw, [0.75, 0.25]);
+        assert_eq!(scaled, [1.5, 0.5]);
+        assert_eq!(flat, [1., 1.]);
+        assert!(alignment_profiles(&rows, &[(1, 0.75), (0, 0.25)]).is_err());
+        assert!(alignment_profiles(&rows, &[(0, 0.), (1, 0.)]).is_err());
+        Ok(())
     }
 
     #[test]
