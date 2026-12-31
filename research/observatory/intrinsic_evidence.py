@@ -130,8 +130,8 @@ def verify_probe(bundle, arms, seed, images):
             "different stored policy",
         )
         scores = row["brightness"]["scores"]
-        verify_score(scores["core_pattern"], 24)
-        verify_score(scores["visual_pattern"], 24)
+        for score in scores.values():
+            verify_score(score, 24)
         check(len(row["sequence"]) == 3, "missing temporal measurement")
         for lag in row["sequence"]:
             for name in ("visual", "core", "motor"):
@@ -160,9 +160,21 @@ def verify_probe(bundle, arms, seed, images):
             )
 
 
-def verify_stage(summary, seed, prior, arms):
+def verify_stage(summary, seed, prior, arms, *, previous=None):
     fresh = seed is not None
-    start = 0 if fresh else START
+    start = previous["offset"] if previous else (0 if fresh else START)
+    if previous:
+        check(
+            not fresh
+            and summary["source"] == previous["hashes"]["intact"]
+            and summary["parent_summary"] == fingerprint(previous)
+            and summary["binary"] == previous["binary"]
+            and summary["initial"]
+            == {arm: row["structure"] for arm, row in previous["blocks"][-1]["arms"].items()},
+            "broken continuation",
+        )
+    else:
+        check(summary["parent_summary"] is None, "unexpected parent")
     check(
         summary["seed"] == seed
         and summary["journal"] == prior["journal"]
@@ -183,8 +195,12 @@ def verify_stage(summary, seed, prior, arms):
     for arm, row in initial.items():
         check(
             row["release"] == (0 if arm in ("intact", "Cplain") else 1024)
-            and all(
-                row[k] == initial["intact"][k] for k in ("weights", "contacts", "stored_utility")
+            and (
+                previous is not None
+                or all(
+                    row[k] == initial["intact"][k]
+                    for k in ("weights", "contacts", "stored_utility")
+                )
             ),
             "unmatched start",
         )
@@ -227,10 +243,11 @@ def verify_stage(summary, seed, prior, arms):
                 )
         before = {a: r["structure"] for a, r in rows.items()}
     check(start + len(summary["blocks"]) * BLOCK == summary["offset"], "missing time")
-    check(
-        all(any(b["arms"][arm]["homeostasis"] > 0 for b in summary["blocks"]) for arm in arms),
-        "no recorded maintenance changes over the entire run",
-    )
+    if previous is None:
+        check(
+            all(any(b["arms"][arm]["homeostasis"] > 0 for b in summary["blocks"]) for arm in arms),
+            "no recorded maintenance changes over the entire run",
+        )
 
 
 def verify(data):

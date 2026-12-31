@@ -35,10 +35,10 @@ def contrast(path):
         return level(0) - level(1)
 
 
-def select(candidates, seen):
+def select(candidates, seen, *, minimum_contrast=12):
     strata = ({}, {})
     for i, delta, digest in candidates:
-        if abs(delta) < 12 or digest in seen:
+        if abs(delta) < minimum_contrast or digest in seen:
             continue
         strata[int(delta > 0)].setdefault(i // 100, (i, delta, digest))
     selected = []

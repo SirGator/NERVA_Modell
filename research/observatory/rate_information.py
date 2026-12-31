@@ -50,7 +50,7 @@ def swapped_hash(frame):
     return frame_hash(ImageChops.offset(frame, frame.width // 2, 0))
 
 
-def holdout(folder, rows, seen):
+def holdout(folder, rows, seen, *, minimum_contrast=12):
     """Filter candidates before stratification. The exact half-swap is an involution."""
     forbidden = set(seen)
 
@@ -60,7 +60,7 @@ def holdout(folder, rows, seen):
             if row["phase"] == 2 or row["i"] % 10 or key in forbidden:
                 continue
             delta = inputs.contrast(folder / "frames" / (key + ".png"))
-            if abs(delta) < 12:
+            if abs(delta) < minimum_contrast:
                 continue
             frame = rate_audit.frame(folder, key)
             other = swapped_hash(frame)
@@ -69,7 +69,7 @@ def holdout(folder, rows, seen):
             forbidden.update((key, other))
             yield row["i"], delta, key
 
-    return inputs.select(candidates(), set())
+    return inputs.select(candidates(), set(), minimum_contrast=minimum_contrast)
 
 
 def prepare(root, tmp, binary=BINARY):
