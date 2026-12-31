@@ -34,12 +34,22 @@ pub enum Arm {
     Cplain,
     Epos,
     Esym,
+    /// Diagnostic controls using the number of arrivals, including zero-amplitude events.
+    Ecount,
+    EsymCount,
 }
 impl Arm {
     fn centered(self) -> bool {
         matches!(
             self,
-            Self::D | Self::E | Self::Epos | Self::Esym | Self::F | Self::G
+            Self::D
+                | Self::E
+                | Self::Epos
+                | Self::Esym
+                | Self::Ecount
+                | Self::EsymCount
+                | Self::F
+                | Self::G
         )
     }
     fn chemistry(self) -> bool {
@@ -200,7 +210,12 @@ impl Branch {
                     amplitude,
                     ..
                 } if self.arm.centered() => {
-                    *arrivals.entry(*synapse_id).or_default() += amplitude.abs()
+                    let sample = if matches!(self.arm, Arm::Ecount | Arm::EsymCount) {
+                        1.
+                    } else {
+                        amplitude.abs()
+                    };
+                    *arrivals.entry(*synapse_id).or_default() += sample;
                 }
                 ObservationEvent::SpikeEmitted(s) if self.arm.chemistry() => {
                     spikes[s.neuron_id.0 as usize] += 1
@@ -286,7 +301,7 @@ impl Branch {
                 .contacts
                 .entry(edge.id())
                 .or_insert(Contact::new(input)?);
-            let symmetric = self.arm == Arm::Esym;
+            let symmetric = matches!(self.arm, Arm::Esym | Arm::EsymCount);
             // Keep the identical native filters but withhold their default
             // publication for the exploratory equal-room counterfactual.
             let mut w = rule.advance(
@@ -375,6 +390,48 @@ mod tests {
         let state = m.diagnostic_fork()?;
         assert!(branch.step(&mut m, &image(40)?, |_| {}).is_err());
         assert!(m.same_replay_state(&state));
+        Ok(())
+    }
+
+    #[test]
+    fn counting_arrivals_removes_only_the_amplitude_barrier() -> Result<()> {
+        let mut original = build()?;
+        let n = original.sensor_config().channels() as u64;
+        let zeros: Vec<_> = original
+            .network()
+            .synapses()
+            .filter(|s| s.pre().0 < n && s.is_enabled() && s.is_plastic())
+            .step_by(2)
+            .map(|s| (s.id(), Weight::new(0.).unwrap()))
+            .collect();
+        assert!(!zeros.is_empty());
+        original.simulation.set_synapse_weights(&zeros)?;
+        for arm in [Arm::E, Arm::Esym, Arm::Ecount, Arm::EsymCount] {
+            let mut m = original.diagnostic_fork()?;
+            let mut branch = Branch::start(&mut m, arm)?;
+            let mut arrivals = 0;
+            let mut transmitted = 0;
+            for b in [110, 220, 15, 200, 30, 90, 250, 10, 120, 255] {
+                branch.step(&mut m, &image(b)?, |event| {
+                    if let ObservationEvent::SynapticArrival {
+                        synapse_id,
+                        amplitude,
+                        ..
+                    } = event
+                        && zeros.iter().any(|(id, _)| id == synapse_id)
+                    {
+                        arrivals += 1;
+                        transmitted += usize::from(*amplitude != 0.);
+                    }
+                })?;
+            }
+            assert!(arrivals > 0);
+            let restored = zeros
+                .iter()
+                .any(|(id, _)| m.network().synapse(*id).unwrap().weight().get() > 0.);
+            assert_eq!(restored, arm == Arm::Ecount, "{arm:?}");
+            assert_eq!(transmitted > 0, arm == Arm::Ecount, "{arm:?}");
+        }
         Ok(())
     }
 

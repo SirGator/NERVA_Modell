@@ -28,6 +28,7 @@ from .rate_comparison import (
 BINARY = Path("target/intrinsic-line/release/examples/intrinsic_line")
 ARMS = ("intact", *"ABCDEFGH", "Cplain", "Epos")
 SYMMETRIC = ("intact", "C", "E", "Esym")
+CENTERED = ("D", "E", "F", "G", "Epos", "Esym", "Ecount", "EsymCount")
 LOCAL = ("updates_e", "updates_i", "movement", "gate", "concentration", "abs_e")
 STEPS = 12_000
 HOUR = START + 6 * STEPS
@@ -96,7 +97,7 @@ def verify_block(arms, initial):
             or (
                 arm in ("C", "Cplain") and result["structure"]["weights"] != initial[arm]["weights"]
             )
-            or (arm not in ("D", "E", "F", "G", "Epos", "Esym") and result["movement"])
+            or (arm not in CENTERED and result["movement"])
             or (arm == "Epos" and result["updates_i"])
             or not (0 <= result["gate"] <= BLOCK and 0 <= result["abs_e"] <= BLOCK)
         ):
@@ -161,7 +162,7 @@ def play(procs, child, previous, meta, before, start, windows, fresh):
             pending, blocked = row["sent"], row.get("blocked_motion")
             blocked_count += blocked is not None
             if (i + 1) % BLOCK == 0:
-                for arm in ("D", "E", "F", "G", "Epos", "Esym"):
+                for arm in CENTERED:
                     if arm not in totals:
                         continue
                     total = totals[arm].counts
@@ -190,7 +191,9 @@ def hashes(folder, name, arms=ARMS):
     return {a: journal.fingerprint(folder / a / name) for a in arms}
 
 
-def execute(source, child, previous, meta, dest, binary, seed, windows, resume, arms):
+def execute(
+    source, child, previous, meta, dest, binary, seed, windows, resume, arms, *, audit_zero=False
+):
     start = 0 if seed is not None else previous["native"]["offset"]
     target = start + windows
     t = time.monotonic()
@@ -211,6 +214,7 @@ def execute(source, child, previous, meta, dest, binary, seed, windows, resume, 
                     p,
                     {
                         "arm": arm,
+                        **({"audit_zero": True} if audit_zero else {}),
                         "settings": meta["config"],
                         "source": str(source / arm / "model.nvm" if resume else source),
                         "destination": str(dest / arm),

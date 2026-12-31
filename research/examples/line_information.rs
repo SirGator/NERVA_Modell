@@ -27,6 +27,8 @@ struct Panel {
     // Optional zero-based pair index. Replay the entire preceding background
     // but instrument only this pair on isolated frozen forks.
     threshold_pair: Option<usize>,
+    // Sorted (ID, current weight, recovered donor weight). Frozen visual probes only.
+    revival: Option<Vec<(u64, f32, f32)>>,
 }
 
 fn key(name: &str) -> Result<Key> {
@@ -219,6 +221,45 @@ fn transplant(m: &mut Model, donor: &Model, arm: &str) -> Result<([usize; 4], us
     Ok((stats, reassigned))
 }
 
+fn check_cohort(rows: &[(u64, f32, f32)]) -> Result<()> {
+    if rows.is_empty()
+        || rows.windows(2).any(|p| p[0].0 >= p[1].0)
+        || rows
+            .iter()
+            .any(|&(_, w, donor)| !(0.0..=2.0).contains(&donor) || (w != 0. && w != donor))
+    {
+        return Err("invalid visual cohort".into());
+    }
+    Ok(())
+}
+
+fn set_cohort(m: &mut Model, rows: &[(u64, f32, f32)], arm: &str) -> Result<([usize; 4], usize)> {
+    let mut changed = 0;
+    for (i, &(id, current, recovered)) in rows.iter().enumerate() {
+        let id = nerva::core::SynapseId(id);
+        let edge = m.network().synapse(id).ok_or("missing visual contact")?;
+        if edge.pre().0 >= 256
+            || !(256..512).contains(&edge.post().0)
+            || !edge.is_enabled()
+            || !edge.is_plastic()
+            || edge.weight().get() != current
+        {
+            return Err("wrong visual contact or weight".into());
+        }
+        let w = match arm {
+            "mute" => 0.,
+            "restore" => recovered,
+            "permute" => rows[rows.len() - 1 - i].2,
+            _ => return Err("unknown intervention".into()),
+        };
+        if current != w {
+            m.diagnostic_synapse_weight(id, w)?;
+            changed += 1;
+        }
+    }
+    Ok(([rows.len(), changed, 0, 0], 0))
+}
+
 type Arrivals = Vec<(u64, u64, u32)>;
 fn record(
     m: &mut Model,
@@ -335,6 +376,12 @@ fn main() -> Result<()> {
     if plan.background.len() != 2 * plan.images.len() || plan.images.is_empty() {
         return Err("each probe needs two background inputs".into());
     }
+    if let Some(rows) = &plan.revival {
+        if !plan.freeze_background || plan.donor.is_some() || plan.threshold_pair.is_some() {
+            return Err("cohort probe requires frozen copies and no other intervention".into());
+        }
+        check_cohort(rows)?;
+    }
     if let Some(i) = plan.threshold_pair
         && (!plan.visual_controls || i >= plan.images.len())
     {
@@ -422,7 +469,9 @@ fn main() -> Result<()> {
         for cue in [image.clone(), exchanged(&image)?] {
             let mut reference: [Option<Arrivals>; 5] = Default::default();
             let mut answers = json!({});
-            let conditions: &[&str] = if plan.threshold_pair.is_some() {
+            let conditions: &[&str] = if plan.revival.is_some() {
+                &["active", "mute", "restore", "permute"]
+            } else if plan.threshold_pair.is_some() {
                 &["visual", "per_target", "global"]
             } else if plan.visual_controls {
                 &[
@@ -441,13 +490,17 @@ fn main() -> Result<()> {
             };
             for &condition in conditions {
                 let transfer = !matches!(condition, "active" | "off");
-                if transfer && donor.is_none() {
+                if transfer && donor.is_none() && plan.revival.is_none() {
                     continue;
                 }
                 let mut m = if condition == "off" { &fixed } else { &active }.diagnostic_fork()?;
                 m.freeze()?;
                 let (edits, reassigned) = if transfer {
-                    transplant(&mut m, donor.as_ref().unwrap(), condition)?
+                    if let Some(rows) = &plan.revival {
+                        set_cohort(&mut m, rows, condition)?
+                    } else {
+                        transplant(&mut m, donor.as_ref().unwrap(), condition)?
+                    }
                 } else {
                     ([0; 4], 0)
                 };
@@ -467,7 +520,7 @@ fn main() -> Result<()> {
                         return Err(format!("invalid probe at pair {i} lag {lag}: changes {}, formed {}, removed {}, copies {}, pulses {}, arrivals {}", row["changes"],row["formed"],row["removed"],row["copies"],row["pulses"],row["arrivals"]).into());
                     }
                     rows.push(row);
-                    if audit {
+                    if audit || plan.revival.is_some() {
                         break;
                     }
                 }
@@ -506,6 +559,15 @@ mod tests {
         }
         assert!(redistribute(&mut [1., 2.], &[1, 0, 1], "per_target").is_err());
         Ok(())
+    }
+
+    #[test]
+    fn cohort_requires_unique_ordered_ids_and_the_expected_amounts() {
+        assert!(check_cohort(&[(9, 0., 0.1), (12, 0.2, 0.2)]).is_ok());
+        assert!(check_cohort(&[(9, 0., 0.1), (9, 0., 0.1)]).is_err());
+        assert!(check_cohort(&[(9, 0.2, 0.1)]).is_err());
+        assert!(check_cohort(&[(9, 0., f32::NAN)]).is_err());
+        assert!(check_cohort(&[]).is_err());
     }
 
     #[test]

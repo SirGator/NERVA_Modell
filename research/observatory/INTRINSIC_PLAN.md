@@ -103,3 +103,26 @@ anhand ihrer ID, eingetroffene Impulse und erneute Übertragung mit
 positivem Betrag. Eine Zunahme allein zeigt weder wiederhergestellte
 Information noch nützliche Selektivität. Deshalb prüfen wir die
 Auslese auf dem bisherigen Panel gesondert.
+
+## Zusatzversuch zur zeitlichen Zuordnung bei Ecount
+
+Der Wechsel zur Ankunftszahl reaktivierte bei beiden späten Starts alle
+früheren Nullkontakte. Da die Gewichtsbegrenzung selbst zu einem Anstieg
+führt, genügt dieser Befund noch nicht als Nachweis zeitlicher Zuordnung.
+
+Wir halten die tatsächlichen Folgen von Ankunftszahlen und bereits
+zentrierten Spannungen jeder Zielzelle aus Ecount fest. Über 1.000
+Fenster verschieben wir die Spannungsabweichungen gemeinsam um jeden
+möglichen zyklischen Versatz. Alle Startgewichte dieser Teilgruppe sind
+null. Der synaptische Filter und die Gewichtsänderung folgen erneut der
+Originalgleichung. Die Verschiebung null muss alle Endbeträge exakt
+reproduzieren. Die Läufe mit Verschiebung wirken nicht auf das Netz zurück.
+
+Wir erwarten auch bei vielen Verschiebungen einen deutlichen Anstieg.
+Für eine besondere zeitliche Zuordnung spräche eine herausgehobene
+Gewichtssumme der unverschobenen Reihe gegenüber dem Spektrum der
+999 Kontrollen. Beide Richtungen sind möglich. Zusätzlich prüfen wir
+Vorzeichenanteil, Beitrag der Gewichtsgrenzen und die Zahl der Beträge
+ab 0,01. Wegen langsamer Änderungen, des künstlichen Übergangs an der
+Verschiebungsgrenze und der Kopplung der Signale im ursprünglichen
+Verlauf ist der Rang eine beschreibende Größe.

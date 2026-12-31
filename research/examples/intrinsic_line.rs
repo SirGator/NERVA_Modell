@@ -2,7 +2,7 @@
 #[path = "observe/protocol.rs"]
 #[allow(dead_code)]
 mod protocol;
-use nerva::core::Polarity;
+use nerva::core::{Polarity, SynapseId};
 use nerva::runtime::ObservationEvent;
 use nerva_qemu::{Result, capture::Frame};
 use nerva_vm::model::{
@@ -11,6 +11,7 @@ use nerva_vm::model::{
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
@@ -26,6 +27,8 @@ struct Plan {
     windows: usize,
     resume: bool,
     seed: Option<u64>,
+    #[serde(default)]
+    audit_zero: bool,
 }
 
 fn output(v: Value) -> Result<()> {
@@ -55,6 +58,31 @@ fn snapshot(m: &Model) -> Result<Value> {
     Ok(res)
 }
 
+/// Track IDs that had zero magnitude at the fork, including impulses already
+/// in flight. Observation only. We never infer transmission from a weight.
+#[derive(Default)]
+struct SilentInput {
+    delay_us: u64,
+    arrivals: usize,
+    nonzero: usize,
+    inherited: usize,
+    peak: f32,
+}
+
+fn recovery(m: &Model, cohort: &BTreeMap<SynapseId, SilentInput>) -> Result<Value> {
+    let mut weights = Vec::new();
+    for (&id, s) in cohort {
+        let w = m
+            .network()
+            .synapse(id)
+            .ok_or("lost visual contact")?
+            .weight()
+            .get();
+        weights.push((id.0, s.arrivals, s.nonzero, s.inherited, s.peak, w));
+    }
+    Ok(json!(weights))
+}
+
 fn main() -> Result<()> {
     let mut lines = io::stdin().lock().lines();
     let mut plan: Plan = serde_json::from_str(&lines.next().ok_or("missing plan")??)?;
@@ -82,6 +110,27 @@ fn main() -> Result<()> {
         Branch::start(&mut m, plan.arm)?
     };
     let keys = m.config().keyboard.keys();
+    let mut cohort = BTreeMap::new();
+    if plan.audit_zero {
+        for s in m.network().synapses().filter(|s| {
+            s.pre().0 < 256
+                && s.is_enabled()
+                && (256..512).contains(&s.post().0)
+                && s.weight().get() == 0.
+        }) {
+            if !s.is_plastic() {
+                return Err("nonplastic zero contact".into());
+            }
+            cohort.insert(
+                s.id(),
+                SilentInput {
+                    delay_us: s.delay_us(),
+                    ..Default::default()
+                },
+            );
+        }
+    }
+    let boundary = m.next_observation_us();
     let mut previous = None;
     let mut frame = None;
     output(
@@ -100,6 +149,23 @@ fn main() -> Result<()> {
         let mut visual = DefaultHasher::new();
         let mut events = 0;
         let (step, d) = branch.step(&mut m, frame.as_ref().ok_or("missing input")?, |e| {
+            if plan.audit_zero
+                && let ObservationEvent::SynapticArrival {
+                    synapse_id,
+                    amplitude,
+                    time,
+                    ..
+                } = e
+                && let Some(s) = cohort.get_mut(synapse_id)
+            {
+                s.arrivals += 1;
+                if *amplitude != 0. {
+                    s.nonzero += 1;
+                    if time.0 - s.delay_us < boundary {
+                        s.inherited += 1;
+                    }
+                }
+            }
             if let ObservationEvent::ExternalInput {
                 time,
                 target,
@@ -111,6 +177,15 @@ fn main() -> Result<()> {
                 events += 1;
             }
         })?;
+        for (&id, s) in &mut cohort {
+            s.peak = s.peak.max(
+                m.network()
+                    .synapse(id)
+                    .ok_or("lost visual contact")?
+                    .weight()
+                    .get(),
+            );
+        }
         let mut inhibitory_births = 0;
         for &(_, src, _) in &step.formed {
             inhibitory_births += usize::from(
@@ -136,6 +211,9 @@ fn main() -> Result<()> {
             "visual_signed":d.visual_signed,"visual_bounds":d.visual_bounds});
         if (j + 1).is_multiple_of(1000) {
             row["structure"] = snapshot(&m)?;
+            if plan.audit_zero {
+                row["structure"]["zero_cohort"] = recovery(&m, &cohort)?;
+            }
         }
         output(row)?;
     }

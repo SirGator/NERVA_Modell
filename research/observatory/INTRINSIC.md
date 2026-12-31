@@ -294,6 +294,22 @@ kleine Vorsprung bei der Folge ist nach zehn Minuten auf der älteren
 Linie nicht zu sehen. Die Dauer und die Vorentwicklung unterscheiden
 sich zwischen diesen Versuchen.
 
+### Was verhindert die Erholung von einem Gewicht null?
+
+Der [Regenerationsversuch](INTRINSIC_REVIVAL.md) trennt zwei Hindernisse.
+Bei E mit leeren Lernspuren liefert eine Übertragung der Amplitude null
+keine Abweichung vom Mittel. In Esym ist zusätzlich der symmetrische
+Spielraum am Rand null. Ersetzt man bei E die Amplitudensumme durch die
+lokale Zahl der eingetroffenen Ereignisse, übertragen in zwei späten
+50-s-Fortsetzungen alle 293 bzw. 243 vorher stummen Sehkontakte wieder.
+Bei Esym bleiben auch damit alle stumm. Die [Lean-Rechnung](https://github.com/SirGator/NERVA_Math/blob/bcf0bbe4fd17c6b0d65cc5545459117123a57212/research/validation/CenteredRecovery.md)
+zeigt die Bedingungen für beide Sperren.
+
+Ein akutes Stummschalten der reaktivierten Gruppe verändert 31 bzw. 27
+der 48 Kernantworten, bei neu kalibrierter Auslese gehen ein bzw. zwei
+Treffer verloren. Ein verlässlicher funktionaler Nutzen ist damit offen.
+Die beiden Modellstände stammen aus derselben STDP-Vorgeschichte.
+
 ## Welche Mechanismen tragen bei?
 
 **Spuren und Modulation.** Nach zehn Minuten betrug die aufsummierte
