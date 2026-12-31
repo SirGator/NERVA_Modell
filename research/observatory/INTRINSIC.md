@@ -183,6 +183,18 @@ H zu C von neun auf zwei Treffer. H erreichte 47/96, C 45/96. Für den
 Unterschied der beiden Abstände beträgt der gepaarte Tauschwert 0,240.
 Ein spezifischer Vorteil der Strukturregel bleibt offen.
 
+### Bleiben dieselben Antworten erhalten?
+
+Die [Wiederholungsmessung mit festem Ausleser](INTRINSIC_RETENTION.md)
+ergibt bei C nach zehn und 30 Minuten jeweils 35/48. Nur 26 Antworten
+bleiben richtig. Neun gehen verloren und neun kommen hinzu. In der
+unveränderten Referenz steigt die Zahl durch reine Neukalibrierung am
+späten Netz von 24 auf 33. Bei A liefert die erste Kalibrierung immer
+links, die zweite immer rechts. Einzelne wieder richtige Antworten
+können daher selbst bei vollständig stummem Kern auftreten. Aussagen über
+den Erhalt einer Fähigkeit brauchen zusätzlich ein Kriterium dafür, dass
+die ursprüngliche Leistung tatsächlich schon erlernt war.
+
 ### Welche Information bleibt auf neuen Bildern zugänglich?
 
 Ein zusätzlicher [Transfervergleich](intrinsic-transfer.json.gz) zeigt beiden
