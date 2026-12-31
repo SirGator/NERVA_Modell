@@ -23,10 +23,11 @@ def build(
     vm=False,
     observer=False,
     motor_mass=False,
+    motor_growth=False,
     region_joint=False,
     line_information=False,
 ):
-    if sum((placement, vm, observer, motor_mass, region_joint, line_information)) > 1:
+    if sum((placement, vm, observer, motor_mass, motor_growth, region_joint, line_information)) > 1:
         raise ValueError("Pro Aufruf nur ein Ziel bauen.")
     repo = RESEARCH.parents[1] / "NERVA"
     archive = subprocess.check_output(
@@ -58,14 +59,10 @@ def build(
                     ]
                 )
                 args.extend(["--tests"] if command == "test" else ["--bin", "nerva-vm"])
-            elif line_information:
+            elif line_information or motor_growth:
+                program = "motor_growth" if motor_growth else "line_information"
                 args.extend(
-                    [
-                        "--example",
-                        "line_information",
-                        "--target-dir",
-                        str(target / "line-information"),
-                    ]
+                    ["--example", program, "--target-dir", str(target / program.replace("_", "-"))]
                 )
             elif region_joint:
                 args.extend(["--example", "region_joint"])
@@ -82,7 +79,7 @@ def build(
                 args.append("--offline")
             env = (
                 os.environ | {"NERVA_OBSERVER_FRAMEWORK": REVISION}
-                if observer or line_information
+                if observer or line_information or motor_growth
                 else None
             )
             subprocess.run(args, cwd=RESEARCH, check=True, env=env)
@@ -118,6 +115,11 @@ if __name__ == "__main__":
         help="Motorische Gegenproben für eingefrorene Modellkopien separat bauen",
     )
     programs.add_argument(
+        "--motor-growth",
+        action="store_true",
+        help="Zusätzliche Motorzuflüsse auf isolierten Modellkopien prüfen",
+    )
+    programs.add_argument(
         "--region-joint", action="store_true", help="Vier Mechanismen im regulären Sehmodell prüfen"
     )
     programs.add_argument(
@@ -134,6 +136,7 @@ if __name__ == "__main__":
             vm=args.vm,
             observer=args.observer,
             motor_mass=args.motor_mass,
+            motor_growth=args.motor_growth,
             region_joint=args.region_joint,
             line_information=args.line_information,
         )
