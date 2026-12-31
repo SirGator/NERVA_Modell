@@ -20,6 +20,8 @@ mod attenuation;
 mod contact_lesion;
 #[path = "observe/open_forks.rs"]
 mod open_forks;
+#[path = "observe/rate_comparison.rs"]
+mod rate_comparison;
 #[path = "observe/protocol.rs"]
 mod protocol;
 use protocol::{Input, Settings, octant};
@@ -563,6 +565,9 @@ fn start(
 }
 
 fn main() -> Result<()> {
+    if std::env::args_os().nth(1).is_some_and(|arg| arg == "--rate-comparison") {
+        return rate_comparison::run();
+    }
     if std::env::args_os().nth(1).is_some_and(|arg| arg == "--attenuation") {
         return attenuation::run();
     }
