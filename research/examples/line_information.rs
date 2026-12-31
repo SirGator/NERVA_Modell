@@ -20,6 +20,8 @@ struct Panel {
     images: Vec<PathBuf>,
     #[serde(default)]
     freeze_background: bool,
+    #[serde(default)]
+    matched_peer: bool,
 }
 
 fn key(name: &str) -> Result<Key> {
@@ -56,6 +58,45 @@ fn load(path: &PathBuf, freeze_background: bool) -> Result<Model> {
         return Err("wrong sensory model".into());
     }
     Ok(m)
+}
+
+// A same-age A/B comparison has no growth and allows no missing identities.
+// This is opt-in. The original, earlier-donor experiment still uses the
+// intersection of contacts surviving between ages.
+fn matched_peer(m: &Model, donor: &Model) -> bool {
+    let a = m.network();
+    let b = donor.network();
+    let rate = |model: &Model| model.diagnostic_learning_rule().rate_correction_tau_us();
+    m.next_observation_us() == donor.next_observation_us()
+        && !m.config().development
+        && m.config() == donor.config()
+        && m.plasticity() == donor.plasticity()
+        && m.initial_hemispheres().is_some()
+        && m.initial_hemispheres() == donor.initial_hemispheres()
+        && m.processing_ids() == donor.processing_ids()
+        && m.diagnostic_learning_rule().is_enabled()
+        && donor.diagnostic_learning_rule().is_enabled()
+        && matches!(
+            (rate(m), rate(donor)),
+            (None, Some(2_000_000.)) | (Some(2_000_000.), None)
+        )
+        && a.neuron_count() == b.neuron_count()
+        && a.synapse_count() == b.synapse_count()
+        && a.neurons().all(|cell| {
+            b.neuron(cell.id()).is_some_and(|peer| {
+                cell.polarity() == peer.polarity() && cell.position() == peer.position()
+            })
+        })
+        && a.synapses().all(|s| {
+            b.synapse(s.id()).is_some_and(|peer| {
+                s.pre() == peer.pre()
+                    && s.post() == peer.post()
+                    && s.is_enabled() == peer.is_enabled()
+                    && s.is_plastic() == peer.is_plastic()
+                    && s.delay_us() == peer.delay_us()
+                    && s.short_term_config() == peer.short_term_config()
+            })
+        })
 }
 
 // Transfer weights only, with the original identity as well as both endpoints.
@@ -175,16 +216,23 @@ fn main() -> Result<()> {
     if plan.background.len() != 2 * plan.images.len() || plan.images.is_empty() {
         return Err("each probe needs two background inputs".into());
     }
+    if plan.matched_peer && (!plan.freeze_background || plan.donor.is_none()) {
+        return Err("matched peer requires a donor and frozen background".into());
+    }
     let mut active = load(&plan.checkpoint, plan.freeze_background)?;
     let donor = plan
         .donor
         .as_ref()
-        .map(|path| load(path, false))
+        .map(|path| load(path, plan.matched_peer))
         .transpose()?;
     if active.next_observation_us() != plan.offset * WINDOW_US + 1
         || donor.as_ref().is_some_and(|d| {
-            d.config().seed != active.config().seed
-                || d.next_observation_us() >= active.next_observation_us()
+            if plan.matched_peer {
+                !matched_peer(&active, d)
+            } else {
+                d.config().seed != active.config().seed
+                    || d.next_observation_us() >= active.next_observation_us()
+            }
         })
     {
         return Err("mismatched source or donor".into());
