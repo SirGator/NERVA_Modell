@@ -1,0 +1,64 @@
+# Intrinsische Plastizität – Versuchsplan
+
+## Fragestellung
+
+Kann lokal zentrierte, kontinuierlich abklingende Evidenz die Funktion der
+Paarregel auf denselben Eingaben übernehmen? Der erste Prüfpunkt liegt bei
+600 s zusätzlicher Modellzeit. Ein positiver Befund erfordert auslesbare
+Information und mehr als eine Änderung der globalen Feuerrate.
+Weder der Erhalt alter Gewichte noch Kopplung an das eigene postsynaptische
+Potenzial allein zeigen eine erlernte Fähigkeit.
+
+## Hauptvergleich
+
+Start bei Fenster 2.853 von free01, dann das vollständige zweite gesicherte
+Debian-Segment mit aufgezeichneten Bildern, Handlungskopien und Zeigergrenzen.
+Alle Kopien erhalten exakt dieselben äußeren Ereignisse. Eine unveränderte
+Kopie muss den Archivzustand einschließlich der Warteschlange reproduzieren.
+Der Gast bleibt während des Vergleichs unberührt.
+
+Alle acht Arme verwenden die gleiche bestehende Kurzzeitfreisetzung der
+1.024 Sehkontakte (Ausnutzung 0,9, Erholung 8 ms, keine zusätzliche
+Fazilitation), dieselbe Nutzenmessung und zelluläre Homöostase.
+Anfangsgewichte und bestehende neuronale Zustände bleiben erhalten.
+Neue lokale Spuren beginnen bei null. Die erste Stichprobe initialisiert
+die Mittel ohne Lernstoß. Das strukturelle Lernen ist bei A–F aus.
+
+| Arm | Langzeitänderung | Struktur |
+|---|---|---|
+| A | Paar-STDP | fest |
+| B | Paar-STDP mit lokaler Ratenkorrektur über 2 s | fest |
+| C | keine | fest |
+| D | Produkt der zentrierten Abweichungen ohne Nachlauf | fest |
+| E | D mit integrierter Korrelationsspur über 200 ms | fest |
+| F | E mit lokaler, aktivitätsabhängiger chemischer Dämpfung | fest |
+| G | F | frei |
+| H | keine expliziten Gewichtsänderungen, nur vorhandene Mechanismen | frei |
+
+Cplain lässt die kurzfristige Freisetzung weg, Epos schließt hemmende
+Kontakte vom Gewichtslernen aus. H gegen C und G gegen F isolieren die
+bestehende Strukturregel. Sie bewertet weiterhin nur erregende Kontakte.
+Der direkte Vergleich G gegen H prüft das Gesamtpaket inklusive Chemie.
+Die ursprüngliche Debian-Linie dient ausschließlich der Reproduktionsprüfung.
+
+## Erwartung und Widerlegung
+
+Bei Abtastung alle 50 ms verwenden D–G die Stärke der tatsächlich
+angekommenen Signale und den normierten Membranzustand am Fensterende.
+Ein einzelner erregender Kontakt kann den eigenen Zusammenhang über
+den Schwellenreset umkehren. Die Vorhersage, dass eine langsamere Spur
+zufällige Gewichtsänderungen unterdrückt, wird an D gegen E geprüft.
+Gegen die Nützlichkeit spricht insbesondere ein ausbleibender Vorteil
+gegenüber C auf fremden Bildern trotz veränderter Gewichte. Die Chemie
+soll bei hoher Aktivität den Schritt dämpfen. Ein Vorteil bei der
+Informationsübertragung ist offen.
+
+Primäre Maße sind die eingefrorene Auslese der helleren Bildhälfte auf
+unbekannten Bildpaaren aus Abschnitt 4 und die Unterscheidbarkeit von
+Wiederholung und Wechsel bei identischen Endreizen. Daneben erfassen wir
+visuelle Gewichte, Aktivität, Stille, ausgehende Handlungsvorschläge,
+Nutzen und Polaritäten. Diagnosen beeinflussen keine Gewichtsänderung.
+Auf weiteren Initialisierungen müssen dieselben Kontraste unabhängig
+geprüft werden. Nach Kontaktwechseln darf eine neue ID keine alten Spuren
+übernehmen. Erst nach überprüfbarem Funktionsgewinn ist eine eigenständig
+reagierende Debian-Linie gerechtfertigt.
