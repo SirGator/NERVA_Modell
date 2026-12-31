@@ -42,12 +42,12 @@ fn exchanged(input: &Frame) -> Result<Frame> {
     Frame::new(input.width(), input.height(), rgb)
 }
 
-fn load(path: &PathBuf) -> Result<Model> {
+fn load(path: &PathBuf, freeze_background: bool) -> Result<Model> {
     let m = Model::load_checkpoint(path)?;
     if m.processing_ids().len() != 256
         || m.sensor_config().channels() != 256
         || !m.config().learning
-        || !m.config().development
+        || (!freeze_background && !m.config().development)
         || !m.config().homeostasis
         || m.diagnostic_learning_rule().three_factor_config().is_some()
         || !m.desktop_direction_regulation_enabled()
@@ -175,8 +175,12 @@ fn main() -> Result<()> {
     if plan.background.len() != 2 * plan.images.len() || plan.images.is_empty() {
         return Err("each probe needs two background inputs".into());
     }
-    let mut active = load(&plan.checkpoint)?;
-    let donor = plan.donor.as_ref().map(load).transpose()?;
+    let mut active = load(&plan.checkpoint, plan.freeze_background)?;
+    let donor = plan
+        .donor
+        .as_ref()
+        .map(|path| load(path, false))
+        .transpose()?;
     if active.next_observation_us() != plan.offset * WINDOW_US + 1
         || donor.as_ref().is_some_and(|d| {
             d.config().seed != active.config().seed
