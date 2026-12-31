@@ -29,6 +29,33 @@ Aktionen an. Die Bildschirmhelligkeit und die erfahrungsabhängige
 Belichtungsregel beeinflussen die Sensorimpulse. Der Abschnittsvergleich
 misst die gemeinsame Entwicklung von Modell und Umwelt.
 
+## Ratenkorrektur über 600 Sekunden
+
+Aus demselben Stand bei 142,65 s liefen drei Kopien über denselben
+aufgezeichneten Abschnitt. In der Kontrollexposition eines Zweigs
+wurden die Regeln kurz eingefroren und wieder eingeschaltet.
+Dadurch wird der zusätzliche Effekt dieser Umschaltung messbar.
+Der dritte Zweig durchlief dieselbe Umschaltung mit der bereits
+vorhandenen Ratenkorrektur und 2 s Zeitkonstante.
+[Versuchsplan](RATE_COMPARISON_PLAN.md) · [Wiederholung](rate_comparison.py)
+
+| Messung nach 600 s | Unverändert | Umschaltung ohne Korrektur | Umschaltung mit Korrektur |
+|---|---:|---:|---:|
+| Summe der 1.024 Sehgewichte | 358,42 | 358,19 | 587,78 |
+| Sehgewichte unter 0,01 | 128 | 127 | 0 |
+| Erregende Kernkontakte | 1.079 | 1.091 | 1.654 |
+| Hemmende Kernkontakte | 407 | 405 | 390 |
+| Neue / entfernte Kernkontakte | 43 / 601 | 41 / 589 | 0 / 0 |
+| Kernimpulse je 50 ms mit freigegebener Motorik | 607,74 | 607,73 | 964,57 |
+| Motorimpulse je 50 ms mit freigegebener Motorik | 126,55 | 126,76 | 261,18 |
+
+Beim Start beträgt die Summe der Sehgewichte 692,54. Der Verlust
+bis zum ersten Messpunkt beträgt 15,1 % mit Ratenkorrektur und
+48,3 % bei derselben Umschaltung ohne Korrektur. Die Datei des unbehandelten
+Zweigs stimmt bytegenau mit dem gespeicherten Zustand überein. Der Vergleich mit derselben Umschaltung kontrolliert die
+Änderungen an den Zeitankern der Homöostase, die bei deren
+Wiedereinschalten auftreten.
+
 ## Welche stillen Kontakte würde eine gemeinsame Abbauregel treffen?
 
 An den Abschnitten 4 und 5 wurden die vollständigen gerichteten
@@ -85,18 +112,22 @@ verhindertes Feuern lässt sich separat prüfen.
 
 Je 300 archivierte Bilder nach dem dritten und vierten gesicherten
 Stand liefern eine Eingangsfolge von 15 s Modellzeit. Der Vergleich
-rekonstruiert den Motorgraphen aus geklonten Zellen und hält dabei
-sämtliche Kernimpulse gleich. Die unveränderte Kopie muss jede
+rekonstruiert den Motorgraphen aus geklonten Zellen. Alle Eingriffe
+erhalten dieselben Kernimpulse des eingefrorenen Referenzlaufs. Die unveränderte Kopie muss jede
 Ankunft und jedes Motorereignis mit Zell-ID und Zeit reproduzieren.
 Die Kopien messen die unmittelbare Integration der Eingänge.
 Die entstehenden Motorimpulse werden in diesem Versuch nicht
 in den Kern zurückgekoppelt.
 
-Mit dem vorhandenen Suchradius von 0,25 liegt keine geeignete
-Kernzelle nahe genug an einer unterversorgten Motorzelle. Für
-die Diagnose wurde deshalb der bereits projizierende Kernpartner
-als Mittelpunkt der Suche verwendet. Verwendet wurden erregende
-Nachbarzellen, 1 ms Verzögerung und 0,25 Geburtsgewicht.
+Bei den Motorzellen mit Strukturantrieb über 0,5 liegt keine
+erregende Kernzelle im bisherigen Suchradius von 0,25 um die
+Motorzelle. Für die Diagnose wurde der bereits projizierende
+Kernpartner als Mittelpunkt der Suche verwendet. Als neue
+Quelle diente dessen nächster erregender Nachbar innerhalb
+des Radius. Verwendet wurden 1 ms Verzögerung und ein
+Geburtsgewicht von 0,25. Je nach Variante gilt je Ziel die
+verfügbare Reserve bis zum Höchstgewicht 2 als Grenze oder
+das ursprüngliche Gewicht wird gleichmäßig aufgeteilt.
 [Motorversuch](../examples/motor_growth.rs) ·
 [Aufruf und Quellenprüfung](motor_growth.py)
 

@@ -99,14 +99,13 @@ def block_done(totals, observed, before, offset, phase, blocked):
     return {"offset": offset, "phase": phase, "recorded_blocks": blocked, "arms": blocks}
 
 
-def execute(source, child, meta, start, target, out, binary, origin):
+def execute(source, child, previous, meta, out, root, binary, binary_hash, origin):
+    start = previous["native"]["offset"]
+    target = meta["native"]["offset"]
     settings = meta["config"]
     header = read(child / "header.json.gz")
-    previous = journal.validated(child.parent / f"segment-{(2 if start == START else 3) - 1:04d}")
     pending = journal.native_feedback(previous, header)
     blocked = previous["native"].get("last_blocked_motion")
-    root = out / str(target)
-    root.mkdir(mode=0o700)
     procs = {}
     beginnings = {}
     blocks = []
@@ -212,6 +211,7 @@ def execute(source, child, meta, start, target, out, binary, origin):
     if (
         source_hash != origin
         or journal.fingerprint(child / "journal.jsonl") != meta["journal_sha256"]
+        or journal.fingerprint(binary) != binary_hash
     ):
         raise ValueError("source changed")
     hashes = {a: journal.fingerprint(p) for a, p in paths.items()}
@@ -225,7 +225,7 @@ def execute(source, child, meta, start, target, out, binary, origin):
             "framework": meta["framework_revision"],
             "journal": meta["journal_sha256"],
             "expected": meta["native"]["sha256"],
-            "binary": journal.fingerprint(binary),
+            "binary": binary_hash,
             "initial": beginnings,
             "blocks": blocks,
         },
@@ -244,10 +244,11 @@ def run(root, output, binary, through):
     if meta["native"]["offset"] != START:
         raise ValueError("unexpected source age")
     output.mkdir(parents=True, mode=0o700, exist_ok=True)
-    start = START
+    binary_hash = journal.fingerprint(binary)
     for i, target in enumerate(FINAL, 2):
         child = root / "guarded" / f"segment-{i:04d}"
-        meta = continuation(child, parent, meta, observer, False)
+        previous = meta
+        meta = continuation(child, parent, previous, observer, False)
         if (
             not (child.parent / f"{child.name}-summary.json").is_file()
             or meta["native"]["offset"] != target
@@ -261,7 +262,10 @@ def run(root, output, binary, through):
             if (
                 result["journal"] != meta["journal_sha256"]
                 or result["source"] != origin
-                or result["binary"] != journal.fingerprint(binary)
+                or result["expected"] != meta["native"]["sha256"]
+                or result["from"] != previous["native"]["offset"]
+                or result["offset"] != target
+                or result["binary"] != binary_hash
                 or any(
                     result["hashes"][arm] != journal.fingerprint(saved.parent / arm / "model.nvm")
                     for arm in ARMS
@@ -269,8 +273,13 @@ def run(root, output, binary, through):
             ):
                 raise ValueError("can't continue from a changed checkpoint")
         else:
-            execute(source, child, meta, start, target, output, binary, origin)
-        parent, start = child, target
+            if saved.parent.exists():
+                raise ValueError(f"unfinished checkpoint directory: {saved.parent}")
+            with TemporaryDirectory(prefix=f".{target}-", dir=output) as temp:
+                staging = Path(temp)
+                execute(source, child, previous, meta, output, staging, binary, binary_hash, origin)
+                staging.rename(saved.parent)
+        parent = child
         if target == through:
             break
 
