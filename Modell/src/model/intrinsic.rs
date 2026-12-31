@@ -39,13 +39,40 @@ pub enum Arm {
     EsymCount,
     /// Compute the same chemical trace as F but hold its publication factor fixed.
     Fflat,
+    // Append only. Existing branch checkpoints encode the variant index.
+    Cfine,
+    Efine,
+    Erate,
+    Elag,
 }
+
+const INTERVAL: u64 = 5_000;
+const PARTS: u64 = WINDOW_US / INTERVAL;
+const _: () = assert!(WINDOW_US.is_multiple_of(INTERVAL) && PARTS == 10);
+const INPUT_TAU: f32 = 10_000.;
 impl Arm {
+    fn fine(self) -> bool {
+        matches!(self, Self::Cfine | Self::Efine | Self::Erate | Self::Elag)
+    }
+
+    fn trace_count(self, model: &Model) -> usize {
+        if self.chemistry() {
+            model.network().neuron_count()
+        } else if self == Self::Elag {
+            model.network().synapse_count()
+        } else {
+            0
+        }
+    }
+
     fn centered(self) -> bool {
         matches!(
             self,
             Self::D
                 | Self::E
+                | Self::Efine
+                | Self::Erate
+                | Self::Elag
                 | Self::Epos
                 | Self::Esym
                 | Self::Ecount
@@ -75,7 +102,9 @@ pub struct Branch {
     next: u64,
     contacts: BTreeMap<SynapseId, Contact>,
     voltage: Vec<Option<VoltageMean>>,
-    release: Vec<DecayingTrace>,
+    // Per-cell release (F, Fflat, G) or per-contact input (Elag only).
+    // Elag has fixed topology and iterates in the network's stable ID order.
+    traces: Vec<DecayingTrace>,
 }
 
 #[derive(Default, Debug, PartialEq)]
@@ -146,10 +175,7 @@ impl Branch {
             next: model.next_start,
             contacts: BTreeMap::new(),
             voltage: vec![None; if arm.centered() { n } else { 0 }],
-            release: vec![
-                DecayingTrace::new(SimTime(model.next_start - 1));
-                if arm.chemistry() { n } else { 0 }
-            ],
+            traces: vec![DecayingTrace::new(SimTime(model.next_start - 1)); arm.trace_count(model)],
         })
     }
 
@@ -169,7 +195,7 @@ impl Branch {
                     None
                 }
             || self.voltage.len() != if arm.centered() { n } else { 0 }
-            || self.release.len() != if arm.chemistry() { n } else { 0 }
+            || self.traces.len() != arm.trace_count(m)
         {
             return Err("wrong branch, clock, learning policy or cell inventory".into());
         }
@@ -203,8 +229,11 @@ impl Branch {
         mut observe: impl FnMut(&ObservationEvent),
     ) -> Result<(Step, Measurement)> {
         self.check(m, self.arm)?;
+        if self.arm.fine() {
+            return self.fine_step(m, frame, observe);
+        }
         let mut arrivals = HashMap::<SynapseId, f32>::new();
-        let mut spikes = vec![0u32; self.release.len()];
+        let mut spikes = vec![0u32; self.traces.len()];
         let step = m.step_observed(frame, WINDOW_US, |event| {
             observe(event);
             match event {
@@ -230,16 +259,90 @@ impl Branch {
         if !self.arm.pairs() && step.weight_changes != 0 {
             return Err("native weight update despite disabled pair rule".into());
         }
-        let mut metrics = Measurement::default();
-        if !self.arm.centered() {
-            return Ok((step, metrics));
+        for &id in &step.pruned {
+            self.contacts.remove(&SynapseId(id));
         }
-        let time = SimTime(step.end_us);
+        let metrics = if self.arm.centered() {
+            self.publish(m, SimTime(step.end_us), &arrivals, &spikes)?
+        } else {
+            Measurement::default()
+        };
+        Ok((step, metrics))
+    }
+
+    /// Keep a single exposure, spike train and action opportunity per frame.
+    /// All arrivals through a boundary keep the amplitude sent at emission.
+    /// The new weights can affect only subsequent emissions.
+    fn fine_step(
+        &mut self,
+        m: &mut Model,
+        frame: &Frame,
+        observe: impl FnMut(&ObservationEvent),
+    ) -> Result<(Step, Measurement)> {
+        let mut metrics = Measurement::default();
+        let step = m.step_with_readout(frame, WINDOW_US, observe, |model| {
+            let start = model.next_start - 1;
+            let mut cursor = 0;
+            let mut arrivals = HashMap::new();
+            for index in 1..=PARTS {
+                let time = SimTime(start + index * INTERVAL);
+                model.simulation.run_until(time)?;
+                if self.arm == Arm::Cfine {
+                    continue;
+                }
+                // Read the new suffix only. The ordinary decoder and audit
+                // still consume the entire event log exactly once.
+                arrivals.clear();
+                let events = model.simulation.event_log();
+                for event in &events[cursor..] {
+                    if let ObservationEvent::SynapticArrival {
+                        synapse_id,
+                        amplitude,
+                        ..
+                    } = event
+                    {
+                        *arrivals.entry(*synapse_id).or_default() += amplitude.abs();
+                    }
+                }
+                cursor = events.len();
+                let part = self.publish(model, time, &arrivals, &[])?;
+                for (sum, n) in metrics.changed.iter_mut().zip(part.changed) {
+                    *sum += n;
+                }
+                metrics.movement += part.movement;
+                metrics.visual_signed += part.visual_signed;
+                metrics.visual_bounds += part.visual_bounds;
+                metrics.gate_mean += part.gate_mean;
+                metrics.evidence_abs_mean += part.evidence_abs_mean;
+            }
+            Ok(())
+        })?;
+        self.next = m.next_start;
+        if step.weight_changes != 0 || !step.formed.is_empty() || !step.pruned.is_empty() {
+            return Err("unplanned learning or structure in fine step".into());
+        }
+        metrics.gate_mean /= PARTS as f64;
+        metrics.evidence_abs_mean /= PARTS as f64;
+        Ok((step, metrics))
+    }
+
+    fn publish(
+        &mut self,
+        m: &mut Model,
+        time: SimTime,
+        arrivals: &HashMap<SynapseId, f32>,
+        spikes: &[u32],
+    ) -> Result<Measurement> {
+        let mut metrics = Measurement::default();
         let ceiling = weight_upper_bound(m.config());
-        let eta = 0.01_f32;
+        let (interval, eta) = if self.arm.fine() {
+            (INTERVAL, 0.001_f32)
+        } else {
+            (WINDOW_US, 0.01_f32)
+        };
         let sensors = m.sensor_config().channels() as u64;
         let rule = CenteredDynamics::new(
-            WINDOW_US as f32,
+            interval as f32,
             2_000_000.,
             (self.arm != Arm::D).then_some(200_000.),
             eta,
@@ -261,7 +364,7 @@ impl Branch {
             let residual = baseline.observe(&rule, voltage)?;
             let gate = if self.arm.chemistry() {
                 // Deliberately local, no spatial field. One native trace per cell.
-                let amount = self.release[j]
+                let amount = self.traces[j]
                     .add_impulse(time, 400_000., spikes[j] as f32 / 32.)
                     .map_err(|_| "invalid chemical time")?;
                 metrics.concentration_mean += f64::from(amount);
@@ -283,14 +386,12 @@ impl Branch {
         }
         metrics.gate_mean /= n as f64;
         metrics.concentration_mean /= n as f64;
-        for &id in &step.pruned {
-            self.contacts.remove(&SynapseId(id));
-        }
         let mut updates = Vec::new();
-        for edge in m
+        for (index, edge) in m
             .network()
             .synapses()
-            .filter(|s| s.is_enabled() && s.is_plastic())
+            .enumerate()
+            .filter(|(_, s)| s.is_enabled() && s.is_plastic())
         {
             let polarity = m
                 .network()
@@ -301,8 +402,18 @@ impl Branch {
             if self.arm == Arm::Epos && inhibitory {
                 continue;
             }
-            let amount = arrivals.get(&edge.id()).copied().unwrap_or_default();
-            let input = amount / (1. + amount);
+            let mut amount = arrivals.get(&edge.id()).copied().unwrap_or_default();
+            if self.arm == Arm::Erate {
+                amount *= PARTS as f32;
+            }
+            let mut input = amount / (1. + amount);
+            if self.arm == Arm::Elag {
+                let gain = -(-(INTERVAL as f32) / INPUT_TAU).exp_m1();
+                input = self.traces[index]
+                    .add_impulse(time, INPUT_TAU, gain * input)
+                    .map_err(|_| "invalid input trace time")?
+                    .clamp(0., 1.);
+            }
             let (residual, gate) = post[edge.post().0 as usize];
             let state = self
                 .contacts
@@ -348,7 +459,7 @@ impl Branch {
         if !updates.is_empty() {
             m.simulation.set_synapse_weights(&updates)?;
         }
-        Ok((step, metrics))
+        Ok(metrics)
     }
 }
 
@@ -411,7 +522,7 @@ mod tests {
         let (other, r) = flat.step(&mut b, &initial, |_| {})?;
         assert_eq!(first, other);
         assert!(l.concentration_mean > 0.);
-        assert_eq!(local.release, flat.release);
+        assert_eq!(local.traces, flat.traces);
         assert_eq!(r.gate_mean, f64::from(0.65_f32));
         assert!(a.same_replay_state(&b));
         let (_, v) = flat.step(&mut b, &image(20)?, |_| {})?;
@@ -458,6 +569,61 @@ mod tests {
                 .any(|(id, _)| m.network().synapse(*id).unwrap().weight().get() > 0.);
             assert_eq!(restored, arm == Arm::Ecount, "{arm:?}");
             assert_eq!(transmitted > 0, arm == Arm::Ecount, "{arm:?}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn ten_deadlines_preserve_all_events_and_the_native_frame_state() -> Result<()> {
+        let mut coarse = build()?;
+        let mut fine = coarse.diagnostic_fork()?;
+        let mut fixed = Branch::start(&mut coarse, Arm::C)?;
+        let mut sampled = Branch::start(&mut fine, Arm::Cfine)?;
+        for b in [240, 0, 40, 190, 60, 200] {
+            let frame = image(b)?;
+            let (mut a, mut b) = (Vec::new(), Vec::new());
+            let left = fixed.step(&mut coarse, &frame, |e| a.push(e.clone()))?;
+            let right = sampled.step(&mut fine, &frame, |e| b.push(e.clone()))?;
+            assert_eq!(a, b);
+            assert_eq!(left, right);
+            assert!(coarse.same_replay_state(&fine));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn fine_learning_keeps_both_clocks_and_carries_input_history() -> Result<()> {
+        let original = build()?;
+        for arm in [Arm::Efine, Arm::Erate, Arm::Elag] {
+            let mut m = original.diagnostic_fork()?;
+            let mut branch = Branch::start(&mut m, arm)?;
+            let frame = image(220)?;
+            let (step, metrics) = branch.step(&mut m, &frame, |_| {})?;
+            assert_eq!(step.end_us, WINDOW_US);
+            assert_eq!(metrics.gate_mean, 1.);
+            assert_eq!(step.weight_changes, 0);
+            assert!(metrics.movement > 0.);
+            let mut copy = m.diagnostic_fork()?;
+            let saved = postcard::to_stdvec(&branch)?;
+            let mut resumed: Branch = postcard::from_bytes(&saved)?;
+            assert_eq!(branch, resumed);
+            for b in [0, 180, 95] {
+                let frame = image(b)?;
+                assert_eq!(
+                    branch.step(&mut m, &frame, |_| {})?,
+                    resumed.step(&mut copy, &frame, |_| {})?
+                );
+                assert!(m.same_replay_state(&copy));
+                assert_eq!(branch, resumed);
+            }
+            if arm == Arm::Elag {
+                assert!(branch.traces.iter().any(|trace| trace.value() > 0.));
+                for (trace, synapse) in branch.traces.iter().zip(m.network().synapses()) {
+                    if synapse.is_enabled() && synapse.is_plastic() {
+                        assert_eq!(trace.updated_at(), SimTime(4 * WINDOW_US));
+                    }
+                }
+            }
         }
         Ok(())
     }

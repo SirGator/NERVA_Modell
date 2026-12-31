@@ -31,7 +31,15 @@ from sensory_model.build import RESEARCH, REVISION
 from . import journal
 from . import line_information as info
 from . import rate_information as rate
-from .intrinsic_line import START, STEPS, SYMMETRIC, final_path, sealed_input
+from .intrinsic_line import (
+    FINE,
+    RESOLUTION,
+    START,
+    STEPS,
+    SYMMETRIC,
+    final_path,
+    sealed_input,
+)
 
 BIN = RESEARCH / "target/intrinsic-information/release/examples"
 WRITER = "2b5264e670ad6496bb074e954208c9d256ff0e41"
@@ -40,6 +48,14 @@ LAYERS = {"visual": 256, "core": 256, "motor": 105}
 ARMS = ("A", "B", "C", "D", "E", "F", "G", "H", "Cplain", "Epos", "intact")
 CHEMISTRY = ("intact", "C", "E", "F", "Fflat")
 CONTRASTS = (
+    ("Efine", "E"),
+    ("Efine", "C"),
+    ("Elag", "Efine"),
+    ("Elag", "E"),
+    ("Elag", "C"),
+    ("Erate", "Efine"),
+    ("Erate", "E"),
+    ("Erate", "C"),
     ("F", "Fflat"),
     ("Fflat", "E"),
     ("A", "C"),
@@ -261,7 +277,10 @@ def verify_models(directory, source, child, offset):
         or manifest["journal"] != child["journal_sha256"]
         or (
             set(hashes) != set(ARMS)
-            and (offset != 1000 or set(hashes) not in (set(SYMMETRIC), set(CHEMISTRY)))
+            and (
+                offset != 1000
+                or set(hashes) not in (set(SYMMETRIC), set(CHEMISTRY), set(RESOLUTION))
+            )
         )
     ):
         raise ValueError("unmatched pilot summary")
@@ -370,7 +389,9 @@ def run(root, pilot, offset=14853, workers=2, last_segment=None):
             native = override | {"sha256": manifest["hashes"][arm]}
             return observe(directory / arm, child | {"native": native}, images, history, panel)
 
-        arms = [arm for arm in (*ARMS, "Esym", "Fflat") if arm in manifest["hashes"]]
+        arms = [
+            arm for arm in (*ARMS, "Esym", "Fflat", "Cfine", *FINE) if arm in manifest["hashes"]
+        ]
         with ThreadPoolExecutor(max_workers=workers) as pool:
             outcomes = dict(zip(arms, pool.map(one, arms), strict=True))
         panel["groups"] = outcomes[arms[0]][3]

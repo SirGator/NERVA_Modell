@@ -28,7 +28,9 @@ from .rate_comparison import (
 BINARY = Path("target/intrinsic-line/release/examples/intrinsic_line")
 ARMS = ("intact", *"ABCDEFGH", "Cplain", "Epos")
 SYMMETRIC = ("intact", "C", "E", "Esym")
-CENTERED = ("D", "E", "F", "G", "Epos", "Esym", "Ecount", "EsymCount", "Fflat")
+FINE = ("Efine", "Erate", "Elag")
+RESOLUTION = ("intact", "A", "C", "E", "Cfine", *FINE)
+CENTERED = ("D", "E", "F", "G", "Epos", "Esym", "Ecount", "EsymCount", "Fflat", *FINE)
 LOCAL = ("updates_e", "updates_i", "movement", "gate", "concentration", "abs_e")
 STEPS = 12_000
 HOUR = START + 6 * STEPS
@@ -95,7 +97,8 @@ def verify_block(arms, initial):
             (fixed and (result["formed"] or result["removed"]))
             or (arm not in ("intact", "A", "B") and result["changes"])
             or (
-                arm in ("C", "Cplain") and result["structure"]["weights"] != initial[arm]["weights"]
+                arm in ("C", "Cplain", "Cfine")
+                and result["structure"]["weights"] != initial[arm]["weights"]
             )
             or (arm not in CENTERED and result["movement"])
             or (arm == "Epos" and result["updates_i"])
