@@ -16,7 +16,9 @@ Kameraeingang in keinem Zweig zuverlässig auslesen.
 [Bestandsaufnahme der vier Projekte](INTRINSIC_INVENTORY.md) ·
 [Versuchsplan und Zusatzhypothese](INTRINSIC_PLAN.md) ·
 [Kontaktblockaden und Rücktausch](INTRINSIC_LESIONS.md) ·
+[Biologische Vergleichsarbeiten und nächste Gegenproben](INTRINSIC_CONTEXT.md) ·
 [Unterbrechung der Referenz](FREE01_RECOVERY.md) ·
+[Abweichungen der beiden Debian-Verläufe](INTRINSIC_GUESTS.md) ·
 [Maschinenlesbare Messungen](intrinsic-results.json.gz)
 
 ## Erster Vergleich auf derselben Erfahrung

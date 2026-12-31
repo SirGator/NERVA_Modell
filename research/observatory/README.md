@@ -459,6 +459,13 @@ erneut aus dem Startwert und der verwendeten Sensorkodierung.
 
 ## Zeitplan und Fortschritt
 
+Die Entwicklungslinie `free01` wurde im siebten Abschnitt unterbrochen.
+Der [Wiederherstellungsbericht](FREE01_RECOVERY.md) unterscheidet den
+gemeinsam gespeicherten Stand von Gast und Modell bei 62.853 Fenstern,
+den rekonstruierten Modellstand bei 72.890 und die zwei gesonderten
+Debian-Fortsetzungen. Wie sich beide Umgebungen entwickeln, zeigt
+der [Vergleich der Aktionsfolgen](INTRINSIC_GUESTS.md).
+
 Der [Zeitplaner](longitudinal.py) benötigt für eine reine
 Planrechnung nur die Python-Standardbibliothek. Er öffnet keinen Gast
 und schreibt keine Dateien. Die Beispiele beginnen im Ordner

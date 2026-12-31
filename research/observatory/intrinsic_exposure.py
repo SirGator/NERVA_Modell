@@ -19,6 +19,7 @@ from . import intrinsic_information as pilot
 from . import journal
 from . import line_information as info
 from . import rate_information as rate
+from .intrinsic_line import HOUR, START, STEPS, WIDTH, final_path, sealed_input
 
 OUT = pilot.RESEARCH / "target/intrinsic-clamped"
 BIN = OUT / "release/examples/intrinsic_clamped"
@@ -74,12 +75,28 @@ def paths(offset):
         return OUT / "raw", OUT / "exposure.json.gz"
     if offset == LATER:
         return OUT / "raw-30", OUT / "exposure-30.json.gz"
+    if offset == HOUR:
+        return OUT / "raw-60", OUT / "exposure-60.json.gz"
     raise ValueError("unrecognized developmental time")
 
 
-def collect(root, workers, offset=OFFSET):
+def checkpoints(root, meta, offset, last_segment):
+    """Take the pending feedback from the actual endpoint of this replay."""
+    if offset == HOUR:
+        folder = root / "guarded/segment-0004"
+        child = meta[3]
+        for number in (5, 6, 7):
+            parent = child
+            folder, child = sealed_input(root, number, folder, parent, last_segment)
+        return parent, child
+    return meta[2:4] if offset == LATER else meta[:2]
+
+
+def collect(root, workers, offset=OFFSET, last_segment=None):
     started = datetime.now(UTC).isoformat()
     before = time.monotonic()
+    root = root.resolve()
+    last_segment = final_path(last_segment, offset, OUT)
     source = pilot.RESEARCH / "target/intrinsic-pilot"
     archive = source / "information"
     models = source / str(offset)
@@ -89,14 +106,23 @@ def collect(root, workers, offset=OFFSET):
     result, _ = paths(offset)
     result.mkdir(mode=0o700, exist_ok=True)
     with TemporaryDirectory(dir=OUT) as work:
-        samples, meta, history, images = rate.prepare(root.resolve(), Path(work), BIN)
-        parent, child = meta[2:4] if offset == LATER else meta[:2]
+        samples, meta, history, images = rate.prepare(root, Path(work), BIN)
+        parent, child = checkpoints(root, meta, offset, last_segment)
         manifest = pilot.verify_models(models, parent, child, offset)
-        if offset == LATER and (
-            manifest["parent_summary"] != journal.fingerprint(source / "26853/summary.json")
+        if offset in (LATER, HOUR) and (
+            manifest["parent_summary"]
+            != journal.fingerprint(source / str(offset - STEPS) / "summary.json")
             or reference.get("repeat_panel") is not True
         ):
-            raise ValueError("wrong parent or image exposure for 30 minutes")
+            raise ValueError("wrong parent or image exposure for the repeated panel")
+        if offset == HOUR:
+            with gzip.open(Path(__file__).with_name("intrinsic-exposure-30.json.gz")) as stream:
+                previous = json.load(stream)["source"]
+            if (
+                previous["binary"] != samples["binary"]
+                or previous["panel_sha256"] != reference["panel_sha256"]
+            ):
+                raise ValueError("changed camera probe or panel since 30 minutes")
         if (
             reference["offset"] != offset
             or any(panel[k] != v for k, v in samples.items() if k != "binary")
@@ -269,6 +295,16 @@ def later_controls(predictions):
     return contrasts
 
 
+def repeat_metadata(offset, predictions):
+    if offset == OFFSET:
+        return {}
+    return {
+        "repeat_panel": True,
+        "additional_model_seconds": (offset - START) * WIDTH // 1_000_000,
+        "later_controls": later_controls(predictions),
+    }
+
+
 def analyze(offset=OFFSET):
     raw, destination = paths(offset)
     manifest = load(raw / "manifest.json")
@@ -316,15 +352,7 @@ def analyze(offset=OFFSET):
         destination,
         {
             "offset": offset,
-            **(
-                {
-                    "repeat_panel": True,
-                    "additional_model_seconds": 1800,
-                    "later_controls": later_controls(predictions),
-                }
-                if offset == LATER
-                else {}
-            ),
+            **repeat_metadata(offset, predictions),
             "framework": pilot.REVISION,
             "models": reference["models"],
             "source": manifest,
@@ -340,10 +368,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("--workers", type=int, choices=range(1, 5), default=3)
-    parser.add_argument("--offset", type=int, choices=(OFFSET, LATER), default=OFFSET)
+    parser.add_argument("--offset", type=int, choices=(OFFSET, LATER, HOUR), default=OFFSET)
+    parser.add_argument("--last-segment", type=Path, help="published continuation of segment 6")
     parser.add_argument("--build", action="store_true")
     args = parser.parse_args()
     if args.build:
         build()
-    collect(args.root, args.workers, args.offset)
+    collect(args.root, args.workers, args.offset, args.last_segment)
     analyze(args.offset)
