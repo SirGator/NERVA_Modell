@@ -235,7 +235,7 @@ fn response(
     }))
 }
 
-fn window(
+pub(super) fn window(
     arms: &mut BTreeMap<String, Model>,
     settings: &Settings,
     input: &Input,

@@ -47,3 +47,30 @@ Ausgang der folgenden Gegenproben ist offen.
 
 Keine Übertragung von Testergebnissen in die Hauptlinie. Keiner
 der Eingriffe sendet Aktionen zurück an die VM.
+
+## Anschluss nach dem ersten Durchlauf
+
+Am vierten Stand steigt die mittlere Motoraktivität durch die
+früheren Motorgewichte von 2,02 auf 9,00 Impulse, obwohl deren
+Gesamtsumme kleiner ist. Die Blockade aller Kernverbindungen erhöht
+die Aktivität ebenfalls. In den bereits ausgewählten Fenstern prüfen
+wir ergänzend drei mögliche Erklärungen.
+
+* Erreichen die besonders aktiven Quellen vor allem schwach gewichtete
+  Motorwege? Den Mittelwert der 105 Gewichte mit ihrem Mittelwert
+  gewichtet nach Quellimpulsen vergleichen. Pro Empfänger dieselbe
+  Aktivitätsfolge für die beiden Gewichtssätze verwenden. Die Rechnung
+  bezieht sich auf Emissionen, ohne Entfernung und Zeitverzögerung.
+* Alle 105 Motorgewichte auf ihren gemeinsamen Mittelwert setzen.
+  Die Summe bleibt bis auf Rundung gleich. Die Empfangszellen und
+  die Rückwirkung der Motorneuronen auf den Kern bleiben erhalten.
+* Erregende und hemmende Verbindungen im Kern getrennt blockieren.
+  Beim Blockieren entfernt die vorhandene Diagnostik auch noch
+  unterwegs befindliche Impulse dieser Kontakte. Die zweite Hälfte
+  getrennt prüfen.
+
+Die drei Vergleiche sind explorativ. Das Ausschalten des
+Gewichtslernens bei weiterhin aktiver Strukturentwicklung hatte
+am ersten Stand 1.654 Abbauereignisse zur Folge. Es schaltet auch
+die laufende Nutzenmessung ab. Der direkte Regelvergleich erfolgt
+deshalb auf fester Struktur mit identischer Umschaltung.
