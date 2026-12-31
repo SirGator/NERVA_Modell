@@ -53,7 +53,9 @@ def build():
             )
 
 
-def measure(root, directory):
+def measure(root, directory, *, visual_controls=False):
+    target = TARGET / "profiles" if visual_controls else TARGET
+    target.mkdir(exist_ok=True, parents=True)
     root, directory = root.resolve(), directory.resolve()
     with TemporaryDirectory() as tmp:
         panel, meta, background, images = rate.prepare(root, Path(tmp), BINARY)
@@ -70,6 +72,7 @@ def measure(root, directory):
             "feedback": native["last_sent"],
             "blocked": native.get("last_blocked_motion"),
             "matched_peer": True,
+            "visual_controls": visual_controls,
             "freeze_background": True,
         }
 
@@ -82,7 +85,7 @@ def measure(root, directory):
                 subprocess.check_output([BINARY], input=journal.compact(request).encode())
             )
             rate.check_frozen(raw)
-            journal.store(TARGET / f"{recipient}.json.gz", raw)
+            journal.store(target / f"{recipient}.json.gz", raw)
             print("Measured", recipient, flush=True)
             return raw
 
@@ -100,7 +103,7 @@ def measure(root, directory):
             transfer_after_background=True,
             repeated_originals=True,
         )
-        journal.store(TARGET / "panel.json", panel)
+        journal.store(target / "panel.json", panel)
         return panel, observed
 
 

@@ -4,6 +4,7 @@ import subprocess
 from unittest import TestCase, skipUnless
 
 from . import intrinsic_peer as peer
+from . import intrinsic_profiles as profiles
 
 MODELS = peer.RESEARCH / "target/intrinsic-pilot"
 
@@ -19,6 +20,16 @@ class PeerTests(TestCase):
         a["between"]["contacts"][2] -= 1
         with self.assertRaisesRegex(ValueError, "overlapping"):
             peer.verify(data)
+
+    def test_visual_profiles_repeat_the_original_intervention(self):
+        data = peer.read(profiles.RESULT)
+        profiles.verify(data)
+        rows = data["rows"]["A"]
+        self.assertEqual(rows["global"]["nonzero"], 0)
+        self.assertGreater(rows["per_target"]["nonzero"], 0)
+        rows["rotated"]["counts"][0][0] += 1
+        with self.assertRaisesRegex(ValueError, "changed reference"):
+            profiles.verify(data)
 
     def test_activity_does_not_determine_scores(self):
         data = peer.read(peer.RESULT)
@@ -46,6 +57,7 @@ class PeerTests(TestCase):
         }
         for change, error in (
             ({"matched_peer": False}, "wrong sensory model"),
+            ({"matched_peer": False, "visual_controls": True}, "visual controls require"),
             ({"donor": request["checkpoint"]}, "mismatched source"),
             ({"donor": str(MODELS / "26853/B/model.nvm")}, "mismatched source"),
             ({"offset": 14853}, "mismatched source"),

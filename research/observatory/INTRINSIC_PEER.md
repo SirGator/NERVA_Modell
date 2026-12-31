@@ -87,3 +87,52 @@ mit paarweisen Entscheidungen und Spikezahlen. Für die vollständige
 Wiederholung werden die archivierten Eingaben und Pilotkopien benötigt.
 Der Build gegen NERVA `4f2a8de` und die Rohmessungen bleiben in
 `target/intrinsic-peer`.
+
+## Wie wichtig ist die Verteilung der Sehgewichte?
+
+Die Summe der Sehgewichte ist in B mit 165,69 kleiner als in A mit
+174,92. Trotzdem reaktivieren die B-Gewichte den Kern von A. In einer
+[zusätzlichen Messung](intrinsic_profiles.py) haben wir beim Tausch nur der
+Sehgewichte die Gesamtsumme des **Spenders** erhalten. Die native Prüfung
+erlaubt höchstens $10^{-6}$ relative Abweichung durch Rundung. Das
+Verfahren greift ausschließlich auf eingefrorenen Kopien ein.
+
+* **Je Ziel gemittelt** ersetzt alle Sehgewichte einer Zielzelle durch
+  ihren Mittelwert. Das erhält auch deren Eingangssumme.
+* **Global gemittelt** setzt alle 1.024 Sehgewichte auf einen Wert.
+* **Rückwärts zugeordnet** kehrt die nach Ziel-ID und danach Kontakt-ID
+  sortierte Liste aller 1.024 Gewichte um. Die Einzelwerte bleiben
+  erhalten. Das ist eine deterministische Permutation. Ihre Wirkung lässt
+  sich nicht auf alle zufälligen Umverdrahtungen verallgemeinern.
+
+| Empfänger | Sehgewichte der Gegenkopie | Kernimpulse | Mindestens einmal aktive Kernzellen /256 | Neu /48 | Fest /48 |
+|---|---|---:|---:|---:|---:|
+| A | unverändert übernommen | 7.227 | 161 | 35 | 26 |
+| A | je Ziel rotiert | 7.138 | 163 | 32 | 22 |
+| A | je Ziel gemittelt | 6.556 | 151 | 32 | 24 |
+| A | global gemittelt | 0 | 0 | 24 | 24 |
+| A | rückwärts zugeordnet | 6.061 | 107 | 34 | 25 |
+| B | unverändert übernommen | 3.539 | 221 | 23 | 24 |
+| B | je Ziel rotiert | 3.816 | 226 | 25 | 24 |
+| B | je Ziel gemittelt | 3.126 | 215 | 24 | 24 |
+| B | global gemittelt | 2.993 | 215 | 24 | 24 |
+| B | rückwärts zugeordnet | 3.335 | 216 | 23 | 24 |
+
+**In A genügt eine ungleiche Verteilung über die Zielzellen für eine
+deutliche Reaktion.** Die Originalzuordnung jedes Gewichts zu einer
+bestimmten Quelle ist dafür entbehrlich. Der Vorsprung der ursprünglichen
+Sehgewichte von B gegenüber dem Mittel je Ziel von drei Treffern ist
+unsicher (Tauschwert 0,549). Gegenüber dem globalen Mittel beträgt der
+Abstand elf Treffer (0,00342). Umgekehrt bleibt B auch mit gleichmäßig
+verteilten A-Gewichten aktiv. Die Aussage hängt vom Empfängerzustand
+einschließlich seiner Rückkopplung ab. Der direkte Effekt der kurzfristigen
+Freisetzung und die genauen Schwellenabstände bleiben zu untersuchen.
+
+Die [kompakten Daten](intrinsic-profiles.json.gz) enthalten die paarweisen
+Vorhersagen und Impulssummen. Vier bereits gemessene Bedingungen werden
+an beiden Empfängern erneut geprüft.
+
+```sh
+python3 -B -m observatory.intrinsic_profiles
+python3 -B -m observatory.intrinsic_profiles --build --collect ../../.nerva-runs/free01 target/intrinsic-pilot
+```

@@ -22,6 +22,8 @@ struct Panel {
     freeze_background: bool,
     #[serde(default)]
     matched_peer: bool,
+    #[serde(default)]
+    visual_controls: bool,
 }
 
 fn key(name: &str) -> Result<Key> {
@@ -99,10 +101,53 @@ fn matched_peer(m: &Model, donor: &Model) -> bool {
         })
 }
 
+// Within a target, IDs are sorted. Across targets, order by target neuron ID.
+// These are acute controls on a frozen copy, never a normalization during learning.
+fn redistribute(weights: &mut [f32], lengths: &[usize], arm: &str) -> Result<()> {
+    fn total(w: &[f32]) -> f64 {
+        w.iter().map(|&x| f64::from(x)).sum()
+    }
+    let before = total(weights);
+    if lengths.contains(&0) || lengths.iter().sum::<usize>() != weights.len() {
+        return Err("invalid visual grouping".into());
+    }
+    match arm {
+        "per_target" | "rotated" => {
+            let mut cursor = 0;
+            for &n in lengths {
+                let w = &mut weights[cursor..cursor + n];
+                let sum = total(w);
+                if arm == "per_target" {
+                    w.fill((sum / n as f64) as f32);
+                } else {
+                    w.rotate_left(1);
+                }
+                if (total(w) - sum).abs() > 1e-6 * sum {
+                    return Err("changed target budget".into());
+                }
+                cursor += n;
+            }
+        }
+        "global" if !weights.is_empty() => {
+            let mean = before / weights.len() as f64;
+            weights.fill(mean as f32);
+        }
+        "reverse" => weights.reverse(),
+        _ => {}
+    }
+    if (total(weights) - before).abs() > 1e-6 * before {
+        return Err("changed donor budget".into());
+    }
+    Ok(())
+}
+
 // Transfer weights only, with the original identity as well as both endpoints.
 // Newly formed or removed edges do not participate. Traces belong to the recipient.
 fn transplant(m: &mut Model, donor: &Model, arm: &str) -> Result<([usize; 4], usize)> {
-    let visual = matches!(arm, "visual" | "both" | "rotated");
+    let visual = matches!(
+        arm,
+        "visual" | "both" | "rotated" | "per_target" | "global" | "reverse"
+    );
     let core = matches!(arm, "core" | "both" | "within" | "between");
     let layout = m.initial_hemispheres().ok_or("missing parts")?;
     let members = layout.members(m.processing_ids(), m.config().seed)?;
@@ -148,10 +193,15 @@ fn transplant(m: &mut Model, donor: &Model, arm: &str) -> Result<([usize; 4], us
     let mut reassigned = 0;
     for contacts in edits.values_mut() {
         contacts.sort_unstable_by_key(|e| e.0);
-        let mut donor_weights: Vec<_> = contacts.iter().map(|e| e.1).collect();
-        if arm == "rotated" {
-            donor_weights.rotate_left(1);
-        }
+    }
+    let mut weights: Vec<f32> = edits.values().flatten().map(|e| e.1).collect();
+    let lengths: Vec<_> = edits.values().map(Vec::len).collect();
+    redistribute(&mut weights, &lengths, arm)?;
+    let mut remaining = weights.as_slice();
+    for contacts in edits.values() {
+        let (donor_weights, rest) = remaining.split_at(contacts.len());
+        remaining = rest;
+        let donor_weights = donor_weights.iter().copied();
         for (&(id, old, current, group), weight) in contacts.iter().zip(donor_weights) {
             reassigned += usize::from(weight != old);
             if weight != current {
@@ -215,6 +265,9 @@ fn main() -> Result<()> {
     let plan: Panel = serde_json::from_reader(io::stdin().lock())?;
     if plan.background.len() != 2 * plan.images.len() || plan.images.is_empty() {
         return Err("each probe needs two background inputs".into());
+    }
+    if plan.visual_controls && !plan.matched_peer {
+        return Err("visual controls require a matched peer".into());
     }
     if plan.matched_peer && (!plan.freeze_background || plan.donor.is_none()) {
         return Err("matched peer requires a donor and frozen background".into());
@@ -292,9 +345,22 @@ fn main() -> Result<()> {
         for cue in [image.clone(), exchanged(&image)?] {
             let mut reference: [Option<Arrivals>; 5] = Default::default();
             let mut answers = json!({});
-            for condition in [
-                "active", "off", "visual", "core", "both", "rotated", "within", "between",
-            ] {
+            let conditions: &[&str] = if plan.visual_controls {
+                &[
+                    "active",
+                    "off",
+                    "visual",
+                    "rotated",
+                    "per_target",
+                    "global",
+                    "reverse",
+                ]
+            } else {
+                &[
+                    "active", "off", "visual", "core", "both", "rotated", "within", "between",
+                ]
+            };
+            for &condition in conditions {
                 let transfer = !matches!(condition, "active" | "off");
                 if transfer && donor.is_none() {
                     continue;
@@ -339,6 +405,23 @@ fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn redistribution_keeps_the_declared_budget() -> Result<()> {
+        for (arm, expected) in [
+            ("visual", [0., 1., 2., 2.]),
+            ("rotated", [1., 0., 2., 2.]),
+            ("reverse", [2., 2., 1., 0.]),
+            ("per_target", [0.5, 0.5, 2., 2.]),
+            ("global", [1.25; 4]),
+        ] {
+            let mut w = [0., 1., 2., 2.];
+            redistribute(&mut w, &[2, 2], arm)?;
+            assert_eq!(w, expected);
+        }
+        assert!(redistribute(&mut [1., 2.], &[1, 0, 1], "per_target").is_err());
+        Ok(())
+    }
+
     #[test]
     fn halves_swap_in_place_per_row() -> Result<()> {
         let f = Frame::new(16, 2, (0..96).collect())?;
