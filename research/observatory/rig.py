@@ -13,6 +13,7 @@ from pilot_qmp import request, session
 
 
 DESKTOP_QMP_TIMEOUT = 1800
+ABS_HANDLER_MISSING = "Input handler not found for event type abs"
 
 def snapshot(stream, save=False, name="desktop"):
     if not name.isidentifier():
@@ -92,7 +93,25 @@ class Device:
         if absolute and not (0 <= x <= 32767 and 0 <= y <= 32767):
             raise ValueError("absolute coordinates outside QEMU range")
         mode = "abs" if absolute else "rel"
-        self.send([dict(type=mode, data=dict(axis=k, value=v)) for k, v in (("x", x), ("y", y))])
+        events = [dict(type=mode, data=dict(axis=k, value=v)) for k, v in (("x", x), ("y", y))]
+        deadline = time.monotonic() + 1.0
+        for attempt in range(21):
+            try:
+                self.send(events)
+                break
+            except RuntimeError as error:
+                # Retry only a rejected tablet position. A timeout or disconnect
+                # gives no assurance that QEMU did not already apply the input.
+                reply = error.args[0] if error.args else None
+                if (not absolute or not isinstance(reply, dict)
+                        or reply.get("desc") != ABS_HANDLER_MISSING or attempt == 20):
+                    raise
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise
+                time.sleep(min(0.05, remaining))
+                if time.monotonic() > deadline:
+                    raise
         self.log(dict(t=now(), origin=origin, type=mode, values=[x, y]))
 
     def button(self, code, down, origin):
