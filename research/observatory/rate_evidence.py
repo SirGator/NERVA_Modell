@@ -8,6 +8,7 @@ from pathlib import Path
 from sensory_model.build import REVISION
 
 from . import journal
+from .attenuation_replay import PREFIX
 from .line_evidence import ARCHIVE as BASE
 from .line_evidence import check, verify_score
 from .line_history import read
@@ -154,6 +155,23 @@ def verify_pruning(data, stages):
         == sum(p["removed"] for p in stages[3]["phases"]),
         "wrong number of actual removals",
     )
+    for age, prefix, part in zip(
+        (START, *FINAL, 38853), PREFIX, data["boundary_replay"], strict=True
+    ):
+        check(
+            part["offset"] == age and part["prefix"] == prefix and 0 <= part["windows"] <= 200,
+            "unmatched recorded direction limit",
+        )
+        check(
+            set(part["arms"]) == {"frozen", "cut_added", "cut_inhibitory", "cut_excitatory"}
+            and all(
+                set(c) == {"repeat", "other", "none"}
+                and min(c.values()) >= 0
+                and sum(c.values()) == part["windows"]
+                for c in part["arms"].values()
+            ),
+            "unbalanced direction counts",
+        )
     for d in contacts:
         for c in d["lookback_s"].values():
             check(
@@ -223,7 +241,7 @@ def assemble(folder):
         "information": [read(directory / f"{o}.json") for o in FINAL],
         "panel": read(directory / "panel.json"),
         "motor": read(Path("target/motor-growth/report.json")),
-        "pruning": read(Path("target/pruning-candidates/report.json")),
+        "pruning": read(Path("target/pruning-candidates/boundary.json")),
         "observed": read(Path("target/line-05.json.gz")),
     }
 

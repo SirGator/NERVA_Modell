@@ -13,6 +13,10 @@ from pathlib import Path
 from sensory_model.audit_visual_graph import expected
 
 from . import journal
+from .attenuation import ARCHIVE as CONTACT_STUDY
+from .attenuation import summarize as summarize_contact_study
+from .attenuation_replay import prefix
+from .live import DESKTOP_MOVES, physical_channels
 from .pair_turnover import WINDOW_US, Pairs, extract, read
 
 HORIZONS = (1, 10, 60, 300, 600)
@@ -203,7 +207,54 @@ def report(root):
     return result
 
 
+def boundary_replay(root, archive):
+    """Count repeats after a recorded direction limit on the existing frozen forks."""
+    results = []
+    for i, original in enumerate(read(CONTACT_STUDY)["ages"]):
+        raw = read(archive / f"age-{i + 1}.json.gz")
+        child = root / "guarded" / f"segment-{i + 2:04d}"
+        records = prefix(child, i)
+        rebuilt = summarize_contact_study(raw, original["setup"]["start"] // WINDOW_US)
+        if {k: v for k, v in rebuilt.items() if k != "binary"} != {
+            k: v for k, v in original.items() if k != "binary"
+        }:
+            raise ValueError("unmatched intervention archive")
+        counts = {
+            arm: Counter(repeat=0, other=0, none=0)
+            for arm in ("frozen", "cut_added", "cut_inhibitory", "cut_excitatory")
+        }
+        processed = 0
+        for row, response in zip(records, raw["rows"], strict=True):
+            original_output = physical_channels("desktop-peak", raw["layout"], response["intact"])
+            if response["intact"]["end"] != row["end"] or original_output != row["sent"]:
+                raise ValueError("unaligned direction replay")
+            feedback = row.get("blocked_feedback")
+            if feedback is None:
+                continue
+            if feedback not in DESKTOP_MOVES or feedback not in row["executed"]:
+                raise ValueError("unexpected physical limit")
+            processed += 1
+            for arm, c in counts.items():
+                selected = physical_channels("desktop-peak", raw["layout"], response[arm])
+                directions = set(selected) & DESKTOP_MOVES.keys()
+                c["repeat" if feedback in directions else "other" if directions else "none"] += 1
+        results.append(
+            {
+                "offset": (records[0]["start"] - 1) // WINDOW_US,
+                "windows": processed,
+                "prefix": raw["prefix"],
+                "arms": counts,
+            }
+        )
+    return results
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    print(json.dumps(report(parser.parse_args().root), indent=2))
+    parser.add_argument("--boundary-replay", type=Path)
+    args = parser.parse_args()
+    data = report(args.root)
+    if args.boundary_replay:
+        data["boundary_replay"] = boundary_replay(args.root, args.boundary_replay)
+    print(json.dumps(data, indent=2))
