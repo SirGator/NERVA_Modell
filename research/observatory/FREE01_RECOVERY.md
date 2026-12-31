@@ -71,3 +71,21 @@ python3 -B -m observatory.verify_open_prefix "$branch" "$work/verified" --window
 python3 -B -m observatory.seal_open_prefix "$branch" "$work/replayed" "$work/verified" "$work/carried"
 python3 -B -m unittest observatory.test_rig_pointer
 ```
+
+## Erste vollständig gesicherte Fortsetzungen
+
+Beide separaten Gäste haben jeweils weitere 12.000 Fenster ohne
+neuronalen Reset abgeschlossen. Die Zeit vom Anlegen der Aufzeichnung
+bis zur abgeschlossenen Sicherung umfasst auch das Speichern des Gasts.
+
+| Linie | Start → Ende | Modellzeit zusätzlich | Real einschließlich Sicherung | SHA-256 des Endmodells |
+|---|---:|---:|---:|---|
+| paired | 62.853 → 74.853 | 600 s | 2.226,91 s | `088b06a9bd3fc3ec8396ac0fcd3b5e7a474ca01f5ccd7861968335741e9bfddd` |
+| recovery | 72.890 → 84.890 | 600 s | 1.932,97 s | `c1672f00e56a43d405b453cf92c6e043f73804aaab1eda2d72bcc49f6be52407` |
+
+Die erste Kopie erreichte ihr Ziel und wurde regulär beendet. Die
+zweite begann die nächste Aufzeichnung. Der [Vergleich der Gäste](INTRINSIC_GUESTS.md)
+zeigt, wie schnell schon zwei Fortsetzungen bei gleichem Start in
+verschiedene Situationen gelangen. Die vor dem Abbruch gespeicherten
+Rohdaten, die ursprüngliche Gastplatte und die neue Modellübertragung
+bleiben getrennt.
