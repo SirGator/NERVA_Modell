@@ -225,10 +225,26 @@ def verify(data):
         len(panel["images"]) == 2 * HELD_OUT and len({d["binary"] for d in data["replays"]}) == 1,
         "wrong panel or executable",
     )
-    for off, run, info in zip(FINAL, data["replays"], data["information"], strict=True):
+    frozen = data["frozen_panel"]
+    check(
+        frozen["freeze_background"] is True
+        and {k: v for k, v in frozen.items() if k not in ("freeze_background", "binary")}
+        == {k: v for k, v in panel.items() if k != "binary"},
+        "frozen comparison uses different stimuli",
+    )
+    for off, run, info, fix in zip(
+        FINAL, data["replays"], data["information"], data["frozen_information"], strict=True
+    ):
         check(run["offset"] == off and run["from"] >= START, "wrong branch")
         before = verify_blocks(run, stages[FINAL.index(off) + 1], before, stages[0]["model_sha256"])
         verify_information(info, panel, run)
+        verify_information(fix, frozen, run)
+        check(
+            fix["freeze_background"] is True
+            and not any(fix["active_background_changes"].values())
+            and fix["background"]["active"] == fix["background"]["off"],
+            "frozen background diverged",
+        )
     verify_motor(data["motor"], stages)
     verify_pruning(data["pruning"], stages)
     return data["replays"][-1]["offset"]
@@ -236,10 +252,13 @@ def verify(data):
 
 def assemble(folder):
     directory = folder / "information"
+    frozen = folder / "information-frozen"
     return {
         "replays": [read(folder / str(o) / "summary.json") for o in FINAL],
         "information": [read(directory / f"{o}.json") for o in FINAL],
         "panel": read(directory / "panel.json"),
+        "frozen_panel": read(frozen / "panel.json"),
+        "frozen_information": [read(frozen / f"{o}.json") for o in FINAL],
         "motor": read(Path("target/motor-growth/report.json")),
         "pruning": read(Path("target/pruning-candidates/boundary.json")),
         "observed": read(Path("target/line-05.json.gz")),

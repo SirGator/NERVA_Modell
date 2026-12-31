@@ -13,6 +13,21 @@ from .live import MODIFIERS
 
 
 class RateInformationTests(TestCase):
+    def test_frozen_copies_must_be_identical_and_unmodified(self):
+        response = {"active": {"windows": [1]}, "off": {"windows": [1]}}
+        pair = {"history": [0, 0], "responses": [response, response]}
+        result = {"pairs": [pair] * 48}
+        r.check_frozen(result)
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            r.check_frozen({"pairs": [pair] * 47})
+        pair["history"][1] = 4
+        with self.assertRaisesRegex(ValueError, "changing"):
+            r.check_frozen(result)
+        pair["history"][1] = 0
+        response["off"]["windows"][0] = 2
+        with self.assertRaisesRegex(ValueError, "unequal"):
+            r.check_frozen(result)
+
     def test_exclude_both_orientations_of_prior_and_repeated_pairs(self):
         with TemporaryDirectory() as work:
             folder = Path(work)
@@ -52,7 +67,7 @@ class RateInformationTests(TestCase):
             model = {
                 "journal_sha256": "journal",
                 "framework_revision": "build",
-                "native": {"offset": 14853, "sha256": "expected"},
+                "native": {"offset": 14853},
             }
             source = {"native": {"sha256": "initial"}}
             hashes = {}
@@ -61,12 +76,13 @@ class RateInformationTests(TestCase):
                 path = folder / arm / "model.nvm"
                 path.write_bytes(arm.encode())
                 hashes[arm] = journal.fingerprint(path)
+            model["native"]["sha256"] = hashes["intact"]
             summary = {
                 "journal": "journal",
                 "framework": "build",
                 "source": "initial",
                 "from": 2853,
-                "expected": "expected",
+                "expected": hashes["intact"],
                 "offset": 14853,
                 "hashes": hashes,
             }
@@ -76,6 +92,10 @@ class RateInformationTests(TestCase):
                 r.verify_models(folder, model, source, 26853)
             (folder / "sham" / "model.nvm").write_bytes(b"edited")
             with self.assertRaisesRegex(ValueError, "changed"):
+                r.verify_models(folder, model, source, 14853)
+            hashes["intact"] = hashes["corrected"]
+            (folder / "summary.json").write_text(json.dumps(summary))
+            with self.assertRaisesRegex(ValueError, "unmatched"):
                 r.verify_models(folder, model, source, 14853)
 
     def test_inverted_representation_is_decodable_but_does_not_transfer(self):

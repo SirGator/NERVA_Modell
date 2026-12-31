@@ -18,6 +18,8 @@ struct Panel {
     blocked: Option<String>,
     background: Vec<PathBuf>,
     images: Vec<PathBuf>,
+    #[serde(default)]
+    freeze_background: bool,
 }
 
 fn key(name: &str) -> Result<Key> {
@@ -144,6 +146,9 @@ fn record(m: &mut Model, frame: &Frame, expected: &mut Option<Arrivals>) -> Resu
             visual[spike.neuron_id.0 as usize] += 1;
         }
     })?;
+    if !m.plasticity().homeostasis && step.homeostasis_changes != 0 {
+        return Err("homeostasis during a frozen observation".into());
+    }
     if let Some(other) = expected {
         if arrivals != *other {
             return Err("different external visual events across conditions".into());
@@ -179,6 +184,9 @@ fn main() -> Result<()> {
         })
     {
         return Err("mismatched source or donor".into());
+    }
+    if plan.freeze_background {
+        active.freeze()?;
     }
     let mut fixed = active.diagnostic_fork()?;
     fixed.set_plasticity(PlasticitySettings {
@@ -216,6 +224,11 @@ fn main() -> Result<()> {
                 }
                 let r = record(m, &frame, &mut reference)?;
                 counts[k] = r["changes"].as_u64().unwrap() as usize;
+                if plan.freeze_background
+                    && (counts[k] != 0 || r["formed"] != 0 || r["removed"] != 0)
+                {
+                    return Err("plasticity during a frozen background".into());
+                }
             }
             if counts[1] != 0 {
                 return Err("disabled weight learning changed weights".into());
@@ -282,6 +295,16 @@ mod tests {
         assert_eq!(&g.rgb()[48..72], &f.rgb()[72..96]);
         assert_eq!(f, exchanged(&g)?);
         assert!(exchanged(&Frame::new(15, 1, vec![0; 45])?).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn background_freeze_requires_explicit_request() -> Result<()> {
+        let mut plan =
+            json!({"checkpoint":"m","offset":0,"feedback":[],"background":[],"images":[]});
+        assert!(!serde_json::from_value::<Panel>(plan.clone())?.freeze_background);
+        plan["freeze_background"] = json!(true);
+        assert!(serde_json::from_value::<Panel>(plan)?.freeze_background);
         Ok(())
     }
 }

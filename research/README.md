@@ -1,5 +1,6 @@
 # Research-Harness
 
+[Langzeitvergleich mit Ratenkorrektur, Abbau und Motorzubau](observatory/RATE_COMPARISON.md) ·
 [Warum wird NERVA bei weiterem Lernen stiller?](observatory/ATTENUATION.md) ·
 [Wiederkehrende Synapsen, Bildinformation und Verhalten auf derselben Entwicklungslinie](observatory/LINE_RESEARCH.md) ·
 [Freie Debian-Beobachtung, Dunkelphasen und Kontaktabbau](observatory/OPEN_LINE.md)

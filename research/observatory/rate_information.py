@@ -11,11 +11,17 @@ Primary contrast: corrected versus sham core-pattern accuracy at lag zero,
 separately with learning on/off on the common 96-image background. The probes
 themselves are frozen. Both members of every pair stay together. The paired
 label-swap tail is descriptive for a single developmental history.
+
+With --frozen-background both copies run without weight updates, development
+or homeostasis throughout the 96 background frames. Active and off are then
+identical duplicates, retained solely as a consistency check. Spiking, queued
+events and visual exposure still evolve throughout that observation period.
 """
 
 import argparse
 import gzip
 import json
+import subprocess
 from hashlib import sha256
 from itertools import islice
 from pathlib import Path
@@ -66,7 +72,7 @@ def holdout(folder, rows, seen):
     return inputs.select(candidates(), set())
 
 
-def prepare(root, tmp):
+def prepare(root, tmp, binary=BINARY):
     with gzip.open(Path(__file__).with_name("line-results.json.gz")) as stream:
         base = json.load(stream)["information"]["panel"]
     folders = [root / "guarded" / f"segment-{i:04d}" for i in range(1, 5)]
@@ -134,7 +140,7 @@ def prepare(root, tmp):
         "images": samples,
         "groups": base["groups"],
         "framework": base["framework"],
-        "binary": journal.fingerprint(BINARY),
+        "binary": journal.fingerprint(binary),
         "source": base["source"],
         "journals": [m["journal_sha256"] for m in meta[-4:]],
         "calibration_segment": 2,
@@ -153,6 +159,7 @@ def verify_models(directory, checkpoint, source, offset):
         or manifest["source"] != source["native"]["sha256"]
         or manifest["journal"] != checkpoint["journal_sha256"]
         or manifest["expected"] != checkpoint["native"]["sha256"]
+        or manifest["hashes"]["intact"] != manifest["expected"]
         or manifest["from"] != inputs.OFFSETS[OFFSETS.index(offset)]
     ):
         raise ValueError("unmatched replay endpoint")
@@ -253,13 +260,49 @@ def comparison(raws, panel, offset):
     }
 
 
-def run(root, comparison_dir, offsets):
-    root, comparison_dir = root.resolve(), comparison_dir.resolve()
+def check_frozen(result):
+    if len(result["pairs"]) != 2 * SIZE:
+        raise ValueError("incomplete frozen panel")
+    for pair in result["pairs"]:
+        if (
+            pair["history"] != [0, 0]
+            or len(pair["responses"]) != 2
+            or any(r["active"] != r["off"] for r in pair["responses"])
+        ):
+            raise ValueError("unequal or changing frozen copies")
+
+
+def frozen_probe(folder, checkpoint, images, background, binary):
+    native = checkpoint["native"]
+    plan = {
+        "checkpoint": str(folder / "model.nvm"),
+        "offset": native["offset"],
+        "feedback": native["last_sent"],
+        "blocked": native.get("last_blocked_motion"),
+        "background": background,
+        "images": images,
+        "freeze_background": True,
+    }
+    result = json.loads(subprocess.check_output([binary], input=journal.compact(plan).encode()))
+    if (
+        result["framework"] != checkpoint["framework_revision"]
+        or journal.fingerprint(folder / "model.nvm") != native["sha256"]
+    ):
+        raise ValueError("unmatched engine or checkpoint")
+    check_frozen(result)
+    return result
+
+
+def run(root, comparison_dir, offsets, *, binary=BINARY, frozen_background=False):
+    root, comparison_dir, binary = root.resolve(), comparison_dir.resolve(), binary.resolve()
     if comparison_dir.is_relative_to(root):
         raise ValueError("keep replay results separate from the archive")
-    output = comparison_dir / "information"
+    output = comparison_dir / ("information-frozen" if frozen_background else "information")
+    probe = frozen_probe if frozen_background else inputs.simulate
     with TemporaryDirectory() as work:
-        panel, meta, background, images = prepare(root, Path(work))
+        panel, meta, background, images = prepare(root, Path(work), binary)
+        if frozen_background:
+            panel["freeze_background"] = True
         output.mkdir(mode=0o700, parents=True, exist_ok=True)
         manifest = output / "panel.json"
         if manifest.exists():
@@ -274,15 +317,17 @@ def run(root, comparison_dir, offsets):
             hashes = verify_models(directory, checkpoint, meta[0], offset)
             raw = {}
             for arm in ARMS:
-                if journal.fingerprint(BINARY) != panel["binary"]:
+                if journal.fingerprint(binary) != panel["binary"]:
                     raise ValueError("diagnostic binary changed")
                 # Each branch was driven by the same recorded physical history.
                 # Preserve the last actual feedback, not the offline proposal.
                 native = {**checkpoint["native"], "sha256": hashes[arm]}
-                raw[arm] = inputs.simulate(
-                    directory / arm, checkpoint | {"native": native}, images, background, BINARY
+                raw[arm] = probe(
+                    directory / arm, checkpoint | {"native": native}, images, background, binary
                 )
             result = comparison(raw, panel, offset)
+            if frozen_background:
+                result["freeze_background"] = True
             result.update(models=hashes, panel_sha256=journal.fingerprint(manifest))
             dest = output / f"{offset}.json"
             if dest.exists() and json.loads(dest.read_bytes()) != result:
@@ -304,5 +349,13 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("comparison_dir", type=Path)
     parser.add_argument("--offset", action="append", type=int, choices=OFFSETS)
+    parser.add_argument("--frozen-background", action="store_true")
+    parser.add_argument("--binary", type=Path, default=BINARY)
     args = parser.parse_args()
-    run(args.root, args.comparison_dir, args.offset or OFFSETS)
+    run(
+        args.root,
+        args.comparison_dir,
+        args.offset or OFFSETS,
+        binary=args.binary,
+        frozen_background=args.frozen_background,
+    )

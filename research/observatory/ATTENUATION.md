@@ -2,6 +2,7 @@
 
 **Debian-Linie `free01` · 31. Dezember 2026**
 
+[Längerer Vergleich und motorische Gegenproben](RATE_COMPARISON.md) ·
 [Verlauf und frühere Kontrollen](LINE_RESEARCH.md) ·
 [Versuchsplan](ATTENUATION_PLAN.md) · [Tabellen](attenuation.json.gz) ·
 [Nachprüfung](attenuation.py) · [Mathematik der Abbauregel](https://github.com/SirGator/NERVA_Math/blob/ae921f7/research/validation/SensoryPolarity.md)

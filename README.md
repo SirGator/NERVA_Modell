@@ -1,5 +1,6 @@
 # Modell- und Versuchscode
 
+[Langzeitvergleich mit Ratenkorrektur, Abbau und Motorzubau](research/observatory/RATE_COMPARISON.md) ·
 [Warum wird NERVA bei weiterem Lernen stiller?](research/observatory/ATTENUATION.md) ·
 [Wiederkehrende Synapsen, Bildinformation und Verhalten auf derselben Entwicklungslinie](research/observatory/LINE_RESEARCH.md) ·
 [Freie Debian-Beobachtung, Dunkelphasen und Kontaktabbau](research/observatory/OPEN_LINE.md)
