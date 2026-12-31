@@ -31,7 +31,7 @@ Amplitudenbits. Je Arm gab es 48 Bildpaare mit je drei Endbildern
 sich alle drei Messreihen in jeweils **144 von 144** Vergleichen.
 Nach Angleichung unterschieden sie sich in **0 von 144** Vergleichen.
 
-## Treffer auf zurückgehaltenen Bildern
+## Nach zehn Minuten auf zurückgehaltenen Bildern
 
 Die ersten drei Spalten prüfen Wiederholung gegen Wechsel im zweiten Bild.
 Bei gleichem Endbild wurden beide möglichen Vorgänger präsentiert.
@@ -67,18 +67,57 @@ Die Ergebnisse trennen deren Einzelbeiträge nicht. Alle Arme teilen eine
 Vorgeschichte, ähnliche Szenen bleiben möglich. Die kürzeren Zeitabschnitte
 0–5, 5–20 und 20–50 ms sind explorativ.
 
+## Nach 30 Minuten auf denselben Bildern
+
+**Der Vorsprung von H gegenüber C schrumpft von neun auf zwei Treffer.**
+Am Modellfenster 38.853 hatten alle Arme zusätzlich 1.800 Sekunden gelernt.
+Die Originalbilder aus Abschnitt 4 gehörten jetzt zur bisherigen Erfahrung.
+Die Trennung von Kalibrierung und Test der Auslese blieb erhalten. Diese
+Wiederholungsmessung prüft die Entwicklung am festen Bildsatz.
+
+| Arm | Original /96 | Zeitkontrolle /96 | Angeglichen /96 | Voriges Bild /48 |
+|---|---:|---:|---:|---:|
+| A | 50 | 50 | 49 | 24 |
+| B | 52 | 52 | 48 | 25 |
+| C | 50 | 48 | 45 | 27 |
+| D | 46 | 43 | 51 | 22 |
+| E | 46 | 49 | 52 | 23 |
+| F | 44 | 47 | 47 | 20 |
+| G | 55 | 49 | 45 | 23 |
+| H | 59 | 57 | 47 | 24 |
+| Cplain | 56 | 55 | 52 | 18 |
+| Epos | 50 | 46 | 43 | 26 |
+| Intakt | 54 | 53 | 50 | 25 |
+
+Der Abstand H gegen C blieb bei gleicher Verzögerung zunächst bei +9.
+Nach Kameraangleichung lag H mit 47/96 knapp unter dem Erwartungswert beim
+Raten. Der zweiseitige Tauschwert für H gegen C beträgt dann 0,791.
+Für die Änderung des Abstands um −7 über dieselben 24 Bildpaare beträgt er
+0,240. Der Rückgang von H allein von 57 auf 47 ergab 0,0397. Dieser
+Einzelvergleich ist explorativ, weil H erst durch seinen hohen Originalwert
+unter elf Armen auffiel. Ein spezifischer Vorteil von H bleibt unbelegt.
+
+Erneut gab es je Arm in beiden Vergleichsbedingungen 144/144 unterschiedliche
+Impulsfolgen und nach Angleichung 0/144. Auf Grau unterschieden sich die
+Kernmuster je nach Vorgänger bei A noch in 3/24 Bildpaaren, bei den übrigen
+Armen in 24/24. Die [separaten Messwerte](intrinsic-exposure-30.json.gz)
+enthalten auch die Zeitstempel. Die Datenerhebung mit vier parallelen
+Prozessen dauerte 105,157 Sekunden realer Zeit.
+
 ## Reproduktion
 
 Die [verdichteten Messwerte](intrinsic-exposure.json.gz) enthalten Modell- und
 Panelprüfsummen, Rohdatenprüfsummen und alle Armvergleiche. Der Test prüft
-die ursprünglichen Kennzahlen gegen [das Pilotarchiv](intrinsic-results.json.gz).
+die ursprünglichen Kennzahlen gegen [das Pilotarchiv](intrinsic-results.json.gz)
+und [die spätere Messung](intrinsic-duration.json.gz).
 Die vollständige Wiederholung benötigt die lokalen Checkpoints in
-`target/intrinsic-pilot/14853` und das versiegelte Bildarchiv.
+`target/intrinsic-pilot` und das versiegelte Bildarchiv.
 Aus dem Verzeichnis `research` ausführen.
 
 ```sh
 OPENBLAS_NUM_THREADS=1 python3 -B -m unittest observatory.test_intrinsic_exposure
 OPENBLAS_NUM_THREADS=1 python3 -B -m observatory.intrinsic_exposure ../../.nerva-runs/free01 --build
+OPENBLAS_NUM_THREADS=1 python3 -B -m observatory.intrinsic_exposure ../../.nerva-runs/free01 --offset 38853 --workers 4
 ```
 
 Die Messung verwendet NERVA `4f2a8de` und schreibt in `target/intrinsic-clamped`.

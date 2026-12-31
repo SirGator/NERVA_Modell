@@ -13,10 +13,46 @@ from . import intrinsic_exposure as x
 class ExposureTests(TestCase):
     def test_published_controls_and_original_model_identities(self):
         root = Path(__file__).parent
-        with gzip.open(root / "intrinsic-exposure.json.gz") as stream:
-            data = json.load(stream)
         with gzip.open(root / "intrinsic-results.json.gz") as stream:
             original = json.load(stream)["pilot"]["probe"]
+        with gzip.open(root / "intrinsic-duration.json.gz") as stream:
+            later = json.load(stream)[1]["probe"]
+        with gzip.open(root / "intrinsic-exposure.json.gz") as stream:
+            first = json.load(stream)
+        with gzip.open(root / "intrinsic-exposure-30.json.gz") as stream:
+            second = json.load(stream)
+        self.assertEqual(second["offset"], x.LATER)
+        self.assertIs(second["repeat_panel"], True)
+        self.assertEqual(second["additional_model_seconds"], 1800)
+        self.assertEqual(second["source"]["binary"], first["source"]["binary"])
+        self.assertEqual(second["source"]["panel_sha256"], first["source"]["panel_sha256"])
+        self.assertGreater(second["source"]["timing"]["collection_seconds"], 0)
+        for key in ("H_vs_C", "G_vs_H"):
+            contrasts = second["later_controls"][key]
+            self.assertEqual(contrasts["original"], later["gains"][key]["sequence"])
+            self.assertEqual(contrasts["clamped"], second["clamped_gains"][key]["repetition"])
+            self.assertEqual(
+                contrasts["clamped_vs_gap"]["delta"],
+                contrasts["clamped"]["delta"] - contrasts["gap"]["delta"],
+            )
+        self.verify_controls(first, original)
+        self.verify_controls(second, later)
+
+    def test_change_in_arm_contrast_respects_image_pairing(self):
+        baseline = {mode: {"repetition": [[1, 1]] * 24} for mode in x.MODES}
+        changed = {
+            **baseline,
+            "gap": {"repetition": [[2, 0]] * 24},
+            "clamped": {"repetition": [[0, 2]] * 24},
+        }
+        got = x.later_controls({"C": baseline, "G": baseline, "H": changed})["H_vs_C"]
+        self.assertEqual(got["gap"]["delta"], 48)
+        self.assertEqual(got["clamped"]["delta"], -48)
+        self.assertEqual(got["clamped_vs_gap"]["delta"], -96)
+        self.assertEqual(got["clamped_vs_gap"]["worse"], 24)
+
+    def verify_controls(self, data, original):
+        self.assertEqual(data["offset"], original["offset"])
         self.assertEqual(data["models"], original["models"])
         self.assertEqual(data["source"]["panel_sha256"], original["panel_sha256"])
         self.assertEqual(set(data["arms"]), set(x.pilot.ARMS))
@@ -58,6 +94,9 @@ class ExposureTests(TestCase):
             }
             pairs.append(pair)
         self.assertEqual(x.check(pairs, "clamped")["all_different"], [0, 0, 0])
+        self.assertNotEqual(x.paths(x.OFFSET), x.paths(x.LATER))
+        with self.assertRaisesRegex(ValueError, "second window"):
+            x.check(pairs, "clamped", x.LATER)
         for i in range(3):
             bits = pairs[0]["clamped"][i]["different"]
             bits[i] = True
