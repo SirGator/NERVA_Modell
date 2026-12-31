@@ -76,3 +76,30 @@ Anstieg, eventuell ein Rückgang. Die Wirkung auf die Funktionen ist offen.
 Mit dieser Regel wären null und die Obergrenze absorbierend. Sie wird
 ausschließlich auf unabhängigen Kopien getestet. Dieser nachträgliche
 Vergleich hat explorativen Charakter.
+
+## Zusatzversuch zur Regeneration
+
+Am Ende des vierten Abschnitts von `free01` sind zahlreiche Sehgewichte
+exakt null. Für diesen Zustand ergibt sich eine zweite mögliche Sperre.
+Die Regel E bildet ihren Eingang aus der übertragenen Amplitude. Ist der
+Betrag null, sind bei neu initialisierten Filtern und ohne frühere,
+noch laufende Impulse sowohl der Eingang als auch seine Abweichung
+dauerhaft null. Selbst bei starken Spannungsschwankungen der Zielzelle
+erwarten wir keinen Wiederanstieg.
+
+Wir verzweigen bei 38.853 und, als Wiederholung mit anderer Vorgeschichte
+derselben Linie, bei 50.853 Fenstern. Pro Start verwenden wir die folgenden
+1.000 Fenster. E und Esym werden zusätzlich mit der **Zahl** der
+Ankünfte je Fenster anstelle der Summe ihrer Beträge getestet. Die
+Sättigung `x = s/(1+s)` bleibt gleich. Die Reizfolge enthält weder
+Labels noch künstliche Belohnungen. Eine neue Messung beginnt ohne
+frühere Kovarianzspuren, alle schon vorhandenen Zellzustände bleiben
+erhalten. Weitere Vergleiche sind A, B, C und die unveränderte Referenz.
+
+Erwartung vor der Messung – Bei E mit Ereigniszählung können
+Nullgewichte zurückkehren. Bei Esym dürfte auch der Wechsel zum Zählen
+keine Rückkehr ermöglichen. Untersucht werden frühere Nullkontakte
+anhand ihrer ID, eingetroffene Impulse und erneute Übertragung mit
+positivem Betrag. Eine Zunahme allein zeigt weder wiederhergestellte
+Information noch nützliche Selektivität. Deshalb prüfen wir die
+Auslese auf dem bisherigen Panel gesondert.

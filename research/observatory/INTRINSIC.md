@@ -163,8 +163,17 @@ Haben zwei Zellen je zwei Kontakte mit Einheitsreiz und einen
 Schwellenabstand von 1,5, so bleiben sie bei gleich verteiltem Gewicht
 mit Eingang 1 und 1 stumm. Bei gleicher Summe und Eingängen 1,8 und
 0,2 überschreitet die erste Zelle ihre Schwelle. Diese Rechnung zeigt
-die Möglichkeit des Effekts. Im rekurrenten Netz sind die tatsächlichen
-Abstände und ankommenden Ströme noch zu messen.
+die Möglichkeit des Effekts.
+
+Im [ersten Testbild](INTRINSIC_THRESHOLD.md) überschritt der Eingang
+von Zelle 58 an Zelle 311 mit dem B-Profil nach 1.811 µs die Schwelle 1
+bei einer Summe von 1,080. Bei identischem Vorpotenzial ergaben das
+Mittel je Ziel 0,776 und das globale Mittel 0,156. Beim Mittel je Ziel
+feuerte zuerst Zelle 334 nach 2.609 µs. Dafür waren zwei Eingänge im
+Abstand von 493 µs nötig. Beim globalen Mittel blieb der Höchstwert in
+diesem Bild und seiner vertauschten Version unter 0,61. Das erklärt den
+Beginn der Entladungen in einem Bildpaar. Wie weit dieser Mechanismus
+die spätere Auslese bestimmt, ist offen.
 
 Die unveränderte Referenz hat jetzt 133 erregende und 650 hemmende
 Kernkontakte. In H sind es 1.631 und 390. Der auffällige Wert von
@@ -346,10 +355,10 @@ derselben Wirkung ist offen.
 
 ## Was wäre ein Fortschritt?
 
-1. Eine nächste Vergleichsreihe sollte die Verteilung der tatsächlich
-   ankommenden Ströme und den Abstand zur Schwelle pro Zielzelle
-   protokollieren. Die Prognose ist, dass diese Größen die Reaktivierung
-   beim Gewichtstausch besser vorhersagen als die Gesamtsumme. Gleich
+1. Den Schwellenvergleich vom ersten Bildpaar auf weitere Bilder und
+   unabhängige Initialisierungen ausweiten. Vorhersagen aus ankommenden
+   Strömen und Schwellenabstand mit Vorhersagen aus der Gesamtsumme
+   auf getrennten Reizen vergleichen. Gleich
    verteilte Sehgewichte in B lassen immer noch 2.993 Impulse zu.
    Der Empfängerzustand muss also mitgeprüft werden.
 2. Eine kausale Eingangsspur und die Abtrennung der passiven Eigenwirkung

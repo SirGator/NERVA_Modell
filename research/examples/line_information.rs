@@ -24,6 +24,9 @@ struct Panel {
     matched_peer: bool,
     #[serde(default)]
     visual_controls: bool,
+    // Optional zero-based pair index. Replay the entire preceding background
+    // but instrument only this pair on isolated frozen forks.
+    threshold_pair: Option<usize>,
 }
 
 fn key(name: &str) -> Result<Key> {
@@ -217,11 +220,61 @@ fn transplant(m: &mut Model, donor: &Model, arm: &str) -> Result<([usize; 4], us
 }
 
 type Arrivals = Vec<(u64, u64, u32)>;
-fn record(m: &mut Model, frame: &Frame, expected: &mut Option<Arrivals>) -> Result<Value> {
+fn record(
+    m: &mut Model,
+    frame: &Frame,
+    expected: &mut Option<Arrivals>,
+    audit: bool,
+) -> Result<Value> {
+    let mut inputs = Vec::new();
+    let mut integrated = Vec::new();
+    let mut spikes = Vec::new();
+    if audit {
+        m.set_dynamics_auditing(true);
+    }
     let mut visual = vec![0u32; 256];
     let mut arrivals = Vec::new();
     let start = m.next_observation_us();
     let step = m.step_observed(frame, WINDOW_US, |event| {
+        if audit {
+            match event {
+                ObservationEvent::SynapticArrival {
+                    time,
+                    synapse_id,
+                    source,
+                    target,
+                    amplitude,
+                } if (256..512).contains(&target.0) => {
+                    inputs.push((time.0, target.0, source.0, synapse_id.0, *amplitude));
+                }
+                ObservationEvent::NeuronIntegrated {
+                    time,
+                    target,
+                    potential_before,
+                    potential_after,
+                    threshold,
+                    refractory_until,
+                    summed_input,
+                    spiked,
+                    ..
+                } if (256..512).contains(&target.0) => {
+                    integrated.push((
+                        time.0,
+                        target.0,
+                        *potential_before,
+                        *summed_input,
+                        *threshold,
+                        refractory_until.0,
+                        *potential_after,
+                        *spiked,
+                    ));
+                }
+                ObservationEvent::SpikeEmitted(s) if (256..512).contains(&s.neuron_id.0) => {
+                    spikes.push((s.time.0, s.neuron_id.0));
+                }
+                _ => {}
+            }
+        }
         if let ObservationEvent::ExternalInput {
             time,
             target,
@@ -253,18 +306,39 @@ fn record(m: &mut Model, frame: &Frame, expected: &mut Option<Arrivals>) -> Resu
         .map(|k| step.motor_counts[k.channel() as usize])
         .collect();
     let proposed: Vec<_> = m.desktop_keys().iter().map(|k| k.qcode()).collect();
-    Ok(
-        json!({"visual":visual,"core":step.core_counts,"motor":motor,"keys":proposed,
+    let mut row = json!({"visual":visual,"core":step.core_counts,"motor":motor,"keys":proposed,
         "end":step.end_us,"pulses":step.sensory_spikes,"arrivals":expected.as_ref().unwrap().len(), "last_input_us":expected.as_ref().unwrap().iter().map(|(t,_,_)|t-start).max(),
         "changes":step.weight_changes,"formed":step.formed.len(),"removed":step.pruned.len(),
-        "copies":step.action_copy_arrivals}),
-    )
+        "copies":step.action_copy_arrivals});
+    if audit {
+        let edges: Vec<_> = m
+            .network()
+            .synapses()
+            .filter(|s| s.pre().0 < 256 && s.is_enabled() && (256..512).contains(&s.post().0))
+            .map(|s| {
+                (
+                    s.id().0,
+                    s.pre().0,
+                    s.post().0,
+                    s.delay_us(),
+                    s.weight().get(),
+                )
+            })
+            .collect();
+        row["audit"] = json!({"start":start,"integrated":integrated,"inputs":inputs,"spikes":spikes,"edges":edges});
+    }
+    Ok(row)
 }
 
 fn main() -> Result<()> {
     let plan: Panel = serde_json::from_reader(io::stdin().lock())?;
     if plan.background.len() != 2 * plan.images.len() || plan.images.is_empty() {
         return Err("each probe needs two background inputs".into());
+    }
+    if let Some(i) = plan.threshold_pair
+        && (!plan.visual_controls || i >= plan.images.len())
+    {
+        return Err("threshold audit requires a valid visual control pair".into());
     }
     if plan.visual_controls && !plan.matched_peer {
         return Err("visual controls require a matched peer".into());
@@ -327,7 +401,7 @@ fn main() -> Result<()> {
                 } else {
                     m.record_executed_keys(&[])?;
                 }
-                let r = record(m, &frame, &mut reference)?;
+                let r = record(m, &frame, &mut reference, false)?;
                 counts[k] = r["changes"].as_u64().unwrap() as usize;
                 if plan.freeze_background
                     && (counts[k] != 0 || r["formed"] != 0 || r["removed"] != 0)
@@ -340,12 +414,17 @@ fn main() -> Result<()> {
             }
             history.push(counts[0]);
         }
+        if plan.threshold_pair.is_some_and(|selected| selected != i) {
+            continue;
+        }
         let image = Frame::read_ppm(&plan.images[i])?;
         let mut responses = Vec::new();
         for cue in [image.clone(), exchanged(&image)?] {
             let mut reference: [Option<Arrivals>; 5] = Default::default();
             let mut answers = json!({});
-            let conditions: &[&str] = if plan.visual_controls {
+            let conditions: &[&str] = if plan.threshold_pair.is_some() {
+                &["visual", "per_target", "global"]
+            } else if plan.visual_controls {
                 &[
                     "active",
                     "off",
@@ -375,7 +454,8 @@ fn main() -> Result<()> {
                 let mut rows = Vec::new();
                 for (lag, events) in reference.iter_mut().enumerate() {
                     m.record_executed_keys(&[])?;
-                    let row = record(&mut m, if lag == 0 { &cue } else { &blank }, events)?;
+                    let audit = plan.threshold_pair.is_some();
+                    let row = record(&mut m, if lag == 0 { &cue } else { &blank }, events, audit)?;
                     if row["changes"] != 0
                         || row["formed"] != 0
                         || row["removed"] != 0
@@ -387,6 +467,9 @@ fn main() -> Result<()> {
                         return Err(format!("invalid probe at pair {i} lag {lag}: changes {}, formed {}, removed {}, copies {}, pulses {}, arrivals {}", row["changes"],row["formed"],row["removed"],row["copies"],row["pulses"],row["arrivals"]).into());
                     }
                     rows.push(row);
+                    if audit {
+                        break;
+                    }
                 }
                 answers[condition] =
                     json!({"transfer":edits,"reassigned":reassigned,"windows":rows});
@@ -394,6 +477,9 @@ fn main() -> Result<()> {
             responses.push(answers);
         }
         output.push(json!({"history":history,"responses":responses}));
+        if plan.threshold_pair.is_some() {
+            break;
+        }
     }
     println!(
         "{}",
