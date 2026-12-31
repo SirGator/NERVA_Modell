@@ -1,5 +1,7 @@
 # Was geschieht, wenn NERVA den Debian-Desktop frei benutzt?
 
+[Fortsetzung mit Wachstumsverlauf, Läsionen und Informationsmessung](LINE_RESEARCH.md)
+
 Erste Beobachtungsreihe `free01` vom 30. Dezember 2026.
 [Messwerte](open-results.json.gz) · [Prüfer](open_evidence.py) ·
 [Vorhersagen](OPEN_GROWTH_PLAN.md) ·

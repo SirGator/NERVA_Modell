@@ -1,5 +1,6 @@
 # Research-Harness
 
+[Wiederkehrende Synapsen, Bildinformation und Verhalten auf derselben Entwicklungslinie](observatory/LINE_RESEARCH.md) ·
 [Freie Debian-Beobachtung, Dunkelphasen und Kontaktabbau](observatory/OPEN_LINE.md)
 
 [Zusammenspiel der vier Funktionen](REGIONEN_ZUSAMMENSPIEL.md) ·

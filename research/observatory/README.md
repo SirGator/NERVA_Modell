@@ -1,5 +1,6 @@
 # Netzbeobachtung in Debian 13
 
+[Wiederkehrende Synapsen, Bildinformation und Verhalten auf derselben Entwicklungslinie](LINE_RESEARCH.md) ·
 [Freie Debian-Beobachtung, Dunkelphasen und Kontaktabbau](OPEN_LINE.md)
 
 NERVA läuft auf dem Host. QEMU liefert die ganze Gastanzeige und nimmt

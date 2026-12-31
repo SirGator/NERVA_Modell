@@ -1,5 +1,6 @@
 # Modell- und Versuchscode
 
+[Wiederkehrende Synapsen, Bildinformation und Verhalten auf derselben Entwicklungslinie](research/observatory/LINE_RESEARCH.md) ·
 [Freie Debian-Beobachtung, Dunkelphasen und Kontaktabbau](research/observatory/OPEN_LINE.md)
 
 [Zusammenspiel der vier Funktionen](research/REGIONEN_ZUSAMMENSPIEL.md) ·
