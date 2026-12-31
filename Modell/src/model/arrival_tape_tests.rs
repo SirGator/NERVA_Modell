@@ -278,3 +278,38 @@ fn indexed_ports_match_visual_arrivals_and_passive_motor_observation() {
     }
     assert!(model.same_replay_state(&before));
 }
+
+#[test]
+fn camera_transfer_is_frozen_clock_matched_and_preserves_neural_history() {
+    let mut left = frozen();
+    left.enable_visual_exposure().unwrap();
+    let mut right = left.diagnostic_fork().unwrap();
+    left.step(&Frame::new(8, 8, vec![30; 8 * 8 * 3]).unwrap())
+        .unwrap();
+    let before = left.diagnostic_fork().unwrap();
+    assert!(left.diagnostic_copy_camera_from(&right).is_err());
+    assert!(left.same_replay_state(&before));
+    right
+        .step(&Frame::new(8, 8, vec![240; 8 * 8 * 3]).unwrap())
+        .unwrap();
+    let source = right.diagnostic_fork().unwrap();
+    assert_ne!(left.visual_exposure, right.visual_exposure);
+    assert!(!left.simulation.same_replay_state(&right.simulation));
+    left.diagnostic_copy_camera_from(&right).unwrap();
+    assert_eq!(left.visual_exposure, right.visual_exposure);
+    assert!(right.same_replay_state(&source));
+    assert!(left.simulation.same_replay_state(&before.simulation));
+    left.diagnostic_copy_camera_from(&before).unwrap();
+    assert!(left.same_replay_state(&before));
+
+    right
+        .set_plasticity(PlasticitySettings {
+            learning: true,
+            development: false,
+            homeostasis: false,
+        })
+        .unwrap();
+    assert!(left.diagnostic_copy_camera_from(&right).is_err());
+    left.set_plasticity(right.plasticity()).unwrap();
+    assert!(left.diagnostic_copy_camera_from(&right).is_err());
+}

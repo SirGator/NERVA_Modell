@@ -703,6 +703,27 @@ impl Model {
         self.visual_exposure.is_some()
     }
 
+    /// Equalize camera adaptation and spike generator phase between two
+    /// frozen probes. No neural state or in-flight arrival is transferred.
+    pub fn diagnostic_copy_camera_from(&mut self, source: &Self) -> Result<()> {
+        if self.config.learning
+            || self.config.development
+            || self.config.homeostasis
+            || self.config != source.config
+            || self.sensor_config() != source.sensor_config()
+            || self.sensory_root != source.sensory_root
+            || self.next_start != source.next_start
+            || self.visual_exposure_enabled() != source.visual_exposure_enabled()
+        {
+            return Err("camera transfer requires matching frozen probes at the same time".into());
+        }
+        self.encoder.clone_from(&source.encoder);
+        self.spike_source.clone_from(&source.spike_source);
+        self.sensory_gain = source.sensory_gain;
+        self.visual_exposure = source.visual_exposure;
+        Ok(())
+    }
+
     /// Exact replay comparison for this model's fixed CPU/stateless utility
     /// implementations. Includes queued neural inputs, STDP-owned traces,
     /// sensory generator phase, decoder and execution clocks. Read-only audit
