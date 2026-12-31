@@ -11,6 +11,39 @@ pub(super) struct Collector {
 }
 
 impl Model {
+    /// Isolate the demand gate on a diagnostic copy. The next maintenance
+    /// update still uses the original input history and ordinary thresholds.
+    #[cfg(feature = "intrinsic-research")]
+    pub fn diagnostic_drive_fork(&self, drive: f32) -> Result<Self> {
+        use super::{MAX_STRUCTURAL_DRIVE, MIN_STRUCTURAL_DRIVE};
+        if !self.config.development
+            || !(MIN_STRUCTURAL_DRIVE..=MAX_STRUCTURAL_DRIVE).contains(&drive)
+        {
+            return Err("diagnostic drive needs active development and an in-range value".into());
+        }
+        let mut fork = self.diagnostic_fork()?;
+        for &id in &self.processing {
+            fork.simulation.update_neuron(id, |neuron| {
+                neuron
+                    .set_structural_drive_clamped(drive, MIN_STRUCTURAL_DRIVE, MAX_STRUCTURAL_DRIVE)
+                    .map(|_| ())
+            })?;
+        }
+        Ok(fork)
+    }
+
+    /// Hold pruning alone on a copy without restarting the staggered
+    /// homeostatic clocks or changing candidate search and formation.
+    #[cfg(feature = "intrinsic-research")]
+    pub fn diagnostic_unpruned_fork(&self) -> Result<Self> {
+        if !self.config.development || !self.development_policy.settings.pruning {
+            return Err("diagnostic copy requires active development and pruning".into());
+        }
+        let mut fork = self.diagnostic_fork()?;
+        fork.development_policy.settings.pruning = false;
+        Ok(fork)
+    }
+
     /// Observe selected Core cells and existing Core-to-Core synapses.
     /// Drain after each step. Only steps with a maintenance decision yield a record.
     pub fn enable_development_audit(

@@ -22,3 +22,7 @@ required-features = ["intrinsic-research"]
 [[example]]
 name = "intrinsic_alignment"
 required-features = ["intrinsic-research"]
+
+[[example]]
+name = "intrinsic_growth"
+required-features = ["intrinsic-research"]
