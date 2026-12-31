@@ -1,10 +1,11 @@
 //! Offline inputs only. Paired probes are discarded before the next observation.
-use nerva::runtime::ObservationEvent;
+use nerva::{core::Polarity, runtime::ObservationEvent};
 use nerva_qemu::{Result, capture::Frame, keyboard::Key};
 use nerva_vm::model::{Model, PlasticitySettings, WINDOW_US};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io;
 use std::path::PathBuf;
 
@@ -13,6 +14,10 @@ use std::path::PathBuf;
 struct Panel {
     checkpoint: PathBuf,
     donor: Option<PathBuf>,
+    // Equalize the camera and its generator on same-age frozen states.
+    camera_source: Option<PathBuf>,
+    #[serde(default)]
+    mute_recurrent_excitation: bool,
     offset: u64,
     feedback: Vec<String>,
     blocked: Option<String>,
@@ -461,6 +466,39 @@ fn main() -> Result<()> {
     if plan.freeze_background {
         active.freeze()?;
     }
+    if let Some(path) = &plan.camera_source {
+        if !plan.freeze_background || plan.donor.is_some() || plan.revival.is_some() {
+            return Err("camera transfer requires only frozen copies".into());
+        }
+        let mut source = load(path, true)?;
+        source.freeze()?;
+        active.diagnostic_copy_camera_from(&source)?;
+    }
+    let blocked_recurrent = if plan.mute_recurrent_excitation {
+        if plan.camera_source.is_none() {
+            return Err("recurrent block requires the matched frozen camera probe".into());
+        }
+        let network = active.network();
+        let edges: Vec<_> = network
+            .synapses()
+            .filter(|s| {
+                s.is_enabled()
+                    && (256..512).contains(&s.pre().0)
+                    && (256..512).contains(&s.post().0)
+                    && network
+                        .neuron(s.pre())
+                        .is_some_and(|cell| cell.polarity() == Polarity::Excitatory)
+            })
+            .map(|s| s.id())
+            .collect();
+        if edges.is_empty() {
+            return Err("no enabled excitatory core contacts to block".into());
+        }
+        active.diagnostic_block_synapses(&edges)?;
+        edges.len()
+    } else {
+        0
+    };
     let mut fixed = active.diagnostic_fork()?;
     fixed.set_plasticity(PlasticitySettings {
         learning: false,
@@ -480,6 +518,7 @@ fn main() -> Result<()> {
         .map(|k| k.qcode())
         .collect();
     let mut output = Vec::new();
+    let mut visual_signature = DefaultHasher::new();
     for (i, pair) in plan.background.as_chunks::<2>().0.iter().enumerate() {
         let mut history = Vec::new();
         for (j, path) in pair.iter().enumerate() {
@@ -576,6 +615,9 @@ fn main() -> Result<()> {
                 answers[condition] =
                     json!({"transfer":edits,"reassigned":reassigned,"windows":rows});
             }
+            if plan.camera_source.is_some() {
+                reference.hash(&mut visual_signature);
+            }
             responses.push(answers);
         }
         output.push(json!({"history":history,"responses":responses}));
@@ -583,10 +625,14 @@ fn main() -> Result<()> {
             break;
         }
     }
-    println!(
-        "{}",
-        json!({"framework":option_env!("NERVA_OBSERVER_FRAMEWORK"),"layout":layout,"pairs":output})
-    );
+    let mut result = json!({
+        "framework":option_env!("NERVA_OBSERVER_FRAMEWORK"), "layout":layout, "pairs":output,
+    });
+    if plan.camera_source.is_some() {
+        result["visual_signature"] = json!(visual_signature.finish());
+        result["blocked_recurrent"] = json!(blocked_recurrent);
+    }
+    println!("{result}");
     Ok(())
 }
 

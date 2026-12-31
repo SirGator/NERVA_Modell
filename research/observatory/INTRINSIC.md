@@ -18,6 +18,32 @@ erreichen E und C nach erneuter Kalibrierung 29 bzw. 37 von 48.
 Sieben der acht Treffer Unterschied entfallen auf zwei Aufnahmephasen
 mit besonders hohem Kontrast.
 
+## Folgeversuche
+
+* Nach 50 Sekunden auf zwei frischen Initialisierungen lag die 5-ms-Regel
+  mit angeglichener Kamera bei 53 und 48 von 96 Treffern. Bei 50 ms
+  waren es 53 und 47. Die zusätzliche Eingangsspur blieb in beiden
+  Starts darunter. [Zeitauflösung](INTRINSIC_RESOLUTION.md)
+* Bei 768 einzelnen Blockaden sagte die lokale Rechnung mit
+  Membranleck alle 633 ersten Impulsabweichungen im Bildfenster
+  genau voraus. Das Verfahren erfasst die unmittelbare Wirkung
+  erregender und hemmender Eingänge. [Kontaktbeitrag](INTRINSIC_CONTRIBUTION.md)
+* In G und H gab es nach einer Stunde ausreichend geeignete Partner.
+  Das Bedarfssignal lag bei null. Zehn Sekunden Schwarzbild eröffneten
+  den Zubau nach Rückkehr der Bilder, lösten zugleich aber den
+  vollständigen Abbau der erregenden Kernkontakte aus. Auch ohne diesen
+  Abbau entstanden je 256 neue Kontakte. [Strukturentwicklung](INTRINSIC_GROWTH.md)
+* In G erhöhte eine akute Blockade der erregenden Kernkontakte in zwei
+  Ausgangszuständen die neu kalibrierte Helligkeitsauslese von 27 auf
+  39 bzw. 40 von 48. Die reguläre Auslese verlor zwei bzw. vier Treffer.
+  [Auslese nach Dunkelheit und Blockade](INTRINSIC_RECOVERY_READOUT.md)
+* Kurzzeitfreisetzung reduzierte die Kernaktivität deutlich. Eine
+  angepasste Entscheidungsschwelle stellte einen Teil der Treffer nach
+  akutem Einschalten ohne neue Seitenangaben wieder her.
+  [Kurzzeitfreisetzung](INTRINSIC_RELEASE.md)
+
+## Ausgangsbefunde
+
 Der wichtigste Befund im [Vergleich nach 30 Minuten](#nach-30-minuten-lernen)
 betrifft die Verteilung der Sehgewichte. Bei gleicher Gewichtssumme kann
 der Kern auf alle 48 Testbilder stumm bleiben oder tausende Impulse

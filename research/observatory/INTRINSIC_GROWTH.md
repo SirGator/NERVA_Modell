@@ -127,6 +127,12 @@ und hohe Aktivität belegen weder eine Wiederherstellung derselben
 Verbindungen noch den Erhalt einer Fähigkeit. Für eine Prüfung von
 Ruhe und Konsolidierung ist diese starke Störung keine neutrale Pause.
 
+Eine nachfolgende Funktionsprüfung zeigt in G bereits vor dem Zubau
+eine veränderte Repräsentation. Die akute Blockade der 1.641
+erregenden Kernkontakte reproduziert auf der Schwarzbildkopie die
+Helligkeitstreffer des natürlichen Abbaus exakt bei alter und neuer
+Kalibrierung. [Funktionsprüfung](INTRINSIC_RECOVERY_READOUT.md)
+
 ## Wie sich die Messung wiederholen lässt
 
 Die [Auswertung](intrinsic_growth.py) prüft die verketteten Manifeste,
