@@ -62,6 +62,27 @@ class ContinuationTests(TestCase):
         self.assertEqual(scores["late"], scores["early"])
         self.assertEqual(scores["fixed"], [[0, 1]])
 
+    def test_separate_guest_uses_the_entire_hour_history(self):
+        data = read(transfer.GUEST_RESULTS)
+        late = read(duration.RESULTS)[-1]["summary"]
+        with redirect_stdout(StringIO()):
+            transfer.summarize(data, late)
+        with (
+            patch.dict(data["panel"], test_journal=data["panel"]["journals"][-1]),
+            self.assertRaisesRegex(ValueError, "guest"),
+        ):
+            transfer.summarize(data, late)
+        data["panel"]["journals"][5] = "changed"
+        with self.assertRaisesRegex(ValueError, "guest"):
+            transfer.summarize(data, late)
+
+    def test_phase_count_groups_original_and_swapped_images(self):
+        test = [(20, 7), (1800, -6), (2100, 9), (6100, -11)]
+        votes = [[1, 0], [1, 1], [0, 1], [0, 0]]
+        self.assertEqual(transfer.phase_counts(test, votes), {0: (3, 4), 1: (0, 2), 3: (1, 2)})
+        with self.assertRaises(ValueError):
+            transfer.phase_counts(test, votes[:-1])
+
     def test_future_panel_matches_ten_and_thirty_minute_models(self):
         data = read(transfer.RESULTS)
         last = read(duration.RESULTS)[1]["summary"]

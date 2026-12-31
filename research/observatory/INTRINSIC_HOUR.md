@@ -127,6 +127,58 @@ gleichem Eingang noch einen Treffer mehr als C, G genau so viele wie H.
 Beide gepaarten Tauschwerte betragen 1. Die Datenerhebung zur Kamera
 dauerte 102,379 s mit vier Prozessen.
 
+## Transfer auf einen anderen Debian-Gast
+
+**Bei der vorhandenen Dynamik mit Strukturentwicklung H bleiben 40/48
+Treffer nach zehn und nach 60 Minuten zugänglich, wenn die Auslese jeweils
+neu kalibriert wird.** Mit den frühen Klassenmitteln sind es am Ende nur
+35. Bei festen Gewichten C sind es 39 mit früherer Auslese und 37 nach
+neuer Kalibrierung. Die Reihenfolge von H und C hängt also davon ab, wie
+wir auslesen. Die integrierte Regel E erreicht nach einer Stunde 24 bzw.
+29 Treffer. Das ist kein Nachweis für eine gelernte allgemeine Regel.
+
+Die [zusätzliche Stichprobe](intrinsic-transfer-60.json.gz) verwendet den
+ersten vollständigen Abschnitt von `free01-recovery`. Wir schlossen vor
+der Bildauswahl beide exakten RGB-Orientierungen gegen die gesamte erfasste
+Vorgeschichte einschließlich der gepaarten Gastfortsetzung aus. Auch die
+vertauschten Kalibrierbilder blieben ausgeschlossen. Beide Altersstufen
+erhielten genau dieselben neuen Bilder auf separaten eingefrorenen Kopien.
+Die Auslese verwendete weiter die 24 Kalibrierpaare aus Abschnitt 2.
+Der Test wurde nach Sichtung der Wiederholungsmessung ergänzt.
+
+Mit der [bisherigen Auswahl](intrinsic_transfer.py) ab vier
+Helligkeitseinheiten stammen zwölf Originale aus den Phasen 0, 1 und 3
+mit einem Betrag der Helligkeitsdifferenz von 14,94 bis 35,04. Alle
+übrigen stammen aus den Phasen 4 und 5 mit 93,85 bis 94,30. Jede
+Stichprobe enthält für jedes Bild auch den Tausch der Hälften. Damit
+sind in beiden Gruppen die richtigen Antworten ausgeglichen. Der
+Kontrast bleibt mit dem Aufnahmezeitpunkt und Bildinhalt verknüpft.
+
+| Variante | 10 min /48 | 60 min fest /48 | 60 min neu /48 | Davon Phasen 0, 1, 3 /24 | Davon Phasen 4, 5 /24 |
+|---|---:|---:|---:|---:|---:|
+| Rezeptoren | 41 | 40 | 43 | 19 | 24 |
+| A | 30 | 24 | 24 | 12 | 12 |
+| B | 36 | 24 | 30 | 12 | 18 |
+| C | 39 | 39 | 37 | 14 | 23 |
+| D | 25 | 24 | 25 | 12 | 13 |
+| E | 30 | 24 | 29 | 13 | 16 |
+| F | 41 | 32 | 26 | 13 | 13 |
+| G | 36 | 26 | 28 | 12 | 16 |
+| H | 40 | 35 | 40 | 16 | 24 |
+| Cplain | 41 | 36 | 37 | 14 | 23 |
+| Epos | 39 | 25 | 30 | 14 | 16 |
+| Unveränderte Referenz | 35 | 24 | 30 | 13 | 17 |
+
+Bei C und E entfallen sieben der acht Treffer Unterschied nach neuer
+Kalibrierung auf die beiden kontrastreichen Phasen. F fällt mit neuer
+Kalibrierung bei diesen Bildern von 23 auf 13, bei den anderen von 18
+auf 13. Die kurzfristige chemische Dämpfung schützt das Merkmal in
+diesem Versuch also nicht zuverlässig. Die kontrastreichen Szenen sind
+einander sehr ähnlich. Für die fünf Aufnahmephasen berichten wir
+deshalb beschreibende Trefferzahlen. Die zusätzliche Umgebung liefert
+neue Reize, aber keine unabhängige Entwicklungslinie. Ein geeigneter
+Folgetest variiert den Kontrast innerhalb derselben Szene.
+
 ## Folgerungen für den nächsten Test
 
 Der höchste neu kalibrierte Helligkeitswert stammt aus Cplain. Der
@@ -154,6 +206,7 @@ stimmen mit dem früheren Archiv überein.
 export OPENBLAS_NUM_THREADS=1
 python3 -B -m observatory.intrinsic_duration
 python3 -B -m observatory.intrinsic_retention --offset 74853
+python3 -B -m observatory.intrinsic_transfer --hour
 python3 -B -m unittest observatory.test_intrinsic_duration observatory.test_intrinsic_retention observatory.test_intrinsic_exposure
 ```
 
@@ -167,4 +220,5 @@ last=../../.nerva-runs/free01-paired/guarded/segment-0001
 python3 -B -m observatory.intrinsic_duration --collect "$root" target/intrinsic-pilot --last-segment "$last" --archive target/intrinsic-hour.json.gz
 python3 -B -m observatory.intrinsic_retention --collect "$root" target/intrinsic-pilot --offset 74853 --last-segment "$last" --duration target/intrinsic-hour.json.gz
 python3 -B -m observatory.intrinsic_exposure "$root" --offset 74853 --last-segment "$last" --workers 4
+python3 -B -m observatory.intrinsic_transfer --hour --collect "$root" target/intrinsic-pilot --guest "$last" ../../.nerva-runs/free01-recovery/guarded/segment-0001
 ```

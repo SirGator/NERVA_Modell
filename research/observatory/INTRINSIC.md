@@ -13,6 +13,10 @@ Treffern. Mit festen Gewichten sind es 31. Trotz 2,64-facher Kernaktivität
 im letzten Abschnitt zeigt E hier keinen Vorteil. Bei angeglichener
 Kamera liegen alle elf Varianten für Wiederholung gegen Wechsel bei
 45 bis 51 von 96 Treffern. Der Erwartungswert beim Raten beträgt 48.
+Auf [neuen Bildern eines zweiten Gasts](INTRINSIC_HOUR.md#transfer-auf-einen-anderen-debian-gast)
+erreichen E und C nach erneuter Kalibrierung 29 bzw. 37 von 48.
+Sieben der acht Treffer Unterschied entfallen auf zwei Aufnahmephasen
+mit besonders hohem Kontrast.
 
 Der wichtigste Befund im [Vergleich nach 30 Minuten](#nach-30-minuten-lernen)
 betrifft die Verteilung der Sehgewichte. Bei gleicher Gewichtssumme kann
