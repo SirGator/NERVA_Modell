@@ -31,6 +31,7 @@ from sensory_model.build import RESEARCH, REVISION
 from . import journal
 from . import line_information as info
 from . import rate_information as rate
+from .intrinsic_line import START, STEPS, SYMMETRIC, final_path, sealed_input
 
 BIN = RESEARCH / "target/intrinsic-information/release/examples"
 WRITER = "2b5264e670ad6496bb074e954208c9d256ff0e41"
@@ -50,6 +51,8 @@ CONTRASTS = (
     ("G", "H"),
     ("C", "Cplain"),
     ("Epos", "E"),
+    ("Esym", "E"),
+    ("Esym", "C"),
 )
 
 
@@ -253,10 +256,10 @@ def verify_models(directory, source, child, offset):
         or manifest["recorded_framework"] != child["framework_revision"]
         or child["framework_revision"] != REVISION
         or manifest["journal"] != child["journal_sha256"]
-        or set(hashes) != set(ARMS)
+        or (set(hashes) != set(ARMS) and (offset != 1000 or set(hashes) != set(SYMMETRIC)))
     ):
         raise ValueError("unmatched pilot summary")
-    if offset == 14853:
+    if offset in (14853, 38853, 74853):
         if (
             manifest["source"] != source["native"]["sha256"]
             or manifest["from"] != source["native"]["offset"]
@@ -319,16 +322,31 @@ def save(path, result):
         journal.store(path, result)
 
 
-def run(root, pilot, offset=14853, workers=2):
+def run(root, pilot, offset=14853, workers=2, last_segment=None):
     root, pilot = root.resolve(), pilot.resolve()
     if pilot.is_relative_to(root):
         raise ValueError("keep pilot data outside the archive")
+    last_segment = final_path(last_segment, offset, pilot)
     directory = pilot / str(offset)
     output = pilot / "information"
     with TemporaryDirectory() as work:
         panel, meta, history, images = rate.prepare(root, Path(work), BIN / "line_information")
-        manifest = verify_models(directory, meta[0], meta[1], offset)
-        override = pending(root / "guarded/segment-0002", meta[1], offset)
+        source, child = meta[:2]
+        folder = root / "guarded/segment-0002"
+        if offset in (38853, 74853):
+            stage = (offset - START) // STEPS
+            prev = root / "guarded" / f"segment-{stage:04d}"
+            source = journal.validated(prev)
+            journal.native_input(prev, source, observer=root / "bin/observe")
+            folder, child = sealed_input(root, stage + 1, prev, source, last_segment)
+            if child["config"] != meta[1]["config"] or json.loads(
+                (directory / "summary.json").read_bytes()
+            )["parent_summary"] != journal.fingerprint(
+                pilot / str(offset - STEPS) / "summary.json"
+            ):
+                raise ValueError("unmatched later trajectory")
+        manifest = verify_models(directory, source, child, offset)
+        override = pending(folder, child, offset)
         output.mkdir(mode=0o700, exist_ok=True)
         panel.update(
             order_binary=journal.fingerprint(BIN / "intrinsic_order"),
@@ -344,9 +362,9 @@ def run(root, pilot, offset=14853, workers=2):
 
         def one(arm):
             native = override | {"sha256": manifest["hashes"][arm]}
-            return observe(directory / arm, meta[1] | {"native": native}, images, history, panel)
+            return observe(directory / arm, child | {"native": native}, images, history, panel)
 
-        arms = [arm for arm in ARMS if arm in manifest["hashes"]]
+        arms = [arm for arm in (*ARMS, "Esym") if arm in manifest["hashes"]]
         with ThreadPoolExecutor(max_workers=workers) as pool:
             outcomes = dict(zip(arms, pool.map(one, arms), strict=True))
         panel["groups"] = outcomes[arms[0]][3]
@@ -356,7 +374,7 @@ def run(root, pilot, offset=14853, workers=2):
         if (
             panel["binary"] != journal.fingerprint(BIN / "line_information")
             or panel["order_binary"] != journal.fingerprint(BIN / "intrinsic_order")
-            or manifest != verify_models(directory, meta[0], meta[1], offset)
+            or manifest != verify_models(directory, source, child, offset)
         ):
             raise ValueError("pilot inputs changed")
         save(output / "panel.json", panel)
@@ -367,6 +385,9 @@ def run(root, pilot, offset=14853, workers=2):
             panel_sha256=journal.fingerprint(output / "panel.json"),
             summary_sha256=journal.fingerprint(directory / "summary.json"),
         )
+        if offset >= 38853:
+            # From segment 4 on the archived originals have already been presented.
+            result["repeat_panel"] = True
         save(output / f"{offset}.json", result)
         for arm, row in result["arms"].items():
             print(
@@ -382,10 +403,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("pilot", type=Path)
-    parser.add_argument("--offset", type=int, choices=(1000, 14853), default=14853)
+    parser.add_argument("--offset", type=int, choices=(1000, 14853, 38853, 74853), default=14853)
     parser.add_argument("--workers", type=int, choices=range(1, 5), default=2)
     parser.add_argument("--build", action="store_true")
+    parser.add_argument("--last-segment", type=Path, help="published continuation of segment 6")
     args = parser.parse_args()
     if args.build:
         build()
-    run(args.root, args.pilot, args.offset, args.workers)
+    run(args.root, args.pilot, args.offset, args.workers, args.last_segment)

@@ -27,8 +27,52 @@ from .rate_comparison import (
 
 BINARY = Path("target/intrinsic-line/release/examples/intrinsic_line")
 ARMS = ("intact", *"ABCDEFGH", "Cplain", "Epos")
+SYMMETRIC = ("intact", "C", "E", "Esym")
 LOCAL = ("updates_e", "updates_i", "movement", "gate", "concentration", "abs_e")
 STEPS = 12_000
+HOUR = START + 6 * STEPS
+
+
+def final_path(last_segment, offset, output):
+    """Only the last 12,000 windows of a one-hour replay may be replaced."""
+    if last_segment is None:
+        return None
+    folder = last_segment.resolve()
+    if offset != HOUR or output.is_relative_to(folder.parent):
+        raise ValueError("need a separate final segment and a one-hour replay")
+    return folder
+
+
+def sealed_input(root, number, parent, previous, last_segment=None, *, wait=False):
+    """open_line publishes the sibling summary atomically, after the checkpoint."""
+    folder = root / "guarded" / f"segment-{number:04d}"
+    if last_segment is not None and number == 7:
+        if previous["native"]["offset"] != HOUR - STEPS:
+            raise ValueError("wrong starting clock for final segment")
+        folder = last_segment
+    seal = folder.with_name(f"{folder.name}-summary.json")
+    if wait and last_segment is not None and number == 7 and not seal.is_file():
+        print(f"Waiting up to one hour for {seal}", flush=True)
+        deadline = time.monotonic() + 3600
+        while not seal.is_file():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(f"unpublished final segment: {seal}")
+            time.sleep(min(5, remaining))
+    if not seal.is_file():
+        raise ValueError("unsealed archive segment")
+    summary = read(seal)
+    meta = continuation(folder, parent, previous, root / "bin/observe", False)
+    if (
+        meta["observations"] != STEPS
+        or meta["steps"] != 2000
+        or meta["guest_returns"]
+        or summary["offset"] != meta["native"]["offset"]
+        or summary["snapshot"] != meta["snapshot"]
+        or [phase["windows"] for phase in summary["phases"]] != [2000] * 6
+    ):
+        raise ValueError("unmatched seal or different archive schedule")
+    return folder, meta
 
 
 def verify_start(info, arm, start):
@@ -52,7 +96,7 @@ def verify_block(arms, initial):
             or (
                 arm in ("C", "Cplain") and result["structure"]["weights"] != initial[arm]["weights"]
             )
-            or (arm not in ("D", "E", "F", "G", "Epos") and result["movement"])
+            or (arm not in ("D", "E", "F", "G", "Epos", "Esym") and result["movement"])
             or (arm == "Epos" and result["updates_i"])
             or not (0 <= result["gate"] <= BLOCK and 0 <= result["abs_e"] <= BLOCK)
         ):
@@ -117,7 +161,9 @@ def play(procs, child, previous, meta, before, start, windows, fresh):
             pending, blocked = row["sent"], row.get("blocked_motion")
             blocked_count += blocked is not None
             if (i + 1) % BLOCK == 0:
-                for arm in ("D", "E", "F", "G", "Epos"):
+                for arm in ("D", "E", "F", "G", "Epos", "Esym"):
+                    if arm not in totals:
+                        continue
                     total = totals[arm].counts
                     if "visual_signed" in total:
                         delta = observed[arm]["structure"]["weights"][0] - before[arm]["weights"][0]
@@ -140,11 +186,11 @@ def play(procs, child, previous, meta, before, start, windows, fresh):
     return blocks
 
 
-def hashes(folder, name):
-    return {a: journal.fingerprint(folder / a / name) for a in ARMS}
+def hashes(folder, name, arms=ARMS):
+    return {a: journal.fingerprint(folder / a / name) for a in arms}
 
 
-def execute(source, child, previous, meta, dest, binary, seed, windows, resume):
+def execute(source, child, previous, meta, dest, binary, seed, windows, resume, arms):
     start = 0 if seed is not None else previous["native"]["offset"]
     target = start + windows
     t = time.monotonic()
@@ -154,7 +200,7 @@ def execute(source, child, previous, meta, dest, binary, seed, windows, resume):
     initial = {}
     with ExitStack() as stack:
         try:
-            for arm in ARMS:
+            for arm in arms:
                 p = stack.enter_context(
                     subprocess.Popen(
                         [binary], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
@@ -199,7 +245,7 @@ def execute(source, child, previous, meta, dest, binary, seed, windows, resume):
             for p in procs.values():
                 if p.poll() is None:
                     p.terminate()
-    sealed = hashes(dest, "model.nvm")
+    sealed = hashes(dest, "model.nvm", arms)
     if (
         (expect and sealed["intact"] != meta["native"]["sha256"])
         or journal.fingerprint(binary) != binary_hash
@@ -213,7 +259,7 @@ def execute(source, child, previous, meta, dest, binary, seed, windows, resume):
             "offset": target,
             "from": start,
             "hashes": sealed,
-            "branches": hashes(dest, "branch.bin"),
+            "branches": hashes(dest, "branch.bin", arms),
             "source": previous["native"]["sha256"] if seed is None else None,
             "parent_summary": journal.fingerprint(source / "summary.json") if resume else None,
             "framework": FRAMEWORK,
@@ -228,10 +274,14 @@ def execute(source, child, previous, meta, dest, binary, seed, windows, resume):
     )
 
 
-def run(root, output, binary=BINARY, seed=None, segments=1):
+def run(root, output, binary=BINARY, seed=None, segments=1, symmetric=False, last_segment=None):
+    if symmetric and seed is None:
+        raise ValueError("the symmetric follow-up requires a fresh seed")
+    arms = SYMMETRIC if symmetric else ARMS
     root, output, binary = root.resolve(), output.resolve(), binary.resolve()
     if output.is_relative_to(root) or (seed is not None and segments != 1) or segments < 1:
         raise ValueError("invalid output or duration")
+    last_segment = final_path(last_segment, START + segments * STEPS, output)
     output.mkdir(mode=0o700, parents=True, exist_ok=True)
     observer = root / "bin/observe"
     parent = root / "guarded/segment-0001"
@@ -241,15 +291,7 @@ def run(root, output, binary=BINARY, seed=None, segments=1):
         raise ValueError("unexpected archive start")
     windows = STEPS if seed is None else BLOCK
     for i in range(2, 2 + segments):
-        child = root / "guarded" / f"segment-{i:04d}"
-        meta = continuation(child, parent, previous, observer, False)
-        if (
-            not (child.parent / f"{child.name}-summary.json").is_file()
-            or meta["observations"] != STEPS
-            or meta["steps"] != 2000
-            or meta["guest_returns"]
-        ):
-            raise ValueError("unsealed or different archive schedule")
+        child, meta = sealed_input(root, i, parent, previous, last_segment, wait=True)
         target = meta["native"]["offset"] if seed is None else windows
         dest = output / str(target)
         if dest.exists():
@@ -259,17 +301,18 @@ def run(root, output, binary=BINARY, seed=None, segments=1):
                 or saved["seed"] != seed
                 or saved["journal"] != meta["journal_sha256"]
                 or saved["offset"] != target
+                or (seed is None and saved["hashes"]["intact"] != meta["native"]["sha256"])
                 or saved["source"] != (previous["native"]["sha256"] if seed is None else None)
                 or saved["parent_summary"]
                 != (journal.fingerprint(source / "summary.json") if i > 2 else None)
-                or saved["hashes"] != hashes(dest, "model.nvm")
-                or saved["branches"] != hashes(dest, "branch.bin")
+                or saved["hashes"] != hashes(dest, "model.nvm", arms)
+                or saved["branches"] != hashes(dest, "branch.bin", arms)
             ):
                 raise ValueError("cannot resume altered state")
         else:
             with TemporaryDirectory(dir=output, prefix=f".{target}-") as tmp:
                 stage = Path(tmp)
-                execute(source, child, previous, meta, stage, binary, seed, windows, i > 2)
+                execute(source, child, previous, meta, stage, binary, seed, windows, i > 2, arms)
                 if i == 2 and journal.fingerprint(source) != previous["native"]["sha256"]:
                     raise ValueError("source changed")
                 stage.rename(dest)
@@ -283,5 +326,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--binary", type=Path, default=BINARY)
     parser.add_argument("--seed", type=int)
+    parser.add_argument("--symmetric", action="store_true")
     parser.add_argument("--segments", type=int, default=1)
+    parser.add_argument("--last-segment", type=Path, help="published continuation of segment 6")
     run(**vars(parser.parse_args()))

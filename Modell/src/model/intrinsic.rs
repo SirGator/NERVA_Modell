@@ -33,10 +33,14 @@ pub enum Arm {
     H,
     Cplain,
     Epos,
+    Esym,
 }
 impl Arm {
     fn centered(self) -> bool {
-        matches!(self, Self::D | Self::E | Self::Epos | Self::F | Self::G)
+        matches!(
+            self,
+            Self::D | Self::E | Self::Epos | Self::Esym | Self::F | Self::G
+        )
     }
     fn chemistry(self) -> bool {
         matches!(self, Self::F | Self::G)
@@ -282,15 +286,35 @@ impl Branch {
                 .contacts
                 .entry(edge.id())
                 .or_insert(Contact::new(input)?);
-            let w = rule.advance(state, input, residual, polarity, gate, edge.weight())?;
+            let symmetric = self.arm == Arm::Esym;
+            // Keep the identical native filters but withhold their default
+            // publication for the exploratory equal-room counterfactual.
+            let mut w = rule.advance(
+                state,
+                input,
+                residual,
+                polarity,
+                if symmetric { 0. } else { gate },
+                edge.weight(),
+            )?;
+            let old = edge.weight().get();
+            let room = old.min(ceiling - old);
+            if symmetric {
+                let fraction = eta * gate * polarity.sign() * state.evidence();
+                w = Weight::new((old + fraction * room).clamp(0., ceiling))?;
+            }
             metrics.evidence_abs_mean += f64::from(state.evidence().abs());
             if edge.pre().0 < sensors {
                 // Both terms use the OLD weight and the NEW evidence. They
                 // observe even proposals that round to an unchanged f32.
                 let middle = f64::from(ceiling) / 2.;
                 let signed = f64::from(eta) * f64::from(gate) * f64::from(state.evidence());
-                metrics.visual_signed += middle * f64::from(polarity.sign()) * signed;
-                metrics.visual_bounds += signed.abs() * (middle - f64::from(edge.weight().get()));
+                if symmetric {
+                    metrics.visual_signed += f64::from(room) * f64::from(polarity.sign()) * signed;
+                } else {
+                    metrics.visual_signed += middle * f64::from(polarity.sign()) * signed;
+                    metrics.visual_bounds += signed.abs() * (middle - f64::from(old));
+                }
             }
             if w != edge.weight() {
                 metrics.changed[usize::from(inhibitory)] += 1;
