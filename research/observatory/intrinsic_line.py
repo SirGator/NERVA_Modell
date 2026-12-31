@@ -28,7 +28,7 @@ from .rate_comparison import (
 BINARY = Path("target/intrinsic-line/release/examples/intrinsic_line")
 ARMS = ("intact", *"ABCDEFGH", "Cplain", "Epos")
 SYMMETRIC = ("intact", "C", "E", "Esym")
-CENTERED = ("D", "E", "F", "G", "Epos", "Esym", "Ecount", "EsymCount")
+CENTERED = ("D", "E", "F", "G", "Epos", "Esym", "Ecount", "EsymCount", "Fflat")
 LOCAL = ("updates_e", "updates_i", "movement", "gate", "concentration", "abs_e")
 STEPS = 12_000
 HOUR = START + 6 * STEPS

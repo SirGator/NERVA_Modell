@@ -331,6 +331,13 @@ wird so moduliert. Mit einem mittleren Lernfaktor von 0,577 sinkt die
 Bewegung auf 733,49. Ob eine räumliche Verteilung des Signals oder eine
 Kopplung an selektive Konsolidierung nützt, bleibt offen.
 
+Ein [konstanter Lernfaktor von 0,65](INTRINSIC_CHEMISTRY.md) erreicht in
+den beiden frischen 50-s-Starts 93,8 % bzw. 92,5 % der Abnahme der
+Gewichtsbewegung von E zu F. Bei der Helligkeitsauslese erreicht F
+gegenüber dem konstanten Faktor sechs bzw. drei zusätzliche Treffer.
+Gegenüber C sind es null bzw. einer. Im Folgetest wechselt das Vorzeichen
+des Unterschieds zwischen F und konstantem Faktor.
+
 **Erregung und Hemmung.** Bei E stieg die Summe erregender Kerngewichte
 von 235,07 auf 518,57 und die der hemmenden von 92,39 auf 176,51.
 Bei G verschwanden zwölf, bei H dreizehn erregende Kernkontakte. In

@@ -37,6 +37,8 @@ pub enum Arm {
     /// Diagnostic controls using the number of arrivals, including zero-amplitude events.
     Ecount,
     EsymCount,
+    /// Compute the same chemical trace as F but hold its publication factor fixed.
+    Fflat,
 }
 impl Arm {
     fn centered(self) -> bool {
@@ -48,12 +50,13 @@ impl Arm {
                 | Self::Esym
                 | Self::Ecount
                 | Self::EsymCount
+                | Self::Fflat
                 | Self::F
                 | Self::G
         )
     }
     fn chemistry(self) -> bool {
-        matches!(self, Self::F | Self::G)
+        matches!(self, Self::F | Self::Fflat | Self::G)
     }
     fn pairs(self) -> bool {
         matches!(self, Self::Intact | Self::A | Self::B)
@@ -266,7 +269,11 @@ impl Branch {
                     dopamine: amount,
                     ..Default::default()
                 })?;
-                1. + response.learning_signal
+                if self.arm == Arm::Fflat {
+                    0.65
+                } else {
+                    1. + response.learning_signal
+                }
             } else {
                 1.
             };
@@ -390,6 +397,26 @@ mod tests {
         let state = m.diagnostic_fork()?;
         assert!(branch.step(&mut m, &image(40)?, |_| {}).is_err());
         assert!(m.same_replay_state(&state));
+        Ok(())
+    }
+
+    #[test]
+    fn fixed_gate_still_tracks_chemistry_and_reproduces_the_initial_response() -> Result<()> {
+        let mut a = build()?;
+        let mut b = a.diagnostic_fork()?;
+        let mut local = Branch::start(&mut a, Arm::F)?;
+        let mut flat = Branch::start(&mut b, Arm::Fflat)?;
+        let initial = image(190)?;
+        let (first, l) = local.step(&mut a, &initial, |_| {})?;
+        let (other, r) = flat.step(&mut b, &initial, |_| {})?;
+        assert_eq!(first, other);
+        assert!(l.concentration_mean > 0.);
+        assert_eq!(local.release, flat.release);
+        assert_eq!(r.gate_mean, f64::from(0.65_f32));
+        assert!(a.same_replay_state(&b));
+        let (_, v) = flat.step(&mut b, &image(20)?, |_| {})?;
+        assert_eq!(v.gate_mean, r.gate_mean);
+        assert!(v.movement > 0.);
         Ok(())
     }
 

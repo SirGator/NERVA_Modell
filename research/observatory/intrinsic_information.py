@@ -38,7 +38,10 @@ WRITER = "2b5264e670ad6496bb074e954208c9d256ff0e41"
 SIZE = rate.SIZE
 LAYERS = {"visual": 256, "core": 256, "motor": 105}
 ARMS = ("A", "B", "C", "D", "E", "F", "G", "H", "Cplain", "Epos", "intact")
+CHEMISTRY = ("intact", "C", "E", "F", "Fflat")
 CONTRASTS = (
+    ("F", "Fflat"),
+    ("Fflat", "E"),
     ("A", "C"),
     ("B", "A"),
     ("D", "C"),
@@ -256,7 +259,10 @@ def verify_models(directory, source, child, offset):
         or manifest["recorded_framework"] != child["framework_revision"]
         or child["framework_revision"] != REVISION
         or manifest["journal"] != child["journal_sha256"]
-        or (set(hashes) != set(ARMS) and (offset != 1000 or set(hashes) != set(SYMMETRIC)))
+        or (
+            set(hashes) != set(ARMS)
+            and (offset != 1000 or set(hashes) not in (set(SYMMETRIC), set(CHEMISTRY)))
+        )
     ):
         raise ValueError("unmatched pilot summary")
     if offset in (14853, 38853, 74853):
@@ -364,7 +370,7 @@ def run(root, pilot, offset=14853, workers=2, last_segment=None):
             native = override | {"sha256": manifest["hashes"][arm]}
             return observe(directory / arm, child | {"native": native}, images, history, panel)
 
-        arms = [arm for arm in (*ARMS, "Esym") if arm in manifest["hashes"]]
+        arms = [arm for arm in (*ARMS, "Esym", "Fflat") if arm in manifest["hashes"]]
         with ThreadPoolExecutor(max_workers=workers) as pool:
             outcomes = dict(zip(arms, pool.map(one, arms), strict=True))
         panel["groups"] = outcomes[arms[0]][3]
