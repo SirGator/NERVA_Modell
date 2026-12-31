@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 # This revision of NERVA main includes the cell budgets, ports and native
 # observations required by the research crate. Read only the Git objects.
 REVISION = "4f2a8de084ebab9c90eb8ce10b8d6f9ae9946d51"
+INTRINSIC_REVISION = "2b5264e670ad6496bb074e954208c9d256ff0e41"
 RESEARCH = Path(__file__).resolve().parents[1]
 
 
@@ -26,12 +27,28 @@ def build(
     motor_growth=False,
     region_joint=False,
     line_information=False,
+    intrinsic_line=False,
 ):
-    if sum((placement, vm, observer, motor_mass, motor_growth, region_joint, line_information)) > 1:
+    if (
+        sum(
+            (
+                placement,
+                vm,
+                observer,
+                motor_mass,
+                motor_growth,
+                region_joint,
+                line_information,
+                intrinsic_line,
+            )
+        )
+        > 1
+    ):
         raise ValueError("Pro Aufruf nur ein Ziel bauen.")
     repo = RESEARCH.parents[1] / "NERVA"
+    revision = INTRINSIC_REVISION if intrinsic_line else REVISION
     archive = subprocess.check_output(
-        ["git", "-C", str(repo), "archive", REVISION, "Cargo.toml", "src"]
+        ["git", "-C", str(repo), "archive", revision, "Cargo.toml", "src"]
     )
     target = RESEARCH / "target"
     target.mkdir(exist_ok=True)
@@ -59,6 +76,21 @@ def build(
                     ]
                 )
                 args.extend(["--tests"] if command == "test" else ["--bin", "nerva-vm"])
+            elif intrinsic_line:
+                args.extend(
+                    [
+                        "--features",
+                        "intrinsic-research",
+                        "--target-dir",
+                        str(target / "intrinsic-line"),
+                    ]
+                )
+                if command == "test":
+                    args.extend(
+                        ["--manifest-path", str(RESEARCH.parent / "Modell" / "Cargo.toml"), "--lib"]
+                    )
+                else:
+                    args.extend(["--example", "intrinsic_line"])
             elif line_information or motor_growth:
                 program = "motor_growth" if motor_growth else "line_information"
                 args.extend(
@@ -78,8 +110,8 @@ def build(
             if offline:
                 args.append("--offline")
             env = (
-                os.environ | {"NERVA_OBSERVER_FRAMEWORK": REVISION}
-                if observer or line_information or motor_growth
+                os.environ | {"NERVA_OBSERVER_FRAMEWORK": revision}
+                if observer or line_information or motor_growth or intrinsic_line
                 else None
             )
             subprocess.run(args, cwd=RESEARCH, check=True, env=env)
@@ -127,6 +159,11 @@ if __name__ == "__main__":
         action="store_true",
         help="Bildpaare auf Kopien der Debian-Linie untersuchen",
     )
+    programs.add_argument(
+        "--intrinsic-line",
+        action="store_true",
+        help="Isolierte Plastizitätsversuche auf archivierten Eingaben bauen",
+    )
     args = parser.parse_args()
     try:
         build(
@@ -139,6 +176,7 @@ if __name__ == "__main__":
             motor_growth=args.motor_growth,
             region_joint=args.region_joint,
             line_information=args.line_information,
+            intrinsic_line=args.intrinsic_line,
         )
     except (OSError, subprocess.CalledProcessError) as exc:
         parser.error(str(exc))

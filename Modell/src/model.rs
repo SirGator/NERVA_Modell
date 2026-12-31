@@ -34,6 +34,8 @@ mod development_policy;
 #[cfg(test)]
 mod formed_intervention_tests;
 pub mod hemispheres;
+#[cfg(feature = "intrinsic-research")]
+pub mod intrinsic;
 #[cfg(test)]
 mod motor_current_tests;
 pub(crate) mod random;
