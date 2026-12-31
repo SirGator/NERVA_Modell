@@ -1,0 +1,287 @@
+//! Offline inputs only. Paired probes are discarded before the next observation.
+use nerva::runtime::ObservationEvent;
+use nerva_qemu::{Result, capture::Frame, keyboard::Key};
+use nerva_vm::model::{Model, PlasticitySettings, WINDOW_US};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+use std::io;
+use std::path::PathBuf;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Panel {
+    checkpoint: PathBuf,
+    donor: Option<PathBuf>,
+    offset: u64,
+    feedback: Vec<String>,
+    blocked: Option<String>,
+    background: Vec<PathBuf>,
+    images: Vec<PathBuf>,
+}
+
+fn key(name: &str) -> Result<Key> {
+    Key::ALL
+        .iter()
+        .copied()
+        .find(|k| k.qcode() == name)
+        .ok_or("unknown physical channel".into())
+}
+
+fn exchanged(input: &Frame) -> Result<Frame> {
+    if !input.width().is_multiple_of(16) {
+        return Err("unmatched receptor halves".into());
+    }
+    let mut rgb = input.rgb().to_vec();
+    let stride = input.width() * 3;
+    for row in rgb.chunks_exact_mut(stride) {
+        row.rotate_left(stride / 2);
+    }
+    Frame::new(input.width(), input.height(), rgb)
+}
+
+fn load(path: &PathBuf) -> Result<Model> {
+    let m = Model::load_checkpoint(path)?;
+    if m.processing_ids().len() != 256
+        || m.sensor_config().channels() != 256
+        || !m.config().learning
+        || !m.config().development
+        || !m.config().homeostasis
+        || m.diagnostic_learning_rule().three_factor_config().is_some()
+        || !m.desktop_direction_regulation_enabled()
+        || !m.visual_exposure_enabled()
+    {
+        return Err("wrong sensory model".into());
+    }
+    Ok(m)
+}
+
+// Transfer weights only, with the original identity as well as both endpoints.
+// Newly formed or removed edges do not participate. Traces belong to the recipient.
+fn transplant(m: &mut Model, donor: &Model, arm: &str) -> Result<([usize; 4], usize)> {
+    let visual = matches!(arm, "visual" | "both" | "rotated");
+    let core = matches!(arm, "core" | "both" | "within" | "between");
+    let layout = m.initial_hemispheres().ok_or("missing parts")?;
+    let members = layout.members(m.processing_ids(), m.config().seed)?;
+    let mut group_of = BTreeMap::new();
+    for (i, cells) in members.iter().enumerate() {
+        for cell in cells {
+            group_of.insert(*cell, i);
+        }
+    }
+    let mut edits = BTreeMap::new();
+    let mut stats = [0; 4];
+    for edge in m.network().synapses().filter(|s| s.is_enabled()) {
+        let Some(old) = donor.network().synapse(edge.id()) else {
+            continue;
+        };
+        if !old.is_enabled()
+            || old.pre() != edge.pre()
+            || old.post() != edge.post()
+            || old.delay_us() != edge.delay_us()
+            || m.processing_ids().binary_search(&edge.post()).is_err()
+        {
+            continue;
+        }
+        let group = if edge.pre().0 < 256 && visual {
+            0
+        } else if m.processing_ids().binary_search(&edge.pre()).is_ok() && core {
+            let same = group_of[&edge.pre()] == group_of[&edge.post()];
+            if (arm == "within" && !same) || (arm == "between" && same) {
+                continue;
+            }
+            2
+        } else {
+            continue;
+        };
+        stats[group] += 1;
+        edits.entry(edge.post()).or_insert_with(Vec::new).push((
+            edge.id(),
+            old.weight().get(),
+            edge.weight().get(),
+            group,
+        ));
+    }
+    let mut reassigned = 0;
+    for contacts in edits.values_mut() {
+        contacts.sort_unstable_by_key(|e| e.0);
+        let mut donor_weights: Vec<_> = contacts.iter().map(|e| e.1).collect();
+        if arm == "rotated" {
+            donor_weights.rotate_left(1);
+        }
+        for (&(id, old, current, group), weight) in contacts.iter().zip(donor_weights) {
+            reassigned += usize::from(weight != old);
+            if weight != current {
+                m.diagnostic_synapse_weight(id, weight)?;
+                stats[group + 1] += 1;
+            }
+        }
+    }
+    if visual && stats[0] != 1024 {
+        return Err("incomplete visual transfer".into());
+    }
+    Ok((stats, reassigned))
+}
+
+type Arrivals = Vec<(u64, u64, u32)>;
+fn record(m: &mut Model, frame: &Frame, expected: &mut Option<Arrivals>) -> Result<Value> {
+    let mut visual = vec![0u32; 256];
+    let mut arrivals = Vec::new();
+    let start = m.next_observation_us();
+    let step = m.step_observed(frame, WINDOW_US, |event| {
+        if let ObservationEvent::ExternalInput {
+            time,
+            target,
+            amplitude,
+        } = event
+            && target.0 < 256
+        {
+            arrivals.push((time.0, target.0, amplitude.to_bits()));
+        }
+        if let ObservationEvent::SpikeEmitted(spike) = event
+            && spike.neuron_id.0 < 256
+        {
+            visual[spike.neuron_id.0 as usize] += 1;
+        }
+    })?;
+    if let Some(other) = expected {
+        if arrivals != *other {
+            return Err("different external visual events across conditions".into());
+        }
+    } else {
+        *expected = Some(arrivals);
+    }
+    let keys = m.config().keyboard.keys();
+    let motor: Vec<_> = keys
+        .iter()
+        .map(|k| step.motor_counts[k.channel() as usize])
+        .collect();
+    let proposed: Vec<_> = m.desktop_keys().iter().map(|k| k.qcode()).collect();
+    Ok(
+        json!({"visual":visual,"core":step.core_counts,"motor":motor,"keys":proposed,
+        "end":step.end_us,"pulses":step.sensory_spikes,"arrivals":expected.as_ref().unwrap().len(), "last_input_us":expected.as_ref().unwrap().iter().map(|(t,_,_)|t-start).max(),
+        "changes":step.weight_changes,"formed":step.formed.len(),"removed":step.pruned.len(),
+        "copies":step.action_copy_arrivals}),
+    )
+}
+
+fn main() -> Result<()> {
+    let plan: Panel = serde_json::from_reader(io::stdin().lock())?;
+    if plan.background.len() != 2 * plan.images.len() || plan.images.is_empty() {
+        return Err("each probe needs two background inputs".into());
+    }
+    let mut active = load(&plan.checkpoint)?;
+    let donor = plan.donor.as_ref().map(load).transpose()?;
+    if active.next_observation_us() != plan.offset * WINDOW_US + 1
+        || donor.as_ref().is_some_and(|d| {
+            d.config().seed != active.config().seed
+                || d.next_observation_us() >= active.next_observation_us()
+        })
+    {
+        return Err("mismatched source or donor".into());
+    }
+    let mut fixed = active.diagnostic_fork()?;
+    fixed.set_plasticity(PlasticitySettings {
+        learning: false,
+        ..active.plasticity()
+    })?;
+    let feedback = plan
+        .feedback
+        .iter()
+        .map(|s| key(s))
+        .collect::<Result<Vec<_>>>()?;
+    let blank = Frame::new(16, 16, vec![0; 16 * 16 * 3])?;
+    let layout: Vec<_> = active
+        .config()
+        .keyboard
+        .keys()
+        .iter()
+        .map(|k| k.qcode())
+        .collect();
+    let mut output = Vec::new();
+    for (i, pair) in plan.background.chunks_exact(2).enumerate() {
+        let mut history = Vec::new();
+        for (j, path) in pair.iter().enumerate() {
+            let frame = Frame::read_ppm(path)?;
+            let mut reference = None;
+            let mut counts = [0usize; 2];
+            for (k, m) in [&mut active, &mut fixed].into_iter().enumerate() {
+                if i == 0 && j == 0 {
+                    m.record_executed_keys(&feedback)?;
+                    if let Some(code) = &plan.blocked {
+                        m.record_desktop_direction_limit(key(code)?)?;
+                    }
+                } else {
+                    m.record_executed_keys(&[])?;
+                }
+                let r = record(m, &frame, &mut reference)?;
+                counts[k] = r["changes"].as_u64().unwrap() as usize;
+            }
+            if counts[1] != 0 {
+                return Err("disabled weight learning changed weights".into());
+            }
+            history.push(counts[0]);
+        }
+        let image = Frame::read_ppm(&plan.images[i])?;
+        let mut responses = Vec::new();
+        for cue in [image.clone(), exchanged(&image)?] {
+            let mut reference: [Option<Arrivals>; 5] = Default::default();
+            let mut answers = json!({});
+            for condition in [
+                "active", "off", "visual", "core", "both", "rotated", "within", "between",
+            ] {
+                let transfer = !matches!(condition, "active" | "off");
+                if transfer && donor.is_none() {
+                    continue;
+                }
+                let mut m = if condition == "off" { &fixed } else { &active }.diagnostic_fork()?;
+                m.freeze()?;
+                let (edits, reassigned) = if transfer {
+                    transplant(&mut m, donor.as_ref().unwrap(), condition)?
+                } else {
+                    ([0; 4], 0)
+                };
+                let mut rows = Vec::new();
+                for (lag, events) in reference.iter_mut().enumerate() {
+                    m.record_executed_keys(&[])?;
+                    let row = record(&mut m, if lag == 0 { &cue } else { &blank }, events)?;
+                    if row["changes"] != 0
+                        || row["formed"] != 0
+                        || row["removed"] != 0
+                        || row["copies"] != 0
+                        // At the window boundary the sensor may still deliver a queued
+                        // event at the old rate. Preserve it and report the affected pairs.
+                        || (lag > 1 && (row["pulses"] != 0 || row["arrivals"]!=0))
+                    {
+                        return Err(format!("invalid probe at pair {i} lag {lag}: changes {}, formed {}, removed {}, copies {}, pulses {}, arrivals {}", row["changes"],row["formed"],row["removed"],row["copies"],row["pulses"],row["arrivals"]).into());
+                    }
+                    rows.push(row);
+                }
+                answers[condition] =
+                    json!({"transfer":edits,"reassigned":reassigned,"windows":rows});
+            }
+            responses.push(answers);
+        }
+        output.push(json!({"history":history,"responses":responses}));
+    }
+    println!(
+        "{}",
+        json!({"framework":option_env!("NERVA_OBSERVER_FRAMEWORK"),"layout":layout,"pairs":output})
+    );
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn halves_swap_in_place_per_row() -> Result<()> {
+        let f = Frame::new(16, 2, (0..96).collect())?;
+        let g = exchanged(&f)?;
+        assert_eq!(&g.rgb()[..24], &f.rgb()[24..48]);
+        assert_eq!(&g.rgb()[48..72], &f.rgb()[72..96]);
+        assert_eq!(f, exchanged(&g)?);
+        assert!(exchanged(&Frame::new(15, 1, vec![0; 45])?).is_err());
+        Ok(())
+    }
+}

@@ -115,14 +115,10 @@ def study(folder):
     return result
 
 
-def follow(root, output, service):
+def sealed(root, service, *, start=1):
     # The controller publishes each summary only after saving, validating and
     # synchronizing the guest. Keep the research results outside its directory.
-    root, output = root.resolve(), output.resolve()
-    if output.is_relative_to(root) or not root.is_dir():
-        raise ValueError("separate output and existing campaign required")
-    output.mkdir(parents=True, exist_ok=True, mode=0o700)
-    for i in range(1, 1000000):
+    for i in range(start, 1000000):
         name = f"segment-{i:04d}"
         folder = root / name
         ready = root / f"{name}-summary.json"
@@ -137,6 +133,16 @@ def follow(root, output, service):
                     return
             else:
                 time.sleep(30)
+        yield folder
+
+
+def follow(root, output, service):
+    root, output = root.resolve(), output.resolve()
+    if output.is_relative_to(root) or not root.is_dir():
+        raise ValueError("separate output and existing campaign required")
+    output.mkdir(parents=True, exist_ok=True, mode=0o700)
+    for folder in sealed(root, service):
+        name = folder.name
         dest = output / f"{name}.json"
         if dest.exists():
             if (

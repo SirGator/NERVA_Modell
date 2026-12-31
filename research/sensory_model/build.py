@@ -24,8 +24,9 @@ def build(
     observer=False,
     motor_mass=False,
     region_joint=False,
+    line_information=False,
 ):
-    if sum((placement, vm, observer, motor_mass, region_joint)) > 1:
+    if sum((placement, vm, observer, motor_mass, region_joint, line_information)) > 1:
         raise ValueError("Pro Aufruf nur ein Ziel bauen.")
     repo = RESEARCH.parents[1] / "NERVA"
     archive = subprocess.check_output(
@@ -57,6 +58,15 @@ def build(
                     ]
                 )
                 args.extend(["--tests"] if command == "test" else ["--bin", "nerva-vm"])
+            elif line_information:
+                args.extend(
+                    [
+                        "--example",
+                        "line_information",
+                        "--target-dir",
+                        str(target / "line-information"),
+                    ]
+                )
             elif region_joint:
                 args.extend(["--example", "region_joint"])
             elif observer or motor_mass:
@@ -70,7 +80,11 @@ def build(
                 )
             if offline:
                 args.append("--offline")
-            env = os.environ | {"NERVA_OBSERVER_FRAMEWORK": REVISION} if observer else None
+            env = (
+                os.environ | {"NERVA_OBSERVER_FRAMEWORK": REVISION}
+                if observer or line_information
+                else None
+            )
             subprocess.run(args, cwd=RESEARCH, check=True, env=env)
 
 
@@ -106,6 +120,11 @@ if __name__ == "__main__":
     programs.add_argument(
         "--region-joint", action="store_true", help="Vier Mechanismen im regulären Sehmodell prüfen"
     )
+    programs.add_argument(
+        "--line-information",
+        action="store_true",
+        help="Bildpaare auf Kopien der Debian-Linie untersuchen",
+    )
     args = parser.parse_args()
     try:
         build(
@@ -116,6 +135,7 @@ if __name__ == "__main__":
             observer=args.observer,
             motor_mass=args.motor_mass,
             region_joint=args.region_joint,
+            line_information=args.line_information,
         )
     except (OSError, subprocess.CalledProcessError) as exc:
         parser.error(str(exc))
