@@ -2,6 +2,7 @@
 use super::{
     Input, Model, Result, Settings, WINDOW_US, check_settings, open_forks, output, protocol,
 };
+use nerva::core::Polarity;
 use nerva_qemu::capture::Frame;
 use nerva_vm::model::PlasticitySettings;
 use serde::Deserialize;
@@ -45,6 +46,14 @@ fn weights(m: &Model) -> Result<Value> {
         return Err("unexpected number of projection weights".into());
     }
     Ok(json!(totals))
+}
+
+fn output_weights(m: &Model) -> Vec<(u64, f32)> {
+    m.network()
+        .synapses()
+        .filter(|e| e.is_enabled() && motor(e.pre().0, e.post().0))
+        .map(|e| (e.pre().0, e.weight().get()))
+        .collect()
 }
 
 fn cells(m: &Model) -> Value {
@@ -135,10 +144,57 @@ fn branches(m: &Model, donor: &Model) -> Result<(Branches, Value)> {
     if ids.len() + 1759 != frozen.network().synapse_count() {
         return Err("unexpected recurrent inventory".into());
     }
-    let mut cut = frozen.diagnostic_fork()?;
-    let cancelled = cut.diagnostic_block_synapses(&ids)?;
-    edits["recurrent"] = json!({"blocked":ids.len(),"cancelled":cancelled});
-    arms.insert("cut".into(), cut);
+    let net = frozen.network();
+    let (inhibitory, excitatory): (Vec<_>, Vec<_>) = ids.iter().copied().partition(|&id| {
+        let src = net.synapse(id).expect("live contact").pre();
+        net.neuron(src).expect("source").polarity() == Polarity::Inhibitory
+    });
+    // For the first age the donor is later. The entire inhibitory set
+    // is then the baseline and the empty cut is a sham.
+    let mut baseline = Vec::new();
+    let mut added = Vec::new();
+    for &id in &inhibitory {
+        let edge = net.synapse(id).ok_or("lost contact")?;
+        if m.next_observation_us() < donor.next_observation_us() {
+            baseline.push(id);
+        } else if let Some(old) = donor.network().synapse(id) {
+            if !old.is_enabled()
+                || (old.pre(), old.post(), old.delay_us())
+                    != (edge.pre(), edge.post(), edge.delay_us())
+            {
+                return Err("inhibitory ID was reused".into());
+            }
+            baseline.push(id);
+        } else {
+            added.push(id);
+        }
+    }
+    for (name, selected) in [
+        ("cut_added", &added),
+        ("cut_baseline", &baseline),
+        ("cut", &ids),
+        ("cut_inhibitory", &inhibitory),
+        ("cut_excitatory", &excitatory),
+    ] {
+        let mut cut = frozen.diagnostic_fork()?;
+        let cancelled = cut.diagnostic_block_synapses(selected)?;
+        edits[name] = json!({"blocked":selected.len(),"cancelled":cancelled});
+        arms.insert(name.into(), cut);
+    }
+
+    let mut uniform = frozen.diagnostic_fork()?;
+    let mean = (output_weights(&frozen)
+        .iter()
+        .map(|(_, w)| f64::from(*w))
+        .sum::<f64>()
+        / 105.) as f32;
+    for e in net
+        .synapses()
+        .filter(|e| e.is_enabled() && motor(e.pre().0, e.post().0))
+    {
+        uniform.diagnostic_synapse_weight(e.id(), mean)?;
+    }
+    arms.insert("uniform_motor".into(), uniform);
     for name in ["visual", "half", "motor", "current", "visual_current"] {
         let mut branch = frozen.diagnostic_fork()?;
         let n = match name {
@@ -200,7 +256,8 @@ pub(super) fn run() -> Result<()> {
     output(&json!({"framework":option_env!("NERVA_OBSERVER_FRAMEWORK"),
         "start":source.next_observation_us(),"donor":donor.next_observation_us(),
         "weights":sums(&arms)?,"donor_weights":weights(&donor)?,
-        "cells":cells(&source),"edits":edits}))?;
+        "cells":cells(&source),"edits":edits,
+        "output_weights":output_weights(&source),"donor_output_weights":output_weights(&donor)}))?;
     for (i, line) in lines.enumerate() {
         let input: Input = serde_json::from_str(&line?)?;
         let frame = Frame::read_ppm(&input.frame)?;

@@ -128,6 +128,8 @@ def tally(events, end, projected):
 def scan(args):
     edges, (folder, n, offset, parent, last, steps) = args
     sources = {v[0] for v in edges.values()}
+    inhibitory = {r[0] for r in read(folder / "header.json.gz")["cells"] if r[5]}
+    births = inhibitory_births = removals = 0
     prev = read(parent / "windows" / f"{last}.json.gz")
     if prev["omitted"]:
         raise ValueError("incomplete boundary")
@@ -157,6 +159,9 @@ def scan(args):
                 or any(not (256 <= a < 512 and 256 <= b < 512) for _, a, b in d["growth"])
             ):
                 raise ValueError(f"{folder.name}/{i}: incomplete evidence or changed projection")
+            births += len(d["growth"])
+            inhibitory_births += sum(src in inhibitory for _, src, _ in d["growth"])
+            removals += len(d["pruned"])
             if d["structure"] is not None:
                 check_snapshot(edges, d["structure"])
             core, direct, active, late, motor, waiting = tally(d["events"], end, sources)
@@ -194,7 +199,15 @@ def scan(args):
             )
     if n != SIZES[-1] and digest.hexdigest() != journal.validated(folder)["journal_sha256"]:
         raise ValueError("changed journal")
-    return digest.hexdigest(), rows
+    return (
+        digest.hexdigest(),
+        rows,
+        {
+            "inhibitory": inhibitory_births,
+            "excitatory": births - inhibitory_births,
+            "removed": removals,
+        },
+    )
 
 
 def summarize(rows):
@@ -244,7 +257,7 @@ def matched(a, b, fields=("phase", "core")):
 
 
 def analysis(data):
-    a, b, c, d, prefix = [rows for _, rows in data]
+    a, b, c, d, prefix = [rows for _, rows, _ in data]
     tail = d[-2000:]
     frames = [q for q in d if q["phase"] != 2]
     frames3 = [q for q in c if q["phase"] != 2]
@@ -269,8 +282,8 @@ def analysis(data):
     }
     return {
         "segments": [
-            {"sha256": digest, "windows": len(rows), "sealed": i < 4}
-            for i, (digest, rows) in enumerate(data)
+            {"sha256": digest, "windows": len(rows), "sealed": i < 4, "changes": changes}
+            for i, (digest, rows, changes) in enumerate(data)
         ],
         "tail_silent_vs_firing": matched(
             groups["4_last_phase_silent"], groups["4_last_phase_firing"]
