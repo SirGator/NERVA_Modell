@@ -1,5 +1,6 @@
 # Research-Harness
 
+[Intrinsische Plastizität und der Vergleich mit Paar-STDP](observatory/INTRINSIC.md) ·
 [Langzeitvergleich mit Ratenkorrektur, Abbau und Motorzubau](observatory/RATE_COMPARISON.md) ·
 [Warum wird NERVA bei weiterem Lernen stiller?](observatory/ATTENUATION.md) ·
 [Wiederkehrende Synapsen, Bildinformation und Verhalten auf derselben Entwicklungslinie](observatory/LINE_RESEARCH.md) ·

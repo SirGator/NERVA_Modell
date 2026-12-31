@@ -1,5 +1,6 @@
 # Netzbeobachtung in Debian 13
 
+[Intrinsische Plastizität und der Vergleich mit Paar-STDP](INTRINSIC.md) ·
 [Langzeitvergleich mit Ratenkorrektur, Abbau und Motorzubau](RATE_COMPARISON.md) ·
 [Warum wird NERVA bei weiterem Lernen stiller?](ATTENUATION.md) ·
 [Wiederkehrende Synapsen, Bildinformation und Verhalten auf derselben Entwicklungslinie](LINE_RESEARCH.md) ·

@@ -1,5 +1,6 @@
 # Modell- und Versuchscode
 
+[Intrinsische Plastizität und der Vergleich mit Paar-STDP](research/observatory/INTRINSIC.md) ·
 [Langzeitvergleich mit Ratenkorrektur, Abbau und Motorzubau](research/observatory/RATE_COMPARISON.md) ·
 [Warum wird NERVA bei weiterem Lernen stiller?](research/observatory/ATTENUATION.md) ·
 [Wiederkehrende Synapsen, Bildinformation und Verhalten auf derselben Entwicklungslinie](research/observatory/LINE_RESEARCH.md) ·
