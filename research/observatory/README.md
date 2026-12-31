@@ -1,5 +1,6 @@
 # Netzbeobachtung in Debian 13
 
+[Warum wird NERVA bei weiterem Lernen stiller?](ATTENUATION.md) ·
 [Wiederkehrende Synapsen, Bildinformation und Verhalten auf derselben Entwicklungslinie](LINE_RESEARCH.md) ·
 [Freie Debian-Beobachtung, Dunkelphasen und Kontaktabbau](OPEN_LINE.md)
 

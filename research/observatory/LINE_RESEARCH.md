@@ -2,6 +2,7 @@
 
 **Debian-Linie `free01` · 31. Dezember 2026**
 
+[Ursachen des Aktivitätsrückgangs](ATTENUATION.md) ·
 [Vierter gesicherter Stand](#vierter-gesicherter-stand-bei-194265-s) ·
 [Erste Beobachtung](OPEN_LINE.md) · [Vorab festgelegter Vergleich](LINE_INFORMATION_PLAN.md) ·
 [Messwerte](line-results.json.gz) · [Prüfung der Tabellen](line_evidence.py) ·
