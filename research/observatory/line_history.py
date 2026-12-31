@@ -436,7 +436,7 @@ def segment(folder, number, meta, previous, contacts):
     }
 
 
-def report(root):
+def report(root, through=None):
     root = root.resolve()
     observer = root / "bin" / "observe"
     folder = root / "guarded"
@@ -446,7 +446,7 @@ def report(root):
     segments = []
     contacts = Contacts()
     number = 1
-    while True:
+    while through is None or number <= through:
         name = f"segment-{number:04d}"
         seal = folder / f"{name}-summary.json"
         if not seal.is_file():
@@ -460,6 +460,8 @@ def report(root):
         segments.append(result)
         parent, previous = current, meta
         number += 1
+    if through is not None and len(segments) != through:
+        raise ValueError("requested a segment that is not sealed")
     if not segments:
         raise ValueError("no sealed guarded segments")
     end = segments[-1]["to_window"]
@@ -480,10 +482,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("--output", type=Path, default=Path("target/line-history/report.json"))
+    parser.add_argument("--through", type=int, help="stop at the specified sealed segment")
     args = parser.parse_args()
     if args.output.resolve().is_relative_to(args.root.resolve()):
         parser.error("keep output outside of the observed campaign")
-    data = report(args.root)
+    data = report(args.root, args.through)
     args.output.parent.mkdir(exist_ok=True, parents=True)
     journal.store(args.output, data)
     print(json.dumps({k: data[k] for k in ("observed_windows", "observed_seconds", "end_offset")}))
