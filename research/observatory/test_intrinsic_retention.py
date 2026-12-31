@@ -49,6 +49,15 @@ class RetentionTests(TestCase):
         self.assertEqual(result["fixed"]["swap_tail"], 0.25)
         self.assertEqual(result["late"]["swap_tail"], 1)
 
+    def test_hour_agrees_with_early_reference_and_published_hourly_scores(self):
+        early = r.read(r.RESULTS)
+        hour = r.read(r.RESULTS.with_name("intrinsic-retention-60.json.gz"))
+        r.summarize(hour, r.HOUR)
+        for arm, row in early["votes"].items():
+            self.assertEqual(row["early"], hour["votes"][arm]["early"])
+        with self.assertRaisesRegex(ValueError, "unmatched observations"):
+            r.summarize(hour, r.LATE)
+
     def test_archive(self):
         data = r.read(r.RESULTS)
         rows = r.summarize(data)

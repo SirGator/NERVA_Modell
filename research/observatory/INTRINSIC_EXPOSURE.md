@@ -104,6 +104,13 @@ Armen in 24/24. Die [separaten Messwerte](intrinsic-exposure-30.json.gz)
 enthalten auch die Zeitstempel. Die Datenerhebung mit vier parallelen
 Prozessen dauerte 105,157 Sekunden realer Zeit.
 
+## Nach 60 Minuten auf denselben Bildern
+
+Bei gleicher Kamera erreichen die elf Zweige 45 bis 51 von 96 Treffern.
+Die [Stundenauswertung](INTRINSIC_HOUR.md) verbindet die
+[Kameramesswerte](intrinsic-exposure-60.json.gz) mit dem Erhalt
+der Helligkeitsinformation und den Änderungen der Kontakte.
+
 ## Reproduktion
 
 Die [verdichteten Messwerte](intrinsic-exposure.json.gz) enthalten Modell- und

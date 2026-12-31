@@ -73,6 +73,34 @@ def verify(samples):
         parent = data
 
 
+def summarize(samples):
+    """Include the independently published first ten minutes in cumulative totals."""
+    stages = [read(ARCHIVE)["pilot"]["summary"], *(s["summary"] for s in samples)]
+    blocks = [b for stage in stages for b in stage["blocks"]]
+    result = {}
+    for arm in ARMS:
+        rows = [b["arms"][arm] for b in blocks]
+        first = stages[0]["initial"][arm]["contacts"]
+        last = rows[-1]["structure"]["contacts"]
+        totals = {
+            k: sum(r[k] for r in rows)
+            for k in ("formed", "inhibitory_births", "removed", "motor_silent", "movement")
+        }
+        check(
+            sum(first) + totals["formed"] - totals["removed"] == sum(last)
+            and last[2] == first[2] + totals["inhibitory_births"],
+            "unbalanced cumulative contacts",
+        )
+        result[arm] = totals | {
+            "last_silent": sum(b["arms"][arm]["motor_silent"] for b in stages[-1]["blocks"])
+        }
+    return {
+        "neural_seconds": (stages[-1]["offset"] - START) * 0.05,
+        "wall_seconds": sum(s["wall_seconds"] for s in stages),
+        "arms": result,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--collect", nargs=2, metavar=("ROOT", "PILOT"), type=Path)
@@ -99,6 +127,22 @@ def main():
         print(10 * i, "min, CPU replay wall s", round(s["wall_seconds"], 2))
         if "probe" in stage:
             report(stage)
+    total = summarize(data)
+    print(
+        "Cumulative model and replay wall seconds",
+        total["neural_seconds"],
+        round(total["wall_seconds"], 2),
+    )
+    print("Arm, silent motor windows (last block / all), births, inhibitory births, removals")
+    for arm, row in total["arms"].items():
+        print(
+            arm,
+            row["last_silent"],
+            row["motor_silent"],
+            row["formed"],
+            row["inhibitory_births"],
+            row["removed"],
+        )
 
 
 if __name__ == "__main__":

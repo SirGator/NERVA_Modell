@@ -105,8 +105,7 @@ pro Zeitpunkt. Das vorhandene Ergebnis wird auf Übereinstimmung geprüft.
 OPENBLAS_NUM_THREADS=1 python3 -B -m observatory.intrinsic_retention --collect ../../.nerva-runs/free01 target/intrinsic-pilot
 ```
 
-Für den optionalen Vergleich von zehn mit 60 Minuten nach Abschluss der
-Stundenmessung und Aktualisierung von `intrinsic-duration.json.gz` beim
-Sammeln `--offset 74853 --last-segment PFAD_ZUR_VERSIEGELTEN_FORTSETZUNG`
-ergänzen. Das Ergebnis heißt getrennt `intrinsic-retention-60.json.gz`.
-Zur Auswertung dieses Ergebnisses genügt `--offset 74853`.
+Der [Vergleich von zehn mit 60 Minuten](INTRINSIC_HOUR.md) verwendet
+ein [eigenes Archiv](intrinsic-retention-60.json.gz). Zur Auswertung
+dieser Messung genügt `--offset 74853`. Die vollständige Sammlung
+erfordert zusätzlich die gepaarte Gastfortsetzung.

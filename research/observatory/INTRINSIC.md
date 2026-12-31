@@ -7,6 +7,13 @@ Ersatzes. Die getestete zentrierte Regel verstärkt viele Kontakte schon durch
 die Form ihrer Gewichtsbegrenzung. Wir behalten Paar-STDP als Vergleich und
 lassen den produktiven Lernpfad unverändert.
 
+[Nach einer Stunde auf identischen Eingaben](INTRINSIC_HOUR.md)
+erreicht die integrierte Regel E bei der helleren Bildhälfte 24 von 48
+Treffern. Mit festen Gewichten sind es 31. Trotz 2,64-facher Kernaktivität
+im letzten Abschnitt zeigt E hier keinen Vorteil. Bei angeglichener
+Kamera liegen alle elf Varianten für Wiederholung gegen Wechsel bei
+45 bis 51 von 96 Treffern. Der Erwartungswert beim Raten beträgt 48.
+
 Der wichtigste Befund im [Vergleich nach 30 Minuten](#nach-30-minuten-lernen)
 betrifft die Verteilung der Sehgewichte. Bei gleicher Gewichtssumme kann
 der Kern auf alle 48 Testbilder stumm bleiben oder tausende Impulse
@@ -104,8 +111,8 @@ Bildmerkmal ist daraus nicht zuverlässig rekonstruierbar.
 
 Die elf Zweige erreichten ohne Reset Fenster 38.853, also 1.942,65 s
 Gesamtalter. Alle drei archivierten Kontrollzustände stimmten bytegleich
-überein. Die [Folgemessung](intrinsic-duration.json.gz) umfasst die zweite
-und dritte Etappe. Zusammen mit der ersten Etappe benötigte die parallele
+überein. Hier betrachten wir die zweite und dritte Etappe der
+[Folgemessung](intrinsic-duration.json.gz). Zusammen mit der ersten Etappe benötigte die parallele
 Wiedergabe der 1.800 s rund 1.712,54 s reale Laufzeit ohne Auslesetests.
 Die Mittelwerte und stillen Motorfenster beziehen sich hier auf die
 **letzten 12.000 Fenster**. Die Gewichte sind Endwerte. Die beiden

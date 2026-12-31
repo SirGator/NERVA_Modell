@@ -8,6 +8,7 @@ from unittest.mock import patch
 import numpy as np
 
 from . import intrinsic_duration as duration
+from . import intrinsic_guests as guests
 from . import intrinsic_transfer as transfer
 from .line_history import read
 
@@ -32,6 +33,25 @@ class ContinuationTests(TestCase):
             patch.dict(data[1]["probe"], repeat_panel=False),
             self.assertRaisesRegex(ValueError, "panel"),
         ):
+            duration.verify(data)
+
+    def test_published_hour_uses_only_the_paired_final_recording(self):
+        data = read(duration.RESULTS)
+        self.assertEqual(len(data), 5)
+        totals = duration.summarize(data)
+        self.assertEqual(totals["neural_seconds"], 3600)
+        self.assertEqual(totals["arms"]["intact"]["inhibitory_births"], 382)
+        self.assertEqual(totals["arms"]["A"]["motor_silent"], 42003)
+        self.assertEqual(totals["arms"]["G"]["formed"], 0)
+        audit = read(guests.OUTPUT)
+        guests.verify(audit)
+        final = data[-1]["recording"]
+        self.assertEqual(final["journal"], audit["journal_sha256"][1])
+        self.assertEqual(data[-1]["summary"]["from"], audit["original_offset"])
+        self.assertEqual(
+            final["expected"], "088b06a9bd3fc3ec8396ac0fcd3b5e7a474ca01f5ccd7861968335741e9bfddd"
+        )
+        with patch.dict(final, paired_fork=False), self.assertRaisesRegex(ValueError, "origin"):
             duration.verify(data)
 
     def test_fixed_readout_does_not_silently_refit(self):

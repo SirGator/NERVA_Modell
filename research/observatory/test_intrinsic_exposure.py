@@ -41,15 +41,24 @@ class ExposureTests(TestCase):
         self.verify_controls(first, original)
         self.verify_controls(second, later)
         hourly = root / "intrinsic-exposure-60.json.gz"
-        if hourly.is_file():
-            with gzip.open(hourly) as stream:
-                third = json.load(stream)
-            self.assertEqual(third["offset"], x.HOUR)
-            self.assertEqual(third["additional_model_seconds"], 3600)
-            self.assertIs(third["repeat_panel"], True)
-            self.assertEqual(third["source"]["binary"], first["source"]["binary"])
-            self.assertEqual(third["source"]["panel_sha256"], first["source"]["panel_sha256"])
-            self.verify_controls(third, duration[4]["probe"])
+        with gzip.open(hourly) as stream:
+            third = json.load(stream)
+        self.assertEqual(third["offset"], x.HOUR)
+        self.assertEqual(third["additional_model_seconds"], 3600)
+        self.assertIs(third["repeat_panel"], True)
+        self.assertEqual(third["source"]["binary"], first["source"]["binary"])
+        self.assertEqual(third["source"]["panel_sha256"], first["source"]["panel_sha256"])
+        self.verify_controls(third, duration[4]["probe"])
+        for key in ("H_vs_C", "G_vs_H"):
+            contrast = third["later_controls"][key]
+            self.assertEqual(contrast["original"], duration[4]["probe"]["gains"][key]["sequence"])
+            self.assertEqual(contrast["clamped"], third["clamped_gains"][key]["repetition"])
+        # G vs C is an additional camera control outside the original contrast list.
+        for mode in x.MODES:
+            scores = {a: third["arms"][a][mode]["repetition"]["core"]["correct"] for a in "GC"}
+            self.assertEqual(
+                third["later_controls"]["G_vs_C"][mode]["delta"], scores["G"] - scores["C"]
+            )
 
     def test_hourly_observation_uses_segment_seven_feedback(self):
         root = Path("recording")
