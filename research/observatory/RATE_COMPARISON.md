@@ -29,7 +29,7 @@ Aktionen an. Die Bildschirmhelligkeit und die erfahrungsabhängige
 Belichtungsregel beeinflussen die Sensorimpulse. Der Abschnittsvergleich
 misst die gemeinsame Entwicklung von Modell und Umwelt.
 
-## Ratenkorrektur über 600 Sekunden
+## Ratenkorrektur über 1.200 Sekunden
 
 Aus demselben Stand bei 142,65 s liefen drei Kopien über denselben
 aufgezeichneten Abschnitt. Im Vergleichszweig wurden die Regeln
@@ -51,10 +51,33 @@ vorhandenen Ratenkorrektur und 2 s Zeitkonstante.
 
 Beim Start beträgt die Summe der Sehgewichte 692,54. Der Verlust
 bis zum ersten Messpunkt beträgt 15,1 % mit Ratenkorrektur und
-48,3 % bei derselben Umschaltung ohne Korrektur. Die Datei des unbehandelten
-Zweigs stimmt bytegenau mit dem gespeicherten Zustand überein. Der Vergleich mit derselben Umschaltung kontrolliert die
+48,3 % bei derselben Umschaltung ohne Korrektur. Der unbehandelte Zweig trifft den ursprünglichen Speicherstand
+bytegenau. Dasselbe gilt auch am zweiten Messpunkt. Der Vergleich mit derselben Umschaltung kontrolliert die
 Änderungen an den Zeitankern der Homöostase, die bei deren
 Wiedereinschalten auftreten.
+
+Nach weiteren 600 Sekunden halten alle Zweige ihre bisherigen
+Zustände und Lernspuren. Die Ratenkorrektur setzt ihre Schätzung
+aus Abschnitt 2 fort. Sie schützt die Sehgewichte teilweise und
+erhält in diesem Verlauf den gesamten anfänglichen Kernbestand.
+
+| Messung nach insgesamt 1.200 s | Unverändert | Umschaltung ohne Korrektur | Umschaltung mit Korrektur |
+|---|---:|---:|---:|
+| Summe der 1.024 Sehgewichte | 204,64 | 205,52 | 398,93 |
+| Sehgewichte unter 0,01 | 451 | 453 | 103 |
+| Erregende Kernkontakte | 232 | 233 | 1.654 |
+| Hemmende Kernkontakte | 509 | 517 | 390 |
+| Neue / entfernte Kernkontakte im zweiten Abschnitt | 984 / 1.729 | 935 / 1.681 | 0 / 0 |
+| Kernimpulse je 50 ms mit freigegebener Motorik im zweiten Abschnitt | 239,37 | 239,00 | 1.048,04 |
+| Motorimpulse je 50 ms mit freigegebener Motorik im zweiten Abschnitt | 33,92 | 33,50 | 295,60 |
+
+Die Summe der Sehgewichte verliert über beide Abschnitte 42,4 %
+mit Korrektur und 70,3 % bei derselben Umschaltung ohne Korrektur.
+Strukturentwicklung blieb im korrigierten Zweig eingeschaltet.
+Trotzdem erschienen in 24.000 Fenstern weder Zugänge noch
+Abgänge im Kern. Dies beobachteten wir bei festen Bildfolgen und
+Rückmeldungen. Das Verhalten in einer durch die eigenen
+Handlungen tatsächlich veränderten Umwelt wurde hier nicht gemessen.
 
 ## Ist die hellere Bildhälfte im Kern besser auslesbar?
 
@@ -86,6 +109,38 @@ Ratenkorrektur in beiden Varianten bei 24. Am Sensor beträgt
 die Trefferzahl bei allen Zweigen 42. Die Form der Auslese und
 der Zustand unmittelbar vor dem Reiz beeinflussen folglich bereits
 diesen einfachen Vergleich. [Experiment](rate_information.py)
+
+Die zusätzliche Kontrolle friert Gewichtslernen, Homöostase und
+Strukturumbau auch während der 96 Hintergrundbilder in beiden
+Kopien ein. Alle Testbilder und die anfängliche Rückmeldung
+bleiben gleich. Die beiden Kontrollarme dieser Messung liefern
+identische Daten ohne Gewichts- oder Kontaktänderungen. Bei
+14.853 Fenstern ergeben sich 26, 23 und 28 Kern-Treffer. Sechs
+Bildpaare verbessern sich und zwei verschlechtern sich gegenüber
+dem Zweig mit derselben Umschaltung. Der zweiseitige Anteil der
+Paarvertauschungen mit mindestens gleich großem Unterschied
+beträgt 0,234. Der fremde, festgehaltene Ausleser erzielt für
+den korrigierten Zweig 24 Treffer. Die Resultate stammen aus
+24 Bildpaaren mit teils ähnlichen Szenen.
+
+| Weitere Lernphase | Hintergrund der Bildprobe | Unverändert | Umschaltung ohne Korrektur | Umschaltung mit Korrektur |
+|---|---|---:|---:|---:|
+| 600 s | Lernen und Entwicklung aktiv | 29 | 24 | 31 |
+| 600 s | Gewichtslernen aus | 28 | 28 | 25 |
+| 600 s | Vollständig eingefroren | 26 | 23 | 28 |
+| 1.200 s | Lernen und Entwicklung aktiv | 31 | 28 | 32 |
+| 1.200 s | Gewichtslernen aus | 27 | 27 | 25 |
+| 1.200 s | Vollständig eingefroren | 29 | 29 | 31 |
+
+Die Tabelle zählt Kern-Treffer von 48 nach eigener Kalibrierung pro
+Zweig. Bei vollständig eingefrorenem Hintergrund nach 1.200 s
+feuert der korrigierte Kern während der Reizprüfung 48.904-mal und
+der Vergleichszweig 6.732-mal. Der Zuwachs beträgt zwei Treffer.
+Der Anteil der Paarvertauschungen mit mindestens gleich großem
+Trefferunterschied beträgt 0,754. Er ist eine deskriptive Referenz
+für diese Aufzeichnung. Die feste Kalibrierung des Vergleichszweigs
+erzielt mit Ratenkorrektur in allen sechs Bedingungen 24 von 48
+Treffern. Ein stabiler Vorteil bei der Auslesbarkeit bleibt offen.
 
 ## Welche stillen Kontakte würde eine gemeinsame Abbauregel treffen?
 
@@ -213,3 +268,48 @@ je nach Ausgangszustand sehr unterschiedliche Ergebnisse. Wie
 sich lernfähige neue Wege entwickeln und ob sie Aufgaben besser
 lösen, lässt sich an diesen festen Eingangsfolgen noch nicht
 bestimmen.
+
+## Nachprüfen und wiederholen
+
+Die kompakten Tabellen lassen sich aus einem Checkout ohne
+Gastdateien auswerten. Enthalten sind die beiden Versuchsendpunkte,
+die Bildtest-Ergebnisse, die Motorversuche, die geprüften Fallzahlen
+zum Synapsenabbau und der gesicherte Beobachtungsverlauf.
+[Ergebnisarchiv](rate-results.json.gz)
+
+```bash
+python3 -B -m observatory.rate_evidence
+```
+
+Eine vollständige Wiederholung benötigt die lokalen Debian-Aufnahmen,
+die gespeicherten Zustände, die ursprüngliche Beobachterdatei und
+die in der [Bauanleitung](LINE_RESEARCH.md#fortführung-und-nachprüfung)
+genannten Abhängigkeiten. Die folgenden Befehle laufen aus
+`NERVA_Modell/research`. Neue Ausgabeverzeichnisse verwenden.
+`target/line-05.json.gz` ist die Zusammenführung aus dem
+geschützten Lauf und den separaten Dunkel- und Bildproben.
+
+```bash
+OUT="$PWD/../../.nerva-runs/free01"
+RUN=target/rate-comparison-replica
+export OPENBLAS_NUM_THREADS=1
+python3 -B -S -m sensory_model.build --observer --offline --test
+python3 -B -S -m sensory_model.build --line-information --offline --test
+python3 -B -m observatory.rate_comparison "$OUT" "$RUN"
+python3 -B -m observatory.rate_information "$OUT" "$RUN"
+python3 -B -m observatory.rate_information "$OUT" "$RUN" --frozen-background
+python3 -B -m observatory.motor_growth "$OUT" --build
+python3 -B -m observatory.line_series target/line-05.json.gz --assemble "$OUT" --through 5
+python3 -B -m observatory.attenuation_replay "$OUT" target/attenuation-rate-replica
+mkdir -p target/pruning-candidates
+python3 -B -m observatory.pruning_candidates "$OUT" \
+  --boundary-replay target/attenuation-rate-replica >target/pruning-candidates/boundary.json
+python3 -B -m observatory.rate_evidence --assemble "$RUN" --archive "$RUN/results.json.gz"
+```
+
+Die Programme schreiben vollständige Modellkopien und private
+Bilddateien nur lokal. Der vollständige Zustand des unbehandelten
+Zweigs wird am Ende jedes Abschnitts mit der Aufzeichnung verglichen.
+Die Prüfung der eingefrorenen Bildproben bestätigt identische
+Antworten beider Hintergrundzweige. Ein Wechsel der Werkzeugkette
+kann die Prüfsumme der ausführbaren Programme verändern.
