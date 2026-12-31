@@ -68,6 +68,9 @@ pub struct Measurement {
     pub gate_mean: f64,
     pub concentration_mean: f64,
     pub evidence_abs_mean: f64,
+    /// Diagnostic decomposition of visual changes in real arithmetic.
+    pub visual_signed: f64,
+    pub visual_bounds: f64,
 }
 
 const MAGIC: [u8; 8] = *b"NERVA-LC";
@@ -210,12 +213,15 @@ impl Branch {
             return Ok((step, metrics));
         }
         let time = SimTime(step.end_us);
+        let ceiling = weight_upper_bound(m.config());
+        let eta = 0.01_f32;
+        let sensors = m.sensor_config().channels() as u64;
         let rule = CenteredDynamics::new(
             WINDOW_US as f32,
             2_000_000.,
             (self.arm != Arm::D).then_some(200_000.),
-            0.01,
-            Weight::new(weight_upper_bound(m.config()))?,
+            eta,
+            Weight::new(ceiling)?,
         )?;
         let mut post = vec![(0f32, 1f32); self.voltage.len()];
         let receptor = ReceptorProfile {
@@ -278,6 +284,14 @@ impl Branch {
                 .or_insert(Contact::new(input)?);
             let w = rule.advance(state, input, residual, polarity, gate, edge.weight())?;
             metrics.evidence_abs_mean += f64::from(state.evidence().abs());
+            if edge.pre().0 < sensors {
+                // Both terms use the OLD weight and the NEW evidence. They
+                // observe even proposals that round to an unchanged f32.
+                let middle = f64::from(ceiling) / 2.;
+                let signed = f64::from(eta) * f64::from(gate) * f64::from(state.evidence());
+                metrics.visual_signed += middle * f64::from(polarity.sign()) * signed;
+                metrics.visual_bounds += signed.abs() * (middle - f64::from(edge.weight().get()));
+            }
             if w != edge.weight() {
                 metrics.changed[usize::from(inhibitory)] += 1;
                 metrics.movement += f64::from((w.get() - edge.weight().get()).abs());

@@ -62,3 +62,17 @@ Auf weiteren Initialisierungen müssen dieselben Kontraste unabhängig
 geprüft werden. Nach Kontaktwechseln darf eine neue ID keine alten Spuren
 übernehmen. Erst nach überprüfbarem Funktionsgewinn ist eine eigenständig
 reagierende Debian-Linie gerechtfertigt.
+
+## Zusatzversuch nach den ersten 50 Sekunden
+
+In beiden frischen Starts stieg die Sehgewichtssumme in D und E. Die
+[mathematische Zerlegung](https://github.com/SirGator/NERVA_Math/blob/91ea2e4/research/validation/CenteredPlasticity.md)
+und eine instrumentierte Wiederholung bei Seed 33025 ergeben einen
+positiven Beitrag der Gewichtsgrenzen und einen negativen Beitrag der
+vorzeichenbehafteten Evidenz. Deshalb prüfen wir auf beiden Starts einen
+weiteren Arm **Esym** mit derselben Evidenz wie E und dem gleichen Spielraum
+nach oben und unten, $\min(w,W-w)$. Erwartet wird ein wesentlich kleinerer
+Anstieg, eventuell ein Rückgang. Die Wirkung auf die Funktionen ist offen.
+Mit dieser Regel wären null und die Obergrenze absorbierend. Sie wird
+ausschließlich auf unabhängigen Kopien getestet. Dieser nachträgliche
+Vergleich hat explorativen Charakter.

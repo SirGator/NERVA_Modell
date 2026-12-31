@@ -109,9 +109,22 @@ def play(procs, child, previous, meta, before, start, windows, fresh):
             for arm, r in observed.items():
                 totals[arm].add(r, commands[arm])
                 totals[arm].counts.update({k: r[k] for k in LOCAL})
+                # The first long run predates the diagnostic decomposition.
+                if "visual_signed" in r:
+                    totals[arm].counts.update(
+                        visual_signed=r["visual_signed"], visual_bounds=r["visual_bounds"]
+                    )
             pending, blocked = row["sent"], row.get("blocked_motion")
             blocked_count += blocked is not None
             if (i + 1) % BLOCK == 0:
+                for arm in ("D", "E", "F", "G", "Epos"):
+                    total = totals[arm].counts
+                    if "visual_signed" in total:
+                        delta = observed[arm]["structure"]["weights"][0] - before[arm]["weights"][0]
+                        residual = delta - total["visual_signed"] - total["visual_bounds"]
+                        if not abs(residual) < 0.001:
+                            raise ValueError(f"{arm}: visual weight decomposition failed")
+                        total["visual_roundoff"] = residual
                 block = block_done(
                     totals, observed, before, start + i + 1, row["phase"], blocked_count
                 )

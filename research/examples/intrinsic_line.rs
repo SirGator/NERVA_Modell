@@ -132,7 +132,8 @@ fn main() -> Result<()> {
             "removed":step.pruned.len(),"changes":step.weight_changes,"homeostasis":step.homeostasis_changes,
             "copies":step.action_copy_arrivals,"feedback":step.feedback_arrivals,
             "updates_e":d.changed[0],"updates_i":d.changed[1],"movement":d.movement,
-            "gate":d.gate_mean,"concentration":d.concentration_mean,"abs_e":d.evidence_abs_mean});
+            "gate":d.gate_mean,"concentration":d.concentration_mean,"abs_e":d.evidence_abs_mean,
+            "visual_signed":d.visual_signed,"visual_bounds":d.visual_bounds});
         if (j + 1).is_multiple_of(1000) {
             row["structure"] = snapshot(&m)?;
         }
