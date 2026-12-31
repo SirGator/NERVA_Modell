@@ -126,3 +126,23 @@ Vorzeichenanteil, Beitrag der Gewichtsgrenzen und die Zahl der Beträge
 ab 0,01. Wegen langsamer Änderungen, des künstlichen Übergangs an der
 Verschiebungsgrenze und der Kopplung der Signale im ursprünglichen
 Verlauf ist der Rang eine beschreibende Größe.
+
+## Zusatzversuch zur chemischen Dämpfung
+
+Bei den beiden 50-s-Starts lagen die mittleren Lernfaktoren von F bei
+0,65273 und 0,64637. In beiden Fällen war die absolute Gewichtsbewegung
+kleiner als in E. Um den Anteil der langsameren Lernrate abzuschätzen,
+ersetzen wir in **Fflat** den aus der lokalen Chemie bestimmten Faktor
+bei der Gewichtsänderung durch den gemeinsamen Betrag 0,65. Die Zellen
+bilden ihre chemischen Spuren weiter. Die übrigen Bedingungen einschließlich
+Start, Kurzzeitfreisetzung, Beobachtungstakt, Bauplan und eingefrorener
+Auslese bleiben wie in F. Die früheren E- und F-Verläufe müssen exakt
+reproduzierbar sein.
+
+Wenn die Absenkung des mittleren Faktors den größten Teil der verringerten
+Bewegung erklärt, sollte die Bewegung von Fflat näher an F als an E liegen.
+Ein eigener Nutzen der lokalen Regulation müsste darüber hinaus in
+einem funktionalen Vergleich erkennbar sein. Der Faktor ist nachträglich
+aus früheren Verläufen gerundet. Änderungen der späteren Aktivität und
+eine unterschiedliche Gewichtung der Zielzellen nach ihrer Kontaktzahl
+können die effektiven Schrittweiten unterscheiden.
