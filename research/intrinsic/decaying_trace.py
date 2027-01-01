@@ -56,8 +56,11 @@ class Evidence:
         if target is not None:
             self.valid += 1
             self.classes |= 1 << target
-            self.possible &= bits if target else ALL ^ bits
+            self._record(bits, target)
         return target
+
+    def _record(self, bits, target):
+        self.possible &= bits if target else ALL ^ bits
 
     def _close(self, expected, moment=None):
         """Close a panel, preserving history and confirmed memory."""
@@ -67,6 +70,15 @@ class Evidence:
         candidate = band(moment) if complete and moment is not None else None
         if moment is not None and candidate != proposal:
             proposal = None
+        self._confirm(proposal)
+        report = {"valid": self.valid, "complete": complete, "moment": moment,
+                  "band": candidate, "matching_delays": matches, "proposal": proposal,
+                  "stored_delay": self.delay}
+        self.valid = self.classes = 0
+        self.possible = ALL
+        return report
+
+    def _confirm(self, proposal):
         if proposal is None:
             self.pending = None
             self.confirmations = 0
@@ -77,12 +89,6 @@ class Evidence:
                 self.delay = proposal
                 self.pending = None
                 self.confirmations = 0
-        report = {"valid": self.valid, "complete": complete, "moment": moment,
-                  "band": candidate, "matching_delays": matches, "proposal": proposal,
-                  "stored_delay": self.delay}
-        self.valid = self.classes = 0
-        self.possible = ALL
-        return report
 
 
 @dataclass(slots=True)
