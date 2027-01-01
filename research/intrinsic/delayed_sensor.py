@@ -51,13 +51,13 @@ def coupling_bounds(pairs):
     return (low, high) if low <= high else None
 
 
-def reference(value, spike, bounds):
+def reference(value, spike, bounds, *, epsilon=EPS):
     if value is None or bounds is None:
         return None
     low, high = bounds
-    if value - spike * high - EPS >= MID:
+    if value - spike * high - epsilon >= MID:
         return 1
-    if value - spike * low + EPS < MID:
+    if value - spike * low + epsilon < MID:
         return 0
     return None
 
